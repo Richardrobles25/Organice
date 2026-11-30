@@ -7,3 +7,4 @@ Logos
 *.md
 supabase/config.jsonc
 supabase/.temp
+supabase/templates

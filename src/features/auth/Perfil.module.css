@@ -1,0 +1,229 @@
+/* Figma · Mi perfil: menú de cuenta de 260px + contenido. */
+.pagina {
+  min-height: 100svh;
+  background: var(--color-blanco);
+}
+
+.cuerpo {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: var(--espacio-7);
+  padding: 44px 40px 40px;
+}
+
+.menu {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-1);
+}
+
+.menu a {
+  padding: 13px var(--espacio-4);
+  border-radius: 12px;
+  color: var(--color-tinta);
+  text-decoration: none;
+}
+
+.menu a:hover {
+  background: var(--color-fondo-claro);
+}
+
+.menu a[aria-current='page'] {
+  background: var(--color-fondo-claro);
+  font-weight: 600;
+}
+
+.contenido {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  min-width: 0;
+}
+
+.toast {
+  position: fixed;
+  top: 96px;
+  right: 40px;
+  z-index: 10;
+  box-shadow: var(--sombra-flotante);
+  border-radius: var(--radio-campo);
+}
+
+.encabezado {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.encabezado h1 {
+  font-size: 34px;
+  font-weight: 600;
+}
+
+.encabezado p {
+  color: var(--color-secundario);
+}
+
+.foto {
+  display: flex;
+  gap: 22px;
+  align-items: center;
+}
+
+.avatar {
+  flex-shrink: 0;
+  border-radius: var(--radio-pildora);
+  object-fit: cover;
+}
+
+.fotoAcciones {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
+.divisor {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--color-borde);
+}
+
+.formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.formulario h2 {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.fila {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  align-items: start;
+}
+
+.nota {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
+.campoSelect {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.campoSelect label {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.campoSelect select {
+  height: 52px;
+  padding: 0 var(--espacio-4);
+  background: var(--color-blanco);
+  border: 1.5px solid var(--color-borde);
+  border-radius: var(--radio-campo);
+  font: inherit;
+  font-size: 16px;
+  color: var(--color-tinta);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-2);
+  margin: -6px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.chips legend {
+  margin-bottom: 14px;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.chips button {
+  padding: 10px 18px;
+  background: var(--color-blanco);
+  border: 1.5px solid var(--color-borde);
+  border-radius: var(--radio-pildora);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.chips button[aria-pressed='true'] {
+  background: var(--color-tinta);
+  border-color: var(--color-tinta);
+  color: var(--color-blanco);
+  font-weight: 600;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-3);
+}
+
+.verificado {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: 6px;
+  align-items: center;
+  padding: 4px 12px 4px 10px;
+  background: var(--color-blanco);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-pildora);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-tinta);
+}
+
+@media (width < 900px) {
+  .cuerpo {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--espacio-5);
+    padding: var(--espacio-5) var(--espacio-4) var(--espacio-6);
+  }
+
+  .menu {
+    flex-direction: row;
+    overflow-x: auto;
+    gap: var(--espacio-2);
+  }
+
+  .menu a {
+    flex-shrink: 0;
+    padding: 10px 14px;
+    border: 1.5px solid var(--color-borde);
+    border-radius: var(--radio-pildora);
+    font-size: 14px;
+  }
+
+  .fila {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .encabezado h1 {
+    font-size: 28px;
+  }
+
+  .toast {
+    top: auto;
+    right: var(--espacio-4);
+    bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+    left: var(--espacio-4);
+  }
+}

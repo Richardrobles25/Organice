@@ -8,3 +8,15 @@
   padding: var(--espacio-4);
   text-align: center;
 }
+
+.inicio-acciones {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-3);
+  align-items: center;
+}
+
+.inicio-acciones a {
+  font-weight: 600;
+  color: var(--color-tinta);
+}
