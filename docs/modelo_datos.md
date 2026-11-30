@@ -108,7 +108,7 @@ erDiagram
 
 | Tabla | Dueño | Para qué | Columnas principales | RF |
 |---|---|---|---|---|
-| `providers` | B | Negocio. Parte pública. | owner_id, name, slug, description, history, founded_year<br>colonia, lat, lng, coverage_km, business_hours<br>status (pendiente, aprobado, rechazado, falta_info, suspendido)<br>verified_at, premium_badge, is_founder<br>deposit_pct (20 a 50), requires_deposit_to_book, cancellation_policy<br>payment_account_id, payout_frequency<br>rating_avg, cancel_rate, closing_rate (las dos últimas solo internas) | 20, 56, 57, 59, 74, 79, 85, 86, 105, 106 |
+| `providers` | B | Negocio. Parte pública. | owner_id, name, slug, description, history, founded_year<br>colonia, lat, lng, coverage_km, business_hours<br>time_zone (zona de México, por defecto Tepic)<br>status (pendiente, aprobado, rechazado, falta_info, suspendido)<br>verified_at, premium_badge, is_founder<br>deposit_pct (20 a 50), requires_deposit_to_book, cancellation_policy<br>payment_account_id, payout_frequency<br>rating_avg, cancel_rate, closing_rate (las dos últimas solo internas) | 20, 56, 57, 59, 74, 79, 85, 86, 105, 106 |
 | `provider_contacts` | B | Teléfono, WhatsApp, email y redes. Visible solo tras apartar. | provider_id, phone, whatsapp, email, social | 20, 59, 71 |
 | `provider_documents` | B | Identificación, constancia fiscal y revisión. | provider_id, type, file_path, status, reviewed_by | 56, 57, 85, 86 |
 | `provider_billing` | B | RFC y CLABE cifrados a nivel de campo. | provider_id, rfc_enc, clabe_enc, bank, holder, verified_at | 56, 74 |
@@ -188,7 +188,7 @@ erDiagram
 
 | Tabla | Dueño | Para qué | Columnas principales | RF |
 |---|---|---|---|---|
-| `events` | A | La fiesta. | user_id, type, name, date, guest_count, budget<br>status (borrador, activo, pasado, cancelado), wizard_step | 27, 29, 30, 47, 55 |
+| `events` | A | La fiesta. | user_id, type, name, date, guest_count, budget<br>time_zone (la del lugar de la fiesta; todas sus reservas la usan)<br>status (borrador, activo, pasado, cancelado), wizard_step | 27, 29, 30, 47, 55 |
 | `event_items` | A | Lo elegido en el Armador, aún sin reservar o ya reservado. | event_id, service_id, booking_id, estimated_price | 27, 29, 30 |
 | `event_templates` | A | Checklist por tipo de evento. | event_type, items (con esencial u opcional) | 28 |
 | `event_tasks` | A | Checklist de cada evento. | event_id, title, essential, done_at, remind_at | 28, 47 |

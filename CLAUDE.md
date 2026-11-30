@@ -42,7 +42,8 @@ Las invitaciones digitales (RF-049 a RF-055) son una herramienta propia de ORGAN
 - Nunca implementar login o hash de contraseñas a mano: usar Supabase Auth, que también emite los JWT y cifra la base de datos en reposo. El cifrado propio, a nivel de campo, se reserva para datos muy sensibles como RFC y CLABE.
 - Nunca guardar datos de tarjetas.
 - Toda tabla con datos de un usuario lleva políticas RLS (Row Level Security) desde que se crea.
-- Español de México en toda la interfaz: fechas DD/MM/AAAA, moneda MXN.
+- Español de México en toda la interfaz: fechas DD/MM/AAAA, moneda MXN. Formatear siempre con `src/shared/lib/formato.ts`.
+- Las horas se muestran y se calculan en la zona horaria **del lugar**, nunca en la de quien mira la app: cada evento tiene la de donde se celebra (`events.time_zone`) y todas sus reservas la usan, aunque el proveedor venga de otra ciudad; la agenda de cada proveedor usa la de su negocio (`providers.time_zone`). Así el sistema funciona igual al crecer a otras ciudades.
 
 ## 4. Cómo está dividido el trabajo
 

@@ -30,6 +30,7 @@ Además, `providers.payment_account_id`: lo llena Track B y lo usa Track A para 
 - Reprogramar no cambia el estado de la reserva.
 - Los errores usan los códigos de `ContractErrorCode`.
 - Quién llama sale de la sesión, nunca de un parámetro.
+- **Zona horaria del lugar, nunca la de quien mira ni UTC.** Cada evento tiene la zona de donde se celebra (`events.time_zone`) y todas sus reservas se muestran y calculan en ella (`Booking.timeZone`), aunque el proveedor venga de otra ciudad. Al crear el evento, `createBooking` toma `eventTimeZone` o, si no llega, la zona del proveedor (lo correcto al apartar un salón). La disponibilidad del proveedor (`checkAvailability`, `blockDates`) se calcula en su propia zona (`providers.time_zone`): el 14/02 de un salón en Cancún empieza a las 00:00 de Cancún.
 
 ## Cómo usar la versión simulada
 
