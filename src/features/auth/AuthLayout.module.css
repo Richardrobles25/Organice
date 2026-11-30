@@ -1,19 +1,27 @@
-/* Figma · Cuenta y acceso: panel de foto de 600px + formulario de 440px. */
+/* Figma · Cuenta y acceso: panel de foto de 600px + formulario de 440px.
+   En escritorio la página mide exactamente la ventana: la foto no se mueve y, si el formulario no
+   cabe (pantallas bajas), solo él se desplaza, sin el rebote de toda la página. */
 .pagina {
   display: grid;
   grid-template-columns: 600px minmax(0, 1fr);
-  min-height: 100svh;
+  height: 100svh;
+  overflow: hidden;
   background: var(--color-blanco);
 }
 
+/* Sin el efecto de "resorte" del navegador mientras se ve una pantalla de acceso. */
+:global(html):has(.pagina),
+:global(body):has(.pagina) {
+  overscroll-behavior: none;
+}
+
 .foto {
-  position: sticky;
-  top: 0;
+  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: var(--espacio-5);
-  height: 100svh;
+  height: 100%;
   padding: 40px;
   overflow: hidden;
   background-color: var(--color-banner);
@@ -80,8 +88,9 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
   padding: 88px var(--espacio-6) 40px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .enlace {
@@ -106,6 +115,8 @@
   gap: var(--espacio-4);
   width: 100%;
   max-width: 440px;
+  /* Centrado vertical que no corta el inicio cuando el formulario es más alto que la ventana. */
+  margin-block: auto;
 }
 
 .centrado {
@@ -162,8 +173,16 @@
 /* Celular (Figma · Cuenta y acceso, celular): foto arriba con su tarjeta, formulario abajo. */
 /* Mismo corte que BottomNav, que aparece por debajo de 900px. */
 @media (width < 900px) {
+  /* En celular la página se desplaza normal: la foto va arriba y el formulario debajo. */
   .pagina {
     grid-template-columns: minmax(0, 1fr);
+    height: auto;
+    min-height: 100svh;
+    overflow: visible;
+  }
+
+  .contenido {
+    overflow: visible;
   }
 
   .foto {
