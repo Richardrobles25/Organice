@@ -285,22 +285,26 @@
       //   "sender_name": "Admin"
       // },
 
-      // Uncomment to customize email template
-      // "template": {
-      //   "invite": {
-      //     "subject": "You have been invited",
-      //     "content_path": "./supabase/templates/invite.html"
-      //   }
-      // },
+      // ORGANICE · Correos de la cuenta (Figma · Mensajes del sistema · Correos · cuenta).
+      // En la nube se copian en el panel: Authentication → Emails.
+      "template": {
+        "confirmation": {
+          "subject": "Confirma tu correo en ORGANICE",
+          "content_path": "./supabase/templates/confirmacion.html",
+        },
+        "recovery": {
+          "subject": "Crea una contraseña nueva",
+          "content_path": "./supabase/templates/recuperar.html",
+        },
+      },
 
-      // Uncomment to customize notification email template
-      // "notification": {
-      //   "password_changed": {
-      //     "enabled": true,
-      //     "subject": "Your password has been changed",
-      //     "content_path": "./supabase/templates/password_changed_notification.html"
-      //   }
-      // },
+      "notification": {
+        "password_changed": {
+          "enabled": true,
+          "subject": "Cambiaste tu contraseña",
+          "content_path": "./supabase/templates/contrasena-cambiada.html",
+        },
+      },
     },
 
     "sms": {
