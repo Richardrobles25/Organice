@@ -73,3 +73,9 @@
 .legal a {
   color: inherit;
 }
+
+.volver {
+  align-self: center;
+  font-size: 14px;
+  color: var(--color-secundario);
+}

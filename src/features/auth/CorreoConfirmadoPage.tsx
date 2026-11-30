@@ -62,7 +62,8 @@ function EnlaceVencido() {
     <AuthLayout foto={foto} tarjeta={<TarjetaAvance paso={2} />} enlace={ENLACE_CAMBIAR} centrado>
       <IconoGrande src={iconoReloj} />
       <Encabezado titulo="El enlace venció">
-        Los enlaces de verificación duran 24 horas. Te enviamos uno nuevo en cuanto lo pidas.
+        Por seguridad, los enlaces de verificación duran 1 hora. Te enviamos uno nuevo en cuanto lo
+        pidas.
       </Encabezado>
       {estado === 'enviado' && (
         <Alert type="success" title="Te enviamos un enlace nuevo">

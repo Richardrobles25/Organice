@@ -69,6 +69,32 @@ export function TarjetaBeneficios() {
   )
 }
 
+const PROTECCIONES = [
+  'Enlace de un solo uso',
+  'Vence en 1 hora',
+  'Cerramos tus otras sesiones al cambiarla',
+]
+
+/** Recuperar contraseña: cómo se protege la cuenta. */
+export function TarjetaProteccion() {
+  return (
+    <>
+      <p className={styles.etiqueta}>TU CUENTA, PROTEGIDA</p>
+      <p className={styles.tituloProteccion}>Recuperarla toma menos de un minuto</p>
+      <ul className={styles.protecciones}>
+        {PROTECCIONES.map((texto) => (
+          <li key={texto}>
+            <span className={styles.palomita} aria-hidden="true">
+              ✓
+            </span>
+            {texto}
+          </li>
+        ))}
+      </ul>
+    </>
+  )
+}
+
 const PASOS = ['Crear tu cuenta', 'Verificar tu correo', 'Empezar a apartar']
 
 /** Verificar correo: en qué paso va la persona (1, 2 o 3). */
