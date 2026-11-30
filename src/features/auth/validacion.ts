@@ -1,9 +1,11 @@
 // Reglas de los formularios de acceso (RF-001, RF-006). Las mismas reglas las revisa Supabase Auth
 // (supabase/config.jsonc), así que esto solo sirve para avisar antes de enviar.
 
+import { PRIVACIDAD, TERMINOS } from './documentos-legales'
+
 /** Versión de los términos y del aviso de privacidad que acepta quien se registra. */
-export const VERSION_TERMINOS = '2026-11'
-export const VERSION_PRIVACIDAD = '2026-11'
+export const VERSION_TERMINOS = TERMINOS.version
+export const VERSION_PRIVACIDAD = PRIVACIDAD.version
 
 export type ReglaContrasena = { id: string; texto: string; cumple: (valor: string) => boolean }
 

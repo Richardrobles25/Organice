@@ -5,14 +5,12 @@ import foto from './assets/foto-verificar.jpg'
 import iconoCorreo from './assets/icono-correo.svg'
 import { AuthLayout, Encabezado, IconoGrande } from './AuthLayout'
 import { useAuth } from './AuthProvider'
-import { leerCorreoPendiente } from './correo-pendiente'
+import { leerCorreoPendiente, rutaRegistroPendiente } from './correo-pendiente'
 import { esLimiteDeIntentos, mensajeGeneral } from './errores'
 import { TarjetaAvance } from './Tarjetas'
 import f from './formularios.module.css'
 
 // RF-004 · Verificación de correo. Figma: "Verificar correo · revisa tu correo".
-
-const ENLACE_CAMBIAR = { texto: '¿Correo equivocado?', etiqueta: 'Cámbialo', a: '/registro' }
 
 /** Reenvía el enlace de verificación. Lo usa también la pantalla del enlace vencido. */
 // eslint-disable-next-line react-refresh/only-export-components
@@ -50,7 +48,12 @@ export function VerificarCorreoPage() {
   const { estado, reenviar } = useReenviarVerificacion(correo)
 
   return (
-    <AuthLayout foto={foto} tarjeta={<TarjetaAvance paso={2} />} enlace={ENLACE_CAMBIAR} centrado>
+    <AuthLayout
+      foto={foto}
+      tarjeta={<TarjetaAvance paso={2} />}
+      enlace={{ texto: '¿Correo equivocado?', etiqueta: 'Cámbialo', a: rutaRegistroPendiente() }}
+      centrado
+    >
       <IconoGrande src={iconoCorreo} />
       <Encabezado titulo="Verifica tu correo">
         {correo ? (
@@ -83,7 +86,11 @@ export function VerificarCorreoPage() {
           Reenviar correo
         </Button>
       )}
-      <button type="button" className={f.enlaceCentrado} onClick={() => navigate('/registro')}>
+      <button
+        type="button"
+        className={f.enlaceCentrado}
+        onClick={() => navigate(rutaRegistroPendiente())}
+      >
         Cambiar correo
       </button>
     </AuthLayout>

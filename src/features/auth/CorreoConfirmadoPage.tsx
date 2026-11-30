@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { Alert, Button } from '@/shared/components'
 import foto from './assets/foto-verificar.jpg'
@@ -6,46 +6,77 @@ import iconoPalomita from './assets/icono-palomita.svg'
 import iconoReloj from './assets/icono-reloj.svg'
 import { AuthLayout, Encabezado, IconoGrande } from './AuthLayout'
 import { useAuth } from './AuthProvider'
-import { leerCorreoPendiente, olvidarCorreoPendiente } from './correo-pendiente'
+import {
+  leerCorreoPendiente,
+  olvidarCorreoPendiente,
+  rutaRegistroPendiente,
+} from './correo-pendiente'
 import { TarjetaAvance } from './Tarjetas'
+import { canjearEnlace } from './verificar-enlace'
 import { useReenviarVerificacion } from './VerificarCorreoPage'
 import f from './formularios.module.css'
 
-// RF-004 · A esta página llega el enlace del correo de verificación.
+// RF-004 · A esta página llega el enlace del correo de verificación (dura 24 horas).
 // Figma: "Verificar correo · confirmado" y "Verificar correo · enlace vencido".
 
-const ENLACE_CAMBIAR = { texto: '¿Correo equivocado?', etiqueta: 'Cámbialo', a: '/registro' }
+type Estado = 'verificando' | 'confirmado' | 'vencido'
 
 export function CorreoConfirmadoPage() {
-  // Supabase avisa de los errores del enlace en la dirección (?error_code=… o #error_code=…).
+  const { client } = useAuth()
+  const navigate = useNavigate()
   const { search, hash } = useLocation()
+  const [tokenHash] = useState(() => new URLSearchParams(search).get('token_hash'))
+  // Enlaces anteriores: Supabase avisaba del error en la dirección (?error_code=… o #error_code=…).
   const codigo =
     new URLSearchParams(search).get('error_code') ??
     new URLSearchParams(hash.slice(1)).get('error_code')
-  return codigo === 'otp_expired' ? <EnlaceVencido /> : <Confirmado />
+  const [estado, setEstado] = useState<Estado>(
+    tokenHash ? 'verificando' : codigo ? 'vencido' : 'confirmado',
+  )
+
+  useEffect(() => {
+    if (!tokenHash) return
+    let activo = true
+    canjearEnlace(client, tokenHash, 'email').then(({ error }) => {
+      if (!activo) return
+      navigate('/verificar-correo/confirmado', { replace: true })
+      setEstado(error ? 'vencido' : 'confirmado')
+    })
+    return () => {
+      activo = false
+    }
+  }, [client, tokenHash, navigate])
+
+  if (estado === 'vencido') return <EnlaceVencido />
+  return <Confirmado verificando={estado === 'verificando'} />
 }
 
-function Confirmado() {
+function enlaceCambiar() {
+  return { texto: '¿Correo equivocado?', etiqueta: 'Cámbialo', a: rutaRegistroPendiente() }
+}
+
+function Confirmado({ verificando }: { verificando: boolean }) {
   const { session, loading } = useAuth()
   const navigate = useNavigate()
 
   useEffect(() => {
-    olvidarCorreoPendiente()
-  }, [])
+    if (!verificando) olvidarCorreoPendiente()
+  }, [verificando])
 
   return (
-    <AuthLayout foto={foto} tarjeta={<TarjetaAvance paso={3} />} enlace={ENLACE_CAMBIAR} centrado>
+    <AuthLayout foto={foto} tarjeta={<TarjetaAvance paso={3} />} enlace={enlaceCambiar()} centrado>
       <IconoGrande src={iconoPalomita} />
-      <Encabezado titulo="¡Correo verificado!">
-        Tu cuenta está lista. Ya puedes buscar y apartar la fecha de tu fiesta.
+      <Encabezado titulo={verificando ? 'Verificando tu correo…' : '¡Correo verificado!'}>
+        {verificando
+          ? 'Un momento, estamos confirmando tu enlace.'
+          : 'Tu cuenta está lista. Ya puedes buscar y apartar la fecha de tu fiesta.'}
       </Encabezado>
-      {/* Si abrió el enlace en otro navegador, el correo ya quedó verificado pero falta entrar. */}
-      {!loading && !session ? (
+      {!verificando && !loading && !session ? (
         <Button fullWidth onClick={() => navigate('/iniciar-sesion')}>
           Iniciar sesión
         </Button>
       ) : (
-        <Button fullWidth loading={loading} onClick={() => navigate('/')}>
+        <Button fullWidth loading={verificando || loading} onClick={() => navigate('/')}>
           Empezar a explorar
         </Button>
       )}
@@ -59,11 +90,11 @@ function EnlaceVencido() {
   const { estado, reenviar } = useReenviarVerificacion(correo)
 
   return (
-    <AuthLayout foto={foto} tarjeta={<TarjetaAvance paso={2} />} enlace={ENLACE_CAMBIAR} centrado>
+    <AuthLayout foto={foto} tarjeta={<TarjetaAvance paso={2} />} enlace={enlaceCambiar()} centrado>
       <IconoGrande src={iconoReloj} />
       <Encabezado titulo="El enlace venció">
-        Por seguridad, los enlaces de verificación duran 1 hora. Te enviamos uno nuevo en cuanto lo
-        pidas.
+        Los enlaces de verificación duran 24 horas y solo se usan una vez. Te enviamos uno nuevo en
+        cuanto lo pidas.
       </Encabezado>
       {estado === 'enviado' && (
         <Alert type="success" title="Te enviamos un enlace nuevo">
@@ -84,7 +115,11 @@ function EnlaceVencido() {
           Inicia sesión para recibir uno nuevo
         </Button>
       )}
-      <button type="button" className={f.enlaceCentrado} onClick={() => navigate('/registro')}>
+      <button
+        type="button"
+        className={f.enlaceCentrado}
+        onClick={() => navigate(rutaRegistroPendiente())}
+      >
         Cambiar correo
       </button>
     </AuthLayout>

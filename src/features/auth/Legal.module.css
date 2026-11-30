@@ -1,0 +1,104 @@
+/* Figma · Términos y condiciones / Aviso de privacidad: índice de 260px + artículo. */
+.pagina {
+  min-height: 100svh;
+  background: var(--color-blanco);
+}
+
+.cuerpo {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: var(--espacio-7);
+  padding: 44px 40px 80px;
+}
+
+.indice {
+  position: sticky;
+  top: 24px;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-1);
+}
+
+.etiqueta {
+  margin-bottom: var(--espacio-2);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-secundario);
+}
+
+.indice a {
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 14px;
+  color: var(--color-secundario);
+  text-decoration: none;
+}
+
+.indice a:hover,
+.indice a:focus-visible {
+  background: var(--color-fondo-claro);
+  color: var(--color-tinta);
+}
+
+.articulo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-4);
+  max-width: 760px;
+  min-width: 0;
+}
+
+.migas {
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
+.migas a {
+  color: inherit;
+}
+
+.articulo h1 {
+  font-size: 42px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.version {
+  font-size: 14px;
+  color: var(--color-secundario);
+}
+
+.seccion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-2);
+  scroll-margin-top: 24px;
+}
+
+.seccion h2 {
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.seccion p {
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--color-secundario);
+}
+
+@media (width < 900px) {
+  .cuerpo {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--espacio-5);
+    padding: var(--espacio-5) var(--espacio-4) var(--espacio-7);
+  }
+
+  .indice {
+    position: static;
+  }
+
+  .articulo h1 {
+    font-size: 32px;
+  }
+}

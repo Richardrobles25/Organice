@@ -28,6 +28,9 @@ Decididos por Nicolás el 28/11/2026; Ricardo los aprueba al revisar el pull req
 - **No hay escritura directa** en reservas, pagos, reembolsos ni horarios. Llegan como funciones (contratos 1.5 y sus bloques).
 - **Cambios delicados del admin** (aprobar proveedores, moderar, reembolsar, suspender reseñas) también serán funciones que anoten en la bitácora, en los bloques B6 y B7.
 - Al registrarse una persona, el trigger `on_auth_user_created` (1.6) crea su perfil, su rol (`usuario` o `proveedor`, nunca `admin`) y sus consentimientos con los datos que manda `signUp`. Ver `supabase/migrations/20261128000002_registro.sql`.
+- **Iniciar sesión pasa por la función de borde `iniciar-sesion`** (RF-006), no directo a Supabase Auth: cuenta los intentos fallidos y bloquea el correo 15 minutos tras 5 seguidos. Los intentos viven en `private.login_attempts`, que solo usa el servidor. Límite: quien llame a la API de Auth sin la app se salta el conteo (le aplican los límites por IP de Supabase); cerrarlo del todo requiere el hook de verificación de contraseña, que no está en el plan gratuito.
+- **Si cambia `profiles.phone`, la base borra `phone_verified_at`** (trigger `profiles_telefono_cambiado`): un teléfono nuevo siempre se vuelve a verificar (RF-005).
+- **Cambiar la contraseña** solo se hace con la sesión que abre el enlace de recuperar (la app lo revisa) y, en Supabase, `secure_password_change` pide volver a identificarse a las sesiones viejas.
 
 ## Funciones disponibles
 
@@ -40,6 +43,7 @@ Decididos por Nicolás el 28/11/2026; Ricardo los aprueba al revisar el pull req
 | `my_client_rating()` | Usuario | Su promedio como cliente |
 | `get_invitation(token)`, `rsvp_invitation(token, respuesta, acompañantes, notas)` | Invitado sin cuenta | Ver y confirmar |
 | `admin_read_conversation(conversación)` | Admin, solo con disputa | Leer el chat; queda en la bitácora |
+| `login_bloqueado_hasta(correo)`, `registrar_intento_login(correo, éxito)` | Solo el servidor (función `iniciar-sesion`) | Bloqueo de 15 minutos tras 5 intentos fallidos (RF-006) |
 
 ## Pendiente
 

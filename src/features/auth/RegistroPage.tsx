@@ -106,7 +106,7 @@ export function RegistroPage() {
       return
     }
 
-    guardarCorreoPendiente(correo)
+    guardarCorreoPendiente(correo, esProveedor ? 'proveedor' : 'usuario')
     navigate('/verificar-correo', { state: { correo } })
   }
 
