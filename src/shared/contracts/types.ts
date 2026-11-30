@@ -128,6 +128,11 @@ export type ProviderPublic = {
   description: string
   category: string
   colonia: string
+  /**
+   * Zona horaria del negocio (`providers.time_zone`, p. ej. `America/Mazatlan`). Las horas de sus
+   * turnos y reservas se muestran en esta zona: `formatTime(x, { timeZone })`.
+   */
+  timeZone: string
   ratingAvg: number | null
   premium: boolean
   depositPct: number

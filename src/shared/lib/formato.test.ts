@@ -7,7 +7,10 @@ import {
   formatMoney,
   formatNumber,
   formatTime,
+  isMexicoTimeZone,
+  MEXICO_TIME_ZONES,
   parseDate,
+  todayIn,
 } from './formato'
 
 // Tepic está en UTC−7 todo el año. Estas pruebas pasan igual en cualquier zona horaria
@@ -48,9 +51,60 @@ describe('fechas', () => {
     expect(formatDateTime('2027-02-15T03:30:00Z')).toBe('14/02/2027 20:30')
   })
 
+  it('muestra la hora del lugar del evento, no la de quien mira', () => {
+    // El mismo instante: 02:00 UTC del 15 de febrero.
+    const instante = '2027-02-15T02:00:00Z'
+    expect(formatTime(instante, { timeZone: 'America/Mazatlan' })).toBe('19:00') // Tepic
+    expect(formatTime(instante, { timeZone: 'America/Bahia_Banderas' })).toBe('20:00') // Nuevo Vallarta
+    expect(formatTime(instante, { timeZone: 'America/Mexico_City' })).toBe('20:00') // Guadalajara
+    expect(formatTime(instante, { timeZone: 'America/Cancun' })).toBe('21:00')
+    expect(formatTime(instante, { timeZone: 'America/Tijuana' })).toBe('18:00')
+    // En Cancún ya es otro día.
+    expect(formatDate('2027-02-15T05:30:00Z', { timeZone: 'America/Cancun' })).toBe('15/02/2027')
+    expect(formatDate('2027-02-15T05:30:00Z', { timeZone: 'America/Mazatlan' })).toBe('14/02/2027')
+  })
+
+  it('sin zona usa la de Tepic', () => {
+    expect(formatTime('2027-02-15T02:00:00Z')).toBe(
+      formatTime('2027-02-15T02:00:00Z', { timeZone: 'America/Mazatlan' }),
+    )
+  })
+
+  it('un día del calendario es el mismo en cualquier zona', () => {
+    expect(formatDate('2027-02-14', { timeZone: 'America/Cancun' })).toBe('14/02/2027')
+    expect(formatDate('2027-02-14', { timeZone: 'America/Tijuana' })).toBe('14/02/2027')
+  })
+
+  it('rechaza una zona horaria que no existe', () => {
+    expect(() => formatTime('2027-02-15T02:00:00Z', { timeZone: 'Hora/De_Tepic' })).toThrow(
+      RangeError,
+    )
+  })
+
   it('rechaza fechas que no existen', () => {
     expect(() => formatDate('2027-02-30')).toThrow(RangeError)
     expect(() => formatDate('no es fecha')).toThrow(RangeError)
+  })
+})
+
+describe('zonas horarias de México', () => {
+  it('todas las zonas de la lista existen en el navegador', () => {
+    for (const zona of MEXICO_TIME_ZONES) {
+      expect(() => formatTime('2027-02-15T02:00:00Z', { timeZone: zona.id })).not.toThrow()
+    }
+  })
+
+  it('reconoce cuáles son de México', () => {
+    expect(isMexicoTimeZone('America/Cancun')).toBe(true)
+    expect(isMexicoTimeZone('Europe/Madrid')).toBe(false)
+  })
+
+  it('calcula el día de hoy en cada lugar', () => {
+    // 23:30 en Tepic del 14 = 06:30 UTC del 15.
+    const ahora = new Date('2027-02-15T06:30:00Z')
+    expect(todayIn({ timeZone: 'America/Mazatlan' }, ahora)).toBe('2027-02-14')
+    expect(todayIn({ timeZone: 'America/Cancun' }, ahora)).toBe('2027-02-15')
+    expect(todayIn({}, ahora)).toBe('2027-02-14')
   })
 })
 

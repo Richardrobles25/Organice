@@ -30,6 +30,7 @@ Además, `providers.payment_account_id`: lo llena Track B y lo usa Track A para 
 - Reprogramar no cambia el estado de la reserva.
 - Los errores usan los códigos de `ContractErrorCode`.
 - Quién llama sale de la sesión, nunca de un parámetro.
+- Días y turnos se calculan en la zona horaria del proveedor (`providers.time_zone`), nunca en la de quien llama ni en UTC: el 14/02 de un salón en Cancún empieza a las 00:00 de Cancún.
 
 ## Cómo usar la versión simulada
 
