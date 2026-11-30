@@ -1,11 +1,21 @@
 import type { RouteObject } from 'react-router'
+import {
+  CorreoConfirmadoPage,
+  IniciarSesionPage,
+  RegistroPage,
+  VerificarCorreoPage,
+} from '@/features/auth'
 import { Inicio, NoEncontrada, Sistema } from './pages'
 
-// Rutas de la app (cimiento 1.6). Cada bloque agrega aquí sus pantallas.
-// Las de acceso (registro, inicio de sesión, recuperar contraseña, perfil) llegan en el siguiente paso.
+// Rutas de la app. Cada bloque agrega aquí sus pantallas.
 
 export const routes: RouteObject[] = [
   { path: '/', element: <Inicio /> },
   { path: '/sistema', element: <Sistema /> },
+  // Cimiento 1.6 · Acceso (RF-001, RF-004, RF-006)
+  { path: '/registro', element: <RegistroPage /> },
+  { path: '/iniciar-sesion', element: <IniciarSesionPage /> },
+  { path: '/verificar-correo', element: <VerificarCorreoPage /> },
+  { path: '/verificar-correo/confirmado', element: <CorreoConfirmadoPage /> },
   { path: '*', element: <NoEncontrada /> },
 ]

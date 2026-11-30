@@ -1,1 +1,5 @@
 export { AuthProvider, useAuth } from './AuthProvider'
+export { CorreoConfirmadoPage } from './CorreoConfirmadoPage'
+export { IniciarSesionPage } from './IniciarSesionPage'
+export { RegistroPage } from './RegistroPage'
+export { VerificarCorreoPage } from './VerificarCorreoPage'

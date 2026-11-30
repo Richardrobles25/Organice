@@ -1,16 +1,33 @@
 import { render, screen } from '@testing-library/react'
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { createMemoryRouter, RouterProvider } from 'react-router'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { routes } from './app/routes'
+import { AuthProvider } from './features/auth'
+
+const sinSesion = {
+  auth: {
+    getSession: vi.fn().mockResolvedValue({ data: { session: null } }),
+    onAuthStateChange: vi.fn(() => ({ data: { subscription: { unsubscribe: vi.fn() } } })),
+  },
+} as unknown as SupabaseClient
 
 function abrir(ruta: string) {
-  render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: [ruta] })} />)
+  render(
+    <AuthProvider client={sinSesion}>
+      <RouterProvider router={createMemoryRouter(routes, { initialEntries: [ruta] })} />
+    </AuthProvider>,
+  )
 }
 
 describe('Rutas', () => {
-  it('muestra el nombre de ORGANICE en el inicio', () => {
+  it('muestra el nombre de ORGANICE en el inicio y cómo entrar', async () => {
     abrir('/')
     expect(screen.getByRole('heading', { name: 'ORGANICE' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Inicia sesión' })).toHaveAttribute(
+      'href',
+      '/iniciar-sesion',
+    )
   })
 
   it('muestra la página no encontrada en una ruta que no existe', () => {

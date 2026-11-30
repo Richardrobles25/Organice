@@ -1,5 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { Link } from 'react-router'
+import { useAuth } from '@/features/auth'
+import { Button } from '@/shared/components'
 
 // Páginas generales que todavía no pertenecen a ningún bloque.
 
@@ -11,7 +13,32 @@ export function Inicio() {
       <img src="/pwa-512x512.png" alt="" width={192} height={192} />
       <h1 className="titulo-grande">ORGANICE</h1>
       <p>Organiza tu fiesta completa en un solo lugar.</p>
+      <EstadoSesion />
     </main>
+  )
+}
+
+/** Provisional hasta que exista el encabezado de la app: muestra si hay sesión. */
+function EstadoSesion() {
+  const { loading, session, client } = useAuth()
+  if (loading) return null
+  if (!session) {
+    return (
+      <p className="inicio-acciones">
+        <Link to="/iniciar-sesion">Inicia sesión</Link> · <Link to="/registro">Crea tu cuenta</Link>
+      </p>
+    )
+  }
+  const nombre = (session.user.user_metadata as { full_name?: string }).full_name
+  return (
+    <div className="inicio-acciones">
+      <p>
+        Hola, <strong>{nombre || session.user.email}</strong>
+      </p>
+      <Button variant="secondary" onClick={() => void client.auth.signOut()}>
+        Cerrar sesión
+      </Button>
+    </div>
   )
 }
 
