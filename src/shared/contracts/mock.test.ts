@@ -50,6 +50,25 @@ describe('apartar', () => {
     expect(created.total).toBe(36000)
   })
 
+  it('al apartar un salón, el evento toma la zona horaria del salón', async () => {
+    const creado = await as('user').createBooking(salon)
+    expect(creado.timeZone).toBe('America/Mazatlan')
+    expect(creado.bookings[0].timeZone).toBe('America/Mazatlan')
+  })
+
+  it('todos los servicios de una fiesta usan la zona del lugar de la fiesta', async () => {
+    // Boda en Puerto Vallarta (hora del centro) con un banquete que viene de Tepic.
+    const boda = await as('user').createBooking({ ...buffet, eventTimeZone: 'America/Mexico_City' })
+    expect(boda.bookings[0].timeZone).toBe('America/Mexico_City')
+    // Se agrega otro servicio a la misma fiesta: conserva la zona del evento, no la del proveedor.
+    const otro = await as('user').createBooking({
+      ...salon,
+      dates: ['2027-03-26'],
+      eventId: boda.eventId,
+    })
+    expect(otro.timeZone).toBe('America/Mexico_City')
+  })
+
   it('no permite doble reserva, y si un día falla no aparta ninguno', async () => {
     await as('user').createBooking(salon)
     await expect(

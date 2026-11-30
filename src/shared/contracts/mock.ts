@@ -146,6 +146,10 @@ export function createMockContracts(store: MockStore, role: Role): Contracts {
         throw new ContractError('date_taken', 'Alguna de las fechas ya está ocupada')
 
       const eventId = input.eventId ?? id('evento')
+      // Una fiesta, una zona: si el evento ya tiene reservas, se usa su zona; si es nuevo, la que
+      // se indique o la del proveedor (al apartar un salón).
+      const existing = [...store.bookings.values()].find((b) => b.eventId === eventId)
+      const timeZone = existing?.timeZone ?? input.eventTimeZone ?? p.timeZone
       const total =
         service.priceUnit === 'persona' ? service.price * input.guestCount : service.price
       const deposit = Math.min(total, Math.max(500, Math.round((total * p.depositPct) / 100)))
@@ -161,6 +165,7 @@ export function createMockContracts(store: MockStore, role: Role): Contracts {
           serviceId: service.id,
           date,
           shiftId: input.shiftId,
+          timeZone,
           guestCount: input.guestCount,
           status: p.requiresDepositToBook ? 'esperando_pago' : 'confirmada',
           total,
@@ -174,6 +179,7 @@ export function createMockContracts(store: MockStore, role: Role): Contracts {
       })
       return {
         eventId,
+        timeZone,
         bookings,
         total: total * bookings.length,
         depositTotal: deposit * bookings.length,

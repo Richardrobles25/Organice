@@ -188,7 +188,7 @@ erDiagram
 
 | Tabla | Dueño | Para qué | Columnas principales | RF |
 |---|---|---|---|---|
-| `events` | A | La fiesta. | user_id, type, name, date, guest_count, budget<br>status (borrador, activo, pasado, cancelado), wizard_step | 27, 29, 30, 47, 55 |
+| `events` | A | La fiesta. | user_id, type, name, date, guest_count, budget<br>time_zone (la del lugar de la fiesta; todas sus reservas la usan)<br>status (borrador, activo, pasado, cancelado), wizard_step | 27, 29, 30, 47, 55 |
 | `event_items` | A | Lo elegido en el Armador, aún sin reservar o ya reservado. | event_id, service_id, booking_id, estimated_price | 27, 29, 30 |
 | `event_templates` | A | Checklist por tipo de evento. | event_type, items (con esencial u opcional) | 28 |
 | `event_tasks` | A | Checklist de cada evento. | event_id, title, essential, done_at, remind_at | 28, 47 |
