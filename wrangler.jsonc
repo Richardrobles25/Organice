@@ -1,0 +1,13 @@
+// Cloudflare Workers: publica la app y crea una vista previa por cada rama (cimiento 1.2).
+// En el panel de Cloudflare el proyecto debe llamarse igual que "name".
+{
+  "name": "organice",
+  "compatibility_date": "2026-11-30",
+  "assets": {
+    // Lo que genera `npm run build`.
+    "directory": "./dist",
+    // Direcciones como /registro abren la app en lugar de marcar error 404.
+    "not_found_handling": "single-page-application",
+  },
+  "preview_urls": true,
+}
