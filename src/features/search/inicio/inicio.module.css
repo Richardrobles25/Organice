@@ -57,6 +57,15 @@
   display: none;
 }
 
+/* Centradas cuando caben; si no caben (celular), se recorren desde el principio. */
+.categorias li:first-child {
+  margin-left: auto;
+}
+
+.categorias li:last-child {
+  margin-right: auto;
+}
+
 .categorias button,
 .todas {
   display: flex;

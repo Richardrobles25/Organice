@@ -88,7 +88,7 @@ type PropsCarrusel = {
 export function Carrusel({ categoria, fecha, busqueda, proveedores, error }: PropsCarrusel) {
   const riel = useRef<HTMLUListElement>(null)
   const [extremos, setExtremos] = useState({ inicio: true, fin: false })
-  const { libres, nombre } = categoriaDe(categoria)
+  const { libres } = categoriaDe(categoria)
 
   useEffect(() => {
     const el = riel.current
@@ -150,8 +150,8 @@ export function Carrusel({ categoria, fecha, busqueda, proveedores, error }: Pro
         </p>
       ) : proveedores.length === 0 ? (
         <p className={s.vacio}>
-          Todavía no hay {nombre.toLowerCase()} libres para el {formatDayMonth(fecha)}. Prueba otra
-          fecha con el buscador de arriba.
+          Todavía no hay {libres.toLowerCase()} el {formatDayMonth(fecha)}. Prueba otra fecha con el
+          buscador de arriba.
         </p>
       ) : (
         <ul className={s.riel} ref={riel}>
