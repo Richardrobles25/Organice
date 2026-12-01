@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { useAuth } from '@/features/auth'
 import { AppHeader, BottomNav } from '@/shared/components'
 import { libresDeCategoria, resumenCategorias, type Resultado, type ResumenCategoria } from '../api'
-import { fechaSugerida, ultimaBusqueda, type Categoria } from '../busqueda'
+import { todayIn } from '@/shared/lib/formato'
+import { ultimaBusqueda, type Categoria } from '../busqueda'
 import {
   ArmadorYSueltos,
   Carrusel,
@@ -28,9 +29,9 @@ type Carga<T> = { clave: string; datos?: T }
 /** Página de inicio (RF-013 y RF-014). Figma: "Inicio · escritorio" e "Inicio · celular". */
 export function InicioPage() {
   const { client, session, loading } = useAuth()
-  // La fecha que se ve es la última que buscó la persona, o el primer sábado a 2 semanas o más.
+  // La fila de proveedores libres siempre es de hoy: el día en que se abre la página.
   const [busqueda] = useState(ultimaBusqueda)
-  const [fecha] = useState(() => busqueda.fecha || fechaSugerida())
+  const [fecha] = useState(() => todayIn())
   const [categoria, setCategoria] = useState<Categoria>(busqueda.categoria)
   const [resumen, setResumen] = useState<Carga<ResumenCategoria[]>>()
   const [libres, setLibres] = useState<Carga<Resultado[]>>()

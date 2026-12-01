@@ -18,7 +18,7 @@ const UNIDAD = { fijo: 'evento', persona: 'persona', hora: 'hora', dia: 'día' }
 export function Portada() {
   return (
     <section className={s.portada} aria-labelledby="titulo-portada">
-      <img className={s.guirnalda} src={guirnalda} alt="" width={220} height={74} />
+      <img className={s.guirnalda} src={guirnalda} alt="" width={204} height={74} />
       <h1 id="titulo-portada" className={`titulo-grande ${s.tituloPortada}`}>
         Tu fiesta,
         <br />
@@ -116,7 +116,7 @@ export function Carrusel({ categoria, fecha, busqueda, proveedores, error }: Pro
       <div className={s.encabezado}>
         <h2 id="titulo-carrusel" className={s.tituloSeccion}>
           <Link to={ver}>
-            {libres} el {formatDayMonth(fecha)}
+            {libres} hoy, {formatDayMonth(fecha)}
             <Flecha lado="derecha-chica" />
           </Link>
         </h2>
@@ -150,8 +150,7 @@ export function Carrusel({ categoria, fecha, busqueda, proveedores, error }: Pro
         </p>
       ) : proveedores.length === 0 ? (
         <p className={s.vacio}>
-          Todavía no hay {libres.toLowerCase()} el {formatDayMonth(fecha)}. Prueba otra fecha con el
-          buscador de arriba.
+          Todavía no hay {libres.toLowerCase()} hoy. Prueba otra fecha con el buscador de arriba.
         </p>
       ) : (
         <ul className={s.riel} ref={riel}>

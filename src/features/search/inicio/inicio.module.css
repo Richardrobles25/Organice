@@ -23,8 +23,8 @@
 }
 
 .guirnalda {
-  width: 220px;
-  height: auto;
+  width: auto;
+  height: 74px;
 }
 
 .tituloPortada {
@@ -583,7 +583,7 @@
   }
 
   .guirnalda {
-    width: 120px;
+    height: 40px;
   }
 
   .tituloPortada {

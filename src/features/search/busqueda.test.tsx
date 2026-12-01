@@ -183,12 +183,18 @@ describe('Inicio', () => {
     responder([salon])
     abrir('/')
     await screen.findByRole('link', { name: 'Salón Uno' })
+    // La fila de libres del inicio es siempre la de hoy.
+    expect(rpc).toHaveBeenCalledWith(
+      'search_providers',
+      expect.objectContaining({ p_date: todayIn() }),
+    )
+    expect(rpc).toHaveBeenCalledWith('category_overview', { p_date: todayIn() })
     await userEvent.click(screen.getByRole('button', { name: /^Catering/ }))
     expect(rpc).toHaveBeenCalledWith(
       'search_providers',
       expect.objectContaining({ p_category: 'catering', p_guests: null }),
     )
-    expect(await screen.findByRole('heading', { name: /Catering libre el/ })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: /Catering libre hoy/ })).toBeInTheDocument()
   })
 
   it('con sesión, el menú de cuenta deja cerrar la sesión', async () => {
