@@ -59,7 +59,7 @@ ORGANICE se construirá como producto completo: los 121 requisitos de la especif
 
 ### ADR-002 · Trabajo por contratos — Aceptada
 
-Para que ninguno dependa del avance del otro, en la Fase 1 se definen juntos: el modelo completo de la base de datos, las funciones compartidas (con su firma y una versión simulada), los tipos de TypeScript y datos de prueba. Cada track programa contra esos contratos. Cambiar un contrato requiere PR aprobado por ambos.
+Para que ninguno dependa del avance del otro, en la Fase 1 se definen juntos: el modelo completo de la base de datos, las funciones compartidas (con su firma y una versión simulada), los tipos de TypeScript y datos de prueba. Cada track programa contra esos contratos. Cambiar un contrato requiere un PR con las pruebas en verde y avisar antes a la otra persona.
 
 ### ADR-003 · Motor de reservas dentro de la base de datos — Aceptada
 
@@ -113,7 +113,8 @@ El reparto está pensado para que cada track tenga sus propias pantallas, carpet
 ### Reglas para no depender uno del otro
 
 - Cada quien modifica solo sus carpetas y sus tablas.
-- Lo compartido (`src/shared`, tipos, contratos, migraciones de tablas ajenas) se cambia solo con PR aprobado por ambos.
+- Lo compartido (`src/shared`, tipos, contratos, migraciones de tablas ajenas) se cambia por PR, avisando antes a la otra persona.
+- Quien hace un PR lo une cuando las pruebas pasan, sin esperar aprobación (decisión del 01/12/2026).
 - Si necesitas algo del otro track que aún no existe, usa la versión simulada del contrato y los datos de prueba. Nunca se espera.
 - Integración solo en los puntos programados (sección 6).
 - El archivo `CODEOWNERS` del repo marca quién es dueño de cada carpeta.

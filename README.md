@@ -138,8 +138,8 @@ docs: actualizar README
 ```
 Pull requests
 Todo cambio entra a `main` por PR.
-El PR lo revisa el otro socio antes de unirlo.
-Definición de terminado: revisado, pruebas pasando y probado en celular.
+Quien hizo el PR lo une cuando las pruebas pasan; no se espera aprobación del otro socio. Si toca algo compartido o una carpeta del otro, se le avisa antes.
+Definición de terminado: pruebas pasando y probado en celular.
 Claude Code
 `CLAUDE.md` contiene el contexto del proyecto, el stack y las reglas de código.
 Tareas pequeñas, una por requisito.

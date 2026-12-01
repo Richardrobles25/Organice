@@ -1,6 +1,6 @@
 # Contratos compartidos (cimiento 1.5)
 
-Aprobados por Nicolás el 28/11/2026; Ricardo los aprueba al revisar el pull request. Cambiarlos requiere un PR aprobado por los dos.
+Aprobados por Nicolás el 28/11/2026 y por Ricardo al revisar el pull request. Cambiarlos requiere un PR con las pruebas en verde y avisar antes a la otra persona (desde el 01/12/2026 ya no se espera su aprobación).
 
 - **Tipos:** `src/shared/contracts/types.ts` (la interfaz `Contracts`).
 - **Versión simulada:** `src/shared/contracts/mock.ts`, en memoria y sin base de datos.

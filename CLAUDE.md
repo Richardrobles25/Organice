@@ -64,7 +64,9 @@ B9 y las fases compartidas son de los dos.
 | Ricardo | `auth`, `bookings`, `events`, `planner`, `reviews`, `subscriptions`, `provider` (menos `calendar`), `admin/business` |
 | Los dos | `media`, `admin` (lo demás) |
 
-**Compartido (cambios solo con PR aprobado por ambos):** `src/shared/`, `supabase/`, `docs/`, `.github/`, `CLAUDE.md` y la configuración de la raíz.
+**Compartido (se cambia por PR avisando antes a la otra persona):** `src/shared/`, `supabase/`, `docs/`, `.github/`, `CLAUDE.md` y la configuración de la raíz.
+
+**Cómo entra un cambio a `main` (decisión del 01/12/2026):** todo entra por Pull Request para que corran las pruebas y quede la vista previa. Quien hizo el PR lo une cuando las pruebas pasan, sin esperar aprobación de la otra persona. Si el cambio toca algo compartido o una carpeta de la otra persona, se le avisa antes de unirlo.
 
 **Track A — Organizador y transacciones**
 Carpetas: `src/features/{search,catalog,planner,bookings,payments,chat,reviews,invitations,events}`
@@ -76,9 +78,9 @@ Carpetas: `src/features/{provider,admin,notifications,account,media,subscription
 Tablas: `providers, services, prices, media, availability, subscriptions, payouts, claims, notifications, coupons, categories, banners, audit_logs, client_reviews, provider_penalties`
 Requisitos: RF-002, 003, 005, 008, 010 a 012, RF-022 a 024, RF-044, RF-056 a 067, RF-069 a 104, RF-109, 111, 112, 114, 115, 118, 119, RF-120, RF-121
 
-**Tabla compartida:** `resource_slots` (horarios ocupados). La usan los dos tracks, se escribe solo con funciones RPC y se cambia con PR aprobado por ambos.
+**Tabla compartida:** `resource_slots` (horarios ocupados). La usan los dos tracks, se escribe solo con funciones RPC y se cambia por PR avisando antes a la otra persona.
 
-**Regla de oro:** cada quien modifica solo sus carpetas y las tablas del bloque que está haciendo. Los contratos compartidos (`docs/contratos.md`, tipos de TypeScript, tablas de otro track) solo se cambian con Pull Request aprobado por ambos socios.
+**Regla de oro:** cada quien modifica solo sus carpetas y las tablas del bloque que está haciendo. Los contratos compartidos (`docs/contratos.md`, tipos de TypeScript, tablas de otro track) solo se cambian por Pull Request y avisando antes a la otra persona.
 
 ### Contratos compartidos (definidos en la Fase 1, en `docs/contratos.md`)
 
@@ -118,6 +120,6 @@ Si necesitas algo del otro track que aún no existe, usa la versión simulada de
 
 - No recortar el alcance a un MVP: el producto se construye completo, por bloques, no por "lo mínimo indispensable".
 - No implementar autenticación, hash de contraseñas o manejo de tarjetas a mano.
-- No modificar carpetas de la otra persona ni algo compartido sin avisar y sin PR aprobado.
+- No modificar carpetas de la otra persona ni algo compartido sin avisarle antes y sin pasar por un PR con las pruebas en verde.
 - No mostrar el contacto del proveedor al usuario antes de que aparte.
 - No permitir que una reserva se confirme sin pasar por las funciones RPC con la restricción de exclusión.
