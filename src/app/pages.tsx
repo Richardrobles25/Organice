@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '@/features/auth'
+import { Buscador } from '@/features/search'
 import { Button } from '@/shared/components'
 
 // Páginas generales que todavía no pertenecen a ningún bloque.
@@ -13,6 +14,7 @@ export function Inicio() {
       <img src="/pwa-512x512.png" alt="" width={192} height={192} />
       <h1 className="titulo-grande">ORGANICE</h1>
       <p>Organiza tu fiesta completa en un solo lugar.</p>
+      <Buscador />
       <EstadoSesion />
     </main>
   )

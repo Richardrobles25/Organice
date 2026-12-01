@@ -10,6 +10,7 @@ import {
   TerminosPage,
   VerificarCorreoPage,
 } from '@/features/auth'
+import { ResultadosPage } from '@/features/search'
 import { Inicio, NoEncontrada, Sistema } from './pages'
 
 // Rutas de la app. Cada bloque agrega aquí sus pantallas.
@@ -17,6 +18,8 @@ import { Inicio, NoEncontrada, Sistema } from './pages'
 export const routes: RouteObject[] = [
   { path: '/', element: <Inicio /> },
   { path: '/sistema', element: <Sistema /> },
+  // Bloque A1 · Búsqueda (RF-013)
+  { path: '/buscar', element: <ResultadosPage /> },
   // Cimiento 1.6 · Acceso (RF-001, RF-004, RF-006, RF-007, RF-009)
   { path: '/registro', element: <RegistroPage /> },
   { path: '/iniciar-sesion', element: <IniciarSesionPage /> },
