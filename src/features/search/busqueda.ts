@@ -80,10 +80,3 @@ export function sumarDias(fecha: string, dias: number): string {
   d.setUTCDate(d.getUTCDate() + dias)
   return d.toISOString().slice(0, 10)
 }
-
-/** Sin fecha elegida, el inicio enseña el primer sábado a 2 semanas o más: es lo que más se busca. */
-export function fechaSugerida(): string {
-  const hoy = todayIn()
-  const dia = new Date(`${sumarDias(hoy, 14)}T12:00:00Z`).getUTCDay()
-  return sumarDias(hoy, 14 + ((6 - dia + 7) % 7))
-}
