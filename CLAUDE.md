@@ -32,7 +32,7 @@ Las invitaciones digitales (RF-049 a RF-055) son una herramienta propia de ORGAN
 |---|---|---|
 | Frontend | React + TypeScript, PWA (Vite) | Un solo código para web y celular, sin pasar por tiendas de apps |
 | Backend | Supabase (PostgreSQL, Auth, Storage, Realtime, Edge Functions) | Un servicio administrado cubre datos, login, archivos y tiempo real; menos código propio = menos huecos de seguridad |
-| Hosting | Vercel o Netlify | CDN incluido |
+| Hosting | Cloudflare Workers (`wrangler.jsonc`), con vista previa por rama en cada PR | CDN incluido |
 | Pruebas | Vitest (unitarias) + Playwright (flujos completos) | — |
 | Motor de reservas | Funciones de Postgres (RPC) + restricción de exclusión por fecha/turno | Hace la doble reserva imposible a nivel de base de datos |
 | Pagos | Adaptador `PaymentProvider`. La primera versión usa **una sola pasarela** (Stripe Connect o Conekta, la que gane la comparación en modo de prueba); la otra se agrega después con el mismo adaptador. Mercado Pago queda descartado | Pagos divididos y pago diferido sin que ORGANICE retenga dinero |
@@ -103,7 +103,9 @@ Si necesitas algo del otro track que aún no existe, usa la versión simulada de
 
 ## 6. Estado del proyecto
 
-- **Fase actual:** Fase 1 — Cimientos (23/11 al 13/12/2026). Listos: proyecto base, revisión automática, base de datos (aplicada en Supabase), permisos, contratos, sistema de diseño y datos de prueba. Faltan: autenticación (1.6) y localización es-MX (1.8), de Ricardo; diseños D01, D02 y D04; la vista previa en la revisión automática.
+- **Fase actual:** Fase 1 — Cimientos (23/11 al 13/12/2026). Listos: proyecto base, revisión automática con vista previa por rama, base de datos (aplicada en Supabase), permisos, contratos, sistema de diseño, datos de prueba, autenticación (1.6) y localización es-MX (1.8). La 1.6 está en la nube y probada de punta a punta en la app publicada (01/12/2026): registro, confirmación de correo, inicio de sesión, recuperación y bloqueo tras 5 intentos. Faltan: diseños D01, D02 y D04.
+- **App publicada:** `https://organice.organiceadmin.workers.dev` (Cloudflare Workers; se publica sola al unir a `main`). Es la Site URL de Supabase Auth.
+- **Correos de la cuenta:** salen por el SMTP de Gmail de `organiceadmin@gmail.com` mientras no exista el dominio propio; al comprarlo se cambia a un proveedor de correo transaccional.
 - **Reparto:** alternado (sección 4).
 - **Carpeta del proyecto:** no clonarlo dentro de iCloud, OneDrive u otra carpeta sincronizada.
 - **Correo del proyecto:** `organiceadmin@gmail.com` (cuenta principal para todas las cuentas de servicio). **Dominio propio:** se compra al inicio de la Fase 1 (decisión del 04/11/2026, que sustituye a la de no comprarlo), antes de configurar el correo transaccional, el login con Google y Facebook y WhatsApp Business, que lo necesitan. Hasta que exista, no usar un dominio en correos, contratos ni configuración.

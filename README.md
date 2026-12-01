@@ -1,6 +1,6 @@
 ORGANICE
 La app que te arma tu fiesta. Marketplace para encontrar, comparar y apartar todo lo necesario para una fiesta (salón, banquete, espectáculo, mobiliario, decoración, fotografía y pastelería) según la fecha y el número de invitados, armando la fiesta completa o contratando cada servicio por separado. Empieza en Tepic, Nayarit, con la meta de operar a nivel nacional.
-> **Estado:** 🟡 Fase 0 – Preparación. El producto aún no está en desarrollo.
+> **Estado:** 🟡 Fase 1 – Cimientos compartidos. Autenticación (1.6) y localización es-MX (1.8) listas y publicadas.
 ---
 Tabla de contenido
 El problema
@@ -43,8 +43,8 @@ Capa	Tecnología
 Frontend	React + TypeScript (PWA)
 Backend y base de datos	Supabase (PostgreSQL, Auth, Storage)
 Pagos	Una sola pasarela con pagos divididos en la primera versión: Stripe Connect o Conekta, por elegir tras compararlas en modo de prueba. Mercado Pago descartado
-Emails transaccionales	Por definir (requiere el dominio propio, que se compra al inicio de la Fase 1)
-Hosting frontend	Por definir (Vercel o Netlify)
+Emails transaccionales	Por ahora, SMTP de Gmail de la cuenta del proyecto; con el dominio propio se cambia a un proveedor transaccional
+Hosting frontend	Cloudflare Workers, con vista previa por rama en cada PR. App publicada: https://organice.organiceadmin.workers.dev
 Reglas técnicas
 La autenticación se maneja con Supabase Auth; no se implementa login a mano.
 ORGANICE no retiene dinero de proveedores: los pagos se dividen en la pasarela, que también libera la parte del proveedor 24 a 48 horas después del evento.
@@ -147,7 +147,7 @@ Pedir pruebas automáticas para todo lo relacionado con reservas y pagos.
 Roadmap
 Fase	Objetivo	Estado
 0 – Preparación	Decisiones pendientes, cuentas, trámites y entrevistas con salones y proveedores	🟡 En curso
-1 – Cimientos compartidos	Proyecto base, modelo de base de datos, seguridad, contratos, autenticación y sistema de diseño (incluye comprar el dominio)	⚪ Pendiente
+1 – Cimientos compartidos	Proyecto base, modelo de base de datos, seguridad, contratos, autenticación y sistema de diseño (incluye comprar el dominio)	🟡 En curso
 2 – Desarrollo en paralelo	Bloques A1 a A8 (organizador y transacciones) y B1 a B9 (proveedor, administración y plataforma)	⚪ Pendiente
 3 – Integración y calidad	Pruebas completas, seguridad, accesibilidad, rendimiento y compatibilidad	⚪ Pendiente
 4 – Legal, fiscal y operación	Figura legal, RFC, PAC, avisos legales y proveedores fundadores (en paralelo desde la Fase 0)	⚪ Pendiente
