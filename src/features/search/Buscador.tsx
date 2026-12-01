@@ -11,10 +11,18 @@ import {
   type Categoria,
 } from './busqueda'
 import { SelectorFecha } from './SelectorFecha'
+import { IconoCampo } from './inicio/iconos'
 import s from './search.module.css'
 
 /** RF-013 · Barra "¿Qué necesitas? · ¿Cuándo? · ¿Cuántos invitados?". */
-export function Buscador({ inicial }: { inicial?: Busqueda }) {
+export function Buscador({
+  inicial,
+  variante = 'compacto',
+}: {
+  inicial?: Busqueda
+  /** `portada` es la barra grande del inicio. */
+  variante?: 'compacto' | 'portada'
+}) {
   const navigate = useNavigate()
   const id = useId()
   const [datos, setDatos] = useState(() => inicial ?? ultimaBusqueda())
@@ -35,9 +43,17 @@ export function Buscador({ inicial }: { inicial?: Busqueda }) {
   }
 
   return (
-    <form className={s.buscador} onSubmit={enviar} noValidate aria-label="Buscar proveedores">
+    <form
+      className={`${s.buscador} ${variante === 'portada' ? s.portada : ''}`}
+      onSubmit={enviar}
+      noValidate
+      aria-label="Buscar proveedores"
+    >
       <div className={s.barra}>
         <div className={s.campo}>
+          <span className={s.icono}>
+            <IconoCampo tipo="que" />
+          </span>
           <label className={s.etiqueta} htmlFor={`${id}-que`}>
             ¿Qué necesitas?
           </label>
@@ -64,6 +80,9 @@ export function Buscador({ inicial }: { inicial?: Busqueda }) {
           }}
         />
         <div className={s.campo}>
+          <span className={s.icono}>
+            <IconoCampo tipo="invitados" />
+          </span>
           <label className={s.etiqueta} htmlFor={`${id}-invitados`}>
             ¿Cuántos invitados?
           </label>

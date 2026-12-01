@@ -33,3 +33,30 @@ export async function buscar(client: SupabaseClient, busqueda: Busqueda) {
     cercanas: (cercanas.data ?? []) as FechaCercana[],
   }
 }
+
+export type ResumenCategoria = {
+  slug: string
+  name: string
+  /** Proveedores libres en la fecha; `null` si no se pidió fecha. */
+  free_count: number | null
+  price_from: number | string | null
+  price_unit: 'fijo' | 'persona' | 'hora' | 'dia' | null
+}
+
+/** RF-014 · Las 7 categorías con su contador de libres y el precio más bajo. */
+export async function resumenCategorias(client: SupabaseClient, fecha: string | null) {
+  const { data, error } = await client.rpc('category_overview', { p_date: fecha })
+  if (error) throw error
+  return (data ?? []) as ResumenCategoria[]
+}
+
+/** Proveedores libres de una categoría en una fecha, sin filtrar por invitados. */
+export async function libresDeCategoria(client: SupabaseClient, categoria: string, fecha: string) {
+  const { data, error } = await client.rpc('search_providers', {
+    p_date: fecha,
+    p_guests: null,
+    p_category: categoria,
+  })
+  if (error) throw error
+  return (data ?? []) as Resultado[]
+}

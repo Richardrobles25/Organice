@@ -21,10 +21,10 @@ function abrir(ruta: string) {
 }
 
 describe('Rutas', () => {
-  it('muestra el nombre de ORGANICE en el inicio y cómo entrar', async () => {
+  it('muestra la portada de ORGANICE en el inicio y cómo entrar', async () => {
     abrir('/')
-    expect(screen.getByRole('heading', { name: 'ORGANICE' })).toBeInTheDocument()
-    expect(await screen.findByRole('link', { name: 'Inicia sesión' })).toHaveAttribute(
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('libre en tu fecha')
+    expect(await screen.findByRole('link', { name: 'Iniciar sesión' })).toHaveAttribute(
       'href',
       '/iniciar-sesion',
     )

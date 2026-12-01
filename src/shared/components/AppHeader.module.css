@@ -121,3 +121,154 @@
     display: none;
   }
 }
+
+/* Sin sesión: botones de cuenta. */
+.header {
+  position: relative;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  height: 42px;
+  padding: 0 20px;
+  background: var(--color-blanco);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-pildora);
+  color: var(--color-tinta);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.oscura {
+  background: var(--color-tinta);
+  border-color: var(--color-tinta);
+  color: var(--color-blanco);
+}
+
+.soloCelular {
+  display: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.menu {
+  position: absolute;
+  top: calc(100% + 1px);
+  right: var(--espacio-4);
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  min-width: 220px;
+  padding: var(--espacio-2);
+  background: var(--color-blanco);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-campo);
+  box-shadow: var(--sombra-flotante);
+}
+
+.menu a {
+  padding: var(--espacio-3);
+  color: var(--color-tinta);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+@media (max-width: 899px) {
+  .soloAncho {
+    display: none;
+  }
+
+  .soloCelular {
+    display: grid;
+  }
+}
+
+/* Con sesión: menú de cuenta. */
+.boton {
+  padding: 0;
+  background: var(--color-blanco);
+  cursor: pointer;
+}
+
+.menuCuenta {
+  position: absolute;
+  top: calc(100% + 1px);
+  right: 40px;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  width: 300px;
+  max-width: calc(100vw - 32px);
+  padding: var(--espacio-2);
+  background: var(--color-blanco);
+  border-radius: var(--radio-tarjeta);
+  box-shadow: var(--sombra-flotante);
+}
+
+.menuCuenta a,
+.menuCuenta p,
+.menuCuenta button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px var(--espacio-3);
+  background: none;
+  border: 0;
+  border-radius: var(--radio-campo);
+  color: var(--color-tinta);
+  font-size: 15px;
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.menuCuenta a:hover,
+.menuCuenta button:hover {
+  background: var(--color-fondo-claro);
+}
+
+.menuCuenta p {
+  cursor: default;
+}
+
+.menuCuenta p span {
+  color: var(--color-atenuado);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.menuCuenta button {
+  font-weight: 700;
+}
+
+.menuCuenta hr {
+  width: 100%;
+  margin: var(--espacio-1) 0;
+  border: 0;
+  border-top: 1px solid var(--color-borde);
+}
+
+.quien {
+  gap: var(--espacio-3);
+  justify-content: flex-start !important;
+}
+
+.quien strong {
+  display: block;
+}
+
+.quien small {
+  color: var(--color-atenuado);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+@media (max-width: 899px) {
+  .menuCuenta {
+    right: var(--espacio-4);
+  }
+}

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Calendar, monthWeeks, toIsoDay, type DayStatus } from '@/shared/components'
 import { formatDate, todayIn } from '@/shared/lib/formato'
+import { IconoCampo } from './inicio/iconos'
 import s from './search.module.css'
 
 type Props = { id: string; valor: string; onCambio: (fecha: string) => void; error?: boolean }
@@ -37,6 +38,9 @@ export function SelectorFecha({ id, valor, onCambio, error }: Props) {
 
   return (
     <div className={s.campo} ref={caja}>
+      <span className={s.icono}>
+        <IconoCampo tipo="cuando" />
+      </span>
       <span className={s.etiqueta} id={`${id}-etiqueta`}>
         ¿Cuándo?
       </span>

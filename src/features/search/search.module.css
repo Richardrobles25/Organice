@@ -213,3 +213,85 @@ span.fecha:not([aria-current]) {
     padding-inline: var(--espacio-4);
   }
 }
+
+/* Barra grande del inicio (Figma, "Portada · Buscador"). */
+.icono {
+  display: none;
+}
+
+.valor {
+  appearance: none;
+  -webkit-appearance: none;
+  border-radius: 0;
+}
+
+select.valor {
+  padding-right: var(--espacio-5);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%236b6d75' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E")
+    no-repeat right center;
+}
+
+.portada .barra {
+  max-width: 1198px;
+  padding: 8px;
+  border: 1px solid var(--color-borde);
+  box-shadow: 0 8px 30px rgb(0 0 0 / 8%);
+}
+
+.portada .campo {
+  padding-inline: 28px;
+  gap: 3px;
+}
+
+.portada .campo + .campo {
+  padding-left: 28px;
+}
+
+.portada .etiqueta {
+  font-size: 13px;
+}
+
+.portada .valor {
+  font-size: 16px;
+  color: var(--color-secundario);
+}
+
+.portada .barra > button {
+  min-height: 60px;
+  padding-inline: 28px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+@media (max-width: 899px) {
+  .portada .barra {
+    padding: 8px;
+    gap: 0;
+    border-radius: 24px;
+  }
+
+  .portada .campo {
+    display: grid;
+    grid-template-columns: 22px 1fr;
+    column-gap: 14px;
+    align-items: center;
+    min-height: 56px;
+    padding: 0 12px;
+  }
+
+  .portada .campo + .campo {
+    padding: 0 12px;
+    border-top: 1px solid var(--color-borde);
+  }
+
+  .portada .campo .icono {
+    display: block;
+    grid-row: 1 / span 2;
+    color: var(--color-tinta);
+  }
+
+  .portada .barra > button {
+    margin-top: 8px;
+    min-height: 52px;
+  }
+}
