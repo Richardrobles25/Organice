@@ -19,6 +19,13 @@
   border: 1.5px solid var(--color-atenuado);
   border-radius: var(--radio-casilla);
   cursor: pointer;
+  transition-property: background-color, border-color, transform;
+  transition-duration: var(--mov-rapido);
+  transition-timing-function: var(--curva-suave);
+}
+
+.input:active {
+  transform: scale(0.9);
 }
 
 .input:checked {
@@ -34,6 +41,14 @@
   border: solid var(--color-blanco);
   border-width: 0 2px 2px 0;
   transform: rotate(45deg);
+  animation: palomita var(--mov-medio) var(--curva-rebote) both;
+}
+
+@keyframes palomita {
+  from {
+    opacity: 0;
+    transform: rotate(45deg) scale(0.3);
+  }
 }
 
 .input[aria-invalid='true'] {

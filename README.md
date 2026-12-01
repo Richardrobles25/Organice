@@ -81,6 +81,8 @@ GitHub Actions revisa cada Pull Request (aplicación y base de datos, ver `.gith
 
 Con `npm run dev`, abre `/sistema` para ver todos los componentes. Se importan desde `src/shared/components`; los colores, fuentes y espacios están en `src/shared/styles/tokens.css`. Siguen las pantallas finales del Figma: Organice Custom v2 en títulos grandes (clase `titulo-grande` o `titulo-seccion`) e Inter en todo lo demás.
 
+Movimiento: las duraciones (`--mov-rapido`, `--mov-medio`, `--mov-lento`), las curvas (`--curva-suave`, `--curva-rebote`) y las animaciones de entrada (`--anim-aparecer`, `--anim-subir`, `--anim-bajar`, `--anim-crecer`) también están en `tokens.css`. En un módulo CSS se usan con `var()`, por ejemplo `animation: var(--anim-subir) var(--mov-lento) var(--curva-suave) both;`, para que Vite no les cambie el nombre. Si la persona pide "Reducir movimiento" en su sistema, se desactivan solas.
+
 Antes de abrir un Pull Request:
 
 ```bash

@@ -35,6 +35,13 @@
   font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
+  transition-property: color, border-color;
+  transition-duration: var(--mov-rapido);
+  transition-timing-function: var(--curva-suave);
+}
+
+.links a:hover {
+  color: var(--color-tinta);
 }
 
 .links a[aria-current='page'] {
@@ -58,6 +65,22 @@
   height: 42px;
   border-radius: var(--radio-pildora);
   color: var(--color-tinta);
+  transition-property: background-color, border-color, transform;
+  transition-duration: var(--mov-rapido);
+  transition-timing-function: var(--curva-suave);
+}
+
+.round:hover {
+  background: var(--color-borde);
+}
+
+.account:hover {
+  border-color: var(--color-placeholder);
+}
+
+.round:active,
+.account:active {
+  transform: scale(0.94);
 }
 
 .round {
@@ -100,6 +123,7 @@
 }
 
 .corner {
+  animation: var(--anim-crecer) var(--mov-medio) var(--curva-rebote) both;
   position: absolute;
   top: -4px;
   right: -4px;

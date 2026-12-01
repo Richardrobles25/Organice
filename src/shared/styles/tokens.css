@@ -42,4 +42,20 @@
   --radio-pildora: 999px;
 
   --sombra-flotante: 0 6px 20px rgb(0 0 0 / 18%);
+
+  /* Movimiento: cortos y suaves para que nada se sienta brusco. Con "Reducir movimiento" del
+     sistema se desactivan (base.css). */
+  --mov-rapido: 140ms; /* cambios de color, borde y presión de botones */
+  --mov-medio: 220ms; /* mensajes, avisos y elementos que aparecen */
+  --mov-lento: 420ms; /* entrada de pantallas y fotos */
+  --mov-escalon: 45ms; /* retraso entre elementos que aparecen uno tras otro */
+  --curva-suave: cubic-bezier(0.2, 0, 0, 1); /* arranca rápido y frena suave */
+  --curva-salida: cubic-bezier(0.3, 0, 0.8, 0.15);
+  --curva-rebote: cubic-bezier(0.34, 1.56, 0.64, 1); /* palomitas e íconos que "brincan" */
+  /* Nombres de las animaciones de base.css. Los módulos CSS las usan con var() para que Vite no
+     les cambie el nombre: animation: var(--anim-subir) var(--mov-lento) var(--curva-suave) both */
+  --anim-aparecer: org-aparecer;
+  --anim-subir: org-subir;
+  --anim-bajar: org-bajar;
+  --anim-crecer: org-crecer;
 }

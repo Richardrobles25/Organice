@@ -47,6 +47,47 @@ input {
   outline-offset: 2px;
 }
 
+/* Animaciones de entrada que usan los componentes (con `:global(org-...)` desde los módulos). */
+@keyframes org-aparecer {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes org-subir {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes org-bajar {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes org-crecer {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+/* Quien pidió "Reducir movimiento" en su sistema no ve animaciones ni transiciones. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 .solo-lectores {
   position: absolute;
   width: 1px;

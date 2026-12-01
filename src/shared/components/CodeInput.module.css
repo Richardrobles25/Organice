@@ -16,10 +16,14 @@
   background: var(--color-blanco);
   border: 1.5px solid var(--color-borde);
   border-radius: var(--radio-campo);
+  transition-property: border-color, box-shadow, transform;
+  transition-duration: var(--mov-rapido);
+  transition-timing-function: var(--curva-suave);
 }
 
 .digit:focus {
   border-color: var(--color-tinta);
   box-shadow: 0 0 0 0.5px var(--color-tinta);
   outline: none;
+  transform: translateY(-2px);
 }

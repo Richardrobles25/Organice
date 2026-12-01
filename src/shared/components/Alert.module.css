@@ -1,4 +1,5 @@
 .alert {
+  animation: var(--anim-bajar) var(--mov-medio) var(--curva-suave) both;
   display: flex;
   gap: var(--espacio-3);
   align-items: flex-start;
@@ -20,6 +21,7 @@
   border-radius: var(--radio-pildora);
   font-size: 12px;
   font-weight: 700;
+  animation: var(--anim-crecer) var(--mov-medio) var(--curva-rebote) 80ms both;
 }
 
 .title {
