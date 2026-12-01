@@ -150,6 +150,8 @@ function Perfil({
   }>({})
   const [estado, setEstado] = useState<'cargando' | 'listo' | 'guardando' | 'guardado'>('cargando')
   const [aviso, setAviso] = useState<string>()
+  // Cada intento de guardar monta el aviso de error de nuevo para que vuelva a sacudirse.
+  const [intento, setIntento] = useState(0)
 
   useEffect(() => {
     let activo = true
@@ -193,6 +195,7 @@ function Perfil({
 
   async function guardar(e: FormEvent) {
     e.preventDefault()
+    setIntento((n) => n + 1)
     const encontrados = {
       nombre: datos.nombre.trim().length < 2 ? 'Escribe tu nombre.' : undefined,
       telefono:
@@ -268,7 +271,12 @@ function Perfil({
         <main className={styles.contenido}>
           {estado === 'guardado' && (
             <div className={styles.toast}>
-              <Alert type="success" title="Cambios guardados">
+              <Alert
+                type="success"
+                title="Cambios guardados"
+                duracion={5000}
+                onCerrar={() => setEstado((e) => (e === 'guardado' ? 'listo' : e))}
+              >
                 Actualizamos tu perfil.
               </Alert>
             </div>
@@ -280,7 +288,7 @@ function Perfil({
           </header>
 
           {aviso && (
-            <Alert type="error" title="No pudimos cargar o guardar tu perfil">
+            <Alert key={intento} type="error" title="No pudimos cargar o guardar tu perfil">
               {aviso}
             </Alert>
           )}

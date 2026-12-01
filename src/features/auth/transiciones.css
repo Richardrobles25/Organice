@@ -1,0 +1,39 @@
+/* Transiciones entre pantallas de acceso (React <ViewTransition> en AuthLayout).
+   La foto se funde con la siguiente y el panel del formulario sale hacia la izquierda mientras el
+   nuevo entra desde la derecha. Con "Reducir movimiento" se apagan (base.css). */
+
+::view-transition-group(acceso-foto) {
+  animation-duration: var(--mov-lento);
+  animation-timing-function: var(--curva-suave);
+}
+
+::view-transition-old(acceso-foto),
+::view-transition-new(acceso-foto) {
+  animation-duration: var(--mov-lento);
+}
+
+::view-transition-group(acceso-panel) {
+  animation-duration: 0s;
+}
+
+::view-transition-old(acceso-panel) {
+  animation: acceso-panel-sale var(--mov-salida) var(--curva-salida) both;
+}
+
+::view-transition-new(acceso-panel) {
+  animation: acceso-panel-entra var(--mov-lento) var(--curva-suave) 60ms both;
+}
+
+@keyframes acceso-panel-sale {
+  to {
+    opacity: 0;
+    transform: translateX(-32px);
+  }
+}
+
+@keyframes acceso-panel-entra {
+  from {
+    opacity: 0;
+    transform: translateX(48px);
+  }
+}

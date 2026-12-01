@@ -101,10 +101,13 @@ function Formulario({
   const [errores, setErrores] = useState<{ contrasena?: string; confirmacion?: string }>({})
   const [aviso, setAviso] = useState<string>()
   const [guardando, setGuardando] = useState(false)
+  // Cada intento monta el aviso de nuevo para que vuelva a sacudirse.
+  const [intento, setIntento] = useState(0)
   const coinciden = confirmacion.length > 0 && confirmacion === contrasena
 
   async function guardar(e: FormEvent) {
     e.preventDefault()
+    setIntento((n) => n + 1)
     const encontrados = {
       contrasena: contrasenaValida(contrasena)
         ? undefined
@@ -140,7 +143,7 @@ function Formulario({
         Elige una contraseña que no hayas usado antes.
       </Encabezado>
       {aviso && (
-        <Alert type="error" title="No pudimos guardar tu contraseña">
+        <Alert key={intento} type="error" title="No pudimos guardar tu contraseña">
           {aviso}
         </Alert>
       )}

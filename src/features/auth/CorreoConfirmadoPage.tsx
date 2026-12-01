@@ -87,7 +87,7 @@ function Confirmado({ verificando }: { verificando: boolean }) {
 function EnlaceVencido() {
   const navigate = useNavigate()
   const correo = leerCorreoPendiente()
-  const { estado, reenviar } = useReenviarVerificacion(correo)
+  const { estado, reenviar, ocultar } = useReenviarVerificacion(correo)
 
   return (
     <AuthLayout foto={foto} tarjeta={<TarjetaAvance paso={2} />} enlace={enlaceCambiar()} centrado>
@@ -97,7 +97,12 @@ function EnlaceVencido() {
         cuanto lo pidas.
       </Encabezado>
       {estado === 'enviado' && (
-        <Alert type="success" title="Te enviamos un enlace nuevo">
+        <Alert
+          type="success"
+          title="Te enviamos un enlace nuevo"
+          duracion={6000}
+          onCerrar={ocultar}
+        >
           Revisa tu correo{correo ? ` (${correo})` : ''}, también la carpeta de spam.
         </Alert>
       )}

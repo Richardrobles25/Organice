@@ -38,6 +38,8 @@ export function RegistroPage() {
   const [errores, setErrores] = useState<ErroresRegistro>({})
   const [aviso, setAviso] = useState<{ tipo: 'error' | 'info'; titulo: string; texto: string }>()
   const [enviando, setEnviando] = useState(false)
+  // Cada intento monta el aviso de nuevo para que vuelva a sacudirse.
+  const [intento, setIntento] = useState(0)
 
   const cambiar = <K extends keyof DatosRegistro>(campo: K, valor: DatosRegistro[K]) => {
     setDatos((d) => ({ ...d, [campo]: valor }))
@@ -47,6 +49,7 @@ export function RegistroPage() {
 
   async function enviar(e: FormEvent) {
     e.preventDefault()
+    setIntento((n) => n + 1)
     const encontrados = validarRegistro(datos)
     setErrores(encontrados)
     if (Object.keys(encontrados).length) {
@@ -125,7 +128,7 @@ export function RegistroPage() {
       </Encabezado>
 
       {aviso && (
-        <Alert type={aviso.tipo} title={aviso.titulo}>
+        <Alert key={intento} type={aviso.tipo} title={aviso.titulo}>
           {aviso.texto}
         </Alert>
       )}

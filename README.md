@@ -83,6 +83,13 @@ Con `npm run dev`, abre `/sistema` para ver todos los componentes. Se importan d
 
 Movimiento: las duraciones (`--mov-rapido`, `--mov-medio`, `--mov-lento`), las curvas (`--curva-suave`, `--curva-rebote`) y las animaciones de entrada (`--anim-aparecer`, `--anim-subir`, `--anim-bajar`, `--anim-crecer`) también están en `tokens.css`. En un módulo CSS se usan con `var()`, por ejemplo `animation: var(--anim-subir) var(--mov-lento) var(--curva-suave) both;`, para que Vite no les cambie el nombre. Si la persona pide "Reducir movimiento" en su sistema, se desactivan solas.
 
+Reglas de movimiento para avisos y errores:
+
+- **Errores:** el aviso y los campos con error se sacuden una vez al enviar, nunca mientras se escribe. Para que vuelva a sacudirse en cada intento, el aviso lleva `key={intento}`. Los errores **no** se ocultan solos.
+- **Confirmaciones de éxito:** `<Alert duracion={5000} onCerrar={…}>` se oculta solo con una barra de tiempo, que se pausa con el cursor encima, al enfocarlo o en otra pestaña. Usar de 4 a 6 segundos.
+- **Esperas** (bloqueo por intentos, "Reenviar enlace en 0:59"): `BarraTiempo` de `features/auth` muestra cuánto falta.
+- **Cambio de pantalla en cuenta y acceso:** `AuthLayout` usa `<ViewTransition>` de React; la foto se funde y el panel se desliza (`features/auth/transiciones.css`).
+
 Antes de abrir un Pull Request:
 
 ```bash
