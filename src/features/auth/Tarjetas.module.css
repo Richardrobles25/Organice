@@ -74,6 +74,32 @@
   display: flex;
   gap: 14px;
   align-items: center;
+  animation: var(--anim-subir) var(--mov-lento) var(--curva-suave) both;
+}
+
+/* Las filas de la tarjeta entran después de la tarjeta, una por una. */
+.lista li:nth-child(1),
+.pasos li:nth-child(1),
+.protecciones li:nth-child(1) {
+  animation-delay: 320ms;
+}
+
+.lista li:nth-child(2),
+.pasos li:nth-child(2),
+.protecciones li:nth-child(2) {
+  animation-delay: 400ms;
+}
+
+.lista li:nth-child(3),
+.pasos li:nth-child(3),
+.protecciones li:nth-child(3) {
+  animation-delay: 480ms;
+}
+
+.lista li:nth-child(4),
+.pasos li:nth-child(4),
+.protecciones li:nth-child(4) {
+  animation-delay: 560ms;
 }
 
 .icono {
@@ -125,6 +151,13 @@
   height: 32px;
   border-radius: var(--radio-pildora);
   font-size: 14px;
+  transition-property: background-color, border-color, color;
+  transition-duration: var(--mov-medio);
+  transition-timing-function: var(--curva-suave);
+}
+
+.pasos li[data-estado='listo'] .numero {
+  animation: var(--anim-crecer) var(--mov-medio) var(--curva-rebote) 520ms both;
 }
 
 .pasos li[data-estado='listo'] .numero {
@@ -169,6 +202,7 @@
   display: flex;
   gap: var(--espacio-3);
   align-items: center;
+  animation: var(--anim-subir) var(--mov-lento) var(--curva-suave) both;
 }
 
 .palomita {

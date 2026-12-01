@@ -10,11 +10,29 @@
   font-size: 16px;
   font-weight: 600;
   cursor: pointer;
+  transition-property: background-color, border-color, color, box-shadow, transform;
+  transition-duration: var(--mov-rapido);
+  transition-timing-function: var(--curva-suave);
+}
+
+.button:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 .primary {
   background: var(--color-tinta);
   color: var(--color-blanco);
+}
+
+.primary:hover:not(:disabled) {
+  background: #2c2d31;
+  box-shadow: 0 6px 16px rgb(23 24 26 / 18%);
+}
+
+.secondary:hover:not(:disabled),
+.social:hover:not(:disabled),
+.claro:hover:not(:disabled) {
+  background: var(--color-fondo-claro);
 }
 
 .secondary {
@@ -54,7 +72,16 @@
   border: 2px solid currentColor;
   border-right-color: transparent;
   border-radius: 50%;
-  animation: girar 0.8s linear infinite;
+  animation:
+    girar 0.8s linear infinite,
+    var(--anim-aparecer) var(--mov-medio) var(--curva-suave);
+}
+
+/* La carga sí se anima aunque se pida reducir movimiento: avisa que algo está pasando. */
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: girar 1.6s linear infinite !important;
+  }
 }
 
 @keyframes girar {

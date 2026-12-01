@@ -27,6 +27,17 @@
   border: 1px solid var(--color-borde);
   border-radius: var(--radio-pildora);
   cursor: pointer;
+  transition-property: background-color, border-color, transform;
+  transition-duration: var(--mov-rapido);
+  transition-timing-function: var(--curva-suave);
+}
+
+.arrows button:hover {
+  background: var(--color-fondo-claro);
+}
+
+.arrows button:active {
+  transform: scale(0.92);
 }
 
 .grid {
@@ -61,6 +72,17 @@
   font-size: 15px;
   font-weight: 500;
   cursor: pointer;
+  transition-property: background-color, color, transform;
+  transition-duration: var(--mov-rapido);
+  transition-timing-function: var(--curva-suave);
+}
+
+.day:not(:disabled):not([data-selected]):hover {
+  background: var(--color-fondo-claro);
+}
+
+.day:not(:disabled):active {
+  transform: scale(0.92);
 }
 
 .day:disabled {
@@ -79,6 +101,7 @@
 }
 
 .day[data-selected='end'] {
+  animation: var(--anim-crecer) var(--mov-medio) var(--curva-rebote);
   background: var(--color-tinta);
   color: var(--color-blanco);
   font-weight: 600;

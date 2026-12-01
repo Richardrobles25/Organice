@@ -33,6 +33,9 @@
   font-size: 14px;
   color: var(--color-secundario);
   text-decoration: none;
+  transition-property: background-color, color;
+  transition-duration: var(--mov-rapido);
+  transition-timing-function: var(--curva-suave);
 }
 
 .indice a:hover,
@@ -47,6 +50,7 @@
   gap: var(--espacio-4);
   max-width: 760px;
   min-width: 0;
+  animation: var(--anim-subir) var(--mov-lento) var(--curva-suave) both;
 }
 
 .migas {

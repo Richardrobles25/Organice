@@ -18,6 +18,13 @@
   background: var(--color-blanco);
   border: 1.5px solid var(--color-borde);
   border-radius: var(--radio-campo);
+  transition-property: border-color, box-shadow, background-color;
+  transition-duration: var(--mov-rapido);
+  transition-timing-function: var(--curva-suave);
+}
+
+.box:hover:not(:focus-within) {
+  border-color: var(--color-placeholder);
 }
 
 .box:focus-within {
@@ -63,6 +70,7 @@
   justify-content: center;
   border-radius: var(--radio-pildora);
   font-weight: 700;
+  animation: var(--anim-crecer) var(--mov-medio) var(--curva-rebote) both;
 }
 
 .ok {
@@ -86,6 +94,7 @@
   align-items: flex-start;
   font-size: 13px;
   font-weight: 500;
+  animation: var(--anim-bajar) var(--mov-medio) var(--curva-suave) both;
 }
 
 .field[data-state='success'] .message {

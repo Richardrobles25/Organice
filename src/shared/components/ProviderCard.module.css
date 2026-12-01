@@ -19,6 +19,11 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  transition: transform var(--mov-lento) var(--curva-suave);
+}
+
+.card:hover .photo img {
+  transform: scale(1.04);
 }
 
 .badge {
@@ -48,6 +53,23 @@
   background: none;
   border: 0;
   cursor: pointer;
+  transition: transform var(--mov-medio) var(--curva-rebote);
+}
+
+.favorite:hover {
+  transform: scale(1.1);
+}
+
+.favorite:active {
+  transform: scale(0.88);
+}
+
+.favorite path {
+  transition: fill var(--mov-rapido) var(--curva-suave);
+}
+
+.favorite[aria-pressed='true'] svg {
+  animation: var(--anim-crecer) var(--mov-medio) var(--curva-rebote);
 }
 
 .favorite path {

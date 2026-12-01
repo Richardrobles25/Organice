@@ -27,6 +27,7 @@
   background-color: var(--color-banner);
   background-size: cover;
   background-position: center;
+  animation: var(--anim-aparecer) var(--mov-lento) var(--curva-suave) both;
 }
 
 /* Velo de la foto y degradado superior para que el logo se lea. */
@@ -65,6 +66,7 @@
 
 .logo {
   align-self: flex-start;
+  animation: var(--anim-bajar) var(--mov-lento) var(--curva-suave) 120ms both;
 }
 
 .logo img {
@@ -81,6 +83,7 @@
   padding: 26px 28px 28px;
   background: var(--color-blanco);
   box-shadow: var(--sombra-flotante);
+  animation: var(--anim-subir) var(--mov-lento) var(--curva-suave) 180ms both;
 }
 
 .contenido {
@@ -102,6 +105,7 @@
   gap: 6px;
   font-size: 14px;
   color: var(--color-secundario);
+  animation: var(--anim-aparecer) var(--mov-lento) var(--curva-suave) 200ms both;
 }
 
 .enlace a {
@@ -117,6 +121,48 @@
   max-width: 440px;
   /* Centrado vertical que no corta el inicio cuando el formulario es más alto que la ventana. */
   margin-block: auto;
+}
+
+/* Cada parte del formulario entra subiendo, una tras otra. Lo que aparece después (avisos,
+   pantallas de "Revisa tu correo") también entra así, porque se monta de nuevo. */
+.formulario > * {
+  animation: var(--anim-subir) var(--mov-lento) var(--curva-suave) both;
+}
+
+.formulario > :nth-child(2) {
+  animation-delay: calc(var(--mov-escalon) * 2);
+}
+
+.formulario > :nth-child(3) {
+  animation-delay: calc(var(--mov-escalon) * 3);
+}
+
+.formulario > :nth-child(4) {
+  animation-delay: calc(var(--mov-escalon) * 4);
+}
+
+.formulario > :nth-child(5) {
+  animation-delay: calc(var(--mov-escalon) * 5);
+}
+
+.formulario > :nth-child(6) {
+  animation-delay: calc(var(--mov-escalon) * 6);
+}
+
+.formulario > :nth-child(7) {
+  animation-delay: calc(var(--mov-escalon) * 7);
+}
+
+.formulario > :nth-child(8) {
+  animation-delay: calc(var(--mov-escalon) * 8);
+}
+
+.formulario > :nth-child(9) {
+  animation-delay: calc(var(--mov-escalon) * 9);
+}
+
+.formulario > :nth-child(10) {
+  animation-delay: calc(var(--mov-escalon) * 10);
 }
 
 .centrado {
@@ -168,6 +214,7 @@
   background: var(--color-fondo-claro);
   border: 1px solid var(--color-borde);
   border-radius: var(--radio-pildora);
+  animation: var(--anim-crecer) 520ms var(--curva-rebote) 120ms both;
 }
 
 /* Celular (Figma · Cuenta y acceso, celular): foto arriba con su tarjeta, formulario abajo. */

@@ -32,13 +32,26 @@
   height: 6px;
   border-radius: var(--radio-pildora);
   background: var(--color-ocupado);
+  transition:
+    background-color var(--mov-medio) var(--curva-suave),
+    transform var(--mov-medio) var(--curva-rebote);
+}
+
+.reglas li {
+  transition: color var(--mov-medio) var(--curva-suave);
+}
+
+.reglas li[data-cumple='true'] {
+  color: var(--color-tinta);
 }
 
 .reglas li[data-cumple='true']::before {
   background: var(--color-disponible);
+  transform: scale(1.35);
 }
 
 .casillaError {
+  animation: var(--anim-bajar) var(--mov-medio) var(--curva-suave) both;
   margin-top: -10px;
   font-size: 13px;
   color: var(--color-ocupado);

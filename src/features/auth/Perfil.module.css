@@ -22,6 +22,7 @@
   border-radius: 12px;
   color: var(--color-tinta);
   text-decoration: none;
+  transition: background-color var(--mov-rapido) var(--curva-suave);
 }
 
 .menu a:hover {
@@ -41,6 +42,31 @@
   min-width: 0;
 }
 
+/* Las secciones del perfil entran subiendo, una tras otra. */
+.contenido > * {
+  animation: var(--anim-subir) var(--mov-lento) var(--curva-suave) both;
+}
+
+.contenido > :nth-child(2) {
+  animation-delay: 60ms;
+}
+
+.contenido > :nth-child(3) {
+  animation-delay: 120ms;
+}
+
+.contenido > :nth-child(4) {
+  animation-delay: 180ms;
+}
+
+.contenido > :nth-child(5) {
+  animation-delay: 240ms;
+}
+
+.contenido > :nth-child(n + 6) {
+  animation-delay: 300ms;
+}
+
 .toast {
   position: fixed;
   top: 96px;
@@ -48,6 +74,12 @@
   z-index: 10;
   box-shadow: var(--sombra-flotante);
   border-radius: var(--radio-campo);
+  animation: var(--anim-bajar) var(--mov-medio) var(--curva-suave) both;
+}
+
+/* El aviso de "Guardado" aparece al instante, sin el retraso de las secciones. */
+.contenido > .toast {
+  animation-delay: 0ms;
 }
 
 .encabezado {
@@ -162,6 +194,17 @@
   border-radius: var(--radio-pildora);
   font-size: 14px;
   cursor: pointer;
+  transition-property: background-color, border-color, color, transform;
+  transition-duration: var(--mov-rapido);
+  transition-timing-function: var(--curva-suave);
+}
+
+.chips button:hover {
+  border-color: var(--color-placeholder);
+}
+
+.chips button:active {
+  transform: scale(0.95);
 }
 
 .chips button[aria-pressed='true'] {
@@ -189,6 +232,7 @@
   font-size: 12px;
   font-weight: 600;
   color: var(--color-tinta);
+  animation: var(--anim-crecer) var(--mov-medio) var(--curva-rebote) both;
 }
 
 @media (width < 900px) {
