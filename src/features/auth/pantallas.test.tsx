@@ -2,12 +2,19 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createMemoryRouter, RouterProvider } from 'react-router'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { routes } from '@/app/routes'
 import { AuthProvider } from './AuthProvider'
+import { olvidarCanjes } from './verificar-enlace'
 
-// Pantallas de acceso con un Supabase falso: se revisa qué le piden a Supabase Auth y qué ve la
-// persona en cada respuesta.
+// Pantallas de acceso con un Supabase falso: se revisa qué le piden a Supabase y qué ve la persona
+// en cada respuesta.
+
+/** Respuesta de la función de borde `iniciar-sesion`, como la entrega `functions.invoke`. */
+function respuestaFuncion(status: number, cuerpo: Record<string, unknown>) {
+  if (status < 300) return { data: cuerpo, error: null }
+  return { data: null, error: { context: new Response(JSON.stringify(cuerpo), { status }) } }
+}
 
 function supabaseFalso() {
   const auth = {
@@ -15,13 +22,16 @@ function supabaseFalso() {
     onAuthStateChange: vi.fn(() => ({ data: { subscription: { unsubscribe: vi.fn() } } })),
     signOut: vi.fn().mockResolvedValue({ error: null }),
     signUp: vi.fn(),
-    signInWithPassword: vi.fn(),
+    setSession: vi.fn().mockResolvedValue({ data: {}, error: null }),
+    verifyOtp: vi.fn(),
     resend: vi.fn().mockResolvedValue({ error: null }),
   }
-  return { auth, client: { auth } as unknown as SupabaseClient }
+  const functions = { invoke: vi.fn() }
+  return { auth, functions, client: { auth, functions } as unknown as SupabaseClient }
 }
 
 let falso: ReturnType<typeof supabaseFalso>
+const canales: BroadcastChannel[] = []
 
 function abrir(ruta: string) {
   const router = createMemoryRouter(routes, { initialEntries: [ruta] })
@@ -37,6 +47,11 @@ beforeEach(() => {
   falso = supabaseFalso()
   localStorage.clear()
   sessionStorage.clear()
+  olvidarCanjes()
+})
+
+afterEach(() => {
+  for (const c of canales.splice(0)) c.close()
 })
 
 async function llenarRegistro(user: ReturnType<typeof userEvent.setup>) {
@@ -81,8 +96,8 @@ describe('registro (RF-001)', () => {
         data: {
           full_name: 'Ana Ramírez',
           account_type: 'usuario',
-          terms_version: '2026-11',
-          privacy_version: '2026-11',
+          terms_version: '1.0',
+          privacy_version: '1.0',
         },
       },
     })
@@ -101,6 +116,24 @@ describe('registro (RF-001)', () => {
     await llenarRegistro(user)
     await user.click(screen.getByRole('button', { name: 'Crear cuenta' }))
     expect(falso.auth.signUp.mock.calls[0][0].options.data.account_type).toBe('proveedor')
+  })
+
+  it('"Cambiar correo" regresa al registro de negocio si así se registró', async () => {
+    falso.auth.signUp.mockResolvedValue({
+      data: { user: { identities: [{ id: '1' }] }, session: null },
+      error: null,
+    })
+    const user = userEvent.setup()
+    const router = abrir('/registro?tipo=proveedor')
+    await llenarRegistro(user)
+    await user.click(screen.getByRole('button', { name: 'Crear cuenta' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/verificar-correo'))
+    expect(screen.getByRole('link', { name: 'Cámbialo' })).toHaveAttribute(
+      'href',
+      '/registro?tipo=proveedor',
+    )
+    await user.click(screen.getByRole('button', { name: 'Cambiar correo' }))
+    expect(router.state.location.search).toBe('?tipo=proveedor')
   })
 
   it('avisa si el correo ya tiene cuenta', async () => {
@@ -128,34 +161,47 @@ describe('inicio de sesión (RF-006)', () => {
     await user.click(screen.getByRole('button', { name: 'Iniciar sesión' }))
   }
 
-  it('entra y vuelve al inicio', async () => {
-    falso.auth.signInWithPassword.mockResolvedValue({ data: {}, error: null })
+  it('entra por la función de bloqueo y vuelve al inicio', async () => {
+    falso.functions.invoke.mockResolvedValue(
+      respuestaFuncion(200, { access_token: 'a', refresh_token: 'r' }),
+    )
     const user = userEvent.setup()
     const router = abrir('/iniciar-sesion')
     await entrar(user)
-    expect(falso.auth.signInWithPassword).toHaveBeenCalledWith({
-      email: 'ana@ejemplo.test',
-      password: 'Fiesta-2027',
+    expect(falso.functions.invoke).toHaveBeenCalledWith('iniciar-sesion', {
+      body: { email: 'ana@ejemplo.test', password: 'Fiesta-2027' },
     })
+    expect(falso.auth.setSession).toHaveBeenCalledWith({ access_token: 'a', refresh_token: 'r' })
     await waitFor(() => expect(router.state.location.pathname).toBe('/'))
   })
 
   it('avisa si el correo o la contraseña están mal', async () => {
-    falso.auth.signInWithPassword.mockResolvedValue({
-      data: {},
-      error: { code: 'invalid_credentials', status: 400 },
-    })
+    falso.functions.invoke.mockResolvedValue(respuestaFuncion(400, { code: 'invalid_credentials' }))
     const user = userEvent.setup()
     abrir('/iniciar-sesion')
     await entrar(user)
     expect(await screen.findByText('Correo o contraseña incorrectos')).toBeInTheDocument()
   })
 
-  it('pausa tras demasiados intentos', async () => {
-    falso.auth.signInWithPassword.mockResolvedValue({
-      data: {},
-      error: { code: 'over_request_rate_limit', status: 429 },
-    })
+  it('tras 5 intentos bloquea el formulario 15 minutos', async () => {
+    const hasta = new Date(Date.now() + 15 * 60 * 1000)
+    falso.functions.invoke.mockResolvedValue(
+      respuestaFuncion(429, { code: 'cuenta_bloqueada', hasta: hasta.toISOString() }),
+    )
+    const user = userEvent.setup()
+    abrir('/iniciar-sesion')
+    await entrar(user)
+    expect(await screen.findByText('Acceso bloqueado por seguridad')).toBeInTheDocument()
+    expect(screen.getByText('Cuidamos tu cuenta')).toBeInTheDocument()
+    expect(screen.getByLabelText('Correo electrónico')).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Iniciar sesión' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Recuperar mi contraseña' })).toBeEnabled()
+  })
+
+  it('pausa si Supabase limita los intentos por IP', async () => {
+    falso.functions.invoke.mockResolvedValue(
+      respuestaFuncion(429, { code: 'over_request_rate_limit' }),
+    )
     const user = userEvent.setup()
     abrir('/iniciar-sesion')
     await entrar(user)
@@ -163,10 +209,7 @@ describe('inicio de sesión (RF-006)', () => {
   })
 
   it('si no ha verificado su correo, lo manda a verificarlo', async () => {
-    falso.auth.signInWithPassword.mockResolvedValue({
-      data: {},
-      error: { code: 'email_not_confirmed', status: 400 },
-    })
+    falso.functions.invoke.mockResolvedValue(respuestaFuncion(400, { code: 'email_not_confirmed' }))
     const user = userEvent.setup()
     const router = abrir('/iniciar-sesion')
     await entrar(user)
@@ -176,17 +219,35 @@ describe('inicio de sesión (RF-006)', () => {
     ).toBeInTheDocument()
   })
 
-  it('sin "Recordarme", la sesión se cierra al volver a abrir el navegador', async () => {
-    falso.auth.signInWithPassword.mockResolvedValue({ data: {}, error: null })
-    const user = userEvent.setup()
+  it('tiene un enlace para registrar un negocio', () => {
     abrir('/iniciar-sesion')
-    await user.click(screen.getByRole('checkbox', { name: 'Recordarme' }))
-    await entrar(user)
-    await waitFor(() => expect(localStorage.getItem('organice:sesion-temporal')).toBe('1'))
-    // Se cierra el navegador: sessionStorage se borra.
-    sessionStorage.clear()
+    expect(screen.getByRole('link', { name: 'Regístralo en ORGANICE' })).toHaveAttribute(
+      'href',
+      '/registro?tipo=proveedor',
+    )
+  })
+})
+
+describe('"Recordarme" (RF-006)', () => {
+  it('sin marcarlo, la sesión se cierra al volver a abrir el navegador', async () => {
+    localStorage.setItem('organice:sesion-temporal', '1')
+    // Navegador nuevo: sessionStorage vacío y ninguna otra pestaña abierta.
     abrir('/')
     await waitFor(() => expect(falso.auth.signOut).toHaveBeenCalledWith({ scope: 'local' }))
+  })
+
+  it('sin marcarlo, abrir otra pestaña NO cierra la sesión', async () => {
+    localStorage.setItem('organice:sesion-temporal', '1')
+    // Otra pestaña de la misma sesión sigue abierta y contesta.
+    const otraPestana = new BroadcastChannel('organice:sesion')
+    canales.push(otraPestana)
+    otraPestana.onmessage = (e) => {
+      if (e.data === 'hay-alguien') otraPestana.postMessage('aqui-estoy')
+    }
+    abrir('/')
+    await screen.findByRole('link', { name: 'Inicia sesión' })
+    expect(falso.auth.signOut).not.toHaveBeenCalled()
+    expect(sessionStorage.getItem('organice:sesion-temporal')).toBe('1')
   })
 })
 
@@ -202,16 +263,23 @@ describe('verificar correo (RF-004)', () => {
     expect(await screen.findByText('Te enviamos otro correo')).toBeInTheDocument()
   })
 
-  it('el enlace confirmado muestra la cuenta lista', async () => {
-    abrir('/verificar-correo/confirmado?code=abc')
-    expect(screen.getByRole('heading', { name: '¡Correo verificado!' })).toBeInTheDocument()
+  it('canjea el enlace del correo (funciona en cualquier navegador)', async () => {
+    falso.auth.verifyOtp.mockResolvedValue({ data: { session: {}, user: {} }, error: null })
+    abrir('/verificar-correo/confirmado?token_hash=abc&type=email')
+    expect(await screen.findByRole('heading', { name: '¡Correo verificado!' })).toBeInTheDocument()
+    expect(falso.auth.verifyOtp).toHaveBeenCalledWith({ token_hash: 'abc', type: 'email' })
   })
 
   it('el enlace vencido permite pedir uno nuevo', async () => {
+    falso.auth.verifyOtp.mockResolvedValue({
+      data: { session: null, user: null },
+      error: { code: 'otp_expired', status: 403 },
+    })
     localStorage.setItem('organice:correo-pendiente', 'ana@ejemplo.test')
     const user = userEvent.setup()
-    abrir('/verificar-correo/confirmado?error=access_denied&error_code=otp_expired')
-    expect(screen.getByRole('heading', { name: 'El enlace venció' })).toBeInTheDocument()
+    abrir('/verificar-correo/confirmado?token_hash=viejo&type=email')
+    expect(await screen.findByRole('heading', { name: 'El enlace venció' })).toBeInTheDocument()
+    expect(screen.getByText(/duran 24 horas/)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Enviar un enlace nuevo' }))
     expect(await screen.findByText('Te enviamos un enlace nuevo')).toBeInTheDocument()
   })

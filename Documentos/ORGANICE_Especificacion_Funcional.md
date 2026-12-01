@@ -3,7 +3,9 @@
 *Documento de referencia para desarrollo del sistema*
 **Marketplace de servicios para eventos y fiestas**
 
-Autor: Nicolás · Tepic, Nayarit · Abril 2026 · *Versión 1.1 (actualizada el 04/11/2026)*
+Autor: Nicolás · Tepic, Nayarit · Abril 2026 · *Versión 1.2 (actualizada el 30/11/2026)*
+
+> **Cambios de la versión 1.2:** al implementar la autenticación (cimiento 1.6): la contraseña pide también minúscula y un símbolo, como el diseño de Figma (RF-001), y "Recordarme" mantiene la sesión abierta hasta que la persona la cierre, sin vencer a los 30 días (RF-006; decisión de Ricardo para no pedir iniciar sesión a cada rato).
 
 > **Cambios de la versión 1.1:** se resolvieron contradicciones con CLAUDE.md y la Guía v2: monto y reembolso del anticipo (RF-031, RF-037), pago diferido en lugar de retención (RF-074, RF-075), tarifa de servicio al usuario (RF-095), pago en efectivo solo por OXXO y sin Mercado Pago (RF-035), contacto del proveedor solo tras apartar (RF-020, RF-042), categorías con Pastelería (RF-014), reserva de un solo servicio como evento (RF-027, RF-031, RF-047), pasarela única en la primera versión (RF-105, RF-106) y seguridad delegada a Supabase Auth (RF-001, RF-108).
 
@@ -60,7 +62,7 @@ Todas las funcionalidades relacionadas con el registro, inicio de sesión y gest
 
 - Formulario con campos: nombre completo, email, contraseña, confirmación de contraseña.
 - Validación de email en formato correcto y que no esté ya registrado.
-- Validación de contraseña: mínimo 8 caracteres, al menos una mayúscula, un número.
+- Validación de contraseña: mínimo 8 caracteres, con al menos una mayúscula, una minúscula, un número y un símbolo.
 - La contraseña se protege con el hash que aplica Supabase Auth; no se implementa a mano.
 - Envío automático de email de verificación al registrarse.
 - El usuario no puede reservar hasta que verifique su email.
@@ -111,7 +113,7 @@ Todas las funcionalidades relacionadas con el registro, inicio de sesión y gest
 *Pantalla de inicio de sesión con email y contraseña.*
 
 - Formulario simple: email y contraseña.
-- Opción "Recordarme" que mantiene sesión activa por 30 días.
+- Opción "Recordarme" que mantiene la sesión activa hasta que la persona la cierre (sin vencimiento). Sin "Recordarme", la sesión se cierra al cerrar el navegador.
 - Mensajes de error claros pero sin revelar si el email existe o no (por seguridad).
 - Bloqueo temporal (15 minutos) después de 5 intentos fallidos consecutivos.
 - Redirect automático a la pantalla que intentaba visitar antes del login.

@@ -57,11 +57,11 @@ export function Separador({ children }: { children: ReactNode }) {
 }
 
 /** Título y descripción de cada pantalla. */
-export function Encabezado({ titulo, children }: { titulo: string; children: ReactNode }) {
+export function Encabezado({ titulo, children }: { titulo: string; children?: ReactNode }) {
   return (
     <header className={styles.encabezado}>
       <h1>{titulo}</h1>
-      <p>{children}</p>
+      {children && <p>{children}</p>}
     </header>
   )
 }

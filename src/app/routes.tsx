@@ -4,8 +4,10 @@ import {
   IniciarSesionPage,
   NuevaContrasenaPage,
   PerfilPage,
+  PrivacidadPage,
   RecuperarPage,
   RegistroPage,
+  TerminosPage,
   VerificarCorreoPage,
 } from '@/features/auth'
 import { Inicio, NoEncontrada, Sistema } from './pages'
@@ -23,5 +25,7 @@ export const routes: RouteObject[] = [
   { path: '/recuperar', element: <RecuperarPage /> },
   { path: '/recuperar/nueva', element: <NuevaContrasenaPage /> },
   { path: '/cuenta', element: <PerfilPage /> },
+  { path: '/terminos', element: <TerminosPage /> },
+  { path: '/privacidad', element: <PrivacidadPage /> },
   { path: '*', element: <NoEncontrada /> },
 ]

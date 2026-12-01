@@ -1,13 +1,15 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Navigate, NavLink, useLocation } from 'react-router'
-import { Alert, AppHeader, Button, TextField } from '@/shared/components'
+import { Alert, AppHeader, Button, Checkbox, TextField } from '@/shared/components'
 import avatarVacio from './assets/avatar-grande.svg'
 import puntoVerde from './assets/punto-verde.svg'
 import { useAuth } from './AuthProvider'
 import { mensajeGeneral } from './errores'
 import styles from './Perfil.module.css'
 
-// RF-009 · Ver y editar el perfil personal. Figma: "Mi perfil · edición" y "Mi perfil · cambios guardados".
+// RF-009 · Ver y editar el perfil personal: nombre, apellidos, teléfono, fecha de nacimiento,
+// idioma, tipo de evento favorito y cómo recibir avisos.
+// Figma: "Mi perfil · edición" y "Mi perfil · cambios guardados".
 
 /** Mismos nombres que usa `events.type`. */
 const TIPOS_DE_EVENTO = ['XV años', 'Boda', 'Cumpleaños', 'Bautizo', 'Otro']
@@ -31,18 +33,67 @@ const NAVEGACION = [
   { label: 'Mensajes', href: '/mensajes' },
 ]
 
+/** Canales de avisos que elige la persona (tabla `notification_preferences`). */
+const CANALES = [
+  { id: 'email', texto: 'Correo electrónico · reservas, pagos y recordatorios', porDefecto: true },
+  { id: 'push', texto: 'Notificaciones push · en tu celular o navegador', porDefecto: true },
+  { id: 'sms', texto: 'SMS · solo avisos urgentes de tus reservas', porDefecto: false },
+] as const
+type Canal = (typeof CANALES)[number]['id']
+/** Cada canal se aplica a estas categorías; las promociones se eligen aparte (bloque B4). */
+const CATEGORIAS = ['reservas', 'mensajes', 'sistema'] as const
+
 type Perfil = {
   full_name: string | null
+  last_name: string | null
   phone: string | null
   phone_verified_at: string | null
+  birth_date: string | null
   avatar_url: string | null
   favorite_event_type: string | null
 }
 
-type Formulario = { nombre: string; telefono: string; tipo: string | null }
+type Avisos = Record<Canal, boolean>
 
-function aFormulario(p: Perfil): Formulario {
-  return { nombre: p.full_name ?? '', telefono: p.phone ?? '', tipo: p.favorite_event_type }
+type Formulario = {
+  nombre: string
+  apellidos: string
+  telefono: string
+  nacimiento: string
+  tipo: string | null
+  avisos: Avisos
+}
+
+const AVISOS_POR_DEFECTO = Object.fromEntries(CANALES.map((c) => [c.id, c.porDefecto])) as Avisos
+
+function aFormulario(p: Perfil, avisos: Avisos): Formulario {
+  return {
+    nombre: p.full_name ?? '',
+    apellidos: p.last_name ?? '',
+    telefono: p.phone ?? '',
+    nacimiento: p.birth_date ?? '',
+    tipo: p.favorite_event_type,
+    avisos,
+  }
+}
+
+/** Un canal está activo si no hay preferencias guardadas (se usa el valor por defecto) o si alguna lo está. */
+function leerAvisos(filas: { channel: string; enabled: boolean }[]): Avisos {
+  const avisos = { ...AVISOS_POR_DEFECTO }
+  for (const c of CANALES) {
+    const delCanal = filas.filter((f) => f.channel === c.id)
+    if (delCanal.length) avisos[c.id] = delCanal.some((f) => f.enabled)
+  }
+  return avisos
+}
+
+const mismo = (a: Formulario, b: Formulario) => JSON.stringify(a) === JSON.stringify(b)
+
+/** Fecha de nacimiento razonable: no en el futuro y después de 1900. */
+function nacimientoValido(valor: string): boolean {
+  if (!valor) return true
+  const fecha = Date.parse(valor)
+  return !Number.isNaN(fecha) && valor >= '1900-01-01' && fecha <= Date.now()
 }
 
 /** Acepta 10 dígitos de México, con o sin +52, espacios o guiones. */
@@ -76,40 +127,64 @@ function Perfil({
   correoVerificado: boolean
 }) {
   const { client } = useAuth()
-  const [guardado, setGuardado] = useState<Perfil>()
-  const [datos, setDatos] = useState<Formulario>({ nombre: '', telefono: '', tipo: null })
-  const [errores, setErrores] = useState<{ nombre?: string; telefono?: string }>({})
+  const [perfil, setPerfil] = useState<Perfil>()
+  const [guardado, setGuardado] = useState<Formulario>()
+  const [datos, setDatos] = useState<Formulario>(() =>
+    aFormulario(
+      {
+        full_name: null,
+        last_name: null,
+        phone: null,
+        phone_verified_at: null,
+        birth_date: null,
+        avatar_url: null,
+        favorite_event_type: null,
+      },
+      AVISOS_POR_DEFECTO,
+    ),
+  )
+  const [errores, setErrores] = useState<{
+    nombre?: string
+    telefono?: string
+    nacimiento?: string
+  }>({})
   const [estado, setEstado] = useState<'cargando' | 'listo' | 'guardando' | 'guardado'>('cargando')
   const [aviso, setAviso] = useState<string>()
 
   useEffect(() => {
     let activo = true
-    client
-      .from('profiles')
-      .select('full_name, phone, phone_verified_at, avatar_url, favorite_event_type')
-      .eq('id', usuarioId)
-      .single()
-      .then(({ data, error }) => {
-        if (!activo) return
-        if (error || !data) {
-          setAviso(mensajeGeneral(error))
-          setEstado('listo')
-          return
-        }
-        setGuardado(data as Perfil)
-        setDatos(aFormulario(data as Perfil))
+    Promise.all([
+      client
+        .from('profiles')
+        .select(
+          'full_name, last_name, phone, phone_verified_at, birth_date, avatar_url, favorite_event_type',
+        )
+        .eq('id', usuarioId)
+        .single(),
+      client.from('notification_preferences').select('channel, enabled').eq('user_id', usuarioId),
+    ]).then(([perfilR, avisosR]) => {
+      if (!activo) return
+      if (perfilR.error || !perfilR.data) {
+        setAviso(mensajeGeneral(perfilR.error))
         setEstado('listo')
-      })
+        return
+      }
+      const p = perfilR.data as Perfil
+      const form = aFormulario(
+        p,
+        leerAvisos((avisosR.data ?? []) as { channel: string; enabled: boolean }[]),
+      )
+      setPerfil(p)
+      setGuardado(form)
+      setDatos(form)
+      setEstado('listo')
+    })
     return () => {
       activo = false
     }
   }, [client, usuarioId])
 
-  const sinCambios =
-    guardado !== undefined &&
-    datos.nombre === (guardado.full_name ?? '') &&
-    datos.telefono === (guardado.phone ?? '') &&
-    datos.tipo === guardado.favorite_event_type
+  const sinCambios = guardado !== undefined && mismo(datos, guardado)
 
   const cambiar = (cambio: Partial<Formulario>) => {
     setDatos((d) => ({ ...d, ...cambio }))
@@ -119,37 +194,64 @@ function Perfil({
   async function guardar(e: FormEvent) {
     e.preventDefault()
     const encontrados = {
-      nombre: datos.nombre.trim().length < 2 ? 'Escribe tu nombre completo.' : undefined,
+      nombre: datos.nombre.trim().length < 2 ? 'Escribe tu nombre.' : undefined,
       telefono:
         datos.telefono.trim() && !telefonoValido(datos.telefono)
           ? 'Escribe un teléfono de 10 dígitos, como 311 555 0123.'
           : undefined,
+      nacimiento: nacimientoValido(datos.nacimiento)
+        ? undefined
+        : 'Revisa la fecha: no puede ser en el futuro.',
     }
     setErrores(encontrados)
-    if (encontrados.nombre || encontrados.telefono) return
+    if (encontrados.nombre || encontrados.telefono || encontrados.nacimiento) return
 
     setEstado('guardando')
     setAviso(undefined)
     const cambios = {
       full_name: datos.nombre.trim(),
+      last_name: datos.apellidos.trim() || null,
       phone: datos.telefono.trim() || null,
+      birth_date: datos.nacimiento || null,
       favorite_event_type: datos.tipo,
     }
-    const { error } = await client.from('profiles').update(cambios).eq('id', usuarioId)
+    const [perfilR, avisosR] = await Promise.all([
+      client.from('profiles').update(cambios).eq('id', usuarioId),
+      client.from('notification_preferences').upsert(
+        CANALES.flatMap((c) =>
+          CATEGORIAS.map((categoria) => ({
+            user_id: usuarioId,
+            category: categoria,
+            channel: c.id,
+            enabled: datos.avisos[c.id],
+          })),
+        ),
+        { onConflict: 'user_id,category,channel' },
+      ),
+    ])
+    const error = perfilR.error ?? avisosR.error
     if (error) {
       setAviso(mensajeGeneral(error))
       setEstado('listo')
       return
     }
-    const nuevo = { ...guardado!, ...cambios }
-    setGuardado(nuevo)
-    setDatos(aFormulario(nuevo))
+    // Si cambió el teléfono, la base le quita la verificación (RF-005).
+    const nuevoPerfil: Perfil = {
+      ...perfil!,
+      ...cambios,
+      phone_verified_at:
+        cambios.phone === perfil?.phone ? (perfil?.phone_verified_at ?? null) : null,
+    }
+    const form = aFormulario(nuevoPerfil, datos.avisos)
+    setPerfil(nuevoPerfil)
+    setGuardado(form)
+    setDatos(form)
     setEstado('guardado')
   }
 
   // El teléfono se muestra como verificado solo si es el mismo que se verificó (RF-005, bloque B8).
   const telefonoVerificado =
-    Boolean(guardado?.phone_verified_at) && datos.telefono === (guardado?.phone ?? '')
+    Boolean(perfil?.phone_verified_at) && datos.telefono === (perfil?.phone ?? '')
 
   return (
     <div className={styles.pagina}>
@@ -185,7 +287,7 @@ function Perfil({
 
           <section className={styles.foto} aria-label="Foto de perfil">
             <img
-              src={guardado?.avatar_url || avatarVacio}
+              src={perfil?.avatar_url || avatarVacio}
               alt=""
               width={96}
               height={96}
@@ -206,14 +308,24 @@ function Perfil({
             <h2>Datos personales</h2>
             <div className={styles.fila}>
               <TextField
-                label="Nombre completo"
+                label="Nombre(s)"
                 name="nombre"
-                autoComplete="name"
+                autoComplete="given-name"
                 value={datos.nombre}
                 onChange={(e) => cambiar({ nombre: e.target.value })}
                 error={errores.nombre}
                 disabled={estado === 'cargando'}
               />
+              <TextField
+                label="Apellidos"
+                name="apellidos"
+                autoComplete="family-name"
+                value={datos.apellidos}
+                onChange={(e) => cambiar({ apellidos: e.target.value })}
+                disabled={estado === 'cargando'}
+              />
+            </div>
+            <div className={styles.fila}>
               <TextField
                 label="Teléfono"
                 name="telefono"
@@ -226,6 +338,17 @@ function Perfil({
                 error={errores.telefono}
                 disabled={estado === 'cargando'}
                 trailing={telefonoVerificado ? <Verificado /> : undefined}
+              />
+              <TextField
+                label="Fecha de nacimiento (opcional)"
+                name="nacimiento"
+                type="date"
+                autoComplete="bday"
+                min="1900-01-01"
+                value={datos.nacimiento}
+                onChange={(e) => cambiar({ nacimiento: e.target.value })}
+                error={errores.nacimiento}
+                disabled={estado === 'cargando'}
               />
             </div>
             <div className={styles.fila}>
@@ -267,6 +390,23 @@ function Perfil({
               ))}
             </fieldset>
 
+            <fieldset className={styles.avisos}>
+              <legend>Cómo quieres recibir tus avisos</legend>
+              {CANALES.map((c) => (
+                <Checkbox
+                  key={c.id}
+                  name={`aviso-${c.id}`}
+                  checked={datos.avisos[c.id]}
+                  onChange={(e) =>
+                    cambiar({ avisos: { ...datos.avisos, [c.id]: e.target.checked } })
+                  }
+                  disabled={estado === 'cargando'}
+                >
+                  {c.texto}
+                </Checkbox>
+              ))}
+            </fieldset>
+
             <div className={styles.acciones}>
               <Button
                 type="submit"
@@ -279,7 +419,7 @@ function Perfil({
                 variant="secondary"
                 disabled={sinCambios || estado === 'cargando'}
                 onClick={() => {
-                  if (guardado) setDatos(aFormulario(guardado))
+                  if (guardado) setDatos(guardado)
                   setErrores({})
                 }}
               >

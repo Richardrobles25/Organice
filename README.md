@@ -101,6 +101,8 @@ npm run db:stop
 
 Los datos de prueba (30 proveedores, 20 usuarios y 50 reservas ficticias) y las cuentas locales para entrar están en `supabase/seed.sql`. Son solo para tu compu: no se suben a la nube.
 
+Para usar la app completa en local (iniciar sesión, correos, funciones de borde), enciende todo con `npx supabase start` en lugar de `npm run db:start`, que solo enciende la base. Los correos llegan al buzón de prueba en `http://127.0.0.1:54324` y el panel de la base está en `http://127.0.0.1:54323`.
+
 Variables de entorno (`.env.example`):
 ```
 VITE_SUPABASE_URL=

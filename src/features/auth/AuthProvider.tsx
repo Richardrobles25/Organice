@@ -1,6 +1,10 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
-import { debeCerrarSesionTemporal, olvidarSesionTemporal } from './sesion-temporal'
+import {
+  debeCerrarSesionTemporal,
+  escucharPestanas,
+  olvidarSesionTemporal,
+} from './sesion-temporal'
 
 // Sesión de la persona en toda la app (cimiento 1.6). Supabase Auth guarda la sesión y la renueva;
 // aquí solo se escucha para que las pantallas sepan si hay alguien dentro.
@@ -26,18 +30,22 @@ export function AuthProvider({
 
   useEffect(() => {
     let active = true
+    // Hasta revisar "Recordarme" no se muestra ninguna sesión, para no enseñarla y luego cerrarla.
+    let revisada = false
+    escucharPestanas()
     async function leerSesion() {
       // Si no marcó "Recordarme" y cerró el navegador, la sesión ya no debe seguir abierta.
-      if (debeCerrarSesionTemporal()) {
+      if (await debeCerrarSesionTemporal()) {
         await client.auth.signOut({ scope: 'local' })
         olvidarSesionTemporal()
       }
       const { data } = await client.auth.getSession()
+      revisada = true
       if (active) setState({ loading: false, session: data.session })
     }
     void leerSesion()
     const { data } = client.auth.onAuthStateChange((_event, session) => {
-      if (active) setState({ loading: false, session })
+      if (active && revisada) setState({ loading: false, session })
     })
     return () => {
       active = false

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { Alert, Button, Checkbox, PasswordField, TextField } from '@/shared/components'
 import google from '@/shared/assets/icons/google.svg'
@@ -7,15 +7,22 @@ import { AuthLayout, Encabezado, Separador } from './AuthLayout'
 import { useAuth } from './AuthProvider'
 import { guardarCorreoPendiente } from './correo-pendiente'
 import { esLimiteDeIntentos, mensajeGeneral } from './errores'
+import { iniciarSesion } from './iniciar-sesion'
 import { recordarSesion } from './sesion-temporal'
-import { TarjetaBeneficios } from './Tarjetas'
+import { TarjetaBeneficios, TarjetaBloqueo } from './Tarjetas'
 import { correoValido } from './validacion'
 import f from './formularios.module.css'
 
 // RF-006 · Inicio de sesión con correo y contraseña. Figma: "Inicio de sesión · formulario" y
-// "Inicio de sesión · bloqueo por intentos" (Supabase limita los intentos seguidos).
+// "Inicio de sesión · bloqueo por intentos" (15 minutos tras 5 intentos fallidos seguidos).
 
 type Aviso = { tipo: 'error' | 'warning' | 'info'; titulo: string; texto: string }
+
+/** Hora local de quien mira (es cuando *esa persona* podrá volver a intentar). */
+const horaLocal = (fecha: Date) =>
+  new Intl.DateTimeFormat('es-MX', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(
+    fecha,
+  )
 
 export function IniciarSesionPage() {
   const { client } = useAuth()
@@ -30,6 +37,17 @@ export function IniciarSesionPage() {
   const [errores, setErrores] = useState<{ correo?: string; contrasena?: string }>({})
   const [aviso, setAviso] = useState<Aviso>()
   const [enviando, setEnviando] = useState(false)
+  const [bloqueadoHasta, setBloqueadoHasta] = useState<Date>()
+
+  // Al terminar el bloqueo, el formulario se vuelve a activar solo.
+  useEffect(() => {
+    if (!bloqueadoHasta) return
+    const t = setTimeout(
+      () => setBloqueadoHasta(undefined),
+      Math.max(0, bloqueadoHasta.getTime() - Date.now()),
+    )
+    return () => clearTimeout(t)
+  }, [bloqueadoHasta])
 
   async function enviar(e: FormEvent) {
     e.preventDefault()
@@ -43,24 +61,32 @@ export function IniciarSesionPage() {
     setAviso(undefined)
     setEnviando(true)
     const limpio = correo.trim().toLowerCase()
-    const { error } = await client.auth.signInWithPassword({ email: limpio, password: contrasena })
+    const resultado = await iniciarSesion(client, limpio, contrasena)
     setEnviando(false)
 
-    if (!error) {
+    if (resultado.ok) {
       recordarSesion(recordar)
       navigate(destino, { replace: true })
       return
     }
-    if (error.code === 'email_not_confirmed') {
+    if (resultado.code === 'cuenta_bloqueada' && 'hasta' in resultado) {
+      setBloqueadoHasta(resultado.hasta)
+      setContrasena('')
+    } else if (resultado.code === 'email_not_confirmed') {
       guardarCorreoPendiente(limpio)
       navigate('/verificar-correo', { state: { correo: limpio, sinVerificar: true } })
-    } else if (error.code === 'invalid_credentials') {
+    } else if (resultado.code === 'invalid_credentials') {
       setAviso({
         tipo: 'error',
         titulo: 'Correo o contraseña incorrectos',
         texto: 'Revisa que estén bien escritos. Si no recuerdas tu contraseña, puedes recuperarla.',
       })
-    } else if (esLimiteDeIntentos(error)) {
+    } else if (
+      esLimiteDeIntentos({
+        code: resultado.code,
+        status: 'status' in resultado ? resultado.status : undefined,
+      })
+    ) {
       setAviso({
         tipo: 'warning',
         titulo: 'Pausamos el inicio de sesión',
@@ -70,22 +96,30 @@ export function IniciarSesionPage() {
       setAviso({
         tipo: 'error',
         titulo: 'No pudimos iniciar tu sesión',
-        texto: mensajeGeneral(error),
+        texto: mensajeGeneral({ code: resultado.code }),
       })
     }
   }
 
+  const bloqueado = Boolean(bloqueadoHasta)
+
   return (
     <AuthLayout
       foto={foto}
-      tarjeta={<TarjetaBeneficios />}
+      tarjeta={bloqueado ? <TarjetaBloqueo /> : <TarjetaBeneficios />}
       enlace={{ texto: '¿Primera vez aquí?', etiqueta: 'Crea tu cuenta', a: '/registro' }}
     >
       <Encabezado titulo="Inicia sesión">
-        Ingresa con tu correo o con tu cuenta de Google.
+        {!bloqueado && 'Ingresa con tu correo o con tu cuenta de Google.'}
       </Encabezado>
 
-      {aviso && (
+      {bloqueadoHasta && (
+        <Alert type="error" title="Acceso bloqueado por seguridad">
+          Detectamos 5 intentos fallidos. Podrás intentar de nuevo a las {horaLocal(bloqueadoHasta)}
+          . Si no fuiste tú, cambia tu contraseña.
+        </Alert>
+      )}
+      {aviso && !bloqueado && (
         <Alert type={aviso.tipo} title={aviso.titulo}>
           {aviso.texto}
         </Alert>
@@ -102,6 +136,7 @@ export function IniciarSesionPage() {
           value={correo}
           onChange={(e) => setCorreo(e.target.value)}
           error={errores.correo}
+          disabled={bloqueado}
         />
         <PasswordField
           label="Contraseña"
@@ -111,40 +146,59 @@ export function IniciarSesionPage() {
           value={contrasena}
           onChange={(e) => setContrasena(e.target.value)}
           error={errores.contrasena}
+          disabled={bloqueado}
         />
-        <div className={f.opciones}>
-          <Checkbox
-            name="recordar"
-            checked={recordar}
-            onChange={(e) => setRecordar(e.target.checked)}
-          >
-            Recordarme
-          </Checkbox>
-          <Link className={f.enlaceFuerte} to="/recuperar">
-            ¿Olvidaste tu contraseña?
-          </Link>
-        </div>
-        <Button type="submit" fullWidth loading={enviando}>
+        {!bloqueado && (
+          <div className={f.opciones}>
+            <Checkbox
+              name="recordar"
+              checked={recordar}
+              onChange={(e) => setRecordar(e.target.checked)}
+            >
+              Recordarme
+            </Checkbox>
+            <Link className={f.enlaceFuerte} to="/recuperar">
+              ¿Olvidaste tu contraseña?
+            </Link>
+          </div>
+        )}
+        <Button type="submit" fullWidth loading={enviando} disabled={bloqueado}>
           {enviando ? 'Entrando…' : 'Iniciar sesión'}
         </Button>
       </form>
 
-      <Separador>o</Separador>
-
-      <Button
-        variant="social"
-        fullWidth
-        icon={<img src={google} alt="" width={20} height={20} />}
-        onClick={() =>
-          setAviso({
-            tipo: 'info',
-            titulo: 'Muy pronto podrás entrar con Google',
-            texto: 'Por ahora inicia sesión con tu correo.',
-          })
-        }
-      >
-        Continuar con Google
-      </Button>
+      {bloqueado ? (
+        <>
+          <Button variant="secondary" fullWidth onClick={() => navigate('/recuperar')}>
+            Recuperar mi contraseña
+          </Button>
+          <p className={f.volver}>
+            ¿Necesitas ayuda? <Link to="/ayuda">Escríbenos a soporte</Link>
+          </p>
+        </>
+      ) : (
+        <>
+          <Separador>o</Separador>
+          <Button
+            variant="social"
+            fullWidth
+            icon={<img src={google} alt="" width={20} height={20} />}
+            onClick={() =>
+              setAviso({
+                tipo: 'info',
+                titulo: 'Muy pronto podrás entrar con Google',
+                texto: 'Por ahora inicia sesión con tu correo.',
+              })
+            }
+          >
+            Continuar con Google
+          </Button>
+          <p className={f.volver}>
+            ¿Tienes un negocio de eventos?{' '}
+            <Link to="/registro?tipo=proveedor">Regístralo en ORGANICE</Link>
+          </p>
+        </>
+      )}
     </AuthLayout>
   )
 }

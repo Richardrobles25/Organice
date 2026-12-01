@@ -77,6 +77,7 @@ erDiagram
 | `consents` | Compartida | Aceptación de términos y aviso de privacidad. | profile_id, document, version, accepted_at, ip | 1, 109 |
 | `privacy_requests` | B | Solicitudes ARCO y portabilidad. | profile_id, type, status, resolved_at | 12, 109 |
 | `user_sanctions` | B | Suspensiones, bloqueos y advertencias. | profile_id, type, reason, ends_at, admin_id | 84, 120, 121 |
+| `private.login_attempts` | Compartida | Intentos fallidos de inicio de sesión por correo; bloqueo de 15 minutos tras 5 seguidos. Solo la usa el servidor. | email, failures, locked_until | 6 |
 
 ## Proveedores y catálogo
 

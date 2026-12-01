@@ -263,7 +263,8 @@
       // ORGANICE: obligatorio por RF-004. En local los correos llegan a Mailpit (puerto 54324).
       "enable_confirmations": true,
       // If enabled, users will need to reauthenticate or have logged in recently to change their password.
-      "secure_password_change": false,
+      // ORGANICE: así una sesión vieja no puede cambiar la contraseña sin volver a identificarse.
+      "secure_password_change": true,
       // If enabled, users will need to provide their current password to change their password, unless
       // they signed in with a one-time password, magic link, or recovery link.
       // "require_current_password": true,
@@ -272,7 +273,9 @@
       // Number of characters used in the email OTP.
       "otp_length": 6,
       // Number of seconds before the email OTP expires (defaults to 1 hour).
-      "otp_expiry": 3600,
+      // ORGANICE: 24 h para verificar el correo (RF-004). El de recuperar contraseña dura 1 h
+      // (RF-007): lo revisa la app con recovery_sent_at, porque Supabase usa un solo tiempo.
+      "otp_expiry": 86400,
 
       // Use a production-ready SMTP server
       // "smtp": {

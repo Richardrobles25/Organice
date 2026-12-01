@@ -1,5 +1,8 @@
 import avatar from './assets/avatar.svg'
 import iconoCalendario from './assets/icono-calendario.svg'
+import iconoCandado from './assets/icono-candado.svg'
+import iconoLlave from './assets/icono-llave.svg'
+import iconoRelojChico from './assets/icono-reloj-chico.svg'
 import iconoCorazon from './assets/icono-corazon.svg'
 import iconoMensaje from './assets/icono-mensaje.svg'
 import puntoVerde from './assets/punto-verde.svg'
@@ -45,6 +48,47 @@ const BENEFICIOS = [
     texto: 'Conversaciones y cotizaciones.',
   },
 ]
+
+const MOTIVOS_BLOQUEO = [
+  {
+    icono: iconoCandado,
+    titulo: 'Detectamos 5 intentos fallidos',
+    texto: 'Puede ser alguien más intentando entrar.',
+  },
+  {
+    icono: iconoRelojChico,
+    titulo: 'Se desbloquea sola',
+    texto: 'En 15 minutos podrás intentar de nuevo.',
+  },
+  {
+    icono: iconoLlave,
+    titulo: 'O recupera tu contraseña',
+    texto: 'Con un enlace seguro a tu correo.',
+  },
+]
+
+/** Inicio de sesión bloqueado (RF-006): por qué y qué puede hacer. */
+export function TarjetaBloqueo() {
+  return (
+    <>
+      <p className={styles.etiqueta}>POR QUÉ BLOQUEAMOS TU ACCESO</p>
+      <p className={styles.tituloTarjeta}>Cuidamos tu cuenta</p>
+      <ul className={styles.lista}>
+        {MOTIVOS_BLOQUEO.map((b) => (
+          <li key={b.titulo}>
+            <span className={styles.icono}>
+              <img src={b.icono} alt="" width={22} height={22} />
+            </span>
+            <span className={styles.textos}>
+              <strong>{b.titulo}</strong>
+              <span>{b.texto}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </>
+  )
+}
 
 /** Inicio de sesión: lo que tiene la persona al entrar. */
 export function TarjetaBeneficios() {

@@ -5,41 +5,61 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { routes } from '@/app/routes'
 import { AuthProvider } from './AuthProvider'
+import { olvidarCanjes } from './verificar-enlace'
 
-// RF-007 (recuperar contraseña) y RF-009 (mi perfil) con un Supabase falso.
+// RF-007 (recuperar contraseña), RF-009 (mi perfil) y páginas legales, con un Supabase falso.
 
 const SESION = {
   user: { id: 'u1', email: 'ana@ejemplo.test', email_confirmed_at: '2026-11-01T00:00:00Z' },
 } as unknown as Session
 
 const PERFIL = {
-  full_name: 'Ana Ramírez',
+  full_name: 'Ana',
+  last_name: 'Ramírez',
   phone: '311 555 0123',
   phone_verified_at: null,
+  birth_date: '1998-02-14',
   avatar_url: null,
   favorite_event_type: 'XV años',
 }
 
-function supabaseFalso(sesion: Session | null) {
+/** Canje del enlace de recuperar: `minutos` desde que se pidió. */
+function canjeRecuperar(minutos: number) {
+  const enviado = new Date(Date.now() - minutos * 60 * 1000).toISOString()
+  return {
+    data: { session: { user: { id: 'u1' } }, user: { id: 'u1', recovery_sent_at: enviado } },
+    error: null,
+  }
+}
+
+function supabaseFalso(sesion: Session | null, avisosGuardados: object[] = []) {
   const update = vi.fn()
   const updateEq = vi.fn().mockResolvedValue({ error: null })
   update.mockReturnValue({ eq: updateEq })
+  const upsert = vi.fn().mockResolvedValue({ error: null })
   const single = vi.fn().mockResolvedValue({ data: PERFIL, error: null })
-  const select = vi.fn(() => ({ eq: vi.fn(() => ({ single })) }))
-  const from = vi.fn(() => ({ select, update }))
+  const selectPerfil = vi.fn(() => ({ eq: vi.fn(() => ({ single })) }))
+  const selectAvisos = vi.fn(() => ({
+    eq: vi.fn().mockResolvedValue({ data: avisosGuardados, error: null }),
+  }))
+  const from = vi.fn((tabla: string) =>
+    tabla === 'profiles' ? { select: selectPerfil, update } : { select: selectAvisos, upsert },
+  )
   const auth = {
     getSession: vi.fn().mockResolvedValue({ data: { session: sesion } }),
     onAuthStateChange: vi.fn(() => ({ data: { subscription: { unsubscribe: vi.fn() } } })),
     signOut: vi.fn().mockResolvedValue({ error: null }),
     resetPasswordForEmail: vi.fn().mockResolvedValue({ data: {}, error: null }),
     updateUser: vi.fn().mockResolvedValue({ data: {}, error: null }),
+    verifyOtp: vi.fn(),
   }
   return {
     auth,
     from,
-    select,
+    selectPerfil,
     update,
     updateEq,
+    upsert,
     client: { auth, from } as unknown as SupabaseClient,
   }
 }
@@ -59,6 +79,7 @@ function abrir(ruta: string) {
 beforeEach(() => {
   localStorage.clear()
   sessionStorage.clear()
+  olvidarCanjes()
 })
 
 describe('recuperar contraseña (RF-007)', () => {
@@ -72,7 +93,6 @@ describe('recuperar contraseña (RF-007)', () => {
       redirectTo: expect.stringMatching(/\/recuperar\/nueva$/),
     })
     expect(await screen.findByRole('heading', { name: 'Revisa tu correo' })).toBeInTheDocument()
-    // Hay que esperar antes de pedir otro.
     expect(screen.getByRole('button', { name: /Reenviar enlace en 1:00/ })).toBeDisabled()
   })
 
@@ -85,18 +105,39 @@ describe('recuperar contraseña (RF-007)', () => {
     expect(await screen.findByText(/Si ese correo tiene una cuenta/)).toBeInTheDocument()
   })
 
-  it('el enlace vencido pide uno nuevo', () => {
-    falso = supabaseFalso(null)
-    abrir('/recuperar/nueva?error=access_denied&error_code=otp_expired')
-    expect(screen.getByRole('heading', { name: 'Este enlace venció' })).toBeInTheDocument()
+  it('una sesión abierta normal NO puede cambiar la contraseña desde aquí', async () => {
+    falso = supabaseFalso(SESION)
+    abrir('/recuperar/nueva')
+    expect(await screen.findByRole('heading', { name: 'Este enlace venció' })).toBeInTheDocument()
+    expect(falso.auth.updateUser).not.toHaveBeenCalled()
   })
 
-  it('con el enlace válido guarda la contraseña y cierra todas las sesiones', async () => {
-    falso = supabaseFalso(SESION)
+  it('el enlace canjeado o vencido pide uno nuevo', async () => {
+    falso = supabaseFalso(null)
+    falso.auth.verifyOtp.mockResolvedValue({
+      data: { session: null, user: null },
+      error: { code: 'otp_expired', status: 403 },
+    })
+    abrir('/recuperar/nueva?token_hash=viejo&type=recovery')
+    expect(await screen.findByRole('heading', { name: 'Este enlace venció' })).toBeInTheDocument()
+  })
+
+  it('el enlace vence después de 1 hora aunque Supabase lo acepte', async () => {
+    falso = supabaseFalso(null)
+    falso.auth.verifyOtp.mockResolvedValue(canjeRecuperar(61))
+    abrir('/recuperar/nueva?token_hash=tarde&type=recovery')
+    expect(await screen.findByRole('heading', { name: 'Este enlace venció' })).toBeInTheDocument()
+  })
+
+  it('con el enlace válido (de cualquier navegador) guarda y cierra todas las sesiones', async () => {
+    falso = supabaseFalso(null)
+    falso.auth.verifyOtp.mockResolvedValue(canjeRecuperar(5))
     const user = userEvent.setup()
-    abrir('/recuperar/nueva?code=abc')
-    const nueva = await screen.findByLabelText('Nueva contraseña')
-    await user.type(nueva, 'Fiesta-2028')
+    abrir('/recuperar/nueva?token_hash=bueno&type=recovery')
+    await screen.findByRole('heading', { name: 'Crea tu nueva contraseña' })
+    expect(falso.auth.verifyOtp).toHaveBeenCalledWith({ token_hash: 'bueno', type: 'recovery' })
+    await waitFor(() => expect(screen.getByLabelText('Nueva contraseña')).toBeEnabled())
+    await user.type(screen.getByLabelText('Nueva contraseña'), 'Fiesta-2028')
     await user.type(screen.getByLabelText('Confirmar contraseña'), 'Fiesta-2028')
     expect(screen.getByText('Las contraseñas coinciden.')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Guardar contraseña' }))
@@ -108,14 +149,17 @@ describe('recuperar contraseña (RF-007)', () => {
   })
 
   it('no acepta la misma contraseña de antes', async () => {
-    falso = supabaseFalso(SESION)
+    falso = supabaseFalso(null)
+    falso.auth.verifyOtp.mockResolvedValue(canjeRecuperar(5))
     falso.auth.updateUser.mockResolvedValue({
       data: {},
       error: { code: 'same_password', status: 422 },
     })
     const user = userEvent.setup()
-    abrir('/recuperar/nueva?code=abc')
-    await user.type(await screen.findByLabelText('Nueva contraseña'), 'Fiesta-2028')
+    abrir('/recuperar/nueva?token_hash=otro&type=recovery')
+    await screen.findByRole('heading', { name: 'Crea tu nueva contraseña' })
+    await waitFor(() => expect(screen.getByLabelText('Nueva contraseña')).toBeEnabled())
+    await user.type(screen.getByLabelText('Nueva contraseña'), 'Fiesta-2028')
     await user.type(screen.getByLabelText('Confirmar contraseña'), 'Fiesta-2028')
     await user.click(screen.getByRole('button', { name: 'Guardar contraseña' }))
     expect(
@@ -132,40 +176,51 @@ describe('mi perfil (RF-009)', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/iniciar-sesion'))
   })
 
-  it('carga el perfil pidiendo solo sus columnas', async () => {
-    falso = supabaseFalso(SESION)
+  it('carga nombre, apellidos, nacimiento y avisos pidiendo solo sus columnas', async () => {
+    falso = supabaseFalso(SESION, [
+      { channel: 'email', enabled: true },
+      { channel: 'sms', enabled: false },
+    ])
     abrir('/cuenta')
-    expect(await screen.findByDisplayValue('Ana Ramírez')).toBeInTheDocument()
-    expect(falso.from).toHaveBeenCalledWith('profiles')
-    expect(falso.select).toHaveBeenCalledWith(
-      'full_name, phone, phone_verified_at, avatar_url, favorite_event_type',
+    expect(await screen.findByDisplayValue('Ana')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('Ramírez')).toBeInTheDocument()
+    expect(screen.getByLabelText('Fecha de nacimiento (opcional)')).toHaveValue('1998-02-14')
+    expect(falso.selectPerfil).toHaveBeenCalledWith(
+      'full_name, last_name, phone, phone_verified_at, birth_date, avatar_url, favorite_event_type',
     )
     expect(screen.getByDisplayValue('ana@ejemplo.test')).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'XV años' })).toHaveAttribute('aria-pressed', 'true')
-    // Sin cambios no hay nada que guardar.
+    expect(screen.getByRole('checkbox', { name: /Correo electrónico/ })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: /Notificaciones push/ })).toBeChecked() // por defecto
+    expect(screen.getByRole('checkbox', { name: /SMS/ })).not.toBeChecked()
     expect(screen.getByRole('button', { name: 'Guardar cambios' })).toBeDisabled()
   })
 
-  it('guarda los cambios y avisa', async () => {
+  it('guarda perfil y avisos y lo confirma', async () => {
     falso = supabaseFalso(SESION)
     const user = userEvent.setup()
     abrir('/cuenta')
-    const nombre = await screen.findByDisplayValue('Ana Ramírez')
-    await user.clear(nombre)
-    await user.type(nombre, 'Ana Ramírez López')
+    const apellidos = await screen.findByDisplayValue('Ramírez')
+    await user.clear(apellidos)
+    await user.type(apellidos, 'Ramírez López')
     await user.click(screen.getByRole('button', { name: 'Boda' }))
+    await user.click(screen.getByRole('checkbox', { name: /SMS/ }))
     await user.click(screen.getByRole('button', { name: 'Guardar cambios' }))
     expect(falso.update).toHaveBeenCalledWith({
-      full_name: 'Ana Ramírez López',
+      full_name: 'Ana',
+      last_name: 'Ramírez López',
       phone: '311 555 0123',
+      birth_date: '1998-02-14',
       favorite_event_type: 'Boda',
     })
     expect(falso.updateEq).toHaveBeenCalledWith('id', 'u1')
+    const filas = falso.upsert.mock.calls[0][0] as { channel: string; enabled: boolean }[]
+    expect(filas).toHaveLength(9) // 3 canales × 3 categorías
+    expect(filas.filter((f) => f.channel === 'sms').every((f) => f.enabled)).toBe(true)
     expect(await screen.findByText('Cambios guardados')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Guardado ✓' })).toBeDisabled()
   })
 
-  it('revisa el teléfono antes de guardar', async () => {
+  it('revisa el teléfono y la fecha antes de guardar', async () => {
     falso = supabaseFalso(SESION)
     const user = userEvent.setup()
     abrir('/cuenta')
@@ -183,9 +238,26 @@ describe('mi perfil (RF-009)', () => {
     falso = supabaseFalso(SESION)
     const user = userEvent.setup()
     abrir('/cuenta')
-    const nombre = await screen.findByDisplayValue('Ana Ramírez')
+    const nombre = await screen.findByDisplayValue('Ana')
     await user.type(nombre, ' X')
     await user.click(screen.getByRole('button', { name: 'Cancelar' }))
-    expect(screen.getByDisplayValue('Ana Ramírez')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('Ana')).toBeInTheDocument()
+  })
+})
+
+describe('páginas legales', () => {
+  it('muestra los términos con su versión y aviso de texto preliminar', () => {
+    falso = supabaseFalso(null)
+    abrir('/terminos')
+    expect(screen.getByRole('heading', { name: 'Términos y condiciones' })).toBeInTheDocument()
+    expect(screen.getByText(/Versión 1\.0/)).toBeInTheDocument()
+    expect(screen.getByText('Texto de ejemplo')).toBeInTheDocument()
+  })
+
+  it('muestra el aviso de privacidad', () => {
+    falso = supabaseFalso(null)
+    abrir('/privacidad')
+    expect(screen.getByRole('heading', { name: 'Aviso de privacidad' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: '5. Tus derechos' })).toBeInTheDocument()
   })
 })
