@@ -85,4 +85,12 @@ describe('Calendario', () => {
     // Sin información no se puede reservar.
     expect(screen.getByRole('button', { name: '7 de marzo de 2027' })).toBeDisabled()
   })
+
+  it('para elegir solo una fecha no muestra disponibilidad', () => {
+    render(
+      <Calendar year={2027} month={2} days={{ '2027-03-05': 'available' }} showStatus={false} />,
+    )
+    expect(screen.getByRole('button', { name: '5 de marzo de 2027' })).toBeEnabled()
+    expect(screen.queryByText('Ocupado')).not.toBeInTheDocument()
+  })
 })

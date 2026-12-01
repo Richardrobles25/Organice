@@ -43,6 +43,7 @@ Decididos por Nicolás el 28/11/2026; Ricardo los aprueba al revisar el pull req
 | `my_client_rating()` | Usuario | Su promedio como cliente |
 | `get_invitation(token)`, `rsvp_invitation(token, respuesta, acompañantes, notas)` | Invitado sin cuenta | Ver y confirmar |
 | `admin_read_conversation(conversación)` | Admin, solo con disputa | Leer el chat; queda en la bitácora |
+| `search_providers(fecha, invitados, categoría)`, `search_nearby_dates(fecha, invitados, categoría)` | Todos, incluso sin cuenta | Búsqueda por fecha (RF-013): solo proveedores aprobados con algún turno libre y cupo; no muestran qué ocupa cada horario |
 | `login_bloqueado_hasta(correo)`, `registrar_intento_login(correo, éxito)` | Solo el servidor (función `iniciar-sesion`) | Bloqueo de 15 minutos tras 5 intentos fallidos (RF-006) |
 
 ## Pendiente

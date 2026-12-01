@@ -22,9 +22,12 @@ type Props = {
   selected?: { from: string; to: string }
   onSelect?: (day: string) => void
   onMonthChange?: (year: number, month: number) => void
+  /** `false` para solo elegir una fecha: sin puntos de color ni leyenda de disponibilidad. */
+  showStatus?: boolean
 }
 
-export function Calendar({ year, month, days, selected, onSelect, onMonthChange }: Props) {
+export function Calendar(props: Props) {
+  const { year, month, days, selected, onSelect, onMonthChange, showStatus = true } = props
   const first = new Date(year, month, 1)
   const monthName = first.toLocaleDateString('es-MX', { month: 'long' })
   const title = `${monthName.charAt(0).toUpperCase()}${monthName.slice(1)} ${year}`
@@ -84,12 +87,14 @@ export function Calendar({ year, month, days, selected, onSelect, onMonthChange 
                       data-status={status ?? 'none'}
                       data-selected={isEnd ? 'end' : inRange ? 'middle' : undefined}
                       aria-pressed={inRange || false}
-                      aria-label={status ? `${label}, ${STATUS_LABEL[status]}` : label}
+                      aria-label={
+                        showStatus && status ? `${label}, ${STATUS_LABEL[status]}` : label
+                      }
                       disabled={!open}
                       onClick={() => onSelect?.(iso)}
                     >
                       {date.getDate()}
-                      <span className={styles.dot} aria-hidden="true" />
+                      {showStatus && <span className={styles.dot} aria-hidden="true" />}
                     </button>
                   </td>
                 )
@@ -98,14 +103,16 @@ export function Calendar({ year, month, days, selected, onSelect, onMonthChange 
           ))}
         </tbody>
       </table>
-      <ul className={styles.legend}>
-        {(Object.keys(STATUS_LABEL) as DayStatus[]).map((s) => (
-          <li key={s}>
-            <span className={styles.dot} data-status={s} aria-hidden="true" />
-            {STATUS_LABEL[s]}
-          </li>
-        ))}
-      </ul>
+      {showStatus && (
+        <ul className={styles.legend}>
+          {(Object.keys(STATUS_LABEL) as DayStatus[]).map((s) => (
+            <li key={s}>
+              <span className={styles.dot} data-status={s} aria-hidden="true" />
+              {STATUS_LABEL[s]}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   )
 }
