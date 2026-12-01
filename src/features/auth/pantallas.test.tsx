@@ -245,7 +245,7 @@ describe('"Recordarme" (RF-006)', () => {
       if (e.data === 'hay-alguien') otraPestana.postMessage('aqui-estoy')
     }
     abrir('/')
-    await screen.findByRole('link', { name: 'Inicia sesión' })
+    await screen.findByRole('link', { name: 'Iniciar sesión' })
     expect(falso.auth.signOut).not.toHaveBeenCalled()
     expect(sessionStorage.getItem('organice:sesion-temporal')).toBe('1')
   })

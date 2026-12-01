@@ -10,13 +10,13 @@ import {
   TerminosPage,
   VerificarCorreoPage,
 } from '@/features/auth'
-import { ResultadosPage } from '@/features/search'
-import { Inicio, NoEncontrada, Sistema } from './pages'
+import { InicioPage, ResultadosPage } from '@/features/search'
+import { NoEncontrada, Sistema } from './pages'
 
 // Rutas de la app. Cada bloque agrega aquí sus pantallas.
 
 export const routes: RouteObject[] = [
-  { path: '/', element: <Inicio /> },
+  { path: '/', element: <InicioPage /> },
   { path: '/sistema', element: <Sistema /> },
   // Bloque A1 · Búsqueda (RF-013)
   { path: '/buscar', element: <ResultadosPage /> },

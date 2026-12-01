@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createMemoryRouter, RouterProvider } from 'react-router'
@@ -24,8 +24,29 @@ const salon = {
 let rpc: ReturnType<typeof vi.fn>
 
 function responder(proveedores: unknown[]) {
-  rpc.mockImplementation((nombre: string) =>
-    Promise.resolve({
+  rpc.mockImplementation((nombre: string) => {
+    if (nombre === 'category_overview') {
+      return Promise.resolve({
+        data: [
+          {
+            slug: 'salones',
+            name: 'Salones',
+            free_count: proveedores.length,
+            price_from: '14000',
+            price_unit: 'fijo',
+          },
+          {
+            slug: 'espectaculos',
+            name: 'Espectáculos',
+            free_count: 2,
+            price_from: '3500',
+            price_unit: 'fijo',
+          },
+        ],
+        error: null,
+      })
+    }
+    return Promise.resolve({
       data:
         nombre === 'search_providers'
           ? proveedores
@@ -34,8 +55,8 @@ function responder(proveedores: unknown[]) {
               free_count: n === 0 ? proveedores.length : 3,
             })),
       error: null,
-    }),
-  )
+    })
+  })
 }
 
 function abrir(ruta: string) {
@@ -124,6 +145,79 @@ describe('RF-013 · resultados', () => {
     abrir('/buscar')
     expect(screen.getByText(/Elige la fecha y el número de invitados/)).toBeInTheDocument()
     expect(rpc).not.toHaveBeenCalled()
+  })
+})
+
+describe('Inicio', () => {
+  it('sin sesión enseña la portada, las 7 categorías y el acceso', async () => {
+    responder([salon])
+    abrir('/')
+
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('libre en tu fecha')
+    expect(await screen.findByRole('link', { name: 'Iniciar sesión' })).toHaveAttribute(
+      'href',
+      '/iniciar-sesion',
+    )
+    expect(screen.getByRole('link', { name: 'Registrarse' })).toHaveAttribute('href', '/registro')
+    const categorias = within(screen.getByRole('navigation', { name: 'Categorías' }))
+    for (const nombre of [
+      'Salones',
+      'Catering',
+      'Espectáculos',
+      'Mobiliario',
+      'Decoración',
+      'Fotografía',
+      'Pastelería',
+    ]) {
+      expect(categorias.getByRole('button', { name: new RegExp(`^${nombre}`) })).toBeInTheDocument()
+    }
+    // El proveedor de ejemplo sale en la fila de libres y en "desde" de los servicios sueltos.
+    expect(await screen.findByRole('link', { name: 'Salón Uno' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /DJ y sonido.*desde \$3,500/ })).toHaveAttribute(
+      'href',
+      '/buscar?categoria=espectaculos',
+    )
+  })
+
+  it('elegir una categoría cambia la fila de proveedores libres', async () => {
+    responder([salon])
+    abrir('/')
+    await screen.findByRole('link', { name: 'Salón Uno' })
+    await userEvent.click(screen.getByRole('button', { name: /^Catering/ }))
+    expect(rpc).toHaveBeenCalledWith(
+      'search_providers',
+      expect.objectContaining({ p_category: 'catering', p_guests: null }),
+    )
+    expect(await screen.findByRole('heading', { name: /Catering libre el/ })).toBeInTheDocument()
+  })
+
+  it('con sesión, el menú de cuenta deja cerrar la sesión', async () => {
+    responder([])
+    const signOut = vi.fn().mockResolvedValue({ error: null })
+    const client = {
+      rpc,
+      auth: {
+        getSession: vi.fn().mockResolvedValue({
+          data: {
+            session: {
+              user: { email: 'ana@ejemplo.test', user_metadata: { full_name: 'Ana Ramírez' } },
+            },
+          },
+        }),
+        onAuthStateChange: vi.fn(() => ({ data: { subscription: { unsubscribe: vi.fn() } } })),
+        signOut,
+      },
+    } as unknown as SupabaseClient
+    const router = createMemoryRouter(routes, { initialEntries: ['/'] })
+    render(
+      <AuthProvider client={client}>
+        <RouterProvider router={router} />
+      </AuthProvider>,
+    )
+    await userEvent.click(await screen.findByRole('button', { name: 'Mi cuenta' }))
+    expect(screen.getByText('Ana Ramírez')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Cerrar sesión' }))
+    expect(signOut).toHaveBeenCalled()
   })
 })
 
