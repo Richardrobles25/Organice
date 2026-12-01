@@ -58,6 +58,11 @@ export type NewBooking = {
   notes?: string
   /** Si se omite, se crea un evento nuevo (toda reserva pertenece a un evento). */
   eventId?: string
+  /**
+   * Zona horaria del lugar de la fiesta, solo al crear un evento nuevo. Si se omite, toma la del
+   * proveedor (lo correcto al apartar un salón). Si el evento ya existe, se usa la suya.
+   */
+  eventTimeZone?: string
   addonIds?: string[]
   /** Obligatorio si el proveedor exige anticipo para apartar. */
   paymentMethod?: PaymentMethod
@@ -70,6 +75,11 @@ export type Booking = {
   serviceId: string
   date: Day
   shiftId: string
+  /**
+   * Zona horaria del evento (`events.time_zone`): el lugar donde pasa la fiesta. Las horas de esta
+   * reserva se muestran aquí, aunque el proveedor sea de otra ciudad: `formatTime(x, { timeZone })`.
+   */
+  timeZone: string
   guestCount: number
   status: BookingStatus
   /** Montos en pesos mexicanos. */
@@ -83,6 +93,8 @@ export type Booking = {
 
 export type CreatedBookings = {
   eventId: string
+  /** Zona horaria del evento; la misma para todas sus reservas. */
+  timeZone: string
   bookings: Booking[]
   total: number
   depositTotal: number
@@ -128,6 +140,11 @@ export type ProviderPublic = {
   description: string
   category: string
   colonia: string
+  /**
+   * Zona horaria del negocio (`providers.time_zone`, p. ej. `America/Mazatlan`). Se usa para su
+   * agenda y como zona del evento al apartar un salón. Las reservas ya hechas usan `Booking.timeZone`.
+   */
+  timeZone: string
   ratingAvg: number | null
   premium: boolean
   depositPct: number

@@ -1,12 +1,12 @@
 # ORGANICE · Modelo de datos (cimiento 1.3)
 
-**Estado: aprobado por Nicolás y Ricardo (PR #3).** Las migraciones están en `supabase/migrations/`; todavía no se aplican al proyecto de Supabase en la nube.
+**Estado: aprobado por Nicolás y Ricardo (PR #3).** Las migraciones están en `supabase/migrations/` y ya están aplicadas en el proyecto de Supabase en la nube (OrganiceBD).
 
 76 tablas que cubren los 121 requisitos. Dueño **A** = Track A, **B** = Track B, **Compartida** = cambios solo con PR de ambos.
 
 ## Decisiones
 
-Tomadas por Nicolás (26/11/2026), falta el visto bueno de Ricardo:
+Tomadas por Nicolás y aprobadas por Ricardo (26/11/2026):
 
 1. **Varios eventos a la misma hora:** sí, con "recursos". Cada recurso es un lugar o equipo que se ocupa (un salón tiene 1; un catering con 2 equipos, 2).
 2. **Apartar sin pagar:** lo decide cada proveedor (`providers.requires_deposit_to_book`, por defecto exige anticipo). Sin pago, la fecha se bloquea 24 h; mientras se paga, 15 minutos. El contacto del proveedor se ve solo con el anticipo pagado.
@@ -109,7 +109,7 @@ erDiagram
 
 | Tabla | Dueño | Para qué | Columnas principales | RF |
 |---|---|---|---|---|
-| `providers` | B | Negocio. Parte pública. | owner_id, name, slug, description, history, founded_year<br>colonia, lat, lng, coverage_km, business_hours<br>status (pendiente, aprobado, rechazado, falta_info, suspendido)<br>verified_at, premium_badge, is_founder<br>deposit_pct (20 a 50), requires_deposit_to_book, cancellation_policy<br>payment_account_id, payout_frequency<br>rating_avg, cancel_rate, closing_rate (las dos últimas solo internas) | 20, 56, 57, 59, 74, 79, 85, 86, 105, 106 |
+| `providers` | B | Negocio. Parte pública. | owner_id, name, slug, description, history, founded_year<br>colonia, lat, lng, coverage_km, business_hours<br>time_zone (zona de México, por defecto Tepic)<br>status (pendiente, aprobado, rechazado, falta_info, suspendido)<br>verified_at, premium_badge, is_founder<br>deposit_pct (20 a 50), requires_deposit_to_book, cancellation_policy<br>payment_account_id, payout_frequency<br>rating_avg, cancel_rate, closing_rate (las dos últimas solo internas) | 20, 56, 57, 59, 74, 79, 85, 86, 105, 106 |
 | `provider_contacts` | B | Teléfono, WhatsApp, email y redes. Visible solo tras apartar. | provider_id, phone, whatsapp, email, social | 20, 59, 71 |
 | `provider_documents` | B | Identificación, constancia fiscal y revisión. | provider_id, type, file_path, status, reviewed_by | 56, 57, 85, 86 |
 | `provider_billing` | B | RFC y CLABE cifrados a nivel de campo. | provider_id, rfc_enc, clabe_enc, bank, holder, verified_at | 56, 74 |
@@ -189,7 +189,7 @@ erDiagram
 
 | Tabla | Dueño | Para qué | Columnas principales | RF |
 |---|---|---|---|---|
-| `events` | A | La fiesta. | user_id, type, name, date, guest_count, budget<br>status (borrador, activo, pasado, cancelado), wizard_step | 27, 29, 30, 47, 55 |
+| `events` | A | La fiesta. | user_id, type, name, date, guest_count, budget<br>time_zone (la del lugar de la fiesta; todas sus reservas la usan)<br>status (borrador, activo, pasado, cancelado), wizard_step | 27, 29, 30, 47, 55 |
 | `event_items` | A | Lo elegido en el Armador, aún sin reservar o ya reservado. | event_id, service_id, booking_id, estimated_price | 27, 29, 30 |
 | `event_templates` | A | Checklist por tipo de evento. | event_type, items (con esencial u opcional) | 28 |
 | `event_tasks` | A | Checklist de cada evento. | event_id, title, essential, done_at, remind_at | 28, 47 |

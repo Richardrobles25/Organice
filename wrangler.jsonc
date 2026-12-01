@@ -10,4 +10,6 @@
     "not_found_handling": "single-page-application",
   },
   "preview_urls": true,
+  // Lo exige `npx wrangler preview`, el comando que Cloudflare corre en cada PR.
+  "previews": {},
 }
