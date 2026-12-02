@@ -661,6 +661,7 @@ Todas las funcionalidades diseñadas para los negocios que ofrecen servicios en 
 - **Al aprobarse** (Figma · D04 · APROBACIÓN):
   - llega una notificación "¡Tu negocio fue aprobado!" (y correo cuando exista el dominio propio);
   - "Hazte proveedor" aparece **una última vez**; al dar clic en él o en la notificación se abre "¡Tu negocio fue aprobado!" (con confeti que sale de la palomita, 1.2 s, una sola vez; sin animación si la persona pidió menos movimiento). Desde ahí desaparece y aparece el interruptor "Modo proveedor";
+  - esa pantalla propone 4 pasos que siguen los dos niveles: **completar el perfil del negocio** (logo, portada, descripción y horarios), **agregar tus servicios** (cada uno con sus fotos, precio y anticipo; botón "Agregar servicio"), **subir los permisos que te pidan** (solo salón o comida) y **abrir tu calendario**. Las fotos van en cada servicio, no en el negocio;
   - "Ir a mi panel" abre el Inicio del proveedor con un **recorrido guiado de 4 pasos** (bienvenida, interruptor "Modo proveedor", "Mi negocio" para agregar servicios, "Calendario" para bloquear fechas), con "Atrás", "Siguiente" y "Ahora no". Sale una sola vez por cuenta.
 
 #### RF-057 — Verificación de proveedor
