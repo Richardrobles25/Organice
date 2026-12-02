@@ -18,6 +18,8 @@ export type MiNegocio = Negocio & {
   id: string
   status: string
   enviado: boolean
+  /** Cuándo envió la solicitud (paso 3), o `null` si sigue en borrador. */
+  enviadoEl: string | null
 }
 
 type Fila = {
@@ -53,6 +55,7 @@ export async function leerMiNegocio(client: SupabaseClient): Promise<MiNegocio |
     descripcion: fila.description ?? '',
     status: fila.status,
     enviado: fila.submitted_at !== null || fila.status !== 'pendiente',
+    enviadoEl: fila.submitted_at,
   }
 }
 

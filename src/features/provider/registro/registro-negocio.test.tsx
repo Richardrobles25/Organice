@@ -87,6 +87,33 @@ describe('validarNegocio', () => {
   })
 })
 
+/** Fila de `mi_negocio` para un borrador recién guardado. */
+const FILA_BORRADOR = {
+  id: 'n1',
+  name: 'Salón Las Jacarandas',
+  description: null,
+  state: 'Nayarit',
+  municipality: 'Tepic',
+  colonia: null,
+  time_zone: 'America/Mazatlan',
+  status: 'pendiente',
+  submitted_at: null,
+  categorias: ['salones'],
+  whatsapp: '+523115550198',
+}
+
+/** `mi_negocio` no devuelve nada hasta que se guarda el negocio; después, el borrador. */
+function rpcRegistro() {
+  let guardado = false
+  return (nombre: string) => {
+    if (nombre === 'guardar_negocio') guardado = true
+    if (nombre === 'guardar_negocio') return Promise.resolve({ data: 'n1', error: null })
+    if (nombre === 'mi_negocio' && guardado)
+      return Promise.resolve({ data: [FILA_BORRADOR], error: null })
+    return Promise.resolve({ data: [], error: null })
+  }
+}
+
 describe('RegistroNegocioPage', () => {
   it('sin sesión manda a iniciar sesión', async () => {
     const router = abrir(supabaseFalso(null, () => ({ data: [], error: null })))
@@ -103,11 +130,7 @@ describe('RegistroNegocioPage', () => {
   })
 
   it('guarda el negocio con su zona horaria y pasa a documentos', async () => {
-    const client = supabaseFalso(SESION, (nombre) =>
-      Promise.resolve(
-        nombre === 'guardar_negocio' ? { data: 'n1', error: null } : { data: [], error: null },
-      ),
-    )
+    const client = supabaseFalso(SESION, rpcRegistro())
     const router = abrir(client)
     await userEvent.type(await screen.findByLabelText('Nombre del negocio'), 'Salón Las Jacarandas')
     await userEvent.click(screen.getByRole('button', { name: 'Salones' }))
@@ -164,11 +187,7 @@ describe('RegistroNegocioPage', () => {
     const cliente = {
       user: { id: 'u1', user_metadata: { full_name: 'Ana', account_type: 'usuario' } },
     } as unknown as Session
-    const client = supabaseFalso(cliente, (nombre) =>
-      Promise.resolve(
-        nombre === 'guardar_negocio' ? { data: 'n1', error: null } : { data: [], error: null },
-      ),
-    )
+    const client = supabaseFalso(cliente, rpcRegistro())
     const updateUser = vi.fn().mockResolvedValue({ data: {}, error: null })
     ;(client.auth as unknown as { updateUser: typeof updateUser }).updateUser = updateUser
     const router = abrir(client)

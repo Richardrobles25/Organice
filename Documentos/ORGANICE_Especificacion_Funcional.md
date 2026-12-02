@@ -644,7 +644,9 @@ Todas las funcionalidades diseñadas para los negocios que ofrecen servicios en 
 - Con el negocio aprobado, el enlace "Hazte proveedor" desaparece del encabezado y aparece el interruptor **"Modo proveedor"** arriba del menú de cuenta. Al encenderlo cambia el entorno al Inicio del proveedor (`/proveedor`); al apagarlo se vuelve al inicio de organizador. El menú de cuenta no lleva otro acceso al registro.
 - "Guardar y salir" guarda un borrador con solo el nombre; "Continuar" pide el paso completo.
 - El Inicio del proveedor sigue el diseño completo (saludo con la hora del negocio, aviso, cifras, accesos, por atender, próximas reservas, hoy en tu negocio). Mientras no existan los bloques que lo alimentan (reservas, pagos, chat, reseñas, calendario), cada sección muestra un estado vacío, nunca datos de ejemplo.
-- Solicitud de documentos: identificación del representante legal, RFC, constancia de situación fiscal.
+- Solicitud de documentos (paso 2): INE o pasaporte del representante, comprobante de domicilio del negocio, constancia de situación fiscal (con el RFC) y, solo para salones y catering, licencia municipal o de Protección Civil. PDF, JPG o PNG hasta 10 MB; se guardan en almacenamiento privado que solo ven el dueño y administración. Uno por tipo (subir otro lo reemplaza). "Enviar solicitud" se activa con todos los documentos y el paso 1 completo; enviada, ya no se cambian hasta que administración pida correcciones.
+- La CLABE para recibir pagos no se pide en el registro: se pide al conectar la pasarela de pagos (se guarda cifrada y la pasarela suele pedirla en su propio alta).
+- Paso 3 · estado de la solicitud: en revisión (avance: enviada, documentos recibidos, revisión del equipo, aprobación) o requiere correcciones (lleva de vuelta a los documentos). "Hazte proveedor" lleva aquí mientras la solicitud está enviada.
 - Verificación manual por parte del equipo ORGANICE (24-48 horas).
 - Notificación por email cuando la cuenta es aprobada.
 - Tutorial guiado tras la aprobación.

@@ -86,6 +86,8 @@ export function useCuentaProveedor(): CuentaProveedor {
   if (!session) hazte = '/proveedores'
   else if (negocio === undefined || estado === 'aprobado') hazte = undefined
   else if (estado === 'ninguno') hazte = '/proveedores'
+  else if (estado === 'revision' || estado === 'correcciones')
+    hazte = '/proveedor/registro/revision'
   else hazte = '/proveedor/registro'
 
   return {

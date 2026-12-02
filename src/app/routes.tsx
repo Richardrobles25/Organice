@@ -13,10 +13,11 @@ import {
 import {
   CaptacionPage,
   CatalogoPage,
-  DocumentosPendientePage,
+  DocumentosPage,
   EditarServicioPage,
   InicioProveedorPage,
   RegistroNegocioPage,
+  RevisionPage,
   SeccionPendientePage,
 } from '@/features/provider'
 import { InicioPage, ResultadosPage } from '@/features/search'
@@ -41,7 +42,8 @@ export const routes: RouteObject[] = [
   // Bloque B1 · Página para proveedores y registro de su negocio (RF-056)
   { path: '/proveedores', element: <CaptacionPage /> },
   { path: '/proveedor/registro', element: <RegistroNegocioPage /> },
-  { path: '/proveedor/registro/documentos', element: <DocumentosPendientePage /> },
+  { path: '/proveedor/registro/documentos', element: <DocumentosPage /> },
+  { path: '/proveedor/registro/revision', element: <RevisionPage /> },
   // Modo proveedor: inicio y sus secciones (las que aún no existen muestran "Muy pronto").
   { path: '/proveedor', element: <InicioProveedorPage /> },
   // Bloque B1 · Catálogo y precios (RF-062, RF-063)

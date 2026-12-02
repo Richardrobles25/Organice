@@ -103,8 +103,15 @@ describe('CaptacionPage', () => {
   })
 
   it('con el registro empezado, "Hazte proveedor" lleva siempre al punto del registro', async () => {
-    abrir(sesion('proveedor'), [negocio('pendiente', true)], '/')
+    abrir(sesion('proveedor'), [negocio('pendiente', false)], '/')
     await waitFor(() => expect(enlaceHazte()).toHaveAttribute('href', '/proveedor/registro'))
+  })
+
+  it('con la solicitud enviada, "Hazte proveedor" lleva al estado de la solicitud', async () => {
+    abrir(sesion('proveedor'), [negocio('pendiente', true)], '/')
+    await waitFor(() =>
+      expect(enlaceHazte()).toHaveAttribute('href', '/proveedor/registro/revision'),
+    )
   })
 
   it('en la página para proveedores no se repite "Hazte proveedor"', async () => {
