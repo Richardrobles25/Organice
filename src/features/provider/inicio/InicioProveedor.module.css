@@ -1,0 +1,257 @@
+/* Figma · "Inicio del proveedor · escritorio" (1440) y su versión de celular. */
+.pagina {
+  min-height: 100svh;
+  background: var(--color-blanco);
+}
+
+.contenido {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-5);
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 32px 40px 64px;
+}
+
+.contenido > * {
+  animation: var(--anim-subir) var(--mov-lento) var(--curva-suave) both;
+}
+
+.contenido > :nth-child(2) {
+  animation-delay: calc(var(--mov-escalon) * 1);
+}
+
+.contenido > :nth-child(3) {
+  animation-delay: calc(var(--mov-escalon) * 2);
+}
+
+.contenido > :nth-child(4) {
+  animation-delay: calc(var(--mov-escalon) * 3);
+}
+
+.contenido > :nth-child(n + 5) {
+  animation-delay: calc(var(--mov-escalon) * 4);
+}
+
+.atenuado {
+  font-size: 14px;
+  color: var(--color-secundario);
+}
+
+/* Saludo y botones */
+.cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-4);
+  align-items: flex-end;
+  justify-content: space-between;
+}
+
+.cabecera h1 {
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 40px;
+}
+
+.cabecera .atenuado {
+  margin-top: 4px;
+}
+
+.botones {
+  display: flex;
+  gap: var(--espacio-3);
+}
+
+.botonContorno,
+.botonOscuro {
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 20px;
+  border: 1px solid var(--color-tinta);
+  border-radius: var(--radio-pildora);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.botonContorno {
+  color: var(--color-tinta);
+}
+
+.botonOscuro {
+  background: var(--color-tinta);
+  color: var(--color-blanco);
+}
+
+/* Aviso beige (Figma: "Nueva reserva de…"). Sin reservas, da la bienvenida. */
+.aviso {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 16px 20px;
+  background: var(--color-beige);
+  border-radius: 16px;
+  font-size: 14px;
+  color: var(--color-secundario);
+}
+
+.aviso strong {
+  font-size: 15px;
+  color: var(--color-tinta);
+}
+
+/* Cifras */
+.cifras {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--espacio-4);
+}
+
+.tarjeta {
+  padding: 20px 22px;
+  background: var(--color-blanco);
+  border: 1px solid var(--color-borde);
+  border-radius: 20px;
+}
+
+.cifras .tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
+.cifras strong {
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--color-tinta);
+}
+
+.cifras small {
+  font-size: 12px;
+  color: var(--color-atenuado);
+}
+
+/* Accesos del negocio */
+.accesos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-2) var(--espacio-5);
+  align-items: center;
+  justify-content: center;
+  padding: var(--espacio-3) 0;
+}
+
+.accesos a {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+  min-width: 88px;
+  padding: 8px 6px;
+  border-radius: 12px;
+  font-size: 13px;
+  color: var(--color-secundario);
+  text-decoration: none;
+  transition: background-color var(--mov-rapido) var(--curva-suave);
+}
+
+.accesos a:hover {
+  background: var(--color-fondo-claro);
+  color: var(--color-tinta);
+}
+
+.accesos svg {
+  color: var(--color-tinta);
+}
+
+.accesos .ajustes {
+  flex-direction: row;
+  min-width: 0;
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--color-borde);
+  border-radius: 10px;
+  font-weight: 500;
+  color: var(--color-tinta);
+}
+
+/* Secciones con su estado vacío */
+.seccion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-3);
+}
+
+.seccion h2,
+.tituloSeccion {
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.vacio {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 28px;
+  background: var(--color-fondo-claro);
+  border: 1px dashed var(--color-borde);
+  border-radius: 20px;
+  font-size: 14px;
+  color: var(--color-secundario);
+}
+
+.vacio strong {
+  font-size: 16px;
+  color: var(--color-tinta);
+}
+
+.hoy {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--espacio-4);
+}
+
+.hoy h3 {
+  margin: 0 0 6px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+@media (width < 900px) {
+  .contenido {
+    padding: var(--espacio-5) var(--espacio-4) 104px;
+  }
+
+  .cabecera h1 {
+    font-size: 26px;
+    line-height: 32px;
+  }
+
+  .botones {
+    width: 100%;
+  }
+
+  .botones a {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .cifras {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .accesos {
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 4px;
+  }
+
+  .hoy {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

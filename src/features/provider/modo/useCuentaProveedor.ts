@@ -1,0 +1,110 @@
+import { useCallback, useEffect, useState } from 'react'
+import { useNavigate } from 'react-router'
+import { useAuth } from '@/features/auth'
+import type { MenuProveedor } from '@/shared/components'
+import { leerMiNegocio, type MiNegocio } from '../registro/api'
+import {
+  DETALLE_ESTADO,
+  estadoDe,
+  guardarModoProveedor,
+  leerModoProveedor,
+  type EstadoNegocio,
+} from './modo'
+
+// El negocio de la cuenta se pide una vez y se comparte entre pantallas; al guardar el registro se
+// olvida para volver a leerlo.
+const recordado = new Map<string, MiNegocio | null>()
+
+export function olvidarMiNegocio() {
+  recordado.clear()
+}
+
+type CuentaProveedor = {
+  cargando: boolean
+  negocio: MiNegocio | null
+  estado: EstadoNegocio
+  /** Modo proveedor activo (solo puede estarlo con el negocio aprobado). */
+  modoProveedor: boolean
+  cambiarModo: (activo: boolean) => void
+  /** Lo que el menú de cuenta muestra para el negocio (`AppHeader` · `account.proveedor`). */
+  menu: MenuProveedor | undefined
+}
+
+/**
+ * Estado del negocio de quien está dentro y su modo (organizador o proveedor). Con el negocio
+ * aprobado, el menú lleva el interruptor "Modo proveedor"; mientras tanto, "Hazte proveedor" o
+ * "Mi negocio" con el punto en que va su registro.
+ */
+export function useCuentaProveedor(): CuentaProveedor {
+  const { client, session } = useAuth()
+  const navigate = useNavigate()
+  const cuenta = session?.user.id
+  // `undefined` = todavía no se sabe (no se muestra nada del negocio para no parpadear).
+  const [leido, setLeido] = useState<{ cuenta: string; negocio: MiNegocio | null }>()
+  const negocio: MiNegocio | null | undefined = !cuenta
+    ? undefined
+    : recordado.has(cuenta)
+      ? recordado.get(cuenta)
+      : leido?.cuenta === cuenta
+        ? leido.negocio
+        : undefined
+  const [, redibujar] = useState(0)
+  const modo = cuenta ? leerModoProveedor(cuenta) : false
+
+  useEffect(() => {
+    if (!cuenta) return
+    if (recordado.has(cuenta)) return
+    let vigente = true
+    leerMiNegocio(client)
+      .then((mio) => {
+        recordado.set(cuenta, mio)
+        if (vigente) setLeido({ cuenta, negocio: mio })
+      })
+      .catch(() => vigente && setLeido({ cuenta, negocio: null }))
+    return () => {
+      vigente = false
+    }
+  }, [client, cuenta])
+
+  const estado = estadoDe(negocio ?? null)
+  const modoProveedor = estado === 'aprobado' && modo
+
+  const cambiarModo = useCallback(
+    (activo: boolean) => {
+      if (!cuenta) return
+      guardarModoProveedor(cuenta, activo)
+      redibujar((n) => n + 1)
+      navigate(activo ? '/proveedor' : '/')
+    },
+    [cuenta, navigate],
+  )
+
+  let menu: MenuProveedor | undefined
+  if (session && negocio !== undefined) {
+    menu =
+      estado === 'aprobado'
+        ? { tipo: 'modo', activo: modoProveedor, onCambiar: cambiarModo }
+        : estado === 'ninguno'
+          ? {
+              tipo: 'enlace',
+              titulo: 'Hazte proveedor',
+              detalle: DETALLE_ESTADO.ninguno,
+              href: '/proveedores',
+            }
+          : {
+              tipo: 'enlace',
+              titulo: 'Mi negocio',
+              detalle: DETALLE_ESTADO[estado],
+              href: '/proveedor/registro',
+            }
+  }
+
+  return {
+    cargando: negocio === undefined,
+    negocio: negocio ?? null,
+    estado,
+    modoProveedor,
+    cambiarModo,
+    menu,
+  }
+}

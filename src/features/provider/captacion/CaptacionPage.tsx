@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { esCuentaProveedor, useAuth } from '@/features/auth'
+import { useAuth } from '@/features/auth'
 import { fotoRegistro } from '@/features/auth/assets/fotos'
 import { AppHeader, BottomNav, Button } from '@/shared/components'
 import { formatMoney } from '@/shared/lib/formato'
@@ -24,6 +24,7 @@ import star from './assets/star.svg'
 import starChico from './assets/star-chico.svg'
 import store from './assets/store.svg'
 import styles from './Captacion.module.css'
+import { useCuentaProveedor } from '../modo/useCuentaProveedor'
 import { useRevelar } from './useRevelar'
 
 // Bloque B1 · Página para proveedores (Figma · "Soy proveedor · página de captación"). Explica qué
@@ -124,17 +125,19 @@ export function CaptacionPage() {
   const { client, session, loading } = useAuth()
   const navigate = useNavigate()
   const raiz = useRevelar<HTMLDivElement>()
+  const { menu: menuProveedor, estado } = useCuentaProveedor()
   /**
    * "Registrar mi negocio": sin sesión crea la cuenta; con sesión (también de cliente) sigue con el
    * registro del negocio en la misma cuenta, que queda con los dos modos.
    */
   function registrar() {
-    navigate(session ? '/proveedor/registro' : '/registro?tipo=proveedor')
+    if (!session) return navigate('/registro?tipo=proveedor')
+    navigate(estado === 'aprobado' ? '/proveedor' : '/proveedor/registro')
   }
 
   const botonRegistrar = (claro = false) => (
     <Button variant={claro ? 'claro' : 'primary'} onClick={registrar}>
-      {esCuentaProveedor(session) ? 'Ir a mi negocio' : 'Registrar mi negocio'}
+      {estado === 'ninguno' ? 'Registrar mi negocio' : 'Ir a mi negocio'}
     </Button>
   )
 
@@ -154,7 +157,7 @@ export function CaptacionPage() {
                   session.user.email ||
                   'Mi cuenta',
                 onSignOut: () => void client.auth.signOut(),
-                proveedor: esCuentaProveedor(session),
+                proveedor: menuProveedor,
               }
             : undefined
         }

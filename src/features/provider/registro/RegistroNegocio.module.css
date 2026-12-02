@@ -359,7 +359,6 @@
   font-size: 14px;
 }
 
-
 .acciones {
   display: flex;
   gap: var(--espacio-3);

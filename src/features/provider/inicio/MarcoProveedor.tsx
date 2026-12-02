@@ -1,0 +1,106 @@
+import { useEffect, type ReactNode } from 'react'
+import { Navigate } from 'react-router'
+import { useAuth } from '@/features/auth'
+import { AppHeader, BottomNav } from '@/shared/components'
+import type { MiNegocio } from '../registro/api'
+import { guardarModoProveedor } from '../modo/modo'
+import { useCuentaProveedor } from '../modo/useCuentaProveedor'
+import styles from './InicioProveedor.module.css'
+
+// Marco del modo proveedor (Figma · Inicio del proveedor y Menú de cuenta · modo proveedor):
+// encabezado con la etiqueta "Proveedor", sus secciones, el menú de cuenta del negocio y, en
+// celular, la navegación inferior. Solo para cuentas con el negocio aprobado.
+
+export type SeccionProveedor =
+  'inicio' | 'calendario' | 'reservas' | 'mensajes' | 'finanzas' | 'negocio'
+
+const SECCIONES: { id: SeccionProveedor; label: string; href: string }[] = [
+  { id: 'inicio', label: 'Inicio', href: '/proveedor' },
+  { id: 'calendario', label: 'Calendario', href: '/proveedor/calendario' },
+  { id: 'reservas', label: 'Reservas', href: '/proveedor/reservas' },
+  { id: 'mensajes', label: 'Mensajes', href: '/proveedor/mensajes' },
+  { id: 'finanzas', label: 'Finanzas', href: '/proveedor/finanzas' },
+  { id: 'negocio', label: 'Mi negocio', href: '/proveedor/negocio' },
+]
+
+/** Menú de cuenta en modo proveedor (Figma · Menú de cuenta · modo proveedor). */
+const MENU_PROVEEDOR = [
+  { label: 'Inicio', href: '/proveedor' },
+  { label: 'Calendario', href: '/proveedor/calendario' },
+  { label: 'Reservas', href: '/proveedor/reservas' },
+  { label: 'Mensajes', href: '/proveedor/mensajes' },
+  { label: 'Finanzas', href: '/proveedor/finanzas' },
+  { label: 'Estadísticas', href: '/proveedor/estadisticas' },
+  { label: 'Mi negocio y precios', href: '/proveedor/negocio' },
+  { label: 'Plan y suscripción', href: '/proveedor/plan' },
+]
+
+export function MarcoProveedor({
+  seccion,
+  children,
+}: {
+  seccion?: SeccionProveedor
+  children: (negocio: MiNegocio) => ReactNode
+}) {
+  const { client, session, loading } = useAuth()
+  const { cargando, negocio, estado, menu } = useCuentaProveedor()
+  const cuenta = session?.user.id
+
+  // Entrar a una pantalla del proveedor deja la cuenta en modo proveedor.
+  useEffect(() => {
+    if (cuenta && estado === 'aprobado') guardarModoProveedor(cuenta, true)
+  }, [cuenta, estado])
+
+  if (!loading && !session) return <Navigate to="/iniciar-sesion" replace />
+  if (loading || cargando) return <div className={styles.pagina} />
+  // Sin negocio aprobado, el modo proveedor no existe: se sigue con el registro.
+  if (estado !== 'aprobado' || !negocio) return <Navigate to="/proveedor/registro" replace />
+
+  return (
+    <div className={styles.pagina}>
+      <AppHeader
+        etiqueta="Proveedor"
+        logoHref="/proveedor"
+        links={SECCIONES.map((s) => ({ label: s.label, href: s.href, active: s.id === seccion }))}
+        account={{
+          name: negocio.nombre,
+          subtitle: 'Cuenta de proveedor',
+          onSignOut: () => void client.auth.signOut(),
+          // En cualquier pantalla del proveedor el modo está encendido.
+          proveedor: menu?.tipo === 'modo' ? { ...menu, activo: true } : menu,
+          items: MENU_PROVEEDOR,
+        }}
+      />
+      <main className={styles.contenido}>{children(negocio)}</main>
+      <BottomNav
+        tabs={[
+          { label: 'Inicio', href: '/proveedor', icon: 'home', active: seccion === 'inicio' },
+          {
+            label: 'Calendario',
+            href: '/proveedor/calendario',
+            icon: 'agenda',
+            active: seccion === 'calendario',
+          },
+          {
+            label: 'Reservas',
+            href: '/proveedor/reservas',
+            icon: 'calendar',
+            active: seccion === 'reservas',
+          },
+          {
+            label: 'Mensajes',
+            href: '/proveedor/mensajes',
+            icon: 'chat',
+            active: seccion === 'mensajes',
+          },
+          {
+            label: 'Negocio',
+            href: '/proveedor/negocio',
+            icon: 'store',
+            active: seccion === 'negocio',
+          },
+        ]}
+      />
+    </div>
+  )
+}

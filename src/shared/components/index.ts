@@ -1,5 +1,5 @@
 export { Alert } from './Alert'
-export { AppHeader, type NavLink } from './AppHeader'
+export { AppHeader, type MenuProveedor, type NavLink } from './AppHeader'
 export { BottomNav, type Tab } from './BottomNav'
 export { Button } from './Button'
 export { Calendar, type DayStatus } from './Calendar'

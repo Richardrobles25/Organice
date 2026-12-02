@@ -6,6 +6,7 @@ import { MEXICO_TIME_ZONES, type MexicoTimeZone } from '@/shared/lib/formato'
 import foto from '@/features/auth/assets/foto-verificar.jpg'
 import { guardarNegocio, leerMiNegocio, type Negocio } from './api'
 import { CATEGORIAS, MAX_DESCRIPCION, validarNegocio, VACIO, type Errores } from './negocio'
+import { olvidarMiNegocio } from '../modo/useCuentaProveedor'
 import { MarcoRegistro } from './MarcoRegistro'
 import { ESTADOS, zonaHoraria } from './ubicacion'
 import styles from './RegistroNegocio.module.css'
@@ -65,6 +66,8 @@ export function RegistroNegocioPage() {
     leerMiNegocio(client)
       .then((mio) => {
         if (!vigente) return
+        // Ya aprobado: su lugar es el inicio del proveedor, no el registro.
+        if (mio?.status === 'aprobado') return navigate('/proveedor', { replace: true })
         if (mio?.enviado) return setEstado('enviado')
         if (mio) {
           setNegocio(mio)
@@ -76,7 +79,7 @@ export function RegistroNegocioPage() {
     return () => {
       vigente = false
     }
-  }, [client, session])
+  }, [client, session, navigate])
 
   if (!loading && !session) return <Navigate to="/iniciar-sesion" replace />
 
@@ -110,6 +113,7 @@ export function RegistroNegocioPage() {
     setEstado('guardando')
     try {
       await guardarNegocio(client, negocio, completo)
+      olvidarMiNegocio()
       // La cuenta ya tiene los dos modos: el menú y la app la tratan como proveedor.
       if (!esCuentaProveedor(session)) {
         await client.auth.updateUser({ data: { account_type: 'proveedor' } })

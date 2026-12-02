@@ -6,22 +6,42 @@ import styles from './AppHeader.module.css'
 
 export type NavLink = { label: string; href: string; active?: boolean; badge?: number }
 
+/**
+ * El negocio en el menú de cuenta (una cuenta, dos modos):
+ * - `enlace`: sin negocio, "Hazte proveedor"; con el registro en proceso, "Mi negocio" y en qué va.
+ * - `modo`: con el negocio aprobado, el interruptor "Modo proveedor" arriba del menú.
+ */
+export type MenuProveedor =
+  | { tipo: 'enlace'; titulo: string; detalle: string; href: string }
+  | { tipo: 'modo'; activo: boolean; onCambiar: (activo: boolean) => void }
+
 type Props = {
   links: NavLink[]
   notifications?: number
   searchHref?: string
   notificationsHref?: string
   accountHref?: string
+  /** Inicio al que lleva el logo ("/" o, en modo proveedor, "/proveedor"). */
+  logoHref?: string
+  /** Etiqueta junto al logo, como "Proveedor" en el modo proveedor. */
+  etiqueta?: string
   /** Sin sesión iniciada: en lugar de notificaciones y perfil, enseña Iniciar sesión y Registrarse. */
   guest?: boolean
   /**
-   * Con sesión: el botón de perfil abre el menú de cuenta con "Cerrar sesión". Al final, "Hazte
-   * proveedor" (página para proveedores) o, si la cuenta ya es de proveedor, "Mi negocio".
+   * Con sesión: el botón de perfil abre el menú de cuenta con "Cerrar sesión". `items` reemplaza
+   * las opciones (las del modo proveedor) y `proveedor` agrega el negocio (ver `MenuProveedor`).
    */
-  account?: { name: string; onSignOut: () => void; proveedor?: boolean }
+  account?: {
+    name: string
+    /** Debajo del nombre; por defecto "Ver mi perfil". */
+    subtitle?: string
+    onSignOut: () => void
+    proveedor?: MenuProveedor
+    items?: { label: string; href: string; badge?: number }[]
+  }
 }
 
-const MENU_CUENTA = [
+const MENU_CUENTA: { label: string; href: string; badge?: number }[] = [
   { label: 'Mi perfil', href: '/cuenta' },
   { label: 'Mis eventos', href: '/cuenta/eventos' },
   { label: 'Mis reservas', href: '/reservas' },
@@ -36,6 +56,8 @@ export function AppHeader({
   searchHref = '/buscar',
   notificationsHref = '/notificaciones',
   accountHref = '/cuenta',
+  logoHref = '/',
+  etiqueta,
   guest = false,
   account,
 }: Props) {
@@ -53,8 +75,9 @@ export function AppHeader({
 
   return (
     <header className={styles.header}>
-      <a className={styles.logo} href="/">
+      <a className={styles.logo} href={logoHref}>
         <img src={logo} alt="ORGANICE" width={156} height={52} />
+        {etiqueta && <span className={styles.etiqueta}>{etiqueta}</span>}
       </a>
       <nav className={styles.links} aria-label="Principal">
         {links.map((link) => (
@@ -145,12 +168,36 @@ export function AppHeader({
                     </span>
                     <span>
                       <strong>{account.name}</strong>
-                      <small>Ver mi perfil</small>
+                      <small>{account.subtitle ?? 'Ver mi perfil'}</small>
                     </span>
                   </a>
-                  {MENU_CUENTA.map((item) => (
+                  {account.proveedor?.tipo === 'modo' && (
+                    <button
+                      type="button"
+                      role="menuitemcheckbox"
+                      aria-checked={account.proveedor.activo}
+                      className={styles.modo}
+                      onClick={() => {
+                        const p = account.proveedor
+                        setCuenta(false)
+                        if (p?.tipo === 'modo') p.onCambiar(!p.activo)
+                      }}
+                    >
+                      <span>
+                        <strong>Modo proveedor</strong>
+                        <small>
+                          {account.proveedor.activo
+                            ? 'Administrando tu negocio'
+                            : 'Administra tu negocio'}
+                        </small>
+                      </span>
+                      <span className={styles.interruptor} aria-hidden="true" />
+                    </button>
+                  )}
+                  {(account.items ?? MENU_CUENTA).map((item) => (
                     <a key={item.href} href={item.href} role="menuitem">
                       {item.label}
+                      {!!item.badge && <span className={styles.count}>{item.badge}</span>}
                     </a>
                   ))}
                   <hr />
@@ -164,22 +211,18 @@ export function AppHeader({
                   <button type="button" role="menuitem" onClick={account.onSignOut}>
                     Cerrar sesión
                   </button>
-                  <hr />
-                  <a
-                    className={styles.proveedor}
-                    href={account.proveedor ? '/proveedor/registro' : '/proveedores'}
-                    role="menuitem"
-                  >
-                    <span>
-                      <strong>{account.proveedor ? 'Mi negocio' : 'Hazte proveedor'}</strong>
-                      <small>
-                        {account.proveedor
-                          ? 'Sigue con los datos de tu negocio'
-                          : 'Publica tu negocio y recibe reservas'}
-                      </small>
-                    </span>
-                    <span aria-hidden="true">›</span>
-                  </a>
+                  {account.proveedor?.tipo === 'enlace' && (
+                    <>
+                      <hr />
+                      <a className={styles.proveedor} href={account.proveedor.href} role="menuitem">
+                        <span>
+                          <strong>{account.proveedor.titulo}</strong>
+                          <small>{account.proveedor.detalle}</small>
+                        </span>
+                        <span aria-hidden="true">›</span>
+                      </a>
+                    </>
+                  )}
                 </div>
               )}
             </>

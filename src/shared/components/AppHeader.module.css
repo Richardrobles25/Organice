@@ -331,3 +331,100 @@
     right: var(--espacio-4);
   }
 }
+
+/* Etiqueta "Proveedor" junto al logo (Figma · Inicio del proveedor). */
+.logo:has(.etiqueta) {
+  gap: 10px;
+  align-items: center;
+  text-decoration: none;
+}
+
+/* En celular el logo se achica para que quepan la etiqueta y los botones. */
+@media (width < 600px) {
+  .logo:has(.etiqueta) {
+    gap: 6px;
+  }
+
+  .logo:has(.etiqueta) img {
+    width: 84px;
+    height: auto;
+  }
+
+  .etiqueta {
+    padding: 2px 8px;
+    font-size: 11px;
+  }
+}
+
+.etiqueta {
+  display: inline-block;
+  text-decoration: none;
+  padding: 3px 10px;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-pildora);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-tinta);
+}
+
+/* Interruptor "Modo proveedor" arriba del menú de cuenta (negocio aprobado). */
+.menuCuenta button.modo {
+  display: flex;
+  gap: var(--espacio-3);
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+  padding: 12px 14px;
+  background: var(--color-beige);
+  border-radius: 14px;
+  font-weight: 400;
+  text-align: left;
+}
+
+.modo > span:first-child {
+  display: flex;
+  flex-direction: column;
+}
+
+.modo strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.modo small {
+  font-size: 12px;
+  color: var(--color-secundario);
+}
+
+.interruptor {
+  position: relative;
+  flex-shrink: 0;
+  width: 46px;
+  height: 26px;
+  background: var(--color-blanco);
+  border-radius: var(--radio-pildora);
+  transition: background-color var(--mov-medio) var(--curva-suave);
+}
+
+.interruptor::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  background: var(--color-borde);
+  border-radius: 50%;
+  transition:
+    transform var(--mov-medio) var(--curva-rebote),
+    background-color var(--mov-medio) var(--curva-suave);
+}
+
+.modo[aria-checked='true'] .interruptor {
+  background: var(--color-tinta);
+}
+
+.modo[aria-checked='true'] .interruptor::after {
+  background: var(--color-blanco);
+  transform: translateX(20px);
+}

@@ -10,7 +10,13 @@ import {
   TerminosPage,
   VerificarCorreoPage,
 } from '@/features/auth'
-import { CaptacionPage, DocumentosPendientePage, RegistroNegocioPage } from '@/features/provider'
+import {
+  CaptacionPage,
+  DocumentosPendientePage,
+  InicioProveedorPage,
+  RegistroNegocioPage,
+  SeccionPendientePage,
+} from '@/features/provider'
 import { InicioPage, ResultadosPage } from '@/features/search'
 import { NoEncontrada, Sistema } from './pages'
 
@@ -34,6 +40,9 @@ export const routes: RouteObject[] = [
   { path: '/proveedores', element: <CaptacionPage /> },
   { path: '/proveedor/registro', element: <RegistroNegocioPage /> },
   { path: '/proveedor/registro/documentos', element: <DocumentosPendientePage /> },
+  // Modo proveedor: inicio y sus secciones (las que aún no existen muestran "Muy pronto").
+  { path: '/proveedor', element: <InicioProveedorPage /> },
+  { path: '/proveedor/:seccion', element: <SeccionPendientePage /> },
   { path: '/privacidad', element: <PrivacidadPage /> },
   { path: '*', element: <NoEncontrada /> },
 ]
