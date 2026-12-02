@@ -1,7 +1,7 @@
 -- Bloque B1 · RF-056: paso 1 del registro de proveedor (guardar_negocio y mi_negocio).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(15);
+select plan(17);
 
 create function pg_temp.cuenta(n int, tipo text) returns uuid language sql as $$
   insert into auth.users (instance_id, id, aud, role, email, raw_user_meta_data, created_at, updated_at)
@@ -59,7 +59,15 @@ select is((select time_zone from public.mi_negocio()), 'America/Bahia_Banderas',
 select throws_ok(
   $$ select public.guardar_negocio('Salón', array['salones'], 'Nayarit', 'Tepic', null,
        'America/Mazatlan', '12345', null) $$,
-  '22023', 'El WhatsApp debe tener 10 dígitos', 'rechaza un WhatsApp incompleto');
+  '22023', 'El WhatsApp no es un número válido', 'rechaza un WhatsApp incompleto');
+select throws_ok(
+  $$ select public.guardar_negocio('Salón', array['salones'], 'Nayarit', 'Tepic', null,
+       'America/Mazatlan', '+5231155501989', null) $$,
+  '22023', 'El WhatsApp no es un número válido', 'rechaza un número de México con dígitos de más');
+select lives_ok(
+  $$ select public.guardar_negocio('Salón', array['salones'], 'Nayarit', 'Tepic', null,
+       'America/Mazatlan', '+13055550123', null) $$,
+  'acepta un WhatsApp de Estados Unidos (+1)');
 
 -- Nadie más ve el borrador.
 set local role anon;

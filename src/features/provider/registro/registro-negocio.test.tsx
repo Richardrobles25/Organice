@@ -69,6 +69,10 @@ describe('validarNegocio', () => {
   it('acepta un negocio completo, con o sin +52', () => {
     expect(validarNegocio(bueno)).toEqual({})
     expect(validarNegocio({ ...bueno, whatsapp: '+52 311 555 0198' })).toEqual({})
+    expect(validarNegocio({ ...bueno, whatsapp: '+13055550123' })).toEqual({})
+    expect(validarNegocio({ ...bueno, whatsapp: '+5231155501' }).whatsapp).toBe(
+      'El número de México lleva 10 dígitos.',
+    )
   })
 
   it('pide nombre, al menos una categoría, municipio y WhatsApp de 10 dígitos', () => {
@@ -123,7 +127,7 @@ describe('RegistroNegocioPage', () => {
       p_municipio: 'Bahía de Banderas',
       p_colonia: '',
       p_zona_horaria: 'America/Bahia_Banderas',
-      p_whatsapp: '3115550198',
+      p_whatsapp: '+523115550198',
       p_descripcion: '',
     })
   })
@@ -151,7 +155,7 @@ describe('RegistroNegocioPage', () => {
     )
     abrir(client)
     expect(await screen.findByDisplayValue('Salón Las Jacarandas')).toBeInTheDocument()
-    expect(screen.getByDisplayValue('3115550198')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('311 555 0198')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Salones/ })).toHaveAttribute('aria-pressed', 'true')
   })
 

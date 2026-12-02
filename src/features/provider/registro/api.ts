@@ -48,8 +48,8 @@ export async function leerMiNegocio(client: SupabaseClient): Promise<MiNegocio |
     municipio: fila.municipality ?? '',
     colonia: fila.colonia ?? '',
     zonaHoraria: fila.time_zone,
-    // La base lo guarda con +52; en el campo se escriben solo los 10 dígitos.
-    whatsapp: (fila.whatsapp ?? '').replace(/^\+52/, ''),
+    // Formato internacional: "+523115550198".
+    whatsapp: fila.whatsapp ?? '',
     descripcion: fila.description ?? '',
     status: fila.status,
     enviado: fila.submitted_at !== null || fila.status !== 'pendiente',

@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router'
 import { esCuentaProveedor, useAuth } from '@/features/auth'
-import { Alert, Button, TextField } from '@/shared/components'
+import { Alert, Button, PhoneField, TextField } from '@/shared/components'
 import { MEXICO_TIME_ZONES, type MexicoTimeZone } from '@/shared/lib/formato'
 import logo from '@/shared/assets/img/logo-tinta.png'
 import foto from '@/features/auth/assets/foto-verificar.jpg'
@@ -309,14 +309,11 @@ export function RegistroNegocioPage() {
                     onChange={(e) => cambiar('colonia', e.target.value)}
                     autoComplete="address-level3"
                   />
-                  <TextField
+                  <PhoneField
                     label="WhatsApp del negocio"
-                    placeholder="311 555 0198"
-                    inputMode="tel"
                     value={negocio.whatsapp}
-                    onChange={(e) => cambiar('whatsapp', e.target.value)}
+                    onChange={(valor) => cambiar('whatsapp', valor)}
                     error={errores.whatsapp}
-                    autoComplete="tel-national"
                     key={`whatsapp-${errores.whatsapp ? intento : 0}`}
                   />
                 </div>

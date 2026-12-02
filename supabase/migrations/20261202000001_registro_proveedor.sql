@@ -62,11 +62,16 @@ begin
      or nullif(trim(coalesce(p_municipio, '')), '') is null then
     raise exception 'Indica el estado y el municipio del negocio' using errcode = '22023';
   end if;
-  -- Celular de México: 10 dígitos, con o sin +52.
-  if telefono !~ '^(\+?52)?[0-9]{10}$' then
-    raise exception 'El WhatsApp debe tener 10 dígitos' using errcode = '22023';
+  -- Formato internacional (E.164) con su clave de país; sin clave se toma como de México.
+  -- México (+52) y Estados Unidos o Canadá (+1) llevan exactamente 10 dígitos.
+  if telefono ~ '^[0-9]{10}$' then
+    telefono := '+52' || telefono;
   end if;
-  telefono := '+52' || right(telefono, 10);
+  if telefono !~ '^\+[1-9][0-9]{6,14}$'
+     or (telefono like '+52%' and telefono !~ '^\+52[0-9]{10}$')
+     or (telefono like '+1%' and telefono !~ '^\+1[0-9]{10}$') then
+    raise exception 'El WhatsApp no es un número válido' using errcode = '22023';
+  end if;
   if exists (select 1 from public.profiles where id = yo and status <> 'activa') then
     raise exception 'Tu cuenta no está activa' using errcode = '42501';
   end if;

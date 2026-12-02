@@ -228,9 +228,7 @@ describe('mi perfil (RF-009)', () => {
     await user.clear(telefono)
     await user.type(telefono, '12345')
     await user.click(screen.getByRole('button', { name: 'Guardar cambios' }))
-    expect(
-      screen.getByText('Escribe un teléfono de 10 dígitos, como 311 555 0123.'),
-    ).toBeInTheDocument()
+    expect(screen.getByText('El número de México lleva 10 dígitos.')).toBeInTheDocument()
     expect(falso.update).not.toHaveBeenCalled()
   })
 
