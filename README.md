@@ -115,6 +115,17 @@ Los datos de prueba (30 proveedores, 20 usuarios y 50 reservas ficticias) y las 
 
 Para usar la app completa en local (iniciar sesión, correos, funciones de borde), enciende todo con `npx supabase start` en lugar de `npm run db:start`, que solo enciende la base. Los correos llegan al buzón de prueba en `http://127.0.0.1:54324` y el panel de la base está en `http://127.0.0.1:54323`.
 
+### Revisar un cambio en local antes del PR
+
+Así se ve cualquier cambio en segundos, sin abrir un PR ni publicar:
+
+1. Abre Docker Desktop y enciende Supabase completo: `npx supabase start`.
+2. Para iniciar sesión en local, en otra terminal: `npx supabase functions serve` (la función `iniciar-sesion`).
+3. Enciende la app: `npm run dev` y abre `http://localhost:5173`. Cada cambio guardado se ve solo.
+4. Para probar la versión final con la app guardada (PWA): `npm run build` y luego `npm run preview` (`http://localhost:4173`).
+
+No uses `npm run db:reset` para "limpiar": borra las cuentas que hayas creado en local. Para aplicar migraciones nuevas usa `npx supabase migration up`.
+
 Variables de entorno (`.env.example`):
 ```
 VITE_SUPABASE_URL=
