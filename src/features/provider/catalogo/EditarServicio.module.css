@@ -1,0 +1,450 @@
+/* Figma · D04 · Precios y anticipo · editar servicio. */
+.pagina {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-4);
+  max-width: 1120px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.cargando {
+  min-height: 60vh;
+}
+
+.migas {
+  display: flex;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--color-secundario);
+}
+
+.migas a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.migas strong {
+  color: var(--color-tinta);
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-3);
+}
+
+.columnas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 330px;
+  gap: var(--espacio-5);
+  align-items: start;
+}
+
+.principal,
+.lateral {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-4);
+}
+
+.lateral {
+  position: sticky;
+  top: var(--espacio-5);
+}
+
+.tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 24px;
+  background: var(--color-blanco);
+  border-radius: 24px;
+  box-shadow: 0 1px 2px rgb(23 24 26 / 5%);
+  animation: var(--anim-subir) var(--mov-lento) var(--curva-suave) both;
+}
+
+.tarjeta h2 {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.fila {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--espacio-4);
+}
+
+.selector {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.selector select,
+.selector textarea {
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 14px;
+  background: var(--color-blanco);
+  border: 1.5px solid var(--color-borde);
+  border-radius: var(--radio-campo);
+  font: inherit;
+  font-weight: 400;
+  color: var(--color-tinta);
+}
+
+.selector textarea {
+  resize: vertical;
+}
+
+.sufijo {
+  font-size: 14px;
+  color: var(--color-secundario);
+  white-space: nowrap;
+}
+
+.unidad {
+  max-width: 240px;
+}
+
+.tarifas {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tarifa {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr) 40px;
+  gap: 12px;
+  align-items: end;
+  animation: var(--anim-bajar) var(--mov-medio) var(--curva-suave) both;
+}
+
+.quitar,
+.quitarFoto {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 6px;
+  background: var(--color-fondo-claro);
+  border: 0;
+  border-radius: 50%;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.quitar:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+.agregarTarifa {
+  align-self: flex-start;
+}
+
+.enlazados {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: end;
+}
+
+.enlace {
+  padding-bottom: 14px;
+  font-size: 20px;
+  color: var(--color-secundario);
+}
+
+.calculo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  background: var(--color-fondo-claro);
+  border-radius: 14px;
+  font-size: 13px;
+}
+
+.calculo ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-secundario);
+}
+
+.calculo strong {
+  color: var(--color-tinta);
+}
+
+.regla {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-weight: 500;
+}
+
+.regla::before {
+  content: '';
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  background: var(--color-disponible);
+  border-radius: 50%;
+}
+
+.calculo[data-error] .regla::before {
+  background: var(--color-ocupado);
+}
+
+.calculo[data-error] {
+  animation: var(--anim-sacudir) 400ms var(--curva-suave);
+}
+
+.interruptor {
+  display: flex;
+  gap: var(--espacio-4);
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+}
+
+.interruptor > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 15px;
+}
+
+.interruptor small {
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
+.interruptor input {
+  appearance: none;
+  position: relative;
+  flex-shrink: 0;
+  width: 46px;
+  height: 26px;
+  margin: 0;
+  background: var(--color-borde);
+  border-radius: var(--radio-pildora);
+  cursor: pointer;
+  transition: background-color var(--mov-medio) var(--curva-suave);
+}
+
+.interruptor input::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  background: var(--color-blanco);
+  border-radius: 50%;
+  transition: transform var(--mov-medio) var(--curva-rebote);
+}
+
+.interruptor input:checked {
+  background: var(--color-tinta);
+}
+
+.interruptor input:checked::after {
+  transform: translateX(20px);
+}
+
+.reembolso {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 14px 16px;
+  background: var(--color-beige);
+  border-radius: 14px;
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
+.reembolso strong {
+  color: var(--color-tinta);
+}
+
+.fotos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fotos li {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 12px;
+  animation: var(--anim-crecer) var(--mov-medio) var(--curva-suave) both;
+}
+
+.fotos img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.principalFoto {
+  position: absolute;
+  bottom: 6px;
+  left: 6px;
+  padding: 2px 8px;
+  background: var(--color-blanco);
+  border-radius: var(--radio-pildora);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.quitarFoto {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  background: rgb(255 255 255 / 90%);
+  font-size: 16px;
+}
+
+.nota {
+  padding: 12px 14px;
+  background: var(--color-fondo-claro);
+  border-radius: 12px;
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
+.vista {
+  padding: 0;
+  overflow: hidden;
+}
+
+.vista img,
+.vistaSinFoto {
+  width: 100%;
+  height: 170px;
+  object-fit: cover;
+}
+
+.vistaSinFoto {
+  display: grid;
+  place-items: center;
+  background: var(--color-fondo-claro);
+  font-size: 13px;
+  color: var(--color-atenuado);
+}
+
+.vista > div:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 20px 20px;
+}
+
+.sobretitulo {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--color-secundario);
+}
+
+.vista h3 {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.vistaPrecio {
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
+.vistaPrecio strong {
+  font-size: 28px;
+  color: var(--color-tinta);
+}
+
+.aparta {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 14px;
+  background: var(--color-fondo-claro);
+  border-radius: 12px;
+  font-size: 14px;
+}
+
+.recibes {
+  margin: 0;
+}
+
+.recibes div {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 0;
+  font-size: 14px;
+  color: var(--color-secundario);
+}
+
+.recibes dd {
+  margin: 0;
+  color: var(--color-tinta);
+}
+
+.total {
+  margin-top: 6px;
+  padding-top: 12px !important;
+  border-top: 1px solid var(--color-borde);
+}
+
+.total dt {
+  font-weight: 600;
+  color: var(--color-tinta);
+}
+
+.total dd {
+  font-size: 24px;
+  font-weight: 600;
+}
+
+@media (width < 900px) {
+  .columnas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lateral {
+    position: static;
+  }
+
+  .fila,
+  .enlazados {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .enlace {
+    justify-self: center;
+    padding: 0;
+    transform: rotate(90deg);
+  }
+
+  .tarifa {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .tarjeta {
+    padding: 20px 16px;
+  }
+}

@@ -12,7 +12,9 @@ import {
 } from '@/features/auth'
 import {
   CaptacionPage,
+  CatalogoPage,
   DocumentosPendientePage,
+  EditarServicioPage,
   InicioProveedorPage,
   RegistroNegocioPage,
   SeccionPendientePage,
@@ -42,6 +44,9 @@ export const routes: RouteObject[] = [
   { path: '/proveedor/registro/documentos', element: <DocumentosPendientePage /> },
   // Modo proveedor: inicio y sus secciones (las que aún no existen muestran "Muy pronto").
   { path: '/proveedor', element: <InicioProveedorPage /> },
+  // Bloque B1 · Catálogo y precios (RF-062, RF-063)
+  { path: '/proveedor/negocio', element: <CatalogoPage /> },
+  { path: '/proveedor/negocio/servicios/:id', element: <EditarServicioPage /> },
   { path: '/proveedor/:seccion', element: <SeccionPendientePage /> },
   { path: '/privacidad', element: <PrivacidadPage /> },
   { path: '*', element: <NoEncontrada /> },
