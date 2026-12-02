@@ -29,6 +29,23 @@
   box-shadow: 0 2px 6px rgb(0 0 0 / 6%);
 }
 
+/* ---------- Animación al hacer scroll (useRevelar) ----------
+   Solo se esconde lo que aún no entra en pantalla, y solo si el navegador marcó `data-revelando`.
+   Cada elemento sube 32 px y se desvanece; `--i` lo escalona dentro de su grupo. */
+.pagina[data-revelando] [data-revelar] {
+  opacity: 0;
+  transform: translateY(32px) scale(0.98);
+  transition:
+    opacity 700ms var(--curva-suave),
+    transform 700ms var(--curva-suave);
+  transition-delay: calc(var(--i, 0) * 90ms);
+}
+
+.pagina[data-revelando] [data-revelar][data-visible] {
+  opacity: 1;
+  transform: none;
+}
+
 /* ---------- Hero ---------- */
 .hero {
   display: grid;

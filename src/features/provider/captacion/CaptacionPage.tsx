@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { esCuentaProveedor, useAuth } from '@/features/auth'
 import { fotoRegistro } from '@/features/auth/assets/fotos'
@@ -23,6 +24,7 @@ import star from './assets/star.svg'
 import starChico from './assets/star-chico.svg'
 import store from './assets/store.svg'
 import styles from './Captacion.module.css'
+import { useRevelar } from './useRevelar'
 
 // Bloque B1 · Página para proveedores (Figma · "Soy proveedor · página de captación"). Explica qué
 // gana un negocio con ORGANICE y desde aquí se da de alta (RF-056).
@@ -115,9 +117,13 @@ const PREGUNTAS = [
   },
 ]
 
+/** Escalón de la animación al hacer scroll (`--i`). */
+const paso = (i: number) => ({ '--i': i }) as CSSProperties
+
 export function CaptacionPage() {
   const { client, session, loading } = useAuth()
   const navigate = useNavigate()
+  const raiz = useRevelar<HTMLDivElement>()
   /**
    * "Registrar mi negocio": sin sesión crea la cuenta; con sesión (también de cliente) sigue con el
    * registro del negocio en la misma cuenta, que queda con los dos modos.
@@ -133,7 +139,7 @@ export function CaptacionPage() {
   )
 
   return (
-    <div className={styles.pagina}>
+    <div className={styles.pagina} ref={raiz}>
       <AppHeader
         links={[
           { label: 'Explorar', href: '/' },
@@ -213,15 +219,15 @@ export function CaptacionPage() {
 
         <section className={styles.seccion} aria-label="ORGANICE en cifras">
           <div className={styles.cifras}>
-            <div className={styles.tarjeta}>
+            <div className={styles.tarjeta} data-revelar style={paso(0)}>
               <strong>7%</strong>
               <span>de comisión solo por reserva confirmada</span>
             </div>
-            <div className={styles.tarjeta}>
+            <div className={styles.tarjeta} data-revelar style={paso(1)}>
               <strong>20–50%</strong>
               <span>de anticipo que tú decides, con mínimo de $500</span>
             </div>
-            <div className={styles.tarjeta}>
+            <div className={styles.tarjeta} data-revelar style={paso(2)}>
               <strong>24–48 h</strong>
               <span>después del evento recibes tu pago</span>
             </div>
@@ -229,11 +235,15 @@ export function CaptacionPage() {
         </section>
 
         <section className={styles.seccion} id="como-funciona" aria-labelledby="titulo-como">
-          <h2 id="titulo-como">Cómo funciona</h2>
-          <p className={styles.bajada}>Cuatro pasos desde tu registro hasta tu primer cobro.</p>
+          <h2 id="titulo-como" data-revelar>
+            Cómo funciona
+          </h2>
+          <p className={styles.bajada} data-revelar style={paso(1)}>
+            Cuatro pasos desde tu registro hasta tu primer cobro.
+          </p>
           <ol className={styles.pasos}>
             {PASOS.map((p, i) => (
-              <li key={p.titulo} className={styles.tarjeta}>
+              <li key={p.titulo} className={styles.tarjeta} data-revelar style={paso(i)}>
                 <span className={styles.numero}>{i + 1}</span>
                 <strong>{p.titulo}</strong>
                 <span>{p.texto}</span>
@@ -243,13 +253,15 @@ export function CaptacionPage() {
         </section>
 
         <section className={styles.seccion} aria-labelledby="titulo-incluye">
-          <h2 id="titulo-incluye">Todo lo que necesitas en un solo panel</h2>
-          <p className={styles.bajada}>
+          <h2 id="titulo-incluye" data-revelar>
+            Todo lo que necesitas en un solo panel
+          </h2>
+          <p className={styles.bajada} data-revelar style={paso(1)}>
             Menos tiempo cotizando y respondiendo, más fechas vendidas.
           </p>
           <ul className={styles.incluye}>
-            {INCLUYE.map((c) => (
-              <li key={c.titulo} className={styles.tarjeta}>
+            {INCLUYE.map((c, i) => (
+              <li key={c.titulo} className={styles.tarjeta} data-revelar style={paso(i % 3)}>
                 <span className={styles.icono}>
                   <img src={c.icono} alt="" width={20} height={20} />
                 </span>
@@ -261,10 +273,12 @@ export function CaptacionPage() {
         </section>
 
         <section className={styles.seccion} aria-labelledby="titulo-tipos">
-          <h2 id="titulo-tipos">Hay un lugar para cada tipo de negocio</h2>
+          <h2 id="titulo-tipos" data-revelar>
+            Hay un lugar para cada tipo de negocio
+          </h2>
           <ul className={styles.tipos}>
-            {TIPOS.map((t) => (
-              <li key={t.nombre}>
+            {TIPOS.map((t, i) => (
+              <li key={t.nombre} data-revelar style={paso(i)}>
                 <img src={t.icono} alt="" width={18} height={18} />
                 {t.nombre}
               </li>
@@ -273,7 +287,7 @@ export function CaptacionPage() {
         </section>
 
         <section className={`${styles.seccion} ${styles.precio}`} aria-label="Cuánto cuesta">
-          <div className={styles.plan}>
+          <div className={styles.plan} data-revelar>
             <p className={styles.sobretitulo}>PAGA SOLO CUANDO VENDES</p>
             <p className={styles.porcentaje}>
               <strong>7%</strong> por reserva confirmada
@@ -290,7 +304,7 @@ export function CaptacionPage() {
             {botonRegistrar(true)}
           </div>
 
-          <div className={`${styles.tarjeta} ${styles.ejemplo}`}>
+          <div className={`${styles.tarjeta} ${styles.ejemplo}`} data-revelar style={paso(1)}>
             <h3>Un ejemplo con números reales</h3>
             <p className={styles.bajada}>
               Así se vería una boda con salón, DJ, decoración y meseros.
@@ -321,8 +335,10 @@ export function CaptacionPage() {
         </section>
 
         <section className={styles.seccion} aria-labelledby="titulo-preguntas">
-          <h2 id="titulo-preguntas">Preguntas frecuentes</h2>
-          <div className={`${styles.tarjeta} ${styles.preguntas}`}>
+          <h2 id="titulo-preguntas" data-revelar>
+            Preguntas frecuentes
+          </h2>
+          <div className={`${styles.tarjeta} ${styles.preguntas}`} data-revelar style={paso(1)}>
             {PREGUNTAS.map((p, i) => (
               <details key={p.pregunta} open={i === 0}>
                 <summary>{p.pregunta}</summary>
@@ -332,7 +348,7 @@ export function CaptacionPage() {
           </div>
         </section>
 
-        <section className={`${styles.seccion} ${styles.cierre}`}>
+        <section className={`${styles.seccion} ${styles.cierre}`} data-revelar>
           <div>
             <h2>Empieza hoy y aprueba tu negocio esta semana</h2>
             <p>
