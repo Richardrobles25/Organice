@@ -632,8 +632,12 @@ Todas las funcionalidades diseñadas para los negocios que ofrecen servicios en 
 *Proceso especializado para que un negocio se registre en la plataforma.*
 
 - Formulario paso a paso: datos del negocio, categoría, ubicación, servicios ofrecidos.
-- Una misma cuenta puede organizar fiestas y ser proveedor. Se entra desde "Hazte proveedor" (el último elemento del menú de cuenta) o "Registrar mi negocio": llevan a la página para proveedores (`/proveedores`) y de ahí al registro. Al guardar el negocio, una cuenta de cliente recibe también el rol de proveedor.
-- El menú de cuenta cambia según el negocio: sin negocio, "Hazte proveedor"; con el registro en proceso, "Mi negocio" y en qué va (termina tu registro, tu solicitud está en revisión, revisa lo que te pedimos corregir); con el negocio aprobado, el interruptor "Modo proveedor" arriba del menú. El modo proveedor solo existe con el negocio aprobado: al encenderlo se abre el Inicio del proveedor (`/proveedor`) y al apagarlo se vuelve al inicio de organizador.
+- Una misma cuenta puede organizar fiestas y ser proveedor. Al guardar su negocio, una cuenta de cliente recibe también el rol de proveedor.
+- **"Hazte proveedor"** es un botón beige en el encabezado, junto a la lupa. Se ve sin sesión y con cuenta de cliente:
+  - sin negocio (o sin sesión), lleva a la página para proveedores (`/proveedores`), que explica qué gana un negocio y desde donde se registra;
+  - con el registro ya empezado (borrador, en revisión o con correcciones), lleva siempre a la pantalla del punto en que va su proceso.
+- La página para proveedores cambia su encabezado según la sesión (sin sesión: "Iniciar sesión" y "Registrarse"; con sesión: notificaciones, lupa y menú de cuenta). "Registrar mi negocio" lleva a los pasos del registro; sin sesión, primero crea la cuenta.
+- Con el negocio aprobado, el botón "Hazte proveedor" desaparece del encabezado y aparece el interruptor **"Modo proveedor"** arriba del menú de cuenta. Al encenderlo cambia el entorno al Inicio del proveedor (`/proveedor`); al apagarlo se vuelve al inicio de organizador. El menú de cuenta no lleva otro acceso al registro.
 - "Guardar y salir" guarda un borrador con solo el nombre; "Continuar" pide el paso completo.
 - El Inicio del proveedor sigue el diseño completo (saludo con la hora del negocio, aviso, cifras, accesos, por atender, próximas reservas, hoy en tu negocio). Mientras no existan los bloques que lo alimentan (reservas, pagos, chat, reseñas, calendario), cada sección muestra un estado vacío, nunca datos de ejemplo.
 - Solicitud de documentos: identificación del representante legal, RFC, constancia de situación fiscal.
