@@ -24,7 +24,9 @@
   height: 100%;
   padding: 40px;
   overflow: hidden;
-  background-color: var(--color-banner);
+  /* Tono cálido de respaldo (no negro) y debajo de la foto, su versión diminuta: se ve al instante
+     mientras baja la completa. */
+  background-color: #cfc6ba;
   background-size: cover;
   background-position: center;
   animation: foto-entra 1100ms var(--curva-suave) both;

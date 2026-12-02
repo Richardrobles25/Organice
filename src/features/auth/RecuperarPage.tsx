@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { Alert, Button, TextField } from '@/shared/components'
-import foto from './assets/foto-recuperar.jpg'
+import { fotoRecuperar as foto } from './assets/fotos'
 import iconoCorreo from './assets/icono-correo.svg'
 import { AuthLayout, Encabezado, IconoGrande } from './AuthLayout'
 import { BarraTiempo } from './BarraTiempo'

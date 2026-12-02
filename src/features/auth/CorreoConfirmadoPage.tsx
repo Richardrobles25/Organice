@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { Alert, Button } from '@/shared/components'
-import foto from './assets/foto-verificar.jpg'
+import { fotoVerificar as foto } from './assets/fotos'
 import iconoPalomita from './assets/icono-palomita.svg'
 import iconoReloj from './assets/icono-reloj.svg'
 import { AuthLayout, Encabezado, IconoGrande } from './AuthLayout'
