@@ -1,0 +1,79 @@
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { LECTURA_MS, MS_POR_LETRA, TarjetaTestimonio } from './TarjetaTestimonio'
+import { ILUSTRATIVOS, type Testimonio } from './testimonios'
+
+vi.mock('@/shared/lib/supabase', () => ({ supabase: {} }))
+
+const REALES: Testimonio[] = [
+  {
+    id: 'a',
+    rating: 5,
+    texto: 'Muy bien todo.',
+    autor: 'Ana R.',
+    detalle: 'Boda · enero 2027',
+    verificada: true,
+  },
+  {
+    id: 'b',
+    rating: 4,
+    texto: 'Puntuales.',
+    autor: 'Luis L.',
+    detalle: 'XV años · marzo 2027',
+    verificada: true,
+  },
+]
+
+async function montar(lista: Testimonio[]) {
+  render(<TarjetaTestimonio cargar={() => Promise.resolve(lista)} />)
+  await act(async () => {})
+}
+
+/** Espera a que termine de escribirse la reseña actual. */
+function escribir(texto: string) {
+  act(() => vi.advanceTimersByTime(900))
+  for (let i = 0; i < texto.length; i++) act(() => vi.advanceTimersByTime(MS_POR_LETRA))
+}
+
+describe('TarjetaTestimonio', () => {
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => vi.useRealTimers())
+
+  it('escribe la reseña letra por letra y los lectores de pantalla la reciben completa', async () => {
+    await montar(REALES)
+    const cita = screen.getByRole('blockquote')
+    expect(cita).toHaveTextContent('“Muy bien todo.”') // texto para lectores de pantalla
+    escribir('Muy bien')
+    expect(cita.textContent).toContain('“Muy bien t')
+  })
+
+  it('pasa a la siguiente reseña después del tiempo de lectura', async () => {
+    await montar(REALES)
+    escribir(REALES[0].texto)
+    expect(screen.getByText('Ana R.')).toBeInTheDocument()
+    act(() => vi.advanceTimersByTime(LECTURA_MS))
+    expect(screen.getByText('Luis L.')).toBeInTheDocument()
+  })
+
+  it('con el botón de pausa no cambia de reseña', async () => {
+    await montar(REALES)
+    escribir(REALES[0].texto)
+    fireEvent.click(screen.getByRole('button', { name: 'Pausar reseñas' }))
+    act(() => vi.advanceTimersByTime(LECTURA_MS * 3))
+    expect(screen.getByText('Ana R.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Reanudar reseñas' }))
+    act(() => vi.advanceTimersByTime(LECTURA_MS))
+    expect(screen.getByText('Luis L.')).toBeInTheDocument()
+  })
+
+  it('las reales llevan el sello y las ilustrativas no', async () => {
+    await montar(REALES)
+    expect(screen.getByText('Reserva verificada')).toBeInTheDocument()
+  })
+
+  it('las ilustrativas dicen "Reseña ilustrativa" y nunca "Reserva verificada"', async () => {
+    await montar(ILUSTRATIVOS)
+    expect(screen.getByText('Reseña ilustrativa')).toBeInTheDocument()
+    expect(screen.queryByText('Reserva verificada')).not.toBeInTheDocument()
+  })
+})

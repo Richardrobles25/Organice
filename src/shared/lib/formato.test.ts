@@ -4,6 +4,7 @@ import {
   formatDateLong,
   formatDateTime,
   formatDayMonth,
+  formatMonthYear,
   formatMoney,
   formatNumber,
   formatTime,
@@ -40,6 +41,10 @@ describe('fechas', () => {
 
   it('formatea día y mes', () => {
     expect(formatDayMonth('2027-02-14')).toBe('14 de febrero')
+  })
+
+  it('formatea mes y año sin el día', () => {
+    expect(formatMonthYear('2027-01-31')).toBe('enero 2027')
   })
 
   it('formatea la hora en 24 horas', () => {
