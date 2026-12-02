@@ -148,7 +148,7 @@ Todas las funcionalidades relacionadas con el registro, inicio de sesión y gest
 
 *Página donde el usuario puede ver y modificar sus datos personales.*
 
-- Campos editables: nombre, apellidos, teléfono, foto de perfil, fecha de nacimiento (opcional).
+- Campos editables: nombre, apellidos, teléfono, foto de perfil, fecha de nacimiento (opcional). La foto se sube con "Cambiar foto" (JPG, PNG o WebP, hasta 10 MB) y se achica antes de subirla.
 - Campo NO editable: email (solo con proceso especial de cambio).
 - Preferencias: idioma, notificaciones (email, SMS, push), tipo de evento favorito.
 - Guardado automático o botón "Guardar cambios".
@@ -685,7 +685,7 @@ Todas las funcionalidades diseñadas para los negocios que ofrecen servicios en 
 *Subir, ordenar y eliminar fotos del negocio.*
 
 - Plan gratis: hasta 5 fotos. Plan premium: ilimitadas.
-- Compresión automática y optimización para carga rápida.
+- Compresión automática y optimización para carga rápida: antes de subirla, la foto se achica (lado máximo 2000 px) y se pasa a WebP; máximo 10 MB por archivo.
 - Reordenamiento con drag & drop.
 - Foto principal destacada.
 - Categorización de fotos: exterior, interior, eventos pasados, montajes.

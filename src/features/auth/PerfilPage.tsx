@@ -5,6 +5,8 @@ import avatarVacio from './assets/avatar-grande.svg'
 import puntoVerde from './assets/punto-verde.svg'
 import { useAuth } from './AuthProvider'
 import { mensajeGeneral } from './errores'
+import { CargaArchivos } from '@/features/media'
+import { urlPublica } from '@/shared/lib/archivos'
 import { aInternacional, leerTelefono, numeroCompleto } from '@/shared/lib/telefono'
 import styles from './Perfil.module.css'
 
@@ -206,6 +208,17 @@ function Perfil({
     if (estado === 'guardado') setEstado('listo')
   }
 
+  /** Foto de perfil nueva (RF-009): ya subida a `publico/usuarios/<id>/`, se guarda su enlace. */
+  async function cambiarFoto(ruta: string) {
+    const url = urlPublica(client, ruta)
+    const { error } = await client.from('profiles').update({ avatar_url: url }).eq('id', usuarioId)
+    if (error) {
+      setAviso('No pudimos guardar tu foto. Inténtalo de nuevo.')
+      return
+    }
+    setPerfil((p) => (p ? { ...p, avatar_url: url } : p))
+  }
+
   async function guardar(e: FormEvent) {
     e.preventDefault()
     setIntento((n) => n + 1)
@@ -314,11 +327,16 @@ function Perfil({
               className={styles.avatar}
             />
             <div className={styles.fotoAcciones}>
-              {/* Subir fotos necesita los permisos de archivos (Storage), que aún no existen. */}
-              <Button variant="secondary" disabled>
-                Cambiar foto
-              </Button>
-              <p>JPG o PNG, máximo 5 MB. Muy pronto podrás subir tu foto.</p>
+              <CargaArchivos
+                compacto
+                cubeta="publico"
+                carpeta={`usuarios/${usuarioId}`}
+                tipo="foto"
+                textoBoton="Cambiar foto"
+                disabled={estado === 'cargando'}
+                onSubido={(ruta) => void cambiarFoto(ruta)}
+              />
+              <p>JPG, PNG o WebP, hasta 10 MB. La achicamos para que cargue rápido.</p>
             </div>
           </section>
 
