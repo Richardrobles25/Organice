@@ -6,7 +6,7 @@
 --   negocio, constancia de situación fiscal (con el RFC) y, solo para salones y catering, la licencia
 --   municipal o de Protección Civil. Uno por tipo: subir otro lo reemplaza.
 -- - La CLABE no se pide aquí: se pide al conectar la pasarela de pagos (decisión de Ricardo,
---   03/12/2026), porque se guarda cifrada y la pasarela suele pedir la cuenta en su propio alta.
+--   02/12/2026), porque se guarda cifrada y la pasarela suele pedir la cuenta en su propio alta.
 -- - Se cambian mientras la solicitud no se ha enviado, o cuando administración pidió correcciones.
 
 alter table public.provider_documents

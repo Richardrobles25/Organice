@@ -42,7 +42,7 @@ Decididos por Nicolás el 28/11/2026; Ricardo los aprueba al revisar el pull req
 | `provider_reviews(proveedor)` | Todos | Reseñas publicadas |
 | `guardar_negocio(nombre, categorías, estado, municipio, colonia, zona horaria, WhatsApp, descripción)` | Cualquier cuenta activa | Paso 1 del registro (RF-056): crea o actualiza su borrador. Si la cuenta era de cliente, recibe también el rol de proveedor (misma cuenta, dos modos; nunca `admin`). Ya enviada la solicitud no se cambia desde aquí |
 | `mi_negocio()` | Cualquier cuenta | Su negocio (borrador, en revisión o aprobado): retoma el registro y decide a dónde lleva el enlace "Hazte proveedor" del encabezado y si el menú de cuenta lleva el interruptor "Modo proveedor" |
-| `mis_documentos()` | Dueño del negocio | Paso 2 del registro (RF-056): los documentos que le tocan (INE, comprobante, constancia fiscal y, para salones y catering, licencia), subidos o no |
+| `mis_documentos()` | Dueño del negocio | Paso 2 del registro (RF-056): los documentos del negocio que le tocan, subidos o no. Hoy: INE, comprobante, constancia fiscal y, para salones y catering, licencia. **Cambia con la decisión del 02/12/2026** (ver abajo): según el tipo de persona, sin licencia |
 | `guardar_documento(tipo, ruta, nombre, tamaño)`, `quitar_documento(tipo)` | Dueño del negocio, con la solicitud sin enviar o con correcciones | Registra o quita un archivo ya subido a `privado/proveedores/<negocio>/documentos/`; devuelve la ruta del archivo anterior para borrarlo |
 | `enviar_solicitud()` | Dueño del negocio | Envía la solicitud (pide el paso 1 completo y todos los documentos); después ya no se cambian los documentos |
 | `cancelar_solicitud()` | Dueño de un negocio no aprobado | "Cancelar solicitud" (RF-056): borra su negocio (categorías, contacto y documentos) y le quita el rol de proveedor. La app borra antes los archivos del cubo privado, porque después la carpeta ya no es suya. Aprobado o suspendido, no |
@@ -54,6 +54,18 @@ Decididos por Nicolás el 28/11/2026; Ricardo los aprueba al revisar el pull req
 | `admin_read_conversation(conversación)` | Admin, solo con disputa | Leer el chat; queda en la bitácora |
 | `search_providers(fecha, invitados, categoría)`, `search_nearby_dates(fecha, invitados, categoría)` | Todos, incluso sin cuenta | Búsqueda por fecha (RF-013): solo proveedores aprobados con algún turno libre y cupo; no muestran qué ocupa cada horario |
 | `login_bloqueado_hasta(correo)`, `registrar_intento_login(correo, éxito)` | Solo el servidor (función `iniciar-sesion`) | Bloqueo de 15 minutos tras 5 intentos fallidos (RF-006) |
+
+## Pendiente de programar: alta en dos niveles (propuesta del 02/12/2026)
+
+Así quedarían los permisos cuando se programe (RF-056, RF-057, RF-062, RF-085; ver `docs/modelo_datos.md`, decisión 7):
+
+| Tabla o función | Quién | Para qué |
+|---|---|---|
+| `permit_requirements` | Todos leen los activos; solo admin crea y edita | Lista de permisos por categoría, obligatorios u opcionales, con la pregunta que los activa |
+| `provider_permits` | El dueño ve, sube y reemplaza los suyos; admin los revisa | Permisos de cada negocio (o de cada lugar); el archivo va a `privado/proveedores/<negocio>/permisos/` |
+| `mis_documentos()`, `guardar_documento()` | Dueño del negocio | Solo identidad y datos fiscales: persona física (INE, constancia, comprobante) o moral (más acta constitutiva y poder) |
+| `pedir_publicar(servicio)` | Dueño del negocio | Marca que quiere publicarlo; se publica solo si no le faltan permisos obligatorios aprobados |
+| `revisar_permiso(permiso, decisión, nota)` | Admin | Aprueba o pide correcciones; si con eso el servicio ya cumple, lo publica y avisa. Queda en la bitácora |
 
 ## Archivos (Supabase Storage)
 

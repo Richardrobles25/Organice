@@ -232,8 +232,8 @@ Encriptación de datos sensibles; protección contra ataques y límites de petic
 #### Track B – Proveedor, administración y plataforma
 
 **B1 · Alta y perfil del proveedor** — RF-056, 057, 059, 060, 061, 062, 063, 085
-Registro de proveedor; carga de documentos; editor de perfil; galería; videos; catálogo; precios; aprobación por admin.
-*Terminado cuando:* un proveedor se registra, lo aprueba el admin y aparece en `get_provider_public`.
+Registro de proveedor en dos niveles (propuesta del 02/12/2026): el negocio es la marca, con tipo de persona y documentos de identidad y fiscales; cada servicio pide los permisos de su categoría al publicarlo (lista editable por administración). Editor de perfil; galería; videos; catálogo; precios; aprobación por admin del negocio y de los permisos; aviso, confeti y recorrido guiado al aprobarse.
+*Terminado cuando:* un proveedor se registra, lo aprueba el admin y aparece en `get_provider_public`; un servicio de salón no se publica hasta que el admin aprueba su licencia, y uno de mobiliario se publica al guardar.
 
 **B2 · Calendario** — RF-064, 065, 066, 067
 Calendario con turnos; bloqueo manual (`block_dates`); sincronización con Google Calendar y otros (iCal).

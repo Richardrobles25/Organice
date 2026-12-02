@@ -3,7 +3,9 @@
 *Documento de referencia para desarrollo del sistema*
 **Marketplace de servicios para eventos y fiestas**
 
-Autor: Nicolás · Tepic, Nayarit · Abril 2026 · *Versión 1.3 (actualizada el 02/12/2026)*
+Autor: Nicolás · Tepic, Nayarit · Abril 2026 · *Versión 1.4 (actualizada el 02/12/2026)*
+
+> **Cambios de la versión 1.4:** alta del proveedor en dos niveles (decisión de Ricardo, pendiente de confirmar con Nicolás y con un abogado y un contador). El **negocio** es la marca: su perfil de proveedor, que puede ser una sola persona con un solo servicio; al registrarlo se elige persona física o moral y se piden solo documentos de identidad y fiscales (RF-056, RF-057). Los **permisos** dependen de la categoría de cada **servicio** y se piden al publicarlo; el servicio no se publica hasta que administración los aprueba (RF-062, RF-085). La CLABE se pide al conectar la pasarela, no en el registro. Tras la aprobación: aviso, confeti y recorrido guiado (RF-056).
 
 > **Cambios de la versión 1.3:** la contraseña pide solo mínimo 8 caracteres que mezclen letras y números; mayúsculas y símbolos son opcionales (RF-001, RF-007, RF-009; decisión de Ricardo). Registro de proveedor con "una cuenta, dos modos", el enlace "Hazte proveedor" del encabezado y el Inicio del proveedor (RF-056).
 
@@ -644,21 +646,33 @@ Todas las funcionalidades diseñadas para los negocios que ofrecen servicios en 
 - Con el negocio aprobado, el enlace "Hazte proveedor" desaparece del encabezado y aparece el interruptor **"Modo proveedor"** arriba del menú de cuenta. Al encenderlo cambia el entorno al Inicio del proveedor (`/proveedor`); al apagarlo se vuelve al inicio de organizador. El menú de cuenta no lleva otro acceso al registro.
 - "Guardar y salir" guarda un borrador con solo el nombre; "Continuar" pide el paso completo.
 - El Inicio del proveedor sigue el diseño completo (saludo con la hora del negocio, aviso, cifras, accesos, por atender, próximas reservas, hoy en tu negocio). Mientras no existan los bloques que lo alimentan (reservas, pagos, chat, reseñas, calendario), cada sección muestra un estado vacío, nunca datos de ejemplo.
-- Solicitud de documentos (paso 2): INE o pasaporte del representante, comprobante de domicilio del negocio, constancia de situación fiscal (con el RFC) y, solo para salones y catering, licencia municipal o de Protección Civil. PDF, JPG o PNG hasta 10 MB; se guardan en almacenamiento privado que solo ven el dueño y administración. Uno por tipo (subir otro lo reemplaza). "Enviar solicitud" se activa con todos los documentos y el paso 1 completo; enviada, ya no se cambian hasta que administración pida correcciones.
+- **El negocio es la marca** (el perfil del proveedor): nombre con el que lo encuentran, categorías generales, zona, WhatsApp y descripción. Puede ser una empresa o **una sola persona con un solo servicio** (por ejemplo, alguien que solo vende comida). Los servicios se agregan después, cada uno por separado, desde "Mi negocio" (RF-062). En el paso 1 el título es "Da de alta tu negocio" y el nombre se pide como "¿Con qué nombre te van a encontrar?" (puede ser su nombre o el de su negocio).
+- **Tipo de persona** (paso 1): "¿Cómo ofreces tus servicios?" → *Por mi cuenta* (persona física, su propio RFC) o *Como empresa* (persona moral). Decide qué documentos se piden en el paso 2.
+- **Documentos del negocio** (paso 2, nivel 1 de verificación): comprueban quién es y quién recibe el dinero, no los permisos de lo que vende.
+  - Persona física: INE o pasaporte, constancia de situación fiscal (RFC) y comprobante de domicilio.
+  - Persona moral: lo mismo (la constancia es de la empresa) más acta constitutiva y poder del representante.
+  - PDF, JPG o PNG hasta 10 MB; se guardan en almacenamiento privado que solo ven el dueño y administración. Uno por tipo (subir otro lo reemplaza). "Enviar solicitud" se activa con todos los documentos y el paso 1 completo; enviada, ya no se cambian hasta que administración pida correcciones.
+  - Las licencias y avisos (salón, comida, etc.) **no** se piden aquí: van con cada servicio (RF-062).
+  - **Por definir con un contador:** si el RFC es obligatorio para todos o si se acepta sin RFC con una retención mayor. Las plataformas digitales que intermedian ventas o servicios de personas físicas pueden estar obligadas a retener ISR e IVA y reportarlo al SAT; eso decide también cómo se configuran los pagos divididos.
 - En el paso 2, "← Regresar a los datos de tu negocio" vuelve al paso 1. En los pasos 2 y 3, **"Cancelar solicitud"** (pide confirmar) borra el negocio y sus documentos, y quita el rol de proveedor; la cuenta sigue igual para organizar fiestas y puede volver a registrarse. Un negocio ya aprobado no se cancela así: eso es una baja de proveedor.
 - La CLABE para recibir pagos no se pide en el registro: se pide al conectar la pasarela de pagos (se guarda cifrada y la pasarela suele pedirla en su propio alta).
 - Paso 3 · estado de la solicitud: en revisión (avance: enviada, documentos recibidos, revisión del equipo, aprobación) o requiere correcciones (lleva de vuelta a los documentos). "Hazte proveedor" lleva aquí mientras la solicitud está enviada.
 - Verificación manual por parte del equipo ORGANICE (24-48 horas).
-- Notificación por email cuando la cuenta es aprobada.
-- Tutorial guiado tras la aprobación.
+- **Al aprobarse** (Figma · D04 · APROBACIÓN):
+  - llega una notificación "¡Tu negocio fue aprobado!" (y correo cuando exista el dominio propio);
+  - "Hazte proveedor" aparece **una última vez**; al dar clic en él o en la notificación se abre "¡Tu negocio fue aprobado!" (con confeti que sale de la palomita, 1.2 s, una sola vez; sin animación si la persona pidió menos movimiento). Desde ahí desaparece y aparece el interruptor "Modo proveedor";
+  - "Ir a mi panel" abre el Inicio del proveedor con un **recorrido guiado de 4 pasos** (bienvenida, interruptor "Modo proveedor", "Mi negocio" para agregar servicios, "Calendario" para bloquear fechas), con "Atrás", "Siguiente" y "Ahora no". Sale una sola vez por cuenta.
 
 #### RF-057 — Verificación de proveedor
 
 *Proceso para validar la legitimidad del negocio.*
 
+- Verificación en **dos niveles**:
+  1. **Negocio** (al registrarse, RF-056): identidad y datos fiscales del dueño o de la empresa.
+  2. **Servicio** (al publicarlo, RF-062): los permisos que pide su categoría.
 - Revisión manual de documentos por administrador.
 - Visita física opcional para validar existencia (proveedores Premium).
-- Badge de "Verificado" visible en la ficha del proveedor.
+- Badge de "Verificado" visible en la ficha del proveedor; "Permisos verificados" en los servicios que subieron también sus permisos opcionales (seguro, curso de manejo de alimentos).
 - Diferenciación visual entre verificado y no verificado.
 
 #### RF-058 — Contrato digital de servicios
@@ -711,6 +725,20 @@ Todas las funcionalidades diseñadas para los negocios que ofrecen servicios en 
 - Servicios opcionales/adicionales con precios.
 - Duración típica del servicio.
 - Cada servicio es **principal** (salón, banquete) o **extra** (DJ, meseros) y se publica o se queda como borrador; solo los publicados se ven y se pueden apartar. Cada uno se aparta por separado y tiene su propio calendario, así un negocio puede tener varios salones. Las fotos de cada servicio se suben desde su pantalla (la primera es la principal) y pasan por moderación.
+- **Permisos para publicar** (nivel 2 de verificación, Figma · D04 · Precios y anticipo y "Permisos para publicar · variantes por categoría"). Cada categoría tiene su lista de requisitos, obligatorios u opcionales, y preguntas de sí o no que agregan requisitos:
+
+  | Categoría | Obligatorio para publicar | Opcional | Preguntas |
+  |---|---|---|---|
+  | Salones y jardines | Licencia de funcionamiento municipal · visto bueno de Protección Civil (aforo) | Seguro de responsabilidad civil | ¿Bebidas alcohólicas? → licencia de alcoholes |
+  | Catering y pastelería | Aviso de funcionamiento sanitario (Salud) | Curso de manejo higiénico de alimentos · Distintivo H | ¿Bebidas alcohólicas? → licencia de alcoholes |
+  | Espectáculos | — | Seguro de responsabilidad civil | ¿Pirotecnia o efectos? → su permiso · ¿Juegos inflables o mecánicos? → visto bueno de Protección Civil y seguro (obligatorio) |
+  | Mobiliario, decoración, fotografía | — | — | — |
+
+  - Un permiso se sube una vez y sirve para todos los servicios a los que aplica: el sanitario, para todos los de comida; la licencia y Protección Civil, para todos los del **mismo lugar** (dos salones en dos direcciones llevan dos licencias).
+  - El servicio se puede guardar como borrador; **se publica cuando administración aprueba los obligatorios** (RF-085). Mientras tanto, el catálogo lo muestra como "Permiso en revisión". Sin permisos obligatorios, se publica al guardar.
+  - Estados de cada requisito: falta, en revisión, aprobado o requiere correcciones.
+  - La lista de requisitos **no se programa fija**: vive en una tabla que administración puede editar (categoría, documento, obligatorio u opcional, pregunta que lo activa y estado o municipio donde aplica), para ajustarla a lo que diga el abogado y al crecer a otras ciudades.
+  - Los requisitos de esta tabla son una propuesta: **hay que confirmarlos con un abogado y en el Ayuntamiento de Tepic** antes del lanzamiento.
 - Mejora futura: paquetes que agrupen servicios y espacios compartidos.
 
 #### RF-063 — Gestión de precios
@@ -968,9 +996,12 @@ Panel interno para el equipo de ORGANICE (Nicolás y colaboradores) para operar 
 
 *Revisar y aprobar solicitudes de registro de proveedores.*
 
-- Cola de proveedores pendientes.
-- Vista de documentos subidos.
-- Botones: aprobar, rechazar (con motivo), solicitar más info.
+- Dos colas: **solicitudes de negocio** (documentos del nivel 1) y **permisos de servicios** (nivel 2, por servicio o lugar).
+- Vista de documentos subidos (solo administración y el dueño los abren).
+- Botones: aprobar, rechazar (con motivo), solicitar más info (correcciones), por solicitud y por cada documento.
+- Aprobar un negocio crea la notificación "¡Tu negocio fue aprobado!" (RF-056); aprobar los permisos obligatorios de un servicio lo publica y lo avisa.
+- Edición de la tabla de requisitos por categoría (RF-062).
+- Cada decisión queda en la bitácora.
 - Envío automático de email según decisión.
 
 #### RF-086 — Verificación premium
