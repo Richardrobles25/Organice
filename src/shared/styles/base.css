@@ -57,7 +57,7 @@ input {
 @keyframes org-subir {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(24px);
   }
 }
 
@@ -71,7 +71,74 @@ input {
 @keyframes org-crecer {
   from {
     opacity: 0;
-    transform: scale(0.6);
+    transform: scale(0.5);
+  }
+}
+
+@keyframes org-sacudir {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+
+  15%,
+  55% {
+    transform: translateX(-8px);
+  }
+
+  35%,
+  75% {
+    transform: translateX(8px);
+  }
+
+  90% {
+    transform: translateX(-3px);
+  }
+}
+
+@keyframes org-mecer {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+
+  20%,
+  60% {
+    transform: rotate(-14deg);
+  }
+
+  40%,
+  80% {
+    transform: rotate(14deg);
+  }
+}
+
+@keyframes org-salir {
+  to {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.97);
+  }
+}
+
+@keyframes org-onda {
+  from {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(1.8);
+  }
+}
+
+@keyframes org-tiempo {
+  from {
+    transform: scaleX(var(--inicio, 1));
+  }
+
+  to {
+    transform: scaleX(0);
   }
 }
 
@@ -85,6 +152,12 @@ input {
     animation-delay: 0s !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }
 

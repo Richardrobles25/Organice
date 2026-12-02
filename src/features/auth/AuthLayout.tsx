@@ -1,14 +1,17 @@
-import type { ReactNode } from 'react'
+import { ViewTransition, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { BottomNav } from '@/shared/components'
 import logoBlanco from '@/shared/assets/img/logo-blanco.png'
+import { precargarFotosAcceso, type FotoAcceso } from './assets/fotos'
 import styles from './AuthLayout.module.css'
+import './transiciones.css'
 
 // Marco de las pantallas de acceso (Figma · "Cuenta y acceso"): foto con tarjeta a la izquierda y
 // formulario a la derecha. En celular, la foto queda arriba y la navegación inferior abajo.
 
 type Props = {
-  foto: string
+  /** Foto completa y su versión diminuta, que se ve mientras carga la completa. */
+  foto: FotoAcceso
   /** Tarjeta blanca sobre la foto (testimonio, beneficios o avance). */
   tarjeta: ReactNode
   /** Texto y enlace de la esquina: "¿Ya tienes cuenta? Inicia sesión". */
@@ -26,22 +29,32 @@ const PESTANAS = [
 ]
 
 export function AuthLayout({ foto, tarjeta, enlace, centrado, children }: Props) {
+  precargarFotosAcceso()
   return (
     <div className={styles.pagina}>
-      <aside className={styles.foto} style={{ backgroundImage: `url("${foto}")` }}>
-        <Link to="/" className={styles.logo}>
-          <img src={logoBlanco} alt="ORGANICE" width={156} height={52} />
-        </Link>
-        <div className={styles.tarjeta}>{tarjeta}</div>
-      </aside>
-      <main className={styles.contenido}>
-        <p className={styles.enlace}>
-          <span>{enlace.texto}</span> <Link to={enlace.a}>{enlace.etiqueta}</Link>
-        </p>
-        <div className={centrado ? `${styles.formulario} ${styles.centrado}` : styles.formulario}>
-          {children}
-        </div>
-      </main>
+      {/* Al pasar de una pantalla de acceso a otra, la foto se funde y el panel se desliza
+          (React <ViewTransition>; estilos en transiciones.css). */}
+      <ViewTransition name="acceso-foto">
+        <aside
+          className={styles.foto}
+          style={{ backgroundImage: `url("${foto.src}"), url("${foto.previa}")` }}
+        >
+          <Link to="/" className={styles.logo}>
+            <img src={logoBlanco} alt="ORGANICE" width={156} height={52} />
+          </Link>
+          <div className={styles.tarjeta}>{tarjeta}</div>
+        </aside>
+      </ViewTransition>
+      <ViewTransition name="acceso-panel">
+        <main className={styles.contenido}>
+          <p className={styles.enlace}>
+            <span>{enlace.texto}</span> <Link to={enlace.a}>{enlace.etiqueta}</Link>
+          </p>
+          <div className={centrado ? `${styles.formulario} ${styles.centrado}` : styles.formulario}>
+            {children}
+          </div>
+        </main>
+      </ViewTransition>
       <BottomNav tabs={PESTANAS} />
     </div>
   )

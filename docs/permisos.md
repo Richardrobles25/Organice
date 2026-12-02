@@ -40,6 +40,7 @@ Decididos por Nicolás el 28/11/2026; Ricardo los aprueba al revisar el pull req
 | `provider_booking_commissions(proveedor)` | Dueño, admin | Comisión de cada reserva |
 | `my_provider_internal(proveedor)` | Dueño, admin | Tasa de cancelación, de cierre y cuenta de pago |
 | `provider_reviews(proveedor)` | Todos | Reseñas publicadas |
+| `testimonios(límite)` | Todos, incluso sin cuenta | Testimonios del registro (RF-001, RF-043): reseñas publicadas de 4 o 5 estrellas, máximo 12; de quien la escribió solo el nombre y la inicial del apellido, sin proveedor ni reserva |
 | `my_client_rating()` | Usuario | Su promedio como cliente |
 | `get_invitation(token)`, `rsvp_invitation(token, respuesta, acompañantes, notas)` | Invitado sin cuenta | Ver y confirmar |
 | `admin_read_conversation(conversación)` | Admin, solo con disputa | Leer el chat; queda en la bitácora |

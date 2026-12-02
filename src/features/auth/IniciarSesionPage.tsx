@@ -2,8 +2,9 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { Alert, Button, Checkbox, PasswordField, TextField } from '@/shared/components'
 import google from '@/shared/assets/icons/google.svg'
-import foto from './assets/foto-login.jpg'
+import { fotoLogin as foto } from './assets/fotos'
 import { AuthLayout, Encabezado, Separador } from './AuthLayout'
+import { BarraTiempo } from './BarraTiempo'
 import { useAuth } from './AuthProvider'
 import { guardarCorreoPendiente } from './correo-pendiente'
 import { esLimiteDeIntentos, mensajeGeneral } from './errores'
@@ -15,6 +16,9 @@ import f from './formularios.module.css'
 
 // RF-006 · Inicio de sesión con correo y contraseña. Figma: "Inicio de sesión · formulario" y
 // "Inicio de sesión · bloqueo por intentos" (15 minutos tras 5 intentos fallidos seguidos).
+
+/** El bloqueo dura 15 minutos (migración de correcciones de acceso, RF-006). */
+const BLOQUEO_MS = 15 * 60 * 1000
 
 type Aviso = { tipo: 'error' | 'warning' | 'info'; titulo: string; texto: string }
 
@@ -38,6 +42,8 @@ export function IniciarSesionPage() {
   const [aviso, setAviso] = useState<Aviso>()
   const [enviando, setEnviando] = useState(false)
   const [bloqueadoHasta, setBloqueadoHasta] = useState<Date>()
+  // Cada intento monta el aviso de nuevo para que vuelva a sacudirse.
+  const [intento, setIntento] = useState(0)
 
   // Al terminar el bloqueo, el formulario se vuelve a activar solo.
   useEffect(() => {
@@ -51,6 +57,7 @@ export function IniciarSesionPage() {
 
   async function enviar(e: FormEvent) {
     e.preventDefault()
+    setIntento((n) => n + 1)
     const encontrados = {
       correo: correoValido(correo) ? undefined : 'Escribe tu correo, como ana@gmail.com.',
       contrasena: contrasena ? undefined : 'Escribe tu contraseña.',
@@ -119,8 +126,15 @@ export function IniciarSesionPage() {
           . Si no fuiste tú, cambia tu contraseña.
         </Alert>
       )}
+      {bloqueadoHasta && (
+        <BarraTiempo
+          key={bloqueadoHasta.getTime()}
+          hasta={bloqueadoHasta.getTime()}
+          totalMs={BLOQUEO_MS}
+        />
+      )}
       {aviso && !bloqueado && (
-        <Alert type={aviso.tipo} title={aviso.titulo}>
+        <Alert key={intento} type={aviso.tipo} title={aviso.titulo}>
           {aviso.texto}
         </Alert>
       )}

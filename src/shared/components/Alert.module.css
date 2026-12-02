@@ -1,4 +1,6 @@
 .alert {
+  position: relative;
+  overflow: hidden;
   animation: var(--anim-bajar) var(--mov-medio) var(--curva-suave) both;
   display: flex;
   gap: var(--espacio-3);
@@ -64,4 +66,92 @@
 .error .icon {
   background: var(--color-ocupado);
   color: var(--color-blanco);
+}
+
+.cuerpo {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Errores: se sacuden una vez al aparecer (cada intento fallido monta un aviso nuevo). */
+.alert.error {
+  animation:
+    var(--anim-bajar) var(--mov-medio) var(--curva-suave) both,
+    var(--anim-sacudir) 450ms ease-in-out var(--mov-medio);
+}
+
+/* Advertencias: el "!" se mece para llamar la atención sin alarmar. */
+.warning .icon {
+  animation:
+    var(--anim-crecer) var(--mov-medio) var(--curva-rebote) 80ms both,
+    var(--anim-mecer) 700ms ease-in-out 400ms;
+}
+
+/* Éxito: onda que sale de la palomita. */
+.success .icon {
+  position: relative;
+}
+
+.success .icon::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--color-disponible);
+  opacity: 0;
+  animation: var(--anim-onda) 900ms var(--curva-suave) 300ms;
+}
+
+.alert[data-saliendo] {
+  animation: var(--anim-salir) var(--mov-salida) var(--curva-salida) forwards;
+}
+
+.cerrar {
+  display: grid;
+  flex-shrink: 0;
+  place-content: center;
+  width: 28px;
+  height: 28px;
+  margin: -4px -6px 0 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: var(--radio-pildora);
+  font-size: 20px;
+  line-height: 1;
+  color: var(--color-secundario);
+  cursor: pointer;
+  transition:
+    background-color var(--mov-rapido) var(--curva-suave),
+    color var(--mov-rapido) var(--curva-suave);
+}
+
+.cerrar:hover {
+  background: var(--color-fondo-claro);
+  color: var(--color-tinta);
+}
+
+/* Barra de tiempo de los avisos que se ocultan solos: se vacía y se pausa con el cursor encima. */
+.tiempo {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  background: currentColor;
+  opacity: 0.35;
+  transform-origin: left;
+  animation: var(--anim-tiempo) var(--duracion) linear forwards;
+}
+
+.tiempo[data-pausado] {
+  animation-play-state: paused;
+}
+
+.success .tiempo {
+  color: var(--color-disponible);
+}
+
+.info .tiempo {
+  color: var(--color-tinta);
 }

@@ -24,10 +24,20 @@
   height: 100%;
   padding: 40px;
   overflow: hidden;
-  background-color: var(--color-banner);
+  /* Tono cálido de respaldo (no negro) y debajo de la foto, su versión diminuta: se ve al instante
+     mientras baja la completa. */
+  background-color: #cfc6ba;
   background-size: cover;
   background-position: center;
-  animation: var(--anim-aparecer) var(--mov-lento) var(--curva-suave) both;
+  animation: foto-entra 1100ms var(--curva-suave) both;
+}
+
+/* La foto entra desvaneciéndose y "acercándose" un poco, como al enfocar una cámara. */
+@keyframes foto-entra {
+  from {
+    opacity: 0;
+    transform: scale(1.06);
+  }
 }
 
 /* Velo de la foto y degradado superior para que el logo se lea. */
@@ -83,7 +93,14 @@
   padding: 26px 28px 28px;
   background: var(--color-blanco);
   box-shadow: var(--sombra-flotante);
-  animation: var(--anim-subir) var(--mov-lento) var(--curva-suave) 180ms both;
+  animation: tarjeta-entra 700ms var(--curva-suave) 280ms both;
+}
+
+@keyframes tarjeta-entra {
+  from {
+    opacity: 0;
+    transform: translateY(40px);
+  }
 }
 
 .contenido {
@@ -214,7 +231,19 @@
   background: var(--color-fondo-claro);
   border: 1px solid var(--color-borde);
   border-radius: var(--radio-pildora);
-  animation: var(--anim-crecer) 520ms var(--curva-rebote) 120ms both;
+  position: relative;
+  animation: var(--anim-crecer) 600ms var(--curva-rebote) 120ms both;
+}
+
+/* Onda que sale del ícono al aparecer (verificación, correo enviado, enlace vencido). */
+.iconoGrande::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border: 2px solid var(--color-tinta);
+  border-radius: inherit;
+  opacity: 0;
+  animation: var(--anim-onda) 1200ms var(--curva-suave) 500ms 2;
 }
 
 /* Celular (Figma · Cuenta y acceso, celular): foto arriba con su tarjeta, formulario abajo. */
@@ -226,6 +255,8 @@
     height: auto;
     min-height: 100svh;
     overflow: visible;
+    /* Que el acercamiento de la foto no abra una barra horizontal. */
+    overflow-x: clip;
   }
 
   .contenido {

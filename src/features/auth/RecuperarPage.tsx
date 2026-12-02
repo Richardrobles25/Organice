@@ -1,9 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { Alert, Button, TextField } from '@/shared/components'
-import foto from './assets/foto-recuperar.jpg'
+import { fotoRecuperar as foto } from './assets/fotos'
 import iconoCorreo from './assets/icono-correo.svg'
 import { AuthLayout, Encabezado, IconoGrande } from './AuthLayout'
+import { BarraTiempo } from './BarraTiempo'
 import { useAuth } from './AuthProvider'
 import { ENLACE_RECORDASTE } from './enlaces'
 import { esLimiteDeIntentos, mensajeGeneral } from './errores'
@@ -24,6 +25,8 @@ export function RecuperarPage() {
   const [enviando, setEnviando] = useState(false)
   const [enviadoA, setEnviadoA] = useState<string>()
   const [espera, setEspera] = useState(0)
+  // Fin de la espera para reenviar; reinicia la barra de tiempo en cada envío.
+  const [esperaHasta, setEsperaHasta] = useState(0)
 
   useEffect(() => {
     if (espera <= 0) return
@@ -45,6 +48,7 @@ export function RecuperarPage() {
     }
     setEnviadoA(destino)
     setEspera(ESPERA)
+    setEsperaHasta(Date.now() + ESPERA * 1000)
   }
 
   function enviar(e: FormEvent) {
@@ -75,6 +79,9 @@ export function RecuperarPage() {
         >
           {espera > 0 ? `Reenviar enlace en ${minutos}:${segundos}` : 'Reenviar enlace'}
         </Button>
+        {espera > 0 && (
+          <BarraTiempo key={esperaHasta} hasta={esperaHasta} totalMs={ESPERA * 1000} />
+        )}
         {aviso ? (
           <Alert type="error" title="No pudimos reenviar el enlace">
             {aviso}

@@ -1,39 +1,14 @@
-import avatar from './assets/avatar.svg'
 import iconoCalendario from './assets/icono-calendario.svg'
 import iconoCandado from './assets/icono-candado.svg'
 import iconoLlave from './assets/icono-llave.svg'
 import iconoRelojChico from './assets/icono-reloj-chico.svg'
 import iconoCorazon from './assets/icono-corazon.svg'
 import iconoMensaje from './assets/icono-mensaje.svg'
-import puntoVerde from './assets/punto-verde.svg'
 import styles from './Tarjetas.module.css'
 
 // Tarjetas sobre la foto de las pantallas de acceso (Figma · Cuenta y acceso).
 
-/** Registro: testimonio de alguien que ya apartó. */
-export function TarjetaTestimonio() {
-  return (
-    <>
-      <p className={styles.etiqueta}>LO QUE DICEN QUIENES YA APARTARON</p>
-      <p className={styles.estrellas}>★ 5.0</p>
-      <blockquote className={styles.cita}>
-        “Todo salió como lo acordamos. El jardín se vio hermoso y el equipo estuvo al pendiente toda
-        la noche.”
-      </blockquote>
-      <div className={styles.autora}>
-        <img src={avatar} alt="" width={44} height={44} />
-        <div className={styles.datos}>
-          <p className={styles.nombre}>Andrea M.</p>
-          <p className={styles.detalle}>XV años · enero 2027</p>
-        </div>
-        <p className={styles.verificada}>
-          <img src={puntoVerde} alt="" width={8} height={8} />
-          Reserva verificada
-        </p>
-      </div>
-    </>
-  )
-}
+export { TarjetaTestimonio } from './TarjetaTestimonio'
 
 const BENEFICIOS = [
   {

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { Alert, Button } from '@/shared/components'
-import foto from './assets/foto-verificar.jpg'
+import { fotoVerificar as foto } from './assets/fotos'
 import iconoCorreo from './assets/icono-correo.svg'
 import { AuthLayout, Encabezado, IconoGrande } from './AuthLayout'
 import { useAuth } from './AuthProvider'
@@ -37,7 +37,10 @@ export function useReenviarVerificacion(correo: string | null) {
       })
   }
 
-  return { estado, reenviar }
+  /** Quita el aviso de "Te enviamos otro correo" cuando termina su tiempo. */
+  const ocultar = () => setEstado('listo')
+
+  return { estado, reenviar, ocultar }
 }
 
 export function VerificarCorreoPage() {
@@ -45,7 +48,7 @@ export function VerificarCorreoPage() {
   const location = useLocation()
   const desdeLogin = location.state as { correo?: string; sinVerificar?: boolean } | null
   const correo = desdeLogin?.correo ?? leerCorreoPendiente()
-  const { estado, reenviar } = useReenviarVerificacion(correo)
+  const { estado, reenviar, ocultar } = useReenviarVerificacion(correo)
 
   return (
     <AuthLayout
@@ -66,7 +69,7 @@ export function VerificarCorreoPage() {
       </Encabezado>
 
       {estado === 'enviado' ? (
-        <Alert type="success" title="Te enviamos otro correo">
+        <Alert type="success" title="Te enviamos otro correo" duracion={6000} onCerrar={ocultar}>
           Revisa también tu carpeta de spam o promociones.
         </Alert>
       ) : typeof estado === 'object' ? (

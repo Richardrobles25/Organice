@@ -218,3 +218,187 @@
   font-size: 12px;
   font-weight: 700;
 }
+
+/* ---------- Testimonios del registro (TarjetaTestimonio) ---------- */
+
+.testimonio,
+.resena {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.testimonioCargando {
+  height: 190px;
+}
+
+/* Cada parte entra subiendo, una tras otra: estrellas, reseña y autora. La primera vez espera a que
+   termine de entrar la tarjeta; al cambiar de reseña entra enseguida. */
+.resena > * {
+  animation: var(--anim-subir) var(--mov-lento) var(--curva-suave) both;
+}
+
+.resena > :nth-child(2) {
+  animation-delay: 120ms;
+}
+
+.resena > :nth-child(3) {
+  animation-delay: 240ms;
+}
+
+.testimonio > .etiqueta {
+  animation: var(--anim-aparecer) var(--mov-lento) var(--curva-suave) 600ms both;
+}
+
+.estrellas {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+}
+
+.estrellas span {
+  color: var(--color-borde);
+  animation: var(--anim-crecer) 400ms var(--curva-rebote) both;
+}
+
+.estrellas span[data-llena] {
+  color: var(--color-tinta);
+}
+
+.estrellas span:nth-child(1) {
+  animation-delay: 200ms;
+}
+
+.estrellas span:nth-child(2) {
+  animation-delay: 270ms;
+}
+
+.estrellas span:nth-child(3) {
+  animation-delay: 340ms;
+}
+
+.estrellas span:nth-child(4) {
+  animation-delay: 410ms;
+}
+
+.estrellas span:nth-child(5) {
+  animation-delay: 480ms;
+}
+
+.estrellas b {
+  margin-left: 6px;
+  font-weight: 600;
+}
+
+/* Molde: todas las reseñas ocupan la misma celda; solo la escrita se ve. */
+.citaMolde {
+  display: grid;
+}
+
+.citaMolde > * {
+  grid-area: 1 / 1;
+}
+
+.citaReserva {
+  visibility: hidden;
+}
+
+.cursor {
+  display: inline-block;
+  width: 2px;
+  height: 1.05em;
+  margin-left: 2px;
+  vertical-align: text-bottom;
+  background: var(--color-tinta);
+  animation: parpadeo 1s steps(1) infinite;
+}
+
+@keyframes parpadeo {
+  50% {
+    opacity: 0;
+  }
+}
+
+.ilustrativa {
+  padding: 4px 12px;
+  border: 1px dashed var(--color-borde);
+  border-radius: var(--radio-pildora);
+  font-size: 12px;
+  color: var(--color-secundario);
+}
+
+.verificada,
+.ilustrativa {
+  animation: var(--anim-crecer) var(--mov-medio) var(--curva-rebote) 520ms both;
+}
+
+.controles {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  animation: var(--anim-aparecer) var(--mov-lento) var(--curva-suave) 700ms both;
+}
+
+.puntos {
+  display: flex;
+  gap: 6px;
+}
+
+/* Cada punto es un botón; el de la reseña actual se alarga y se llena con el tiempo de lectura. */
+.puntos button {
+  position: relative;
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  overflow: hidden;
+  background: var(--color-borde);
+  border: 0;
+  border-radius: var(--radio-pildora);
+  cursor: pointer;
+  transition: width var(--mov-medio) var(--curva-suave);
+}
+
+.puntos button[aria-current] {
+  width: 28px;
+}
+
+.puntoTiempo {
+  position: absolute;
+  inset: 0;
+  background: var(--color-tinta);
+  transform-origin: left;
+  animation-name: llenar;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+  animation-play-state: paused;
+}
+
+.puntoTiempo[data-corriendo] {
+  animation-play-state: running;
+}
+
+@keyframes llenar {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.pausa {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  background: none;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-pildora);
+  font-size: 10px;
+  color: var(--color-secundario);
+  cursor: pointer;
+}
+
+.pausa:hover {
+  color: var(--color-tinta);
+  border-color: var(--color-tinta);
+}

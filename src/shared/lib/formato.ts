@@ -97,6 +97,11 @@ export function formatDayMonth(valor: FechaEntrada, zona: OpcionesZona = {}): st
   return formatear(valor, { day: 'numeric', month: 'long' }, zona)
 }
 
+/** `enero 2027`, para decir cuándo fue un evento sin dar el día exacto (testimonios). */
+export function formatMonthYear(valor: FechaEntrada, zona: OpcionesZona = {}): string {
+  return formatear(valor, { month: 'long', year: 'numeric' }, zona).replace(' de ', ' ')
+}
+
 /** `18:00`, en formato de 24 horas y en la zona indicada. */
 export function formatTime(valor: Date | string, zona: OpcionesZona = {}): string {
   return formatear(valor, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }, zona)

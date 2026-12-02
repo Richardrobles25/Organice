@@ -34,6 +34,13 @@
 
 .field[data-state='error'] .box {
   border-color: var(--color-ocupado);
+  /* Se sacude una vez cuando aparece el error (al enviar), nunca mientras se escribe. */
+  animation: var(--anim-sacudir) 400ms ease-in-out;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-ocupado) 14%, transparent);
+}
+
+.field[data-state='success'] .box {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-disponible) 14%, transparent);
 }
 
 .field[data-state='success'] .box {
