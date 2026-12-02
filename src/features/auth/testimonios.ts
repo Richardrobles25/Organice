@@ -69,7 +69,7 @@ type Fila = {
 
 /** Reseñas reales; si no hay ninguna o falla la consulta, las ilustrativas. */
 export async function cargarTestimonios(client: SupabaseClient): Promise<Testimonio[]> {
-  let filas: Fila[] = []
+  let filas: Fila[]
   try {
     const { data, error } = await client.rpc('testimonios', { p_limite: 6 })
     if (error) return ILUSTRATIVOS
