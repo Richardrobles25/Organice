@@ -41,7 +41,7 @@ Decididos por Nicolás el 28/11/2026; Ricardo los aprueba al revisar el pull req
 | `my_provider_internal(proveedor)` | Dueño, admin | Tasa de cancelación, de cierre y cuenta de pago |
 | `provider_reviews(proveedor)` | Todos | Reseñas publicadas |
 | `guardar_negocio(nombre, categorías, estado, municipio, colonia, zona horaria, WhatsApp, descripción)` | Cualquier cuenta activa | Paso 1 del registro (RF-056): crea o actualiza su borrador. Si la cuenta era de cliente, recibe también el rol de proveedor (misma cuenta, dos modos; nunca `admin`). Ya enviada la solicitud no se cambia desde aquí |
-| `mi_negocio()` | Cualquier cuenta | Su negocio (borrador, en revisión o aprobado): retoma el registro y decide a dónde lleva el botón "Hazte proveedor" del encabezado y si el menú de cuenta lleva el interruptor "Modo proveedor" |
+| `mi_negocio()` | Cualquier cuenta | Su negocio (borrador, en revisión o aprobado): retoma el registro y decide a dónde lleva el enlace "Hazte proveedor" del encabezado y si el menú de cuenta lleva el interruptor "Modo proveedor" |
 | `testimonios(límite)` | Todos, incluso sin cuenta | Testimonios del registro (RF-001, RF-043): reseñas publicadas de 4 o 5 estrellas, máximo 12; de quien la escribió solo el nombre, la inicial del apellido y su foto de perfil, sin proveedor ni reserva |
 | `my_client_rating()` | Usuario | Su promedio como cliente |
 | `get_invitation(token)`, `rsvp_invitation(token, respuesta, acompañantes, notas)` | Invitado sin cuenta | Ver y confirmar |

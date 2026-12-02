@@ -633,7 +633,7 @@ Todas las funcionalidades diseñadas para los negocios que ofrecen servicios en 
 
 - Formulario paso a paso: datos del negocio, categoría, ubicación, servicios ofrecidos.
 - Una misma cuenta puede organizar fiestas y ser proveedor. Al guardar su negocio, una cuenta de cliente recibe también el rol de proveedor.
-- **"Hazte proveedor"** es un botón beige en el encabezado, junto a la lupa. Se ve sin sesión y con cuenta de cliente:
+- **"Hazte proveedor"** es un enlace de solo texto en beige oscuro (#8B6F4E, sin fondo) en el encabezado, junto a la lupa. Se ve sin sesión y con cuenta de cliente:
   - sin negocio (o sin sesión), lleva a la página para proveedores (`/proveedores`), que explica qué gana un negocio y desde donde se registra;
   - con el registro ya empezado (borrador, en revisión o con correcciones), lleva siempre a la pantalla del punto en que va su proceso.
 - La página para proveedores cambia su encabezado según la sesión (sin sesión: "Iniciar sesión" y "Registrarse"; con sesión: notificaciones, lupa y menú de cuenta). "Registrar mi negocio" lleva a los pasos del registro; sin sesión, primero crea la cuenta.
