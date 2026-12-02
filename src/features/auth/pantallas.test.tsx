@@ -176,6 +176,22 @@ describe('inicio de sesión (RF-006)', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/'))
   })
 
+  it('una cuenta de proveedor que inicia sesión también llega al Inicio', async () => {
+    falso.functions.invoke.mockResolvedValue(
+      respuestaFuncion(200, { access_token: 'a', refresh_token: 'r' }),
+    )
+    falso.auth.getSession.mockResolvedValue({
+      data: { session: { user: { id: 'p1', user_metadata: { account_type: 'proveedor' } } } },
+    })
+    const user = userEvent.setup()
+    const router = abrir('/iniciar-sesion')
+    const visitadas: string[] = []
+    router.subscribe((estado) => visitadas.push(estado.location.pathname))
+    await entrar(user)
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'))
+    expect(visitadas).not.toContain('/proveedor/registro')
+  })
+
   it('al entrar desde "Registra tu negocio" vuelve al registro del negocio, nunca a otra página', async () => {
     falso.functions.invoke.mockResolvedValue(
       respuestaFuncion(200, { access_token: 'a', refresh_token: 'r' }),

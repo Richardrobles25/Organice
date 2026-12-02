@@ -5,7 +5,7 @@ import google from '@/shared/assets/icons/google.svg'
 import { fotoLogin as foto } from './assets/fotos'
 import { AuthLayout, Encabezado, Separador } from './AuthLayout'
 import { BarraTiempo } from './BarraTiempo'
-import { esCuentaProveedor, useAuth } from './AuthProvider'
+import { useAuth } from './AuthProvider'
 import { guardarCorreoPendiente } from './correo-pendiente'
 import { esLimiteDeIntentos, mensajeGeneral } from './errores'
 import { iniciarSesion } from './iniciar-sesion'
@@ -78,11 +78,10 @@ export function IniciarSesionPage() {
 
     if (resultado.ok) {
       recordarSesion(recordar)
-      // Sin una página de origen, el proveedor sigue con el registro de su negocio (RF-056).
-      const { data } = await client.auth.getSession()
-      navigate(desde ?? (esCuentaProveedor(data.session) ? '/proveedor/registro' : '/'), {
-        replace: true,
-      })
+      // Al entrar, todos van al Inicio de ORGANICE (también los proveedores: su negocio se abre
+      // con "Hazte proveedor" o el interruptor "Modo proveedor"). Solo si se llegó aquí desde una
+      // pantalla concreta (`desde`), se vuelve a ella.
+      navigate(desde ?? '/', { replace: true })
       return
     }
     if (resultado.code === 'cuenta_bloqueada' && 'hasta' in resultado) {
