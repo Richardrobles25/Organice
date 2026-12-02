@@ -56,6 +56,7 @@ describe('zona horaria del negocio', () => {
 
 describe('validarNegocio', () => {
   const bueno = {
+    tipoPersona: 'fisica' as const,
     nombre: 'Salón Las Jacarandas',
     categorias: ['salones'],
     estado: 'Nayarit',
@@ -125,14 +126,17 @@ describe('RegistroNegocioPage', () => {
     abrir(client)
     await userEvent.click(await screen.findByRole('button', { name: 'Continuar' }))
     expect(await screen.findByText('Escribe el nombre de tu negocio.')).toBeInTheDocument()
-    expect(screen.getByText('Elige al menos una categoría.')).toBeInTheDocument()
+    expect(screen.getByText('Elige al menos un tipo de servicio.')).toBeInTheDocument()
     expect(client.rpc).not.toHaveBeenCalledWith('guardar_negocio', expect.anything())
   })
 
   it('guarda el negocio con su zona horaria y pasa a documentos', async () => {
     const client = supabaseFalso(SESION, rpcRegistro())
     const router = abrir(client)
-    await userEvent.type(await screen.findByLabelText('Nombre del negocio'), 'Salón Las Jacarandas')
+    await userEvent.type(
+      await screen.findByLabelText('¿Con qué nombre te van a encontrar?'),
+      'Salón Las Jacarandas',
+    )
     await userEvent.click(screen.getByRole('button', { name: 'Salones' }))
     await userEvent.click(screen.getByRole('button', { name: 'Catering' }))
     await userEvent.type(screen.getByLabelText('Municipio'), 'Bahía de Banderas')
@@ -153,6 +157,7 @@ describe('RegistroNegocioPage', () => {
       p_whatsapp: '+523115550198',
       p_descripcion: '',
       p_completo: true,
+      p_tipo_persona: 'fisica',
     })
   })
 
@@ -183,6 +188,26 @@ describe('RegistroNegocioPage', () => {
     expect(screen.getByRole('button', { name: /Salones/ })).toHaveAttribute('aria-pressed', 'true')
   })
 
+  it('"Como empresa" se guarda como persona moral', async () => {
+    const client = supabaseFalso(SESION, rpcRegistro())
+    abrir(client)
+    await userEvent.click(await screen.findByRole('radio', { name: /Como empresa/ }))
+    await userEvent.type(
+      screen.getByLabelText('¿Con qué nombre te van a encontrar?'),
+      'Banquetes SA',
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Catering' }))
+    await userEvent.type(screen.getByLabelText('Municipio'), 'Tepic')
+    await userEvent.type(screen.getByLabelText('WhatsApp del negocio'), '3115550198')
+    await userEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    await waitFor(() =>
+      expect(client.rpc).toHaveBeenCalledWith(
+        'guardar_negocio',
+        expect.objectContaining({ p_tipo_persona: 'moral' }),
+      ),
+    )
+  })
+
   it('una cuenta de cliente que guarda su negocio queda marcada como proveedor', async () => {
     const cliente = {
       user: { id: 'u1', user_metadata: { full_name: 'Ana', account_type: 'usuario' } },
@@ -191,7 +216,10 @@ describe('RegistroNegocioPage', () => {
     const updateUser = vi.fn().mockResolvedValue({ data: {}, error: null })
     ;(client.auth as unknown as { updateUser: typeof updateUser }).updateUser = updateUser
     const router = abrir(client)
-    await userEvent.type(await screen.findByLabelText('Nombre del negocio'), 'Mi salón')
+    await userEvent.type(
+      await screen.findByLabelText('¿Con qué nombre te van a encontrar?'),
+      'Mi salón',
+    )
     await userEvent.click(screen.getByRole('button', { name: 'Salones' }))
     await userEvent.type(screen.getByLabelText('Municipio'), 'Tepic')
     await userEvent.type(screen.getByLabelText('WhatsApp del negocio'), '3115550198')
@@ -215,7 +243,10 @@ describe('RegistroNegocioPage', () => {
       ),
     )
     const router = abrir(client)
-    await userEvent.type(await screen.findByLabelText('Nombre del negocio'), 'Salón a medias')
+    await userEvent.type(
+      await screen.findByLabelText('¿Con qué nombre te van a encontrar?'),
+      'Salón a medias',
+    )
     await userEvent.click(screen.getByRole('button', { name: 'Guardar y salir' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/'))
     expect(client.rpc).toHaveBeenCalledWith(

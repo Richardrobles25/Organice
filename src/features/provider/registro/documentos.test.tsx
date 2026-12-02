@@ -37,7 +37,7 @@ const doc = (tipo: string, subido: boolean) => ({
   subido: null,
 })
 
-const TIPOS = ['identificacion', 'comprobante_domicilio', 'constancia_fiscal', 'licencia']
+const TIPOS = ['identificacion', 'comprobante_domicilio', 'constancia_fiscal']
 
 function abrir(rpc: (nombre: string) => unknown, ruta = '/proveedor/registro/documentos') {
   const client = {
@@ -64,15 +64,15 @@ function abrir(rpc: (nombre: string) => unknown, ruta = '/proveedor/registro/doc
 }
 
 describe('Paso 2 · documentos', () => {
-  it('pide los 4 documentos de un salón y no deja enviar mientras falten', async () => {
+  it('pide los 3 documentos del negocio y no deja enviar mientras falten', async () => {
     abrir((nombre) =>
       nombre === 'mi_negocio'
         ? { data: [negocio(null)], error: null }
         : { data: TIPOS.map((t, i) => doc(t, i === 0)), error: null },
     )
     expect(await screen.findByRole('heading', { name: 'INE o pasaporte' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: /Licencia municipal/ })).toBeInTheDocument()
-    expect(screen.getByText('1 de 4 listos')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: /Licencia/ })).not.toBeInTheDocument()
+    expect(screen.getByText('1 de 3 listos')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Enviar solicitud' })).toBeDisabled()
     expect(screen.getByText(/identificacion\.pdf · 1\.1 MB/)).toBeInTheDocument()
   })

@@ -386,3 +386,60 @@
     width: 100%;
   }
 }
+
+/* "¿Cómo ofreces tus servicios?": dos opciones tipo tarjeta (Figma · D04 · paso 1). */
+.tipos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.tipo {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 16px;
+  background: var(--color-blanco);
+  border: 1.5px solid var(--color-borde);
+  border-radius: 16px;
+  cursor: pointer;
+  transition: border-color var(--mov-rapido) var(--curva-suave);
+}
+
+.tipo:has(input:checked) {
+  border: 2px solid var(--color-tinta);
+}
+
+.tipo:has(input:focus-visible) {
+  outline: 2px solid var(--color-tinta);
+  outline-offset: 2px;
+}
+
+.tipo input {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  margin: 1px 0 0;
+  accent-color: var(--color-tinta);
+}
+
+.tipo > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tipo strong {
+  font-size: 15px;
+}
+
+.tipo small {
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
+@media (width < 600px) {
+  .tipos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

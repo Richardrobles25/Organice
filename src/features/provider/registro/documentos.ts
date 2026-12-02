@@ -1,10 +1,15 @@
-// Bloque B1 · RF-056 y RF-057: documentos del paso 2 del registro (migración
-// 20261203000002_documentos_proveedor.sql). Los archivos viven en el cubo privado.
+// Bloque B1 · RF-056 y RF-057: documentos del negocio en el paso 2 del registro (migraciones
+// 20261203000002 y 20261203000004). Identidad y datos fiscales; la empresa además acta y poder.
+// Las licencias van con cada servicio. Los archivos viven en el cubo privado.
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { IconName } from '@/shared/components'
 
 export type TipoDocumento =
-  'identificacion' | 'comprobante_domicilio' | 'constancia_fiscal' | 'licencia'
+  | 'identificacion'
+  | 'comprobante_domicilio'
+  | 'constancia_fiscal'
+  | 'acta_constitutiva'
+  | 'poder_representante'
 
 export const DOCUMENTOS: Record<TipoDocumento, { titulo: string; ayuda: string; icono: IconName }> =
   {
@@ -23,9 +28,14 @@ export const DOCUMENTOS: Record<TipoDocumento, { titulo: string; ayuda: string; 
       ayuda: 'Del negocio o del representante.',
       icono: 'agenda',
     },
-    licencia: {
-      titulo: 'Licencia municipal o Protección Civil',
-      ayuda: 'Solo para salones y catering.',
+    acta_constitutiva: {
+      titulo: 'Acta constitutiva',
+      ayuda: 'Con sus modificaciones, si las hay.',
+      icono: 'agenda',
+    },
+    poder_representante: {
+      titulo: 'Poder del representante',
+      ayuda: 'Notarial, de quien firma por la empresa.',
       icono: 'shield',
     },
   }

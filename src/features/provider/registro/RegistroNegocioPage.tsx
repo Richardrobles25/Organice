@@ -5,13 +5,21 @@ import { Alert, Button, PhoneField, TextField } from '@/shared/components'
 import { MEXICO_TIME_ZONES, type MexicoTimeZone } from '@/shared/lib/formato'
 import foto from '@/features/auth/assets/foto-verificar.jpg'
 import { guardarNegocio, leerMiNegocio, type Negocio } from './api'
-import { CATEGORIAS, MAX_DESCRIPCION, validarNegocio, VACIO, type Errores } from './negocio'
+import {
+  CATEGORIAS,
+  TIPOS_PERSONA,
+  MAX_DESCRIPCION,
+  validarNegocio,
+  VACIO,
+  type Errores,
+} from './negocio'
 import { olvidarMiNegocio } from '../modo/useCuentaProveedor'
 import { MarcoRegistro } from './MarcoRegistro'
 import { ESTADOS, zonaHoraria } from './ubicacion'
 import styles from './RegistroNegocio.module.css'
 
-// Bloque B1 · RF-056 · Paso 1 del registro de proveedor: "Cuéntanos de tu negocio" (Figma · D04).
+// Bloque B1 · RF-056 · Paso 1 del registro de proveedor: "Da de alta tu negocio" (Figma · D04): la
+// marca, con el tipo de persona. Los servicios se agregan después, cada uno por separado.
 
 const TRAZO = {
   fill: 'none',
@@ -150,7 +158,9 @@ export function RegistroNegocioPage() {
                 </span>
                 <div>
                   <strong>Paso 2 · Documentos</strong>
-                  <span>INE, comprobante de domicilio y RFC.</span>
+                  <span>
+                    INE, constancia fiscal y comprobante de domicilio (y el acta, si eres empresa).
+                  </span>
                 </div>
               </li>
               <li>
@@ -167,8 +177,8 @@ export function RegistroNegocioPage() {
                   <IconoCalendario />
                 </span>
                 <div>
-                  <strong>Después · Publica y recibe reservas</strong>
-                  <span>Arma tu perfil, precios y calendario.</span>
+                  <strong>Después · Agrega tus servicios</strong>
+                  <span>Cada uno con su precio y su anticipo; algunos piden un permiso.</span>
                 </div>
               </li>
             </ul>
@@ -193,16 +203,38 @@ export function RegistroNegocioPage() {
         <form className={`${styles.tarjeta} ${styles.formulario}`} onSubmit={continuar} noValidate>
           <>
             <div>
-              <h1>Cuéntanos de tu negocio</h1>
+              <h1>Da de alta tu negocio</h1>
               <p className={styles.atenuado}>
-                Es lo que verán los clientes en tu perfil. Podrás cambiarlo después.
+                Es tu marca: el perfil con el que te encuentran los clientes. Tus servicios los
+                agregas después, cada uno por separado.
               </p>
             </div>
 
             {aviso && <Alert key={intento} type="error" title={aviso} />}
 
+            <fieldset className={styles.grupo}>
+              <legend>¿Cómo ofreces tus servicios?</legend>
+              <div className={styles.tipos} role="radiogroup">
+                {TIPOS_PERSONA.map((t) => (
+                  <label key={t.valor} className={styles.tipo}>
+                    <input
+                      type="radio"
+                      name="tipo-persona"
+                      value={t.valor}
+                      checked={negocio.tipoPersona === t.valor}
+                      onChange={() => cambiar('tipoPersona', t.valor)}
+                    />
+                    <span>
+                      <strong>{t.titulo}</strong>
+                      <small>{t.detalle}</small>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+
             <TextField
-              label="Nombre del negocio"
+              label="¿Con qué nombre te van a encontrar?"
               placeholder="Ej. Salón Las Jacarandas"
               value={negocio.nombre}
               onChange={(e) => cambiar('nombre', e.target.value)}
@@ -211,9 +243,12 @@ export function RegistroNegocioPage() {
               autoComplete="organization"
               key={`nombre-${errores.nombre ? intento : 0}`}
             />
+            <p className={styles.nota}>
+              Puede ser tu nombre o el de tu negocio. Es lo que aparece en el buscador.
+            </p>
 
             <fieldset className={styles.grupo} aria-describedby="categorias-error">
-              <legend>¿Qué ofreces?</legend>
+              <legend>¿Qué tipo de servicios ofreces?</legend>
               <div className={styles.chips} data-error={errores.categorias ? true : undefined}>
                 {CATEGORIAS.map((c) => {
                   const elegida = negocio.categorias.includes(c.slug)
@@ -225,12 +260,14 @@ export function RegistroNegocioPage() {
                       aria-pressed={elegida}
                       onClick={() => alternarCategoria(c.slug)}
                     >
-                      {elegida && <span aria-hidden="true">✓</span>}
                       {c.nombre}
                     </button>
                   )
                 })}
               </div>
+              <p className={styles.nota}>
+                Sirve para ubicarte en el buscador. Cada servicio lo agregas después con su precio.
+              </p>
               {errores.categorias && (
                 <p id="categorias-error" className={styles.error} role="alert" key={intento}>
                   {errores.categorias}

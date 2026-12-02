@@ -3,7 +3,11 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { MexicoTimeZone } from '@/shared/lib/formato'
 
+/** Por su cuenta (persona física) o como empresa (persona moral): decide los documentos del paso 2. */
+export type TipoPersona = 'fisica' | 'moral'
+
 export type Negocio = {
+  tipoPersona: TipoPersona
   nombre: string
   categorias: string[]
   estado: string
@@ -34,6 +38,7 @@ type Fila = {
   submitted_at: string | null
   categorias: string[]
   whatsapp: string | null
+  person_type: TipoPersona
 }
 
 /** El negocio de quien está dentro, o `null` si todavía no lo registra. */
@@ -44,6 +49,7 @@ export async function leerMiNegocio(client: SupabaseClient): Promise<MiNegocio |
   if (!fila) return null
   return {
     id: fila.id,
+    tipoPersona: fila.person_type ?? 'fisica',
     nombre: fila.name,
     categorias: fila.categorias,
     estado: fila.state ?? '',
@@ -78,6 +84,7 @@ export async function guardarNegocio(
     p_whatsapp: n.whatsapp,
     p_descripcion: n.descripcion,
     p_completo: completo,
+    p_tipo_persona: n.tipoPersona,
   })
   if (error) throw error
   return data as string
