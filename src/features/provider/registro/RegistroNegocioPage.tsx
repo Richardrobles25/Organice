@@ -12,10 +12,6 @@ import styles from './RegistroNegocio.module.css'
 
 // Bloque B1 · RF-056 · Paso 1 del registro de proveedor: "Cuéntanos de tu negocio" (Figma · D04).
 
-function nombreZona(zona: MexicoTimeZone) {
-  return MEXICO_TIME_ZONES.find((z) => z.id === zona)?.label ?? zona
-}
-
 const TRAZO = {
   fill: 'none',
   stroke: 'currentColor',
@@ -289,32 +285,24 @@ export function RegistroNegocioPage() {
               </p>
 
               <div className={styles.zona}>
-                {zonaManual ? (
-                  <label className={styles.selector}>
-                    <span>Zona horaria de tu agenda</span>
-                    <select
-                      value={negocio.zonaHoraria}
-                      onChange={(e) => cambiar('zonaHoraria', e.target.value as MexicoTimeZone)}
-                    >
-                      {MEXICO_TIME_ZONES.map((z) => (
-                        <option key={z.id} value={z.id}>
-                          {z.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                ) : (
-                  <p>
-                    Tu agenda usará la hora de <strong>{nombreZona(negocio.zonaHoraria)}</strong>.{' '}
-                    <button
-                      type="button"
-                      className={styles.enlace}
-                      onClick={() => setZonaManual(true)}
-                    >
-                      Cambiar
-                    </button>
-                  </p>
-                )}
+                {/* Se llena sola según el estado y el municipio; si la persona la cambia a mano, ya
+                    no se mueve al cambiar la ubicación. */}
+                <label className={styles.selector}>
+                  <span>Zona horaria de tu agenda</span>
+                  <select
+                    value={negocio.zonaHoraria}
+                    onChange={(e) => {
+                      setZonaManual(true)
+                      cambiar('zonaHoraria', e.target.value as MexicoTimeZone)
+                    }}
+                  >
+                    {MEXICO_TIME_ZONES.map((z) => (
+                      <option key={z.id} value={z.id}>
+                        {z.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
               </div>
 
               <label className={styles.selector}>
