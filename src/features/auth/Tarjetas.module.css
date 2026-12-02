@@ -310,6 +310,9 @@
   margin-left: 2px;
   vertical-align: text-bottom;
   background: var(--color-tinta);
+}
+
+.cursor[data-esperando] {
   animation: parpadeo 1s steps(1) infinite;
 }
 
