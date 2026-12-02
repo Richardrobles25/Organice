@@ -175,6 +175,28 @@ describe('inicio de sesión (RF-006)', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/'))
   })
 
+  it('al entrar desde "Registra tu negocio" vuelve al registro del negocio, nunca a otra página', async () => {
+    falso.functions.invoke.mockResolvedValue(
+      respuestaFuncion(200, { access_token: 'a', refresh_token: 'r' }),
+    )
+    const user = userEvent.setup()
+    const router = abrir('/iniciar-sesion?desde=/proveedor/registro')
+    const visitadas: string[] = []
+    router.subscribe((estado) => visitadas.push(estado.location.pathname))
+    await entrar(user)
+    await waitFor(() => expect(visitadas).toContain('/proveedor/registro'))
+  })
+
+  it('ignora un ?desde= que apunte fuera de la app', async () => {
+    falso.functions.invoke.mockResolvedValue(
+      respuestaFuncion(200, { access_token: 'a', refresh_token: 'r' }),
+    )
+    const user = userEvent.setup()
+    const router = abrir('/iniciar-sesion?desde=//sitio-falso.com')
+    await entrar(user)
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'))
+  })
+
   it('avisa si el correo o la contraseña están mal', async () => {
     falso.functions.invoke.mockResolvedValue(respuestaFuncion(400, { code: 'invalid_credentials' }))
     const user = userEvent.setup()

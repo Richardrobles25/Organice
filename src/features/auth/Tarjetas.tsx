@@ -29,15 +29,15 @@ const PASOS_NEGOCIO = [
   { icono: iconoCorreo, titulo: 'Crea tu cuenta', texto: 'Y confirma tu correo con un clic.' },
   {
     icono: iconoMensaje,
-    titulo: 'Cuéntanos de tu negocio',
-    texto: 'Qué ofreces, dónde estás y tus documentos.',
+    titulo: 'Tu negocio',
+    texto: 'Qué ofreces, dónde estás y tu WhatsApp.',
   },
-  { icono: iconoRelojChico, titulo: 'Revisamos tu solicitud', texto: 'Tarda de 24 a 48 horas.' },
   {
-    icono: iconoCalendario,
-    titulo: 'Publica y recibe reservas',
-    texto: 'Cada cliente llega con su anticipo pagado.',
+    icono: iconoCandado,
+    titulo: 'Documentos',
+    texto: 'INE, comprobante de domicilio y RFC.',
   },
+  { icono: iconoRelojChico, titulo: 'Revisión', texto: 'Tarda de 24 a 48 horas; luego publicas.' },
 ]
 
 /** Registro de negocio: lo que sigue para publicarse (en lugar de reseñas de clientes). */

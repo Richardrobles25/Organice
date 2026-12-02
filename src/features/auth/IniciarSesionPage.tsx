@@ -33,7 +33,12 @@ export function IniciarSesionPage() {
   const navigate = useNavigate()
   const location = useLocation()
   /** A dónde volver después de entrar (p. ej. la ficha que estaba viendo). */
-  const desde = (location.state as { desde?: string } | null)?.desde
+  // A dónde volver al entrar: por `state` (pantallas que piden sesión) o por `?desde=` en un enlace.
+  // Solo rutas de la app ("/…"), nunca otra página.
+  const desdeEnlace = new URLSearchParams(location.search).get('desde')
+  const desde =
+    (location.state as { desde?: string } | null)?.desde ??
+    (desdeEnlace?.startsWith('/') && !desdeEnlace.startsWith('//') ? desdeEnlace : undefined)
 
   const [correo, setCorreo] = useState('')
   const [contrasena, setContrasena] = useState('')

@@ -32,7 +32,9 @@ function abrir(s: Session | null) {
 }
 
 const registrar = async () =>
-  userEvent.click((await screen.findAllByRole('button', { name: 'Registrar mi negocio' }))[0])
+  userEvent.click(
+    (await screen.findAllByRole('button', { name: /Registrar mi negocio|Ir a mi negocio/ }))[0],
+  )
 
 describe('CaptacionPage', () => {
   it('cumple las reglas: reserva instantánea, anticipo del 20 % y pago por la app', async () => {
@@ -48,8 +50,9 @@ describe('CaptacionPage', () => {
     await waitFor(() => expect(router.state.location.search).toBe('?tipo=proveedor'))
   })
 
-  it('un proveedor sigue con el registro de su negocio', async () => {
+  it('a un proveedor le dice "Ir a mi negocio" y lo lleva ahí', async () => {
     const { router } = abrir(sesion('proveedor'))
+    expect((await screen.findAllByRole('button', { name: 'Ir a mi negocio' })).length).toBe(3)
     await registrar()
     await waitFor(() => expect(router.state.location.pathname).toBe('/proveedor/registro'))
   })

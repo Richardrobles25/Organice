@@ -1,7 +1,7 @@
 -- Bloque B1 · RF-056: paso 1 del registro de proveedor (guardar_negocio y mi_negocio).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(17);
+select plan(19);
 
 create function pg_temp.cuenta(n int, tipo text) returns uuid language sql as $$
   insert into auth.users (instance_id, id, aud, role, email, raw_user_meta_data, created_at, updated_at)
@@ -68,6 +68,16 @@ select lives_ok(
   $$ select public.guardar_negocio('Salón', array['salones'], 'Nayarit', 'Tepic', null,
        'America/Mazatlan', '+13055550123', null) $$,
   'acepta un WhatsApp de Estados Unidos (+1)');
+
+-- "Guardar y salir": un borrador se guarda con lo que haya; "Continuar" pide todo.
+select lives_ok(
+  $$ select public.guardar_negocio('Salón a medias', '{}', 'Nayarit', '', null,
+       'America/Mazatlan', '+52', null, false) $$,
+  'Guardar y salir guarda un borrador incompleto');
+select throws_ok(
+  $$ select public.guardar_negocio('Salón a medias', '{}', 'Nayarit', '', null,
+       'America/Mazatlan', '+52', null, true) $$,
+  '22023', 'Elige al menos una categoría', 'Continuar pide el negocio completo');
 
 -- Nadie más ve el borrador.
 set local role anon;

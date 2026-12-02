@@ -33,7 +33,9 @@ create function public.guardar_negocio(
   p_colonia text,
   p_zona_horaria public.mx_time_zone,
   p_whatsapp text,
-  p_descripcion text
+  p_descripcion text,
+  -- false = "Guardar y salir": guarda lo que haya (basta el nombre); true = "Continuar": todo completo.
+  p_completo boolean default true
 ) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -51,15 +53,15 @@ begin
   if char_length(nombre) not between 2 and 80 then
     raise exception 'El nombre del negocio debe tener de 2 a 80 caracteres' using errcode = '22023';
   end if;
-  if coalesce(cardinality(p_categorias), 0) = 0 then
+  if p_completo and coalesce(cardinality(p_categorias), 0) = 0 then
     raise exception 'Elige al menos una categoría' using errcode = '22023';
   end if;
   if (select count(*) from public.categories c
-       where c.parent_id is null and c.slug = any (p_categorias)) <> cardinality(p_categorias) then
+       where c.parent_id is null and c.slug = any (p_categorias)) <> coalesce(cardinality(p_categorias), 0) then
     raise exception 'Categoría desconocida' using errcode = '22023';
   end if;
-  if nullif(trim(coalesce(p_estado, '')), '') is null
-     or nullif(trim(coalesce(p_municipio, '')), '') is null then
+  if p_completo and (nullif(trim(coalesce(p_estado, '')), '') is null
+     or nullif(trim(coalesce(p_municipio, '')), '') is null) then
     raise exception 'Indica el estado y el municipio del negocio' using errcode = '22023';
   end if;
   -- Formato internacional (E.164) con su clave de país; sin clave se toma como de México.
@@ -67,7 +69,10 @@ begin
   if telefono ~ '^[0-9]{10}$' then
     telefono := '+52' || telefono;
   end if;
-  if telefono !~ '^\+[1-9][0-9]{6,14}$'
+  -- En un borrador el WhatsApp puede faltar (solo la clave de país, o nada).
+  if not p_completo and telefono ~ '^\+?[0-9]{0,3}$' then
+    telefono := null;
+  elsif telefono !~ '^\+[1-9][0-9]{6,14}$'
      or (telefono like '+52%' and telefono !~ '^\+52[0-9]{10}$')
      or (telefono like '+1%' and telefono !~ '^\+1[0-9]{10}$') then
     raise exception 'El WhatsApp no es un número válido' using errcode = '22023';
@@ -93,7 +98,8 @@ begin
     values (yo, nombre,
             case when exists (select 1 from public.providers where slug = base)
                  then base || '-' || substr(md5(gen_random_uuid()::text), 1, 5) else base end,
-            descripcion, trim(p_estado), trim(p_municipio), nullif(trim(coalesce(p_colonia, '')), ''),
+            descripcion, nullif(trim(coalesce(p_estado, '')), ''),
+            nullif(trim(coalesce(p_municipio, '')), ''), nullif(trim(coalesce(p_colonia, '')), ''),
             p_zona_horaria)
     returning id into negocio;
   else
@@ -102,8 +108,9 @@ begin
         using errcode = '42501';
     end if;
     update public.providers
-       set name = nombre, description = descripcion, state = trim(p_estado),
-           municipality = trim(p_municipio), colonia = nullif(trim(coalesce(p_colonia, '')), ''),
+       set name = nombre, description = descripcion, state = nullif(trim(coalesce(p_estado, '')), ''),
+           municipality = nullif(trim(coalesce(p_municipio, '')), ''),
+           colonia = nullif(trim(coalesce(p_colonia, '')), ''),
            time_zone = p_zona_horaria
      where id = negocio;
   end if;
@@ -115,7 +122,7 @@ begin
   delete from public.provider_categories where provider_id = negocio;
   insert into public.provider_categories (provider_id, category_id)
   select negocio, c.id from public.categories c
-   where c.parent_id is null and c.slug = any (p_categorias);
+   where c.parent_id is null and c.slug = any (coalesce(p_categorias, '{}'));
 
   insert into public.provider_contacts (provider_id, whatsapp)
   values (negocio, telefono)
@@ -125,8 +132,8 @@ begin
 end;
 $$;
 
-revoke execute on function public.guardar_negocio(text, text[], text, text, text, public.mx_time_zone, text, text) from public;
-grant execute on function public.guardar_negocio(text, text[], text, text, text, public.mx_time_zone, text, text) to authenticated;
+revoke execute on function public.guardar_negocio(text, text[], text, text, text, public.mx_time_zone, text, text, boolean) from public;
+grant execute on function public.guardar_negocio(text, text[], text, text, text, public.mx_time_zone, text, text, boolean) to authenticated;
 
 -- El borrador del negocio de quien está dentro, para retomar el registro.
 create function public.mi_negocio()

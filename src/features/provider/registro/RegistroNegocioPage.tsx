@@ -105,15 +105,15 @@ export function RegistroNegocioPage() {
     )
   }
 
-  async function guardar(destino: string) {
+  async function guardar(destino: string, completo = true) {
     setIntento((n) => n + 1)
     setAviso(null)
-    const encontrados = validarNegocio(negocio)
+    const encontrados = validarNegocio(negocio, completo)
     setErrores(encontrados)
     if (Object.keys(encontrados).length > 0) return
     setEstado('guardando')
     try {
-      await guardarNegocio(client, negocio)
+      await guardarNegocio(client, negocio, completo)
       // La cuenta ya tiene los dos modos: el menú y la app la tratan como proveedor.
       if (!esCuentaProveedor(session)) {
         await client.auth.updateUser({ data: { account_type: 'proveedor' } })
@@ -148,7 +148,7 @@ export function RegistroNegocioPage() {
                   <IconoDocumento />
                 </span>
                 <div>
-                  <strong>Sube tus documentos</strong>
+                  <strong>Paso 2 · Documentos</strong>
                   <span>INE, comprobante de domicilio y RFC.</span>
                 </div>
               </li>
@@ -157,7 +157,7 @@ export function RegistroNegocioPage() {
                   <IconoEscudo />
                 </span>
                 <div>
-                  <strong>Revisamos tu solicitud</strong>
+                  <strong>Paso 3 · Revisión</strong>
                   <span>Tarda de 24 a 48 horas.</span>
                 </div>
               </li>
@@ -166,7 +166,7 @@ export function RegistroNegocioPage() {
                   <IconoCalendario />
                 </span>
                 <div>
-                  <strong>Publica y recibe reservas</strong>
+                  <strong>Después · Publica y recibe reservas</strong>
                   <span>Arma tu perfil, precios y calendario.</span>
                 </div>
               </li>
@@ -336,7 +336,7 @@ export function RegistroNegocioPage() {
                 <Button
                   variant="secondary"
                   disabled={estado !== 'listo'}
-                  onClick={() => void guardar('/')}
+                  onClick={() => void guardar('/', false)}
                 >
                   Guardar y salir
                 </Button>

@@ -129,6 +129,7 @@ describe('RegistroNegocioPage', () => {
       p_zona_horaria: 'America/Bahia_Banderas',
       p_whatsapp: '+523115550198',
       p_descripcion: '',
+      p_completo: true,
     })
   })
 
@@ -186,5 +187,21 @@ describe('RegistroNegocioPage', () => {
     const client = supabaseFalso(SESION, () => Promise.resolve({ data: [], error: null }))
     const router = abrir(client, '/registro?tipo=proveedor')
     await waitFor(() => expect(router.state.location.pathname).toBe('/proveedor/registro'))
+  })
+
+  it('Guardar y salir guarda un borrador con solo el nombre', async () => {
+    const client = supabaseFalso(SESION, (nombre) =>
+      Promise.resolve(
+        nombre === 'guardar_negocio' ? { data: 'n1', error: null } : { data: [], error: null },
+      ),
+    )
+    const router = abrir(client)
+    await userEvent.type(await screen.findByLabelText('Nombre del negocio'), 'Salón a medias')
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar y salir' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'))
+    expect(client.rpc).toHaveBeenCalledWith(
+      'guardar_negocio',
+      expect.objectContaining({ p_nombre: 'Salón a medias', p_completo: false }),
+    )
   })
 })

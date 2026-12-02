@@ -125,7 +125,12 @@ export function RegistroPage() {
     <AuthLayout
       foto={foto}
       tarjeta={esProveedor ? <TarjetaNegocio /> : <TarjetaTestimonio />}
-      enlace={{ texto: '¿Ya tienes cuenta?', etiqueta: 'Inicia sesión', a: '/iniciar-sesion' }}
+      enlace={{
+        texto: '¿Ya tienes cuenta?',
+        etiqueta: 'Inicia sesión',
+        // Quien ya tiene cuenta y viene a registrar su negocio vuelve a ese registro al entrar.
+        a: esProveedor ? '/iniciar-sesion?desde=/proveedor/registro' : '/iniciar-sesion',
+      }}
     >
       <Encabezado titulo={esProveedor ? 'Registra tu negocio' : 'Crea tu cuenta'}>
         {esProveedor

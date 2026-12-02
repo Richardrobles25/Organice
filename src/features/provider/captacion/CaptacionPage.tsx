@@ -134,7 +134,7 @@ export function CaptacionPage() {
 
   const botonRegistrar = (claro = false) => (
     <Button variant={claro ? 'claro' : 'primary'} onClick={registrar}>
-      Registrar mi negocio
+      {esCuentaProveedor(session) ? 'Ir a mi negocio' : 'Registrar mi negocio'}
     </Button>
   )
 

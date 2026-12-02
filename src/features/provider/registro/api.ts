@@ -56,8 +56,15 @@ export async function leerMiNegocio(client: SupabaseClient): Promise<MiNegocio |
   }
 }
 
-/** Crea o actualiza el borrador del negocio (paso 1). Devuelve su id. */
-export async function guardarNegocio(client: SupabaseClient, n: Negocio): Promise<string> {
+/**
+ * Crea o actualiza el borrador del negocio (paso 1). Devuelve su id. `completo: false` es "Guardar
+ * y salir": guarda lo que haya, basta el nombre.
+ */
+export async function guardarNegocio(
+  client: SupabaseClient,
+  n: Negocio,
+  completo = true,
+): Promise<string> {
   const { data, error } = await client.rpc('guardar_negocio', {
     p_nombre: n.nombre,
     p_categorias: n.categorias,
@@ -67,6 +74,7 @@ export async function guardarNegocio(client: SupabaseClient, n: Negocio): Promis
     p_zona_horaria: n.zonaHoraria,
     p_whatsapp: n.whatsapp,
     p_descripcion: n.descripcion,
+    p_completo: completo,
   })
   if (error) throw error
   return data as string

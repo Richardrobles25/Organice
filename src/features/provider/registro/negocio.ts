@@ -29,11 +29,13 @@ export type Errores = Partial<
   Record<'nombre' | 'categorias' | 'municipio' | 'whatsapp' | 'descripcion', string>
 >
 
-export function validarNegocio(n: Negocio): Errores {
+/** Para "Guardar y salir" basta el nombre; para "Continuar", el negocio completo. */
+export function validarNegocio(n: Negocio, completo = true): Errores {
   const e: Errores = {}
   const nombre = n.nombre.trim()
   if (nombre.length < 2) e.nombre = 'Escribe el nombre de tu negocio.'
   else if (nombre.length > 80) e.nombre = 'Usa máximo 80 caracteres.'
+  if (!completo) return e
   if (n.categorias.length === 0) e.categorias = 'Elige al menos una categoría.'
   if (!n.municipio.trim()) e.municipio = 'Escribe el municipio.'
   const tel = leerTelefono(n.whatsapp)
