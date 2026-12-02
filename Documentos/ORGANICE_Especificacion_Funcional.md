@@ -128,6 +128,7 @@ Todas las funcionalidades relacionadas con el registro, inicio de sesión y gest
 - Enlace "Olvidé mi contraseña" visible en pantalla de login.
 - Formulario para ingresar email.
 - Envío de email con link único para restablecer (token válido 1 hora).
+- Por seguridad nunca se dice si el correo tiene cuenta (evita que alguien averigüe quién usa ORGANICE): el mensaje es el mismo en los dos casos. Sí se muestra el correo escrito ("Si ana@gmail.com tiene una cuenta, recibirás un enlace…") con "¿No es tu correo? Corrígelo", para notar un error de dedo.
 - Pantalla para crear nueva contraseña (con misma validación de seguridad).
 - Notificación al usuario cuando su contraseña se cambia exitosamente.
 - Invalidación de todas las sesiones activas al cambiar contraseña.
