@@ -501,7 +501,7 @@ Todas las funcionalidades diseñadas para las personas que buscan organizar un e
 - Subir hasta 5 fotos del evento (opcional).
 - Solo puede reseñar si tuvo una reserva confirmada y pagada.
 - Reseña "a ciegas": la reseña del usuario y la calificación del proveedor al cliente (RF-120) se publican al mismo tiempo, cuando ambas partes ya calificaron o a los 14 días, lo que ocurra primero.
-- Las reseñas publicadas de 4 o 5 estrellas pueden aparecer como testimonio en la pantalla de registro (RF-001), solo con el nombre y la inicial del apellido de quien la escribió, el tipo de evento y el mes.
+- Las reseñas publicadas de 4 o 5 estrellas pueden aparecer como testimonio en la pantalla de registro (RF-001), solo con el nombre, la inicial del apellido y la foto de perfil de quien la escribió, el tipo de evento y el mes.
 
 #### RF-044 — Responder a reseñas
 
