@@ -6,14 +6,8 @@ import styles from './AppHeader.module.css'
 
 export type NavLink = { label: string; href: string; active?: boolean; badge?: number }
 
-/**
- * El negocio en el menú de cuenta (una cuenta, dos modos):
- * - `enlace`: sin negocio, "Hazte proveedor"; con el registro en proceso, "Mi negocio" y en qué va.
- * - `modo`: con el negocio aprobado, el interruptor "Modo proveedor" arriba del menú.
- */
-export type MenuProveedor =
-  | { tipo: 'enlace'; titulo: string; detalle: string; href: string }
-  | { tipo: 'modo'; activo: boolean; onCambiar: (activo: boolean) => void }
+/** Interruptor "Modo proveedor" arriba del menú de cuenta (solo con el negocio aprobado). */
+export type MenuProveedor = { activo: boolean; onCambiar: (activo: boolean) => void }
 
 type Props = {
   links: NavLink[]
@@ -25,11 +19,16 @@ type Props = {
   logoHref?: string
   /** Etiqueta junto al logo, como "Proveedor" en el modo proveedor. */
   etiqueta?: string
+  /**
+   * "Hazte proveedor": enlace de texto beige junto a la lupa (sin sesión o cuenta de cliente sin
+   * negocio aprobado). Es a dónde lleva: la página para proveedores o el punto del registro.
+   */
+  hazteProveedor?: string
   /** Sin sesión iniciada: en lugar de notificaciones y perfil, enseña Iniciar sesión y Registrarse. */
   guest?: boolean
   /**
    * Con sesión: el botón de perfil abre el menú de cuenta con "Cerrar sesión". `items` reemplaza
-   * las opciones (las del modo proveedor) y `proveedor` agrega el negocio (ver `MenuProveedor`).
+   * las opciones (las del modo proveedor) y `proveedor` agrega el interruptor "Modo proveedor".
    */
   account?: {
     name: string
@@ -58,6 +57,7 @@ export function AppHeader({
   accountHref = '/cuenta',
   logoHref = '/',
   etiqueta,
+  hazteProveedor,
   guest = false,
   account,
 }: Props) {
@@ -89,6 +89,11 @@ export function AppHeader({
       </nav>
       {guest ? (
         <div className={styles.actions}>
+          {hazteProveedor && (
+            <a className={`${styles.hazte} ${styles.soloAncho}`} href={hazteProveedor}>
+              Hazte proveedor
+            </a>
+          )}
           <a className={styles.round} href={searchHref} aria-label="Buscar">
             <Icon name="search" />
           </a>
@@ -127,11 +132,21 @@ export function AppHeader({
               ))}
               <a href="/iniciar-sesion">Iniciar sesión</a>
               <a href="/registro">Registrarse</a>
+              {hazteProveedor && (
+                <a className={styles.hazte} href={hazteProveedor}>
+                  Hazte proveedor
+                </a>
+              )}
             </nav>
           )}
         </div>
       ) : (
         <div className={styles.actions}>
+          {hazteProveedor && (
+            <a className={`${styles.hazte} ${styles.soloAncho}`} href={hazteProveedor}>
+              Hazte proveedor
+            </a>
+          )}
           <a
             className={styles.round}
             href={notificationsHref}
@@ -171,7 +186,7 @@ export function AppHeader({
                       <small>{account.subtitle ?? 'Ver mi perfil'}</small>
                     </span>
                   </a>
-                  {account.proveedor?.tipo === 'modo' && (
+                  {account.proveedor && (
                     <button
                       type="button"
                       role="menuitemcheckbox"
@@ -180,7 +195,7 @@ export function AppHeader({
                       onClick={() => {
                         const p = account.proveedor
                         setCuenta(false)
-                        if (p?.tipo === 'modo') p.onCambiar(!p.activo)
+                        if (p) p.onCambiar(!p.activo)
                       }}
                     >
                       <span>
@@ -211,17 +226,19 @@ export function AppHeader({
                   <button type="button" role="menuitem" onClick={account.onSignOut}>
                     Cerrar sesión
                   </button>
-                  {account.proveedor?.tipo === 'enlace' && (
-                    <>
-                      <hr />
-                      <a className={styles.proveedor} href={account.proveedor.href} role="menuitem">
-                        <span>
-                          <strong>{account.proveedor.titulo}</strong>
-                          <small>{account.proveedor.detalle}</small>
-                        </span>
-                        <span aria-hidden="true">›</span>
-                      </a>
-                    </>
+                  {hazteProveedor && (
+                    // En celular no cabe en el encabezado: va al final del menú (Figma · menú lateral).
+                    <a
+                      className={`${styles.proveedor} ${styles.soloMovil}`}
+                      href={hazteProveedor}
+                      role="menuitem"
+                    >
+                      <span>
+                        <strong>Hazte proveedor</strong>
+                        <small>Publica tu negocio y recibe reservas</small>
+                      </span>
+                      <span aria-hidden="true">›</span>
+                    </a>
                   )}
                 </div>
               )}

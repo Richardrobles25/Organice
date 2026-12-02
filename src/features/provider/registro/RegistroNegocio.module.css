@@ -4,40 +4,6 @@
   background: var(--color-fondo-claro);
 }
 
-.encabezado {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: 80px;
-  padding: 0 var(--espacio-7);
-  background: var(--color-blanco);
-}
-
-.encabezado img {
-  display: block;
-  object-fit: contain;
-}
-
-.persona {
-  color: inherit;
-  text-decoration: none;
-  display: flex;
-  gap: var(--espacio-3);
-  align-items: center;
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.iniciales {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  background: var(--color-beige);
-  border-radius: var(--radio-pildora);
-  font-size: 13px;
-}
-
 .contenido {
   max-width: 1240px;
   margin: 0 auto;
@@ -367,11 +333,6 @@
 }
 
 @media (width < 900px) {
-  .encabezado {
-    height: 64px;
-    padding: 0 var(--espacio-4);
-  }
-
   .contenido {
     padding: var(--espacio-4) var(--espacio-4) var(--espacio-7);
   }
@@ -402,10 +363,6 @@
      Abajo queda espacio para la navegación inferior. */
   .contenido {
     padding-bottom: 96px;
-  }
-
-  .nombrePersona {
-    display: none;
   }
 
   .formulario {

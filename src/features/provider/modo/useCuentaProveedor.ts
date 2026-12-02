@@ -3,13 +3,7 @@ import { useNavigate } from 'react-router'
 import { useAuth } from '@/features/auth'
 import type { MenuProveedor } from '@/shared/components'
 import { leerMiNegocio, type MiNegocio } from '../registro/api'
-import {
-  DETALLE_ESTADO,
-  estadoDe,
-  guardarModoProveedor,
-  leerModoProveedor,
-  type EstadoNegocio,
-} from './modo'
+import { estadoDe, guardarModoProveedor, leerModoProveedor, type EstadoNegocio } from './modo'
 
 // El negocio de la cuenta se pide una vez y se comparte entre pantallas; al guardar el registro se
 // olvida para volver a leerlo.
@@ -26,8 +20,10 @@ type CuentaProveedor = {
   /** Modo proveedor activo (solo puede estarlo con el negocio aprobado). */
   modoProveedor: boolean
   cambiarModo: (activo: boolean) => void
-  /** Lo que el menú de cuenta muestra para el negocio (`AppHeader` · `account.proveedor`). */
+  /** Interruptor "Modo proveedor" del menú de cuenta (`AppHeader` · `account.proveedor`). */
   menu: MenuProveedor | undefined
+  /** A dónde lleva "Hazte proveedor" del encabezado (`AppHeader` · `hazteProveedor`); sin él, no se ve. */
+  hazte: string | undefined
 }
 
 /**
@@ -79,25 +75,18 @@ export function useCuentaProveedor(): CuentaProveedor {
     [cuenta, navigate],
   )
 
-  let menu: MenuProveedor | undefined
-  if (session && negocio !== undefined) {
-    menu =
-      estado === 'aprobado'
-        ? { tipo: 'modo', activo: modoProveedor, onCambiar: cambiarModo }
-        : estado === 'ninguno'
-          ? {
-              tipo: 'enlace',
-              titulo: 'Hazte proveedor',
-              detalle: DETALLE_ESTADO.ninguno,
-              href: '/proveedores',
-            }
-          : {
-              tipo: 'enlace',
-              titulo: 'Mi negocio',
-              detalle: DETALLE_ESTADO[estado],
-              href: '/proveedor/registro',
-            }
-  }
+  // Interruptor "Modo proveedor": solo con el negocio aprobado. Muestra el entorno en que estás:
+  // apagado en las pantallas de organizador (el marco del proveedor lo enciende en las suyas).
+  const menu: MenuProveedor | undefined =
+    session && estado === 'aprobado' ? { activo: false, onCambiar: cambiarModo } : undefined
+
+  // "Hazte proveedor" en el encabezado: sin sesión o sin negocio, a la página para proveedores; con
+  // el registro empezado, siempre al punto en que va; aprobado, ya no aparece.
+  let hazte: string | undefined
+  if (!session) hazte = '/proveedores'
+  else if (negocio === undefined || estado === 'aprobado') hazte = undefined
+  else if (estado === 'ninguno') hazte = '/proveedores'
+  else hazte = '/proveedor/registro'
 
   return {
     cargando: negocio === undefined,
@@ -106,5 +95,6 @@ export function useCuentaProveedor(): CuentaProveedor {
     modoProveedor,
     cambiarModo,
     menu,
+    hazte,
   }
 }

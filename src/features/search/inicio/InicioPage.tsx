@@ -30,7 +30,7 @@ type Carga<T> = { clave: string; datos?: T }
 /** Página de inicio (RF-013 y RF-014). Figma: "Inicio · escritorio" e "Inicio · celular". */
 export function InicioPage() {
   const { client, session, loading } = useAuth()
-  const { menu: menuProveedor } = useCuentaProveedor()
+  const { menu: menuProveedor, hazte } = useCuentaProveedor()
   // La fila de proveedores libres siempre es de hoy: el día en que se abre la página.
   const [busqueda] = useState(ultimaBusqueda)
   const [fecha] = useState(() => todayIn())
@@ -68,6 +68,7 @@ export function InicioPage() {
       <AppHeader
         links={session ? ENLACES_CON_SESION : ENLACES_SIN_SESION}
         guest={!loading && !session}
+        hazteProveedor={hazte}
         account={
           session
             ? {

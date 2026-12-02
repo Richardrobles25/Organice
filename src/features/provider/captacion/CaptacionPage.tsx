@@ -144,10 +144,19 @@ export function CaptacionPage() {
   return (
     <div className={styles.pagina} ref={raiz}>
       <AppHeader
-        links={[
-          { label: 'Explorar', href: '/' },
-          { label: 'Armar mi fiesta', href: '/armar' },
-        ]}
+        links={
+          session
+            ? [
+                { label: 'Explorar', href: '/' },
+                { label: 'Armar mi fiesta', href: '/armar' },
+                { label: 'Mis reservas', href: '/reservas' },
+                { label: 'Mensajes', href: '/mensajes' },
+              ]
+            : [
+                { label: 'Explorar', href: '/' },
+                { label: 'Armar mi fiesta', href: '/armar' },
+              ]
+        }
         guest={!loading && !session}
         account={
           session

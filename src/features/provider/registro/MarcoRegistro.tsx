@@ -1,36 +1,38 @@
 import type { ReactNode } from 'react'
-import { Link } from 'react-router'
 import { useAuth } from '@/features/auth'
-import { BottomNav } from '@/shared/components'
-import logo from '@/shared/assets/img/logo-tinta.png'
-import { nombreCorto } from './negocio'
+import { AppHeader, BottomNav } from '@/shared/components'
+import { useCuentaProveedor } from '../modo/useCuentaProveedor'
 import styles from './RegistroNegocio.module.css'
 
-// Marco de los pasos del registro de proveedor (Figma · D04): encabezado con quien está dentro,
-// barra de pasos y, en celular, la navegación inferior. Igual en el paso 1 y el 2.
+// Marco de los pasos del registro de proveedor (Figma · D04): el encabezado de la app (con
+// "Hazte proveedor" mientras el negocio no esté aprobado), barra de pasos y, en celular, la
+// navegación inferior. Igual en el paso 1 y el 2.
 
 const PASOS = ['Tu negocio', 'Documentos', 'Revisión']
 
 export function MarcoRegistro({ paso, children }: { paso: 1 | 2 | 3; children: ReactNode }) {
-  const { session } = useAuth()
-  const datos = (session?.user.user_metadata ?? {}) as { full_name?: string; last_name?: string }
-  const persona = nombreCorto(datos.full_name, datos.last_name)
+  const { client, session } = useAuth()
+  const { menu, hazte } = useCuentaProveedor()
+  const nombre = String(
+    session?.user.user_metadata?.full_name ?? session?.user.email ?? 'Mi cuenta',
+  )
 
   return (
     <div className={styles.pagina}>
-      <header className={styles.encabezado}>
-        <Link to="/" aria-label="Ir al inicio">
-          <img src={logo} alt="ORGANICE" width={126} height={42} />
-        </Link>
-        {persona.iniciales && (
-          <Link to="/cuenta" className={styles.persona} aria-label="Mi cuenta">
-            <span className={styles.nombrePersona}>{persona.nombre}</span>
-            <span className={styles.iniciales} aria-hidden="true">
-              {persona.iniciales}
-            </span>
-          </Link>
-        )}
-      </header>
+      <AppHeader
+        links={[
+          { label: 'Explorar', href: '/' },
+          { label: 'Armar mi fiesta', href: '/armar' },
+          { label: 'Mis reservas', href: '/reservas' },
+          { label: 'Mensajes', href: '/mensajes' },
+        ]}
+        hazteProveedor={hazte}
+        account={
+          session
+            ? { name: nombre, onSignOut: () => void client.auth.signOut(), proveedor: menu }
+            : undefined
+        }
+      />
 
       <main className={styles.contenido}>
         <ol className={styles.pasos} aria-label="Pasos del registro">

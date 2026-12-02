@@ -67,7 +67,7 @@ export function MarcoProveedor({
           subtitle: 'Cuenta de proveedor',
           onSignOut: () => void client.auth.signOut(),
           // En cualquier pantalla del proveedor el modo está encendido.
-          proveedor: menu?.tipo === 'modo' ? { ...menu, activo: true } : menu,
+          proveedor: menu ? { ...menu, activo: true } : menu,
           items: MENU_PROVEEDOR,
         }}
       />

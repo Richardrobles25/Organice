@@ -29,16 +29,18 @@ const negocio = (status: string, enviado = false) => ({
   whatsapp: '+523115550198',
 })
 
-function abrir(s: Session | null, filas: object[] = []) {
+function abrir(s: Session | null, filas: object[] = [], ruta = '/proveedores') {
   const client = {
     auth: {
       getSession: vi.fn().mockResolvedValue({ data: { session: s } }),
       onAuthStateChange: vi.fn(() => ({ data: { subscription: { unsubscribe: vi.fn() } } })),
       signOut: vi.fn().mockResolvedValue({ error: null }),
     },
-    rpc: vi.fn().mockResolvedValue({ data: filas, error: null }),
+    rpc: vi.fn((nombre: string) =>
+      Promise.resolve({ data: nombre === 'mi_negocio' ? filas : [], error: null }),
+    ),
   } as unknown as SupabaseClient
-  const router = createMemoryRouter(routes, { initialEntries: ['/proveedores'] })
+  const router = createMemoryRouter(routes, { initialEntries: [ruta] })
   render(
     <AuthProvider client={client}>
       <RouterProvider router={router} />
@@ -84,20 +86,31 @@ describe('CaptacionPage', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/proveedor/registro'))
   })
 
-  it('el menú de cuenta termina con "Hazte proveedor", que lleva a esta página', async () => {
-    abrir(sesion('usuario'))
-    await userEvent.click(await screen.findByRole('button', { name: 'Mi cuenta' }))
-    await screen.findByText('Hazte proveedor')
-    const opciones = screen.getAllByRole('menuitem')
-    expect(opciones.at(-1)).toHaveTextContent('Hazte proveedor')
-    expect(opciones.at(-1)).toHaveAttribute('href', '/proveedores')
+  /** El enlace "Hazte proveedor" del encabezado (no el del menú de cuenta en celular). */
+  const enlaceHazte = () =>
+    screen
+      .queryAllByRole('link', { name: 'Hazte proveedor' })
+      .find((a) => !a.closest('[role="menu"]'))
+
+  it('sin sesión, el inicio muestra "Hazte proveedor" y lleva a la página para proveedores', async () => {
+    abrir(null, [], '/')
+    await waitFor(() => expect(enlaceHazte()).toHaveAttribute('href', '/proveedores'))
   })
 
-  it('con el registro en proceso, el menú dice "Mi negocio" y en qué va', async () => {
-    abrir(sesion('proveedor'), [negocio('pendiente', true)])
-    await userEvent.click(await screen.findByRole('button', { name: 'Mi cuenta' }))
-    const ultimo = await screen.findByText('Tu solicitud está en revisión')
-    expect(ultimo.closest('a')).toHaveAttribute('href', '/proveedor/registro')
+  it('con cuenta de cliente sin negocio, "Hazte proveedor" lleva a la página para proveedores', async () => {
+    abrir(sesion('usuario'), [], '/')
+    await waitFor(() => expect(enlaceHazte()).toHaveAttribute('href', '/proveedores'))
+  })
+
+  it('con el registro empezado, "Hazte proveedor" lleva siempre al punto del registro', async () => {
+    abrir(sesion('proveedor'), [negocio('pendiente', true)], '/')
+    await waitFor(() => expect(enlaceHazte()).toHaveAttribute('href', '/proveedor/registro'))
+  })
+
+  it('en la página para proveedores no se repite "Hazte proveedor"', async () => {
+    abrir(sesion('usuario'))
+    await screen.findAllByRole('button', { name: 'Registrar mi negocio' })
+    expect(enlaceHazte()).toBeUndefined()
   })
 
   it('con el negocio aprobado, el menú trae el interruptor "Modo proveedor"', async () => {
@@ -105,6 +118,7 @@ describe('CaptacionPage', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Mi cuenta' }))
     const modo = await screen.findByRole('menuitemcheckbox', { name: /Modo proveedor/ })
     expect(modo).toHaveAttribute('aria-checked', 'false')
+    // Aprobado: "Hazte proveedor" desaparece del encabezado y del menú.
     expect(screen.queryByText('Hazte proveedor')).not.toBeInTheDocument()
     await userEvent.click(modo)
     await waitFor(() => expect(router.state.location.pathname).toBe('/proveedor'))

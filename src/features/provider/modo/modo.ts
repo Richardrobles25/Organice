@@ -25,16 +25,6 @@ export function estadoDe(mio: MiNegocio | null): EstadoNegocio {
   }
 }
 
-/** Lo que dice el menú de cuenta debajo de "Mi negocio" según el estado. */
-export const DETALLE_ESTADO: Record<EstadoNegocio, string> = {
-  ninguno: 'Publica tu negocio y recibe reservas',
-  borrador: 'Termina tu registro',
-  revision: 'Tu solicitud está en revisión',
-  correcciones: 'Revisa lo que te pedimos corregir',
-  aprobado: 'Administra tu negocio',
-  suspendido: 'Tu negocio está suspendido',
-}
-
 // El modo elegido se recuerda por cuenta en este navegador (es una preferencia, no un permiso: lo
 // que cada quien puede ver lo deciden la base y sus permisos).
 const clave = (cuenta: string) => `organice:modo-proveedor:${cuenta}`

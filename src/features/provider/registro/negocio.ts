@@ -46,14 +46,3 @@ export function validarNegocio(n: Negocio, completo = true): Errores {
     e.descripcion = `Usa máximo ${MAX_DESCRIPCION} caracteres.`
   return e
 }
-
-/** "Carmen Ruiz" → { nombre: "Carmen R.", iniciales: "CR" } */
-export function nombreCorto(nombre = '', apellidos = '') {
-  const [primero = '', segundo = ''] = nombre.trim().split(/\s+/)
-  const apellido = apellidos.trim() || segundo
-  const inicial = apellido.slice(0, 1).toUpperCase()
-  return {
-    nombre: [primero, inicial && `${inicial}.`].filter(Boolean).join(' '),
-    iniciales: (primero.slice(0, 1) + inicial).toUpperCase(),
-  }
-}
