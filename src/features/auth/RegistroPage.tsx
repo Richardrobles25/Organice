@@ -1,10 +1,10 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 import { Alert, Button, Checkbox, PasswordField, TextField } from '@/shared/components'
 import google from '@/shared/assets/icons/google.svg'
 import { fotoRegistro as foto } from './assets/fotos'
 import { AuthLayout, Encabezado, Separador } from './AuthLayout'
-import { useAuth } from './AuthProvider'
+import { esCuentaProveedor, useAuth } from './AuthProvider'
 import { mensajeGeneral } from './errores'
 import { guardarCorreoPendiente } from './correo-pendiente'
 import { TarjetaTestimonio } from './Tarjetas'
@@ -29,7 +29,7 @@ const VACIO: DatosRegistro = {
 }
 
 export function RegistroPage() {
-  const { client } = useAuth()
+  const { client, session } = useAuth()
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const esProveedor = params.get('tipo') === 'proveedor'
@@ -114,6 +114,10 @@ export function RegistroPage() {
   }
 
   const contrasenaConError = Boolean(errores.contrasena)
+
+  // Un proveedor con sesión abierta que da "Registrar mi negocio" (inicio, pie de página) sigue
+  // con el registro de su negocio en lugar de crear otra cuenta.
+  if (session && esCuentaProveedor(session)) return <Navigate to="/proveedor/registro" replace />
 
   return (
     <AuthLayout

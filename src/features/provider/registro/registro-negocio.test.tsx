@@ -177,4 +177,10 @@ describe('RegistroNegocioPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Continuar' }))
     expect(await screen.findByText('Esta es una cuenta de organizador')).toBeInTheDocument()
   })
+
+  it('"Registrar mi negocio" lleva al proveedor con sesión a su registro, no a crear otra cuenta', async () => {
+    const client = supabaseFalso(SESION, () => Promise.resolve({ data: [], error: null }))
+    const router = abrir(client, '/registro?tipo=proveedor')
+    await waitFor(() => expect(router.state.location.pathname).toBe('/proveedor/registro'))
+  })
 })
