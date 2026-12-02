@@ -717,6 +717,8 @@ Todas las funcionalidades diseñadas para los negocios que ofrecen servicios en 
 - Precios diferenciados por día de la semana.
 - Descuentos por reserva anticipada.
 - Cargos adicionales por servicios extras.
+- Anticipo para apartar: el proveedor lo escribe en **porcentaje o en pesos**, en dos campos enlazados (al cambiar uno, el otro se recalcula). Se guarda el porcentaje (20 % a 50 %, mínimo $500) y se aplica a cada tarifa; los pesos se calculan sobre el precio base. La pantalla muestra si cumple la regla y cuánto pagaría el cliente en cada tarifa; fuera de la regla no se guarda.
+- Interruptor "Exigir el anticipo para apartar" (encendido por defecto): apagado, el cliente aparta sin pagar y tiene 24 horas para pagar el anticipo.
 
 ### 4.3 Calendario y disponibilidad
 
