@@ -632,7 +632,10 @@ Todas las funcionalidades diseñadas para los negocios que ofrecen servicios en 
 *Proceso especializado para que un negocio se registre en la plataforma.*
 
 - Formulario paso a paso: datos del negocio, categoría, ubicación, servicios ofrecidos.
-- Una misma cuenta puede organizar fiestas y ser proveedor. Se entra desde "Hazte proveedor" (el último elemento del menú de cuenta) o "Registrar mi negocio": llevan a la página para proveedores (`/proveedores`) y de ahí al registro. Al guardar el negocio, una cuenta de cliente recibe también el rol de proveedor; si la cuenta ya tiene negocio, el menú muestra "Mi negocio".
+- Una misma cuenta puede organizar fiestas y ser proveedor. Se entra desde "Hazte proveedor" (el último elemento del menú de cuenta) o "Registrar mi negocio": llevan a la página para proveedores (`/proveedores`) y de ahí al registro. Al guardar el negocio, una cuenta de cliente recibe también el rol de proveedor.
+- El menú de cuenta cambia según el negocio: sin negocio, "Hazte proveedor"; con el registro en proceso, "Mi negocio" y en qué va (termina tu registro, tu solicitud está en revisión, revisa lo que te pedimos corregir); con el negocio aprobado, el interruptor "Modo proveedor" arriba del menú. El modo proveedor solo existe con el negocio aprobado: al encenderlo se abre el Inicio del proveedor (`/proveedor`) y al apagarlo se vuelve al inicio de organizador.
+- "Guardar y salir" guarda un borrador con solo el nombre; "Continuar" pide el paso completo.
+- El Inicio del proveedor sigue el diseño completo (saludo con la hora del negocio, aviso, cifras, accesos, por atender, próximas reservas, hoy en tu negocio). Mientras no existan los bloques que lo alimentan (reservas, pagos, chat, reseñas, calendario), cada sección muestra un estado vacío, nunca datos de ejemplo.
 - Solicitud de documentos: identificación del representante legal, RFC, constancia de situación fiscal.
 - Verificación manual por parte del equipo ORGANICE (24-48 horas).
 - Notificación por email cuando la cuenta es aprobada.
