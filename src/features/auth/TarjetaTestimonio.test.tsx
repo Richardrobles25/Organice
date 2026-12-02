@@ -96,4 +96,32 @@ describe('TarjetaTestimonio', () => {
       ILUSTRATIVOS[0].foto,
     )
   })
+
+  it('cada reseña recibe su tiempo de lectura completo, no solo la primera', async () => {
+    const tres: Testimonio[] = [
+      ...REALES,
+      { ...REALES[0], id: 'c', autor: 'Eva T.', texto: 'Excelente servicio.' },
+    ]
+    await montar(tres)
+    for (const [actual, siguiente] of [
+      [tres[0], 'Luis L.'],
+      [tres[1], 'Eva T.'],
+      [tres[2], 'Ana R.'],
+    ] as const) {
+      escribir(actual.texto)
+      act(() => vi.advanceTimersByTime(LECTURA_MS - 100))
+      expect(screen.getByText(actual.autor)).toBeInTheDocument()
+      act(() => vi.advanceTimersByTime(100))
+      expect(screen.getByText(siguiente)).toBeInTheDocument()
+    }
+  })
+
+  it('el cursor se queda al terminar de escribir', async () => {
+    const { container } = render(<TarjetaTestimonio cargar={() => Promise.resolve(REALES)} />)
+    await act(async () => {})
+    const cursor = () => container.querySelector('[class*="cursor"]')
+    expect(cursor()).not.toHaveAttribute('data-esperando')
+    escribir(REALES[0].texto)
+    expect(cursor()).toHaveAttribute('data-esperando')
+  })
 })

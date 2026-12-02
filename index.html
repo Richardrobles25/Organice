@@ -8,6 +8,47 @@
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>ORGANICE</title>
+    <script>
+      // Rescate: si el archivo principal de la app no carga (una copia vieja apunta a un archivo
+      // que ya no existe), borra la copia guardada de la app y recarga una vez.
+      addEventListener(
+        'error',
+        function (e) {
+          var t = e.target
+          if (!t || t.tagName !== 'SCRIPT' || t.type !== 'module') return
+          try {
+            var antes = Number(sessionStorage.getItem('organice:rescate'))
+            if (Date.now() - antes < 30000) return
+            sessionStorage.setItem('organice:rescate', String(Date.now()))
+          } catch (_) {
+            return
+          }
+          var sw = navigator.serviceWorker
+          Promise.resolve(sw && sw.getRegistrations())
+            .then(function (rs) {
+              return Promise.all(
+                (rs || []).map(function (r) {
+                  return r.unregister()
+                }),
+              )
+            })
+            .then(function () {
+              return window.caches ? caches.keys() : []
+            })
+            .then(function (ks) {
+              return Promise.all(
+                ks.map(function (k) {
+                  return caches.delete(k)
+                }),
+              )
+            })
+            .finally(function () {
+              location.reload()
+            })
+        },
+        true,
+      )
+    </script>
   </head>
   <body>
     <div id="root"></div>

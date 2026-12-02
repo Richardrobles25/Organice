@@ -33,7 +33,7 @@ export function TarjetaTestimonio({
   const [oculta, setOculta] = useState(false)
   const pausada = encima || detenida || oculta
   // Lo que falta del tiempo de lectura: al pausar y seguir, continúa donde iba (igual que la barra).
-  const restanteLectura = useRef(LECTURA_MS)
+  const lectura = useRef({ indice: -1, restante: LECTURA_MS })
 
   useEffect(() => {
     let vigente = true
@@ -63,23 +63,28 @@ export function TarjetaTestimonio({
     return () => clearTimeout(t)
   }, [actual, escrita, pausada, letras])
 
-  // Ya escrita: tiempo de lectura y luego la siguiente.
+  // Ya escrita: tiempo de lectura y luego la siguiente. Cada reseña empieza con sus 6 s completos;
+  // si se pausa, sigue con lo que le faltaba (igual que la barra del punto).
   useEffect(() => {
     if (!lista || lista.length < 2 || !escrita || pausada) return
+    if (lectura.current.indice !== indice) lectura.current = { indice, restante: LECTURA_MS }
     const inicio = Date.now()
+    let disparado = false
     const t = setTimeout(() => {
-      restanteLectura.current = LECTURA_MS
+      disparado = true
       setIndice((i) => (i + 1) % lista.length)
       setLetras(0)
-    }, restanteLectura.current)
+    }, lectura.current.restante)
     return () => {
       clearTimeout(t)
-      restanteLectura.current = Math.max(0, restanteLectura.current - (Date.now() - inicio))
+      if (!disparado) {
+        lectura.current.restante = Math.max(0, lectura.current.restante - (Date.now() - inicio))
+      }
     }
   }, [lista, escrita, pausada, indice])
 
   function ir(n: number) {
-    restanteLectura.current = LECTURA_MS
+    lectura.current = { indice: -1, restante: LECTURA_MS }
     setIndice(n)
     setLetras(0)
   }
@@ -126,7 +131,9 @@ export function TarjetaTestimonio({
             ))}
             <span className={styles.citaEscrita}>
               “{actual.texto.slice(0, visibles)}
-              {escrita ? '”' : <span className={styles.cursor} />}
+              {escrita && '”'}
+              {/* Fijo mientras escribe; parpadea al terminar, hasta pasar a la siguiente. */}
+              <span className={styles.cursor} data-esperando={escrita || undefined} />
             </span>
           </span>
         </blockquote>
