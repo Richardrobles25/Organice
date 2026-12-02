@@ -690,24 +690,25 @@ Todas las funcionalidades diseñadas para los negocios que ofrecen servicios en 
 
 #### RF-059 — Editor de perfil de negocio
 
-*Editar toda la información pública del negocio.*
+*Editar la información pública de la marca (el negocio), no la de sus servicios.*
 
-- Nombre comercial, descripción, historia, año de fundación.
-- Categorías y sub-categorías atendidas.
-- Ubicación exacta en mapa.
-- Datos de contacto (teléfono, WhatsApp, email, redes sociales).
-- Horarios de atención.
-- Área de cobertura (radio de servicio para móviles como taquizas).
+- Logo, foto de portada, nombre comercial y descripción.
+- Sobre tu negocio: año en que empezó, historia (opcional) y redes sociales.
+- Ubicación (se muestra como zona; la dirección exacta solo tras apartar) y área de cobertura (radio de servicio para móviles como taquizas).
+- Datos de contacto (teléfono, WhatsApp, email), privados hasta que el cliente aparte con anticipo.
+- **No van aquí** las categorías, la capacidad ni los horarios: dependen de cada servicio y se definen en él (RF-062). Las categorías del negocio se deducen de sus servicios publicados.
+- Avance del perfil: datos del negocio, ubicación, contacto, "Sobre tu negocio" y al menos un servicio publicado.
 
 #### RF-060 — Gestión de galería de fotos
 
-*Subir, ordenar y eliminar fotos del negocio.*
+*Las fotos de los servicios del negocio, agrupadas por servicio.*
 
-- Plan gratis: hasta 5 fotos. Plan premium: ilimitadas.
+- La galería de "Mi negocio" muestra las fotos de **cada servicio, agrupadas** (filtro por servicio, cuántas tiene cada uno y "Editar fotos", que lleva al servicio). Las fotos se suben y ordenan desde cada servicio (asistente, paso 3), no desde la galería.
+- Del negocio solo se elige la foto de portada del perfil.
+- Por servicio: mínimo 3 fotos. Plan gratis: hasta 5 por servicio. Plan Premium: ilimitadas.
 - Compresión automática y optimización para carga rápida: antes de subirla, la foto se achica (lado máximo 2000 px) y se pasa a WebP; máximo 10 MB por archivo.
-- Reordenamiento con drag & drop.
-- Foto principal destacada.
-- Categorización de fotos: exterior, interior, eventos pasados, montajes.
+- Reordenamiento con drag & drop; la primera foto es la principal.
+- Aviso cuando un servicio no tiene fotos ("Un servicio sin fotos casi no recibe reservas").
 
 #### RF-061 — Gestión de videos
 
@@ -740,16 +741,20 @@ Todas las funcionalidades diseñadas para los negocios que ofrecen servicios en 
   4. Un servicio ya creado se edita en **una sola página** (datos, permisos, tarifas y anticipo), sin el asistente.
 - **Permisos para publicar** (nivel 2 de verificación, Figma · D04 · Precios y anticipo y "Permisos para publicar · variantes por categoría"). Cada categoría tiene su lista de requisitos, obligatorios u opcionales, y preguntas de sí o no que agregan requisitos:
 
-  | Categoría | Obligatorio para publicar | Opcional | Preguntas |
+  | Categoría | Siempre | Opcional (suma "Permisos verificados") | Si contesta que sí |
   |---|---|---|---|
-  | Salones y jardines | Licencia de funcionamiento municipal · visto bueno de Protección Civil (aforo) | Seguro de responsabilidad civil | ¿Bebidas alcohólicas? → licencia de alcoholes |
-  | Catering y pastelería | Aviso de funcionamiento sanitario (Salud) | Curso de manejo higiénico de alimentos · Distintivo H | ¿Bebidas alcohólicas? → licencia de alcoholes |
-  | Espectáculos | — | Seguro de responsabilidad civil | ¿Pirotecnia o efectos? → su permiso · ¿Juegos inflables o mecánicos? → visto bueno de Protección Civil y seguro (obligatorio) |
-  | Mobiliario, decoración, fotografía | — | — | — |
+  | Salones y jardines | Licencia de funcionamiento municipal (Ayuntamiento) · dictamen o visto bueno de Protección Civil con el aforo | Seguro de responsabilidad civil (obligatorio si Protección Civil lo pide por el aforo) | ¿Bebidas alcohólicas? → licencia de alcoholes |
+  | Catering | Aviso de funcionamiento sanitario (COFEPRIS por Digipris o Secretaría de Salud de Nayarit) | Constancia del curso de manejo higiénico de alimentos (NOM-251-SSA1-2009) · Distintivo H | ¿Cocinas en un local propio? → licencia de funcionamiento del local · ¿Bebidas alcohólicas? → licencia de alcoholes |
+  | Pastelería | Aviso de funcionamiento sanitario | Constancia del curso de manejo higiénico de alimentos | ¿Local o venta al público? → licencia de funcionamiento |
+  | Espectáculos | — | Seguro de responsabilidad civil | ¿Pirotecnia o efectos especiales? → permiso de la Defensa (SEDENA) de quien la maneja y visto bueno de Protección Civil · ¿Juegos inflables o mecánicos? → visto bueno de Protección Civil y seguro de daños a terceros |
+  | Mobiliario | — | Seguro de responsabilidad civil | — |
+  | Decoración | — | — | ¿Chisperos, pirotecnia fría o fuego? → visto bueno de Protección Civil |
+  | Fotografía y video | — | — | ¿Dron de más de 250 g? → registro ante la AFAC (NOM-107-SCT3-2019) |
 
   - Un permiso se sube una vez y sirve para todos los servicios a los que aplica: el sanitario, para todos los de comida; la licencia y Protección Civil, para todos los del **mismo lugar** (dos salones en dos direcciones llevan dos licencias).
   - El servicio se puede guardar como borrador; **se publica cuando administración aprueba los obligatorios** (RF-085). Mientras tanto, el catálogo lo muestra como "Permiso en revisión". Sin permisos obligatorios, se publica al guardar.
   - Estados de cada requisito: falta, en revisión, aprobado o requiere correcciones.
+  - **Cómo se muestran los estados** (en todo el panel del proveedor): con una palabra ("Publicado", "En revisión", "Borrador", "Falta", "Subido", "Aprobado"), sin puntos de color, palomitas en círculo ni íconos decorativos. Solo lo que requiere atención se destaca: "En revisión" o "por revisar" con fondo beige y los errores ("Con error", "Requiere correcciones") en rojo. El avance del asistente es texto ("Paso 2 de 6 · Datos") con una barra segmentada.
   - La lista de requisitos **no se programa fija**: vive en una tabla que administración puede editar (categoría, documento, obligatorio u opcional, pregunta que lo activa y estado o municipio donde aplica), para ajustarla a lo que diga el abogado y al crecer a otras ciudades.
   - Los requisitos de esta tabla son una propuesta: **hay que confirmarlos con un abogado y en el Ayuntamiento de Tepic** antes del lanzamiento.
 - Mejora futura: paquetes que agrupen servicios y espacios compartidos.
