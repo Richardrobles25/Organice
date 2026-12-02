@@ -662,7 +662,8 @@ Todas las funcionalidades diseñadas para los negocios que ofrecen servicios en 
   - llega una notificación "¡Tu negocio fue aprobado!" (y correo cuando exista el dominio propio);
   - "Hazte proveedor" aparece **una última vez**; al dar clic en él o en la notificación se abre "¡Tu negocio fue aprobado!" (con confeti que sale de la palomita, 1.2 s, una sola vez; sin animación si la persona pidió menos movimiento). Desde ahí desaparece y aparece el interruptor "Modo proveedor";
   - esa pantalla propone 4 pasos que siguen los dos niveles: **completar el perfil del negocio** (logo, portada, descripción y horarios), **agregar tus servicios** (cada uno con sus fotos, precio y anticipo; botón "Agregar servicio"), **subir los permisos que te pidan** (solo salón o comida) y **abrir tu calendario**. Las fotos van en cada servicio, no en el negocio;
-  - "Ir a mi panel" abre el Inicio del proveedor con un **recorrido guiado de 4 pasos** (bienvenida, interruptor "Modo proveedor", "Mi negocio" para agregar servicios, "Calendario" para bloquear fechas), con "Atrás", "Siguiente" y "Ahora no". Sale una sola vez por cuenta.
+  - "Ir a mi panel" abre el Inicio del proveedor con un **recorrido guiado de 4 pasos** (bienvenida, interruptor "Modo proveedor", "Servicios" para dar de alta lo que ofrece, "Calendario" para bloquear fechas), con "Atrás", "Siguiente" y "Ahora no". Sale una sola vez por cuenta.
+  - en el Inicio del proveedor, el aviso beige "Tu negocio ya está aprobado" invita a agregar servicios y lleva el botón **"Dar de alta tus servicios"** (va a Servicios) mientras no tenga ninguno publicado.
 
 #### RF-057 — Verificación de proveedor
 
@@ -726,6 +727,10 @@ Todas las funcionalidades diseñadas para los negocios que ofrecen servicios en 
 - Servicios opcionales/adicionales con precios.
 - Duración típica del servicio.
 - Cada servicio es **principal** (salón, banquete) o **extra** (DJ, meseros) y se publica o se queda como borrador; solo los publicados se ven y se pueden apartar. Cada uno se aparta por separado y tiene su propio calendario, así un negocio puede tener varios salones. Las fotos de cada servicio se suben desde su pantalla (la primera es la principal) y pasan por moderación.
+- **Dónde se dan de alta:** en **"Servicios"**, una sección propia del encabezado del proveedor (Inicio · Calendario · Reservas · Mensajes · Finanzas · **Servicios** · Mi negocio), y también en el menú de cuenta. "Mi negocio" queda para la marca (perfil y galería); ya no lleva la pestaña "Catálogo y precios". Flujo en Figma · PROVEEDOR · "FLUJO · De negocio aprobado a tus servicios":
+  1. **Tus servicios** agrupados por **categoría** (Salones, Catering, Espectáculos, Decoración…), con filtros Todos · Publicados · En revisión · Borradores y "+ Nuevo servicio".
+  2. Sin servicios: estado vacío "Todavía no tienes servicios" con atajos a las categorías del negocio (indicando cuáles piden permiso) y "Agregar mi primer servicio".
+  3. **Nuevo servicio · ¿qué vas a ofrecer?**: primero se elige la categoría (las del negocio van marcadas "De tu negocio"; cada una dice si pide permiso, se publica al guardar o depende de lo que ofrezca) y luego se abre "Precios y anticipo".
 - **Permisos para publicar** (nivel 2 de verificación, Figma · D04 · Precios y anticipo y "Permisos para publicar · variantes por categoría"). Cada categoría tiene su lista de requisitos, obligatorios u opcionales, y preguntas de sí o no que agregan requisitos:
 
   | Categoría | Obligatorio para publicar | Opcional | Preguntas |
