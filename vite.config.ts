@@ -10,8 +10,20 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       workbox: {
-        // Incluye las fuentes para que la app se vea igual sin conexión.
-        globPatterns: ['**/*.{js,css,html,png,svg,ttf,woff2}'],
+        // Incluye las fuentes y fotos para que la app se vea igual sin conexión. El HTML NO se
+        // guarda aquí: si se guardaba mientras Cloudflare cambiaba de versión, quedaba apuntando a
+        // un archivo que ya no existe y la página salía en blanco hasta la siguiente publicación.
+        globPatterns: ['**/*.{js,css,png,jpg,svg,ttf,woff2}'],
+        navigateFallback: null,
+        runtimeCaching: [
+          {
+            // Las páginas siempre se piden a la red primero; la copia guardada es solo para cuando
+            // no hay conexión.
+            urlPattern: ({ request }) => request.mode === 'navigate',
+            handler: 'NetworkFirst',
+            options: { cacheName: 'paginas', networkTimeoutSeconds: 4 },
+          },
+        ],
       },
       manifest: {
         name: 'ORGANICE',

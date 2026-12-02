@@ -89,6 +89,7 @@ Reglas de movimiento para avisos y errores:
 - **Confirmaciones de éxito:** `<Alert duracion={5000} onCerrar={…}>` se oculta solo con una barra de tiempo, que se pausa con el cursor encima, al enfocarlo o en otra pestaña. Usar de 4 a 6 segundos.
 - **Esperas** (bloqueo por intentos, "Reenviar enlace en 0:59"): `BarraTiempo` de `features/auth` muestra cuánto falta.
 - **Contenido que rota solo** (testimonios del registro, `TarjetaTestimonio`): se pausa con el cursor encima, al enfocarlo, en otra pestaña y con un botón de pausa (WCAG 2.2.2), y el texto que se "escribe" letra por letra se da completo a los lectores de pantalla. Una reseña inventada nunca lleva "Reserva verificada": dice "Reseña ilustrativa".
+- **App guardada (PWA):** el service worker guarda JS, CSS, fuentes e imágenes, pero no el HTML: las páginas se piden siempre a la red primero (la copia es solo para cuando no hay conexión). Si el archivo principal no carga, un rescate en `index.html` borra la copia guardada y recarga una vez.
 - **Fotos de cuenta y acceso:** cada foto tiene una versión diminuta (`assets/previa-*.jpg`, ~1 KB) que se ve al instante mientras baja la completa; las cuatro se precargan (`assets/fotos.ts`).
 - **Cambio de pantalla en cuenta y acceso:** `AuthLayout` usa `<ViewTransition>` de React; la foto se funde y el panel se desliza (`features/auth/transiciones.css`).
 
