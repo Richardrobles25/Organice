@@ -132,7 +132,14 @@ export function TarjetaTestimonio({
         </blockquote>
 
         <div className={styles.autora}>
-          <img src={avatar} alt="" width={44} height={44} />
+          <img
+            className={styles.foto}
+            src={actual.foto ?? avatar}
+            alt=""
+            width={44}
+            height={44}
+            loading="lazy"
+          />
           <div className={styles.datos}>
             <p className={styles.nombre}>{actual.autor}</p>
             <p className={styles.detalle}>{actual.detalle}</p>
@@ -159,10 +166,13 @@ export function TarjetaTestimonio({
                 aria-current={i === indice || undefined}
                 onClick={() => ir(i)}
               >
-                {i === indice && (
+                {/* La barra nace cuando la reseña termina de escribirse: el tiempo de lectura
+                    nunca corre mientras se escribe. */}
+                {i === indice && escrita && (
                   <span
+                    key={actual.id}
                     className={styles.puntoTiempo}
-                    data-corriendo={(escrita && !pausada) || undefined}
+                    data-corriendo={!pausada || undefined}
                     style={{ animationDuration: `${LECTURA_MS}ms` }}
                   />
                 )}

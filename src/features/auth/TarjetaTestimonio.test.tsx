@@ -76,4 +76,24 @@ describe('TarjetaTestimonio', () => {
     expect(screen.getByText('Reseña ilustrativa')).toBeInTheDocument()
     expect(screen.queryByText('Reserva verificada')).not.toBeInTheDocument()
   })
+
+  it('el tiempo de lectura solo empieza cuando la reseña terminó de escribirse', async () => {
+    const { container } = render(<TarjetaTestimonio cargar={() => Promise.resolve(REALES)} />)
+    await act(async () => {})
+    const barra = () => container.querySelector('[class*="puntoTiempo"]')
+    act(() => vi.advanceTimersByTime(900 + MS_POR_LETRA * 3))
+    expect(barra()).toBeNull()
+    escribir(REALES[0].texto)
+    expect(barra()).not.toBeNull()
+    act(() => vi.advanceTimersByTime(LECTURA_MS - 100))
+    expect(screen.getByText('Ana R.')).toBeInTheDocument()
+  })
+
+  it('muestra la foto de perfil de cada reseña', async () => {
+    const { container } = render(<TarjetaTestimonio cargar={() => Promise.resolve(ILUSTRATIVOS)} />)
+    await act(async () => {})
+    expect(container.querySelector('img[class*="foto"]')?.getAttribute('src')).toBe(
+      ILUSTRATIVOS[0].foto,
+    )
+  })
 })

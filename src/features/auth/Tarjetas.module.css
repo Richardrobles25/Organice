@@ -402,3 +402,11 @@
   color: var(--color-tinta);
   border-color: var(--color-tinta);
 }
+
+/* Foto de perfil de quien escribió la reseña. */
+.foto {
+  flex-shrink: 0;
+  object-fit: cover;
+  background: var(--color-fondo-claro);
+  border-radius: var(--radio-pildora);
+}
