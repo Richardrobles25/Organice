@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { supabase } from '@/shared/lib/supabase'
+import { useAuth } from './AuthProvider'
 import avatar from './assets/avatar.svg'
 import puntoVerde from './assets/punto-verde.svg'
 import { cargarTestimonios, type Testimonio } from './testimonios'
@@ -24,6 +24,7 @@ export function TarjetaTestimonio({
 }: {
   cargar?: typeof cargarTestimonios
 }) {
+  const { client } = useAuth()
   const [lista, setLista] = useState<Testimonio[] | null>(null)
   const [indice, setIndice] = useState(0)
   const [letras, setLetras] = useState(0)
@@ -36,11 +37,11 @@ export function TarjetaTestimonio({
 
   useEffect(() => {
     let vigente = true
-    cargar(supabase).then((l) => vigente && setLista(l))
+    cargar(client).then((l) => vigente && setLista(l))
     return () => {
       vigente = false
     }
-  }, [cargar])
+  }, [cargar, client])
 
   useEffect(() => {
     const revisar = () => setOculta(document.hidden)

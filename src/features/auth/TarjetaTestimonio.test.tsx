@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { LECTURA_MS, MS_POR_LETRA, TarjetaTestimonio } from './TarjetaTestimonio'
 import { ILUSTRATIVOS, type Testimonio } from './testimonios'
 
-vi.mock('@/shared/lib/supabase', () => ({ supabase: {} }))
+vi.mock('./AuthProvider', () => ({ useAuth: () => ({ client: {} }) }))
 
 const REALES: Testimonio[] = [
   {
