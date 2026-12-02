@@ -512,43 +512,6 @@
   color: inherit;
 }
 
-/* ---------- Aviso: cuenta de organizador ---------- */
-.aviso {
-  max-width: 440px;
-  padding: 28px;
-  border: 0;
-  border-radius: var(--radio-tarjeta);
-  box-shadow: var(--sombra-flotante);
-}
-
-.aviso::backdrop {
-  background: rgb(23 24 26 / 45%);
-}
-
-.aviso[open] {
-  animation: var(--anim-crecer) var(--mov-medio) var(--curva-suave) both;
-}
-
-.aviso h2 {
-  font-size: 20px;
-  font-weight: 600;
-}
-
-.aviso p {
-  margin-top: var(--espacio-2);
-  font-size: 15px;
-  line-height: 22px;
-  color: var(--color-secundario);
-}
-
-.avisoBotones {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--espacio-3);
-  justify-content: flex-end;
-  margin-top: var(--espacio-5);
-}
-
 /* ---------- Celular ---------- */
 @media (width < 900px) {
   .seccion,

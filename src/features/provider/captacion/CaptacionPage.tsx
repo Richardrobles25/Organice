@@ -1,4 +1,3 @@
-import { useRef } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { esCuentaProveedor, useAuth } from '@/features/auth'
 import { fotoRegistro } from '@/features/auth/assets/fotos'
@@ -119,18 +118,12 @@ const PREGUNTAS = [
 export function CaptacionPage() {
   const { client, session, loading } = useAuth()
   const navigate = useNavigate()
-  const aviso = useRef<HTMLDialogElement>(null)
-
-  /** "Registrar mi negocio": crea la cuenta, sigue con el registro o explica que hace falta otra. */
+  /**
+   * "Registrar mi negocio": sin sesión crea la cuenta; con sesión (también de cliente) sigue con el
+   * registro del negocio en la misma cuenta, que queda con los dos modos.
+   */
   function registrar() {
-    if (!session) return navigate('/registro?tipo=proveedor')
-    if (esCuentaProveedor(session)) return navigate('/proveedor/registro')
-    aviso.current?.showModal()
-  }
-
-  async function cambiarDeCuenta() {
-    await client.auth.signOut()
-    navigate('/registro?tipo=proveedor')
+    navigate(session ? '/proveedor/registro' : '/registro?tipo=proveedor')
   }
 
   const botonRegistrar = (claro = false) => (
@@ -155,6 +148,7 @@ export function CaptacionPage() {
                   session.user.email ||
                   'Mi cuenta',
                 onSignOut: () => void client.auth.signOut(),
+                proveedor: esCuentaProveedor(session),
               }
             : undefined
         }
@@ -357,22 +351,6 @@ export function CaptacionPage() {
           <Link to="/ayuda">Ayuda</Link>
         </span>
       </footer>
-
-      <dialog ref={aviso} className={styles.aviso} aria-labelledby="titulo-aviso">
-        <h2 id="titulo-aviso">Tu negocio necesita su propia cuenta</h2>
-        <p>
-          Estás dentro con tu cuenta para organizar fiestas. Para registrar tu negocio crea una
-          cuenta de proveedor con otro correo; la de organizador sigue igual.
-        </p>
-        <div className={styles.avisoBotones}>
-          <Button variant="secondary" onClick={() => aviso.current?.close()}>
-            Cancelar
-          </Button>
-          <Button onClick={() => void cambiarDeCuenta()}>
-            Cerrar sesión y registrar mi negocio
-          </Button>
-        </div>
-      </dialog>
 
       <BottomNav
         tabs={[

@@ -632,6 +632,7 @@ Todas las funcionalidades diseñadas para los negocios que ofrecen servicios en 
 *Proceso especializado para que un negocio se registre en la plataforma.*
 
 - Formulario paso a paso: datos del negocio, categoría, ubicación, servicios ofrecidos.
+- Una misma cuenta puede organizar fiestas y ser proveedor. Se entra desde "Hazte proveedor" (el último elemento del menú de cuenta) o "Registrar mi negocio": llevan a la página para proveedores (`/proveedores`) y de ahí al registro. Al guardar el negocio, una cuenta de cliente recibe también el rol de proveedor; si la cuenta ya tiene negocio, el menú muestra "Mi negocio".
 - Solicitud de documentos: identificación del representante legal, RFC, constancia de situación fiscal.
 - Verificación manual por parte del equipo ORGANICE (24-48 horas).
 - Notificación por email cuando la cuenta es aprobada.

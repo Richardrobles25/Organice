@@ -14,8 +14,11 @@ type Props = {
   accountHref?: string
   /** Sin sesión iniciada: en lugar de notificaciones y perfil, enseña Iniciar sesión y Registrarse. */
   guest?: boolean
-  /** Con sesión: el botón de perfil abre el menú de cuenta con "Cerrar sesión". */
-  account?: { name: string; onSignOut: () => void }
+  /**
+   * Con sesión: el botón de perfil abre el menú de cuenta con "Cerrar sesión". Al final, "Hazte
+   * proveedor" (página para proveedores) o, si la cuenta ya es de proveedor, "Mi negocio".
+   */
+  account?: { name: string; onSignOut: () => void; proveedor?: boolean }
 }
 
 const MENU_CUENTA = [
@@ -161,6 +164,22 @@ export function AppHeader({
                   <button type="button" role="menuitem" onClick={account.onSignOut}>
                     Cerrar sesión
                   </button>
+                  <hr />
+                  <a
+                    className={styles.proveedor}
+                    href={account.proveedor ? '/proveedor/registro' : '/proveedores'}
+                    role="menuitem"
+                  >
+                    <span>
+                      <strong>{account.proveedor ? 'Mi negocio' : 'Hazte proveedor'}</strong>
+                      <small>
+                        {account.proveedor
+                          ? 'Sigue con los datos de tu negocio'
+                          : 'Publica tu negocio y recibe reservas'}
+                      </small>
+                    </span>
+                    <span aria-hidden="true">›</span>
+                  </a>
                 </div>
               )}
             </>

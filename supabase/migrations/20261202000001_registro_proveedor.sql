@@ -6,7 +6,9 @@
 -- - Borrador y solicitud: mientras `submitted_at` esté vacío, el negocio es un borrador que solo ve
 --   su dueño; la cola de aprobación (RF-085) toma solo los que ya se enviaron (paso 2, documentos).
 -- - `guardar_negocio` crea o actualiza el borrador en una sola operación: negocio, categorías y
---   WhatsApp. Solo para cuentas con rol de proveedor.
+--   WhatsApp. Una misma cuenta puede organizar fiestas y ser proveedor ("Hazte proveedor" en el menú
+--   de cuenta): si quien registra su negocio tiene cuenta de cliente, aquí recibe también el rol de
+--   proveedor (`user_roles` admite varios roles por cuenta). Nunca da 'admin'.
 
 alter table public.providers
   add column state text,
@@ -43,10 +45,8 @@ declare
   descripcion text := nullif(trim(coalesce(p_descripcion, '')), '');
   telefono text := regexp_replace(coalesce(p_whatsapp, ''), '[^0-9+]', '', 'g');
 begin
-  if yo is null or not exists (
-    select 1 from public.user_roles where profile_id = yo and role = 'proveedor'
-  ) then
-    raise exception 'Solo una cuenta de proveedor puede registrar un negocio' using errcode = '42501';
+  if yo is null then
+    raise exception 'Inicia sesión para registrar tu negocio' using errcode = '42501';
   end if;
   if char_length(nombre) not between 2 and 80 then
     raise exception 'El nombre del negocio debe tener de 2 a 80 caracteres' using errcode = '22023';
@@ -67,6 +67,9 @@ begin
     raise exception 'El WhatsApp debe tener 10 dígitos' using errcode = '22023';
   end if;
   telefono := '+52' || right(telefono, 10);
+  if exists (select 1 from public.profiles where id = yo and status <> 'activa') then
+    raise exception 'Tu cuenta no está activa' using errcode = '42501';
+  end if;
   if char_length(coalesce(descripcion, '')) > 200 then
     raise exception 'La descripción corta admite hasta 200 caracteres' using errcode = '22023';
   end if;
@@ -99,6 +102,10 @@ begin
            time_zone = p_zona_horaria
      where id = negocio;
   end if;
+
+  -- Misma cuenta, dos modos: quien registra su negocio queda también como proveedor.
+  insert into public.user_roles (profile_id, role) values (yo, 'proveedor')
+  on conflict do nothing;
 
   delete from public.provider_categories where provider_id = negocio;
   insert into public.provider_categories (provider_id, category_id)

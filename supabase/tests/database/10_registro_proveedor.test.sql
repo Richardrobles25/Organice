@@ -1,7 +1,7 @@
 -- Bloque B1 · RF-056: paso 1 del registro de proveedor (guardar_negocio y mi_negocio).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(14);
+select plan(15);
 
 create function pg_temp.cuenta(n int, tipo text) returns uuid language sql as $$
   insert into auth.users (instance_id, id, aud, role, email, raw_user_meta_data, created_at, updated_at)
@@ -26,12 +26,15 @@ grant select, insert on n to authenticated, anon;
 
 set local role authenticated;
 
--- Un usuario normal no puede registrar un negocio.
+-- Misma cuenta, dos modos: una cuenta de cliente que registra su negocio queda también como proveedor.
 select pg_temp.como((select usuario from c));
-select throws_ok(
-  $$ select public.guardar_negocio('Salón Uno', array['salones'], 'Nayarit', 'Tepic', null,
-       'America/Mazatlan', '311 555 0198', null) $$,
-  '42501', null, 'una cuenta de usuario no puede registrar un negocio');
+select isnt(public.guardar_negocio('Salón Uno', array['salones'], 'Nayarit', 'Tepic', null,
+              'America/Mazatlan', '311 555 0198', null), null,
+  'una cuenta de cliente puede registrar su negocio');
+select results_eq(
+  $$ select role from public.user_roles where profile_id = (select usuario from c) order by role $$,
+  $$ values ('proveedor'), ('usuario') $$,
+  'y conserva su rol de cliente además del de proveedor');
 
 -- El proveedor crea su borrador.
 select pg_temp.como((select proveedor from c));

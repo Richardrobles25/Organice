@@ -276,6 +276,41 @@
   border-top: 1px solid var(--color-borde);
 }
 
+/* Último del menú de cuenta: "Hazte proveedor" (Figma · Inicio · escritorio · menú de cuenta). */
+.menuCuenta a.proveedor {
+  display: flex;
+  gap: var(--espacio-3);
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  background: var(--color-beige);
+  border-radius: 14px;
+}
+
+.menuCuenta a.proveedor:hover {
+  background: color-mix(in srgb, var(--color-beige) 80%, var(--color-tinta));
+}
+
+.proveedor > span:first-child {
+  display: flex;
+  flex-direction: column;
+}
+
+.proveedor strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.proveedor small {
+  font-size: 12px;
+  color: var(--color-secundario);
+}
+
+.proveedor > span:last-child {
+  font-size: 22px;
+  line-height: 1;
+}
+
 .quien {
   gap: var(--espacio-3);
   justify-content: flex-start !important;

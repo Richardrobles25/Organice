@@ -155,30 +155,30 @@ describe('RegistroNegocioPage', () => {
     expect(screen.getByRole('button', { name: /Salones/ })).toHaveAttribute('aria-pressed', 'true')
   })
 
-  it('a una cuenta de organizador le explica que necesita una de proveedor', async () => {
-    const client = supabaseFalso(SESION, (nombre) =>
+  it('una cuenta de cliente que guarda su negocio queda marcada como proveedor', async () => {
+    const cliente = {
+      user: { id: 'u1', user_metadata: { full_name: 'Ana', account_type: 'usuario' } },
+    } as unknown as Session
+    const client = supabaseFalso(cliente, (nombre) =>
       Promise.resolve(
-        nombre === 'guardar_negocio'
-          ? {
-              data: null,
-              error: {
-                code: '42501',
-                message: 'Solo una cuenta de proveedor puede registrar un negocio',
-              },
-            }
-          : { data: [], error: null },
+        nombre === 'guardar_negocio' ? { data: 'n1', error: null } : { data: [], error: null },
       ),
     )
-    abrir(client)
+    const updateUser = vi.fn().mockResolvedValue({ data: {}, error: null })
+    ;(client.auth as unknown as { updateUser: typeof updateUser }).updateUser = updateUser
+    const router = abrir(client)
     await userEvent.type(await screen.findByLabelText('Nombre del negocio'), 'Mi salón')
     await userEvent.click(screen.getByRole('button', { name: 'Salones' }))
     await userEvent.type(screen.getByLabelText('Municipio'), 'Tepic')
     await userEvent.type(screen.getByLabelText('WhatsApp del negocio'), '3115550198')
     await userEvent.click(screen.getByRole('button', { name: 'Continuar' }))
-    expect(await screen.findByText('Esta es una cuenta de organizador')).toBeInTheDocument()
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe('/proveedor/registro/documentos'),
+    )
+    expect(updateUser).toHaveBeenCalledWith({ data: { account_type: 'proveedor' } })
   })
 
-  it('"Registrar mi negocio" lleva al proveedor con sesión a su registro, no a crear otra cuenta', async () => {
+  it('"Registrar mi negocio" con sesión lleva al registro del negocio, no a crear otra cuenta', async () => {
     const client = supabaseFalso(SESION, () => Promise.resolve({ data: [], error: null }))
     const router = abrir(client, '/registro?tipo=proveedor')
     await waitFor(() => expect(router.state.location.pathname).toBe('/proveedor/registro'))

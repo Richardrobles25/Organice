@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router'
-import { useAuth } from '@/features/auth'
+import { esCuentaProveedor, useAuth } from '@/features/auth'
 import { Alert, Button, TextField } from '@/shared/components'
 import { MEXICO_TIME_ZONES, type MexicoTimeZone } from '@/shared/lib/formato'
 import logo from '@/shared/assets/img/logo-tinta.png'
@@ -51,7 +51,7 @@ function IconoCalendario() {
   )
 }
 
-type Estado = 'cargando' | 'listo' | 'guardando' | 'no-proveedor' | 'enviado'
+type Estado = 'cargando' | 'listo' | 'guardando' | 'enviado'
 
 export function RegistroNegocioPage() {
   const { client, session, loading } = useAuth()
@@ -114,10 +114,13 @@ export function RegistroNegocioPage() {
     setEstado('guardando')
     try {
       await guardarNegocio(client, negocio)
+      // La cuenta ya tiene los dos modos: el menú y la app la tratan como proveedor.
+      if (!esCuentaProveedor(session)) {
+        await client.auth.updateUser({ data: { account_type: 'proveedor' } })
+      }
       navigate(destino)
     } catch (error) {
       const { code, message } = error as { code?: string; message?: string }
-      if (code === '42501' && message?.includes('proveedor')) return setEstado('no-proveedor')
       setAviso(
         code === '22023' && message
           ? `${message}.`
@@ -227,11 +230,6 @@ export function RegistroNegocioPage() {
                   La estamos revisando. Los cambios a tu negocio se hacen desde tu perfil.
                 </p>
               </>
-            ) : estado === 'no-proveedor' ? (
-              <Alert type="warning" title="Esta es una cuenta de organizador">
-                Para registrar un negocio crea una cuenta de proveedor con otro correo.{' '}
-                <Link to="/registro?tipo=proveedor">Registrar mi negocio</Link>
-              </Alert>
             ) : (
               <>
                 <div>

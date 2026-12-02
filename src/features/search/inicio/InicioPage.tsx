@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useAuth } from '@/features/auth'
+import { esCuentaProveedor, useAuth } from '@/features/auth'
 import { AppHeader, BottomNav } from '@/shared/components'
 import { libresDeCategoria, resumenCategorias, type Resultado, type ResumenCategoria } from '../api'
 import { todayIn } from '@/shared/lib/formato'
@@ -74,6 +74,7 @@ export function InicioPage() {
                   session.user.email ||
                   'Mi cuenta',
                 onSignOut: () => void client.auth.signOut(),
+                proveedor: esCuentaProveedor(session),
               }
             : undefined
         }

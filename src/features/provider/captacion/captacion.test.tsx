@@ -2,7 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
 import { createMemoryRouter, RouterProvider } from 'react-router'
-import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { routes } from '@/app/routes'
 import { AuthProvider } from '@/features/auth'
 
@@ -35,16 +35,6 @@ const registrar = async () =>
   userEvent.click((await screen.findAllByRole('button', { name: 'Registrar mi negocio' }))[0])
 
 describe('CaptacionPage', () => {
-  beforeAll(() => {
-    // jsdom no trae <dialog> completo.
-    HTMLDialogElement.prototype.showModal = function () {
-      this.setAttribute('open', '')
-    }
-    HTMLDialogElement.prototype.close = function () {
-      this.removeAttribute('open')
-    }
-  })
-
   it('cumple las reglas: reserva instantánea, anticipo del 20 % y pago por la app', async () => {
     abrir(null)
     expect(await screen.findByText(/la reserva queda confirmada/)).toBeInTheDocument()
@@ -64,14 +54,23 @@ describe('CaptacionPage', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/proveedor/registro'))
   })
 
-  it('a una cuenta de cliente le explica que el negocio necesita su propia cuenta', async () => {
-    const { router, client } = abrir(sesion('usuario'))
+  it('una cuenta de cliente sigue con el registro de su negocio en la misma cuenta', async () => {
+    const { router } = abrir(sesion('usuario'))
     await registrar()
-    expect(screen.getByText('Tu negocio necesita su propia cuenta')).toBeVisible()
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Cerrar sesión y registrar mi negocio' }),
-    )
-    await waitFor(() => expect(router.state.location.search).toBe('?tipo=proveedor'))
-    expect(client.auth.signOut).toHaveBeenCalled()
+    await waitFor(() => expect(router.state.location.pathname).toBe('/proveedor/registro'))
+  })
+
+  it('el menú de cuenta termina con "Hazte proveedor", que lleva a esta página', async () => {
+    abrir(sesion('usuario'))
+    await userEvent.click(await screen.findByRole('button', { name: 'Mi cuenta' }))
+    const opciones = screen.getAllByRole('menuitem')
+    expect(opciones.at(-1)).toHaveTextContent('Hazte proveedor')
+    expect(opciones.at(-1)).toHaveAttribute('href', '/proveedores')
+  })
+
+  it('a una cuenta de proveedor el menú le ofrece "Mi negocio"', async () => {
+    abrir(sesion('proveedor'))
+    await userEvent.click(await screen.findByRole('button', { name: 'Mi cuenta' }))
+    expect(screen.getAllByRole('menuitem').at(-1)).toHaveAttribute('href', '/proveedor/registro')
   })
 })

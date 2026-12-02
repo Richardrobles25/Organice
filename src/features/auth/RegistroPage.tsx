@@ -115,9 +115,11 @@ export function RegistroPage() {
 
   const contrasenaConError = Boolean(errores.contrasena)
 
-  // Un proveedor con sesión abierta que da "Registrar mi negocio" (inicio, pie de página) sigue
-  // con el registro de su negocio en lugar de crear otra cuenta.
-  if (session && esCuentaProveedor(session)) return <Navigate to="/proveedor/registro" replace />
+  // Con sesión abierta, "Registrar mi negocio" sigue con el registro del negocio en la misma cuenta
+  // (una cuenta puede organizar fiestas y ser proveedor) en lugar de crear otra.
+  if (session && (esProveedor || esCuentaProveedor(session))) {
+    return <Navigate to="/proveedor/registro" replace />
+  }
 
   return (
     <AuthLayout
