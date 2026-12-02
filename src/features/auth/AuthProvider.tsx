@@ -62,3 +62,9 @@ export function useAuth(): AuthState {
   if (!value) throw new Error('useAuth debe usarse dentro de <AuthProvider>')
   return value
 }
+
+/** Cuenta registrada como proveedor (`account_type` que manda el registro, RF-001). */
+// eslint-disable-next-line react-refresh/only-export-components
+export function esCuentaProveedor(session: Session | null): boolean {
+  return session?.user.user_metadata?.account_type === 'proveedor'
+}

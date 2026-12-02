@@ -5,7 +5,7 @@ import google from '@/shared/assets/icons/google.svg'
 import { fotoLogin as foto } from './assets/fotos'
 import { AuthLayout, Encabezado, Separador } from './AuthLayout'
 import { BarraTiempo } from './BarraTiempo'
-import { useAuth } from './AuthProvider'
+import { esCuentaProveedor, useAuth } from './AuthProvider'
 import { guardarCorreoPendiente } from './correo-pendiente'
 import { esLimiteDeIntentos, mensajeGeneral } from './errores'
 import { iniciarSesion } from './iniciar-sesion'
@@ -33,7 +33,7 @@ export function IniciarSesionPage() {
   const navigate = useNavigate()
   const location = useLocation()
   /** A dónde volver después de entrar (p. ej. la ficha que estaba viendo). */
-  const destino = (location.state as { desde?: string } | null)?.desde ?? '/'
+  const desde = (location.state as { desde?: string } | null)?.desde
 
   const [correo, setCorreo] = useState('')
   const [contrasena, setContrasena] = useState('')
@@ -73,7 +73,11 @@ export function IniciarSesionPage() {
 
     if (resultado.ok) {
       recordarSesion(recordar)
-      navigate(destino, { replace: true })
+      // Sin una página de origen, el proveedor sigue con el registro de su negocio (RF-056).
+      const { data } = await client.auth.getSession()
+      navigate(desde ?? (esCuentaProveedor(data.session) ? '/proveedor/registro' : '/'), {
+        replace: true,
+      })
       return
     }
     if (resultado.code === 'cuenta_bloqueada' && 'hasta' in resultado) {

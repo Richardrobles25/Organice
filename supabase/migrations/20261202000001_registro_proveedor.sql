@@ -1,0 +1,139 @@
+-- Bloque B1 · RF-056: registro de proveedor, paso 1 ("Cuéntanos de tu negocio").
+--
+-- - Ubicación: estado, municipio y colonia. Con ellos la app fija la zona horaria del negocio
+--   (regla de CLAUDE.md: la agenda usa la zona del negocio). El punto exacto en el mapa y el radio
+--   de cobertura se piden después, en el editor de perfil (RF-059).
+-- - Borrador y solicitud: mientras `submitted_at` esté vacío, el negocio es un borrador que solo ve
+--   su dueño; la cola de aprobación (RF-085) toma solo los que ya se enviaron (paso 2, documentos).
+-- - `guardar_negocio` crea o actualiza el borrador en una sola operación: negocio, categorías y
+--   WhatsApp. Solo para cuentas con rol de proveedor.
+
+alter table public.providers
+  add column state text,
+  add column municipality text,
+  add column submitted_at timestamptz;
+
+comment on column public.providers.submitted_at is
+  'Cuándo el proveedor envió su solicitud con los documentos. Vacío = borrador.';
+
+-- Los que ya pasaron por revisión (aprobados, rechazados…) cuentan como enviados.
+update public.providers set submitted_at = created_at
+ where status <> 'pendiente' and submitted_at is null;
+
+grant select (state, municipality, submitted_at) on public.providers to anon, authenticated;
+grant insert (state, municipality), update (state, municipality) on public.providers to authenticated;
+
+create function public.guardar_negocio(
+  p_nombre text,
+  p_categorias text[],
+  p_estado text,
+  p_municipio text,
+  p_colonia text,
+  p_zona_horaria public.mx_time_zone,
+  p_whatsapp text,
+  p_descripcion text
+) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare
+  yo uuid := (select auth.uid());
+  negocio uuid;
+  enviado timestamptz;
+  base text;
+  nombre text := trim(coalesce(p_nombre, ''));
+  descripcion text := nullif(trim(coalesce(p_descripcion, '')), '');
+  telefono text := regexp_replace(coalesce(p_whatsapp, ''), '[^0-9+]', '', 'g');
+begin
+  if yo is null or not exists (
+    select 1 from public.user_roles where profile_id = yo and role = 'proveedor'
+  ) then
+    raise exception 'Solo una cuenta de proveedor puede registrar un negocio' using errcode = '42501';
+  end if;
+  if char_length(nombre) not between 2 and 80 then
+    raise exception 'El nombre del negocio debe tener de 2 a 80 caracteres' using errcode = '22023';
+  end if;
+  if coalesce(cardinality(p_categorias), 0) = 0 then
+    raise exception 'Elige al menos una categoría' using errcode = '22023';
+  end if;
+  if (select count(*) from public.categories c
+       where c.parent_id is null and c.slug = any (p_categorias)) <> cardinality(p_categorias) then
+    raise exception 'Categoría desconocida' using errcode = '22023';
+  end if;
+  if nullif(trim(coalesce(p_estado, '')), '') is null
+     or nullif(trim(coalesce(p_municipio, '')), '') is null then
+    raise exception 'Indica el estado y el municipio del negocio' using errcode = '22023';
+  end if;
+  -- Celular de México: 10 dígitos, con o sin +52.
+  if telefono !~ '^(\+?52)?[0-9]{10}$' then
+    raise exception 'El WhatsApp debe tener 10 dígitos' using errcode = '22023';
+  end if;
+  telefono := '+52' || right(telefono, 10);
+  if char_length(coalesce(descripcion, '')) > 200 then
+    raise exception 'La descripción corta admite hasta 200 caracteres' using errcode = '22023';
+  end if;
+
+  -- El registro maneja un negocio por cuenta (varios negocios es mejora futura): toma el primero.
+  select id, submitted_at into negocio, enviado from public.providers
+   where owner_id = yo order by created_at limit 1;
+
+  if negocio is null then
+    -- Dirección legible y única: "salon-las-jacarandas", y si ya existe, con un sufijo.
+    base := trim(both '-' from regexp_replace(
+      translate(lower(nombre), 'áéíóúüñ', 'aeiouun'), '[^a-z0-9]+', '-', 'g'));
+    if base = '' then base := 'negocio'; end if;
+    insert into public.providers (owner_id, name, slug, description, state, municipality,
+                                  colonia, time_zone)
+    values (yo, nombre,
+            case when exists (select 1 from public.providers where slug = base)
+                 then base || '-' || substr(md5(gen_random_uuid()::text), 1, 5) else base end,
+            descripcion, trim(p_estado), trim(p_municipio), nullif(trim(coalesce(p_colonia, '')), ''),
+            p_zona_horaria)
+    returning id into negocio;
+  else
+    if enviado is not null or (select status from public.providers where id = negocio) <> 'pendiente' then
+      raise exception 'La solicitud ya se envió; los cambios se hacen desde tu perfil'
+        using errcode = '42501';
+    end if;
+    update public.providers
+       set name = nombre, description = descripcion, state = trim(p_estado),
+           municipality = trim(p_municipio), colonia = nullif(trim(coalesce(p_colonia, '')), ''),
+           time_zone = p_zona_horaria
+     where id = negocio;
+  end if;
+
+  delete from public.provider_categories where provider_id = negocio;
+  insert into public.provider_categories (provider_id, category_id)
+  select negocio, c.id from public.categories c
+   where c.parent_id is null and c.slug = any (p_categorias);
+
+  insert into public.provider_contacts (provider_id, whatsapp)
+  values (negocio, telefono)
+  on conflict (provider_id) do update set whatsapp = excluded.whatsapp;
+
+  return negocio;
+end;
+$$;
+
+revoke execute on function public.guardar_negocio(text, text[], text, text, text, public.mx_time_zone, text, text) from public;
+grant execute on function public.guardar_negocio(text, text[], text, text, text, public.mx_time_zone, text, text) to authenticated;
+
+-- El borrador del negocio de quien está dentro, para retomar el registro.
+create function public.mi_negocio()
+returns table (id uuid, name text, slug text, description text, state text, municipality text,
+  colonia text, time_zone text, status text, submitted_at timestamptz, categorias text[],
+  whatsapp text)
+language sql stable security definer set search_path = '' as $$
+  select p.id, p.name, p.slug, p.description, p.state, p.municipality, p.colonia, p.time_zone,
+         p.status, p.submitted_at,
+         coalesce((select array_agg(c.slug order by c.slug) from public.provider_categories pc
+                   join public.categories c on c.id = pc.category_id
+                   where pc.provider_id = p.id), '{}'),
+         pc.whatsapp
+  from public.providers p
+  left join public.provider_contacts pc on pc.provider_id = p.id
+  where p.owner_id = (select auth.uid())
+  order by p.created_at
+  limit 1
+$$;
+
+revoke execute on function public.mi_negocio() from public;
+grant execute on function public.mi_negocio() to authenticated;

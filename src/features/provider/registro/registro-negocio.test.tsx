@@ -1,0 +1,180 @@
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import type { Session, SupabaseClient } from '@supabase/supabase-js'
+import { createMemoryRouter, RouterProvider } from 'react-router'
+import { describe, expect, it, vi } from 'vitest'
+import { routes } from '@/app/routes'
+import { AuthProvider } from '@/features/auth'
+import { validarNegocio } from './negocio'
+import { zonaHoraria } from './ubicacion'
+
+// Bloque B1 · RF-056 · Paso 1 del registro de proveedor, con un Supabase falso.
+
+const SESION = {
+  user: {
+    id: 'p1',
+    email: 'carmen@ejemplo.test',
+    user_metadata: { full_name: 'Carmen', account_type: 'proveedor' },
+  },
+} as unknown as Session
+
+function supabaseFalso(sesion: Session | null, rpc: (nombre: string, params?: object) => unknown) {
+  return {
+    auth: {
+      getSession: vi.fn().mockResolvedValue({ data: { session: sesion } }),
+      onAuthStateChange: vi.fn(() => ({ data: { subscription: { unsubscribe: vi.fn() } } })),
+      signOut: vi.fn(),
+    },
+    rpc: vi.fn(rpc),
+  } as unknown as SupabaseClient & { rpc: ReturnType<typeof vi.fn> }
+}
+
+function abrir(client: SupabaseClient, ruta = '/proveedor/registro') {
+  const router = createMemoryRouter(routes, { initialEntries: [ruta] })
+  render(
+    <AuthProvider client={client}>
+      <RouterProvider router={router} />
+    </AuthProvider>,
+  )
+  return router
+}
+
+describe('zona horaria del negocio', () => {
+  it('usa la del estado', () => {
+    expect(zonaHoraria('Nayarit', 'Tepic')).toBe('America/Mazatlan')
+    expect(zonaHoraria('Jalisco', 'Guadalajara')).toBe('America/Mexico_City')
+    expect(zonaHoraria('Quintana Roo', 'Cancún')).toBe('America/Cancun')
+  })
+
+  it('reconoce los municipios con otra hora, aunque se escriban sin acentos', () => {
+    expect(zonaHoraria('Nayarit', 'Bahía de Banderas')).toBe('America/Bahia_Banderas')
+    expect(zonaHoraria('nayarit', '  bahia de banderas ')).toBe('America/Bahia_Banderas')
+    expect(zonaHoraria('Chihuahua', 'Juárez')).toBe('America/Ciudad_Juarez')
+    expect(zonaHoraria('Tamaulipas', 'Reynosa')).toBe('America/Matamoros')
+  })
+})
+
+describe('validarNegocio', () => {
+  const bueno = {
+    nombre: 'Salón Las Jacarandas',
+    categorias: ['salones'],
+    estado: 'Nayarit',
+    municipio: 'Tepic',
+    colonia: '',
+    zonaHoraria: 'America/Mazatlan' as const,
+    whatsapp: '311 555 0198',
+    descripcion: '',
+  }
+
+  it('acepta un negocio completo, con o sin +52', () => {
+    expect(validarNegocio(bueno)).toEqual({})
+    expect(validarNegocio({ ...bueno, whatsapp: '+52 311 555 0198' })).toEqual({})
+  })
+
+  it('pide nombre, al menos una categoría, municipio y WhatsApp de 10 dígitos', () => {
+    const e = validarNegocio({
+      ...bueno,
+      nombre: ' ',
+      categorias: [],
+      municipio: '',
+      whatsapp: '311',
+    })
+    expect(Object.keys(e).sort()).toEqual(['categorias', 'municipio', 'nombre', 'whatsapp'])
+  })
+})
+
+describe('RegistroNegocioPage', () => {
+  it('sin sesión manda a iniciar sesión', async () => {
+    const router = abrir(supabaseFalso(null, () => ({ data: [], error: null })))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/iniciar-sesion'))
+  })
+
+  it('no envía nada si faltan datos y los marca', async () => {
+    const client = supabaseFalso(SESION, () => Promise.resolve({ data: [], error: null }))
+    abrir(client)
+    await userEvent.click(await screen.findByRole('button', { name: 'Continuar' }))
+    expect(await screen.findByText('Escribe el nombre de tu negocio.')).toBeInTheDocument()
+    expect(screen.getByText('Elige al menos una categoría.')).toBeInTheDocument()
+    expect(client.rpc).not.toHaveBeenCalledWith('guardar_negocio', expect.anything())
+  })
+
+  it('guarda el negocio con su zona horaria y pasa a documentos', async () => {
+    const client = supabaseFalso(SESION, (nombre) =>
+      Promise.resolve(
+        nombre === 'guardar_negocio' ? { data: 'n1', error: null } : { data: [], error: null },
+      ),
+    )
+    const router = abrir(client)
+    await userEvent.type(await screen.findByLabelText('Nombre del negocio'), 'Salón Las Jacarandas')
+    await userEvent.click(screen.getByRole('button', { name: 'Salones' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Catering' }))
+    await userEvent.type(screen.getByLabelText('Municipio'), 'Bahía de Banderas')
+    await userEvent.type(screen.getByLabelText('WhatsApp del negocio'), '3115550198')
+    expect(screen.getByText(/Bahía de Banderas, Nayarit/)).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe('/proveedor/registro/documentos'),
+    )
+    expect(client.rpc).toHaveBeenCalledWith('guardar_negocio', {
+      p_nombre: 'Salón Las Jacarandas',
+      p_categorias: ['salones', 'catering'],
+      p_estado: 'Nayarit',
+      p_municipio: 'Bahía de Banderas',
+      p_colonia: '',
+      p_zona_horaria: 'America/Bahia_Banderas',
+      p_whatsapp: '3115550198',
+      p_descripcion: '',
+    })
+  })
+
+  it('retoma el borrador guardado', async () => {
+    const client = supabaseFalso(SESION, () =>
+      Promise.resolve({
+        data: [
+          {
+            id: 'n1',
+            name: 'Salón Las Jacarandas',
+            description: 'Jardín',
+            state: 'Nayarit',
+            municipality: 'Tepic',
+            colonia: 'Centro',
+            time_zone: 'America/Mazatlan',
+            status: 'pendiente',
+            submitted_at: null,
+            categorias: ['salones'],
+            whatsapp: '+523115550198',
+          },
+        ],
+        error: null,
+      }),
+    )
+    abrir(client)
+    expect(await screen.findByDisplayValue('Salón Las Jacarandas')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('3115550198')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Salones/ })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('a una cuenta de organizador le explica que necesita una de proveedor', async () => {
+    const client = supabaseFalso(SESION, (nombre) =>
+      Promise.resolve(
+        nombre === 'guardar_negocio'
+          ? {
+              data: null,
+              error: {
+                code: '42501',
+                message: 'Solo una cuenta de proveedor puede registrar un negocio',
+              },
+            }
+          : { data: [], error: null },
+      ),
+    )
+    abrir(client)
+    await userEvent.type(await screen.findByLabelText('Nombre del negocio'), 'Mi salón')
+    await userEvent.click(screen.getByRole('button', { name: 'Salones' }))
+    await userEvent.type(screen.getByLabelText('Municipio'), 'Tepic')
+    await userEvent.type(screen.getByLabelText('WhatsApp del negocio'), '3115550198')
+    await userEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    expect(await screen.findByText('Esta es una cuenta de organizador')).toBeInTheDocument()
+  })
+})
