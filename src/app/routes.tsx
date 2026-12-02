@@ -10,7 +10,7 @@ import {
   TerminosPage,
   VerificarCorreoPage,
 } from '@/features/auth'
-import { DocumentosPendientePage, RegistroNegocioPage } from '@/features/provider'
+import { CaptacionPage, DocumentosPendientePage, RegistroNegocioPage } from '@/features/provider'
 import { InicioPage, ResultadosPage } from '@/features/search'
 import { NoEncontrada, Sistema } from './pages'
 
@@ -30,7 +30,8 @@ export const routes: RouteObject[] = [
   { path: '/recuperar/nueva', element: <NuevaContrasenaPage /> },
   { path: '/cuenta', element: <PerfilPage /> },
   { path: '/terminos', element: <TerminosPage /> },
-  // Bloque B1 · Registro de proveedor (RF-056)
+  // Bloque B1 · Página para proveedores y registro de su negocio (RF-056)
+  { path: '/proveedores', element: <CaptacionPage /> },
   { path: '/proveedor/registro', element: <RegistroNegocioPage /> },
   { path: '/proveedor/registro/documentos', element: <DocumentosPendientePage /> },
   { path: '/privacidad', element: <PrivacidadPage /> },

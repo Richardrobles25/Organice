@@ -276,7 +276,7 @@ export function FranjaProveedores() {
           fuera. Cada cliente llega con su anticipo ya pagado.
         </p>
         <div className={s.botones}>
-          <Link to="/registro?tipo=proveedor" className={s.botonClaro}>
+          <Link to="/proveedores" className={s.botonClaro}>
             Registrar mi negocio
           </Link>
           <Link to="/como-funciona" className={s.botonContorno}>
@@ -355,7 +355,7 @@ export function PieDePagina() {
           <h2>Proveedores</h2>
           <ul>
             <li>
-              <Link to="/registro?tipo=proveedor">Registrar mi negocio</Link>
+              <Link to="/proveedores">Registrar mi negocio</Link>
             </li>
             <li>
               <Link to="/proveedores/calendario">Calendario y reservas</Link>
