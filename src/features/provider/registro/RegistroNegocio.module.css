@@ -19,6 +19,8 @@
 }
 
 .persona {
+  color: inherit;
+  text-decoration: none;
   display: flex;
   gap: var(--espacio-3);
   align-items: center;
@@ -81,6 +83,12 @@
 
 .pasos em {
   font-style: normal;
+}
+
+.pasos li[data-estado='listo'] > span {
+  background: var(--color-tinta);
+  border-color: var(--color-tinta);
+  color: var(--color-blanco);
 }
 
 .pasos li[data-estado='actual'] {
@@ -400,9 +408,14 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  /* En celular el formulario va primero y lo que sigue, debajo. */
-  .lateral {
-    order: 2;
+  /* Figma · D04 celular: primero "Registrarte toma 10 minutos" y el testimonio, luego el formulario.
+     Abajo queda espacio para la navegación inferior. */
+  .contenido {
+    padding-bottom: 96px;
+  }
+
+  .nombrePersona {
+    display: none;
   }
 
   .formulario {

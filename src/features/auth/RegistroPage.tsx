@@ -7,7 +7,7 @@ import { AuthLayout, Encabezado, Separador } from './AuthLayout'
 import { esCuentaProveedor, useAuth } from './AuthProvider'
 import { mensajeGeneral } from './errores'
 import { guardarCorreoPendiente } from './correo-pendiente'
-import { TarjetaTestimonio } from './Tarjetas'
+import { TarjetaNegocio, TarjetaTestimonio } from './Tarjetas'
 import {
   REGLAS_CONTRASENA,
   validarRegistro,
@@ -124,7 +124,7 @@ export function RegistroPage() {
   return (
     <AuthLayout
       foto={foto}
-      tarjeta={<TarjetaTestimonio />}
+      tarjeta={esProveedor ? <TarjetaNegocio /> : <TarjetaTestimonio />}
       enlace={{ texto: '¿Ya tienes cuenta?', etiqueta: 'Inicia sesión', a: '/iniciar-sesion' }}
     >
       <Encabezado titulo={esProveedor ? 'Registra tu negocio' : 'Crea tu cuenta'}>

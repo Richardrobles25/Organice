@@ -3,10 +3,10 @@ import { Link, Navigate, useNavigate } from 'react-router'
 import { esCuentaProveedor, useAuth } from '@/features/auth'
 import { Alert, Button, PhoneField, TextField } from '@/shared/components'
 import { MEXICO_TIME_ZONES, type MexicoTimeZone } from '@/shared/lib/formato'
-import logo from '@/shared/assets/img/logo-tinta.png'
 import foto from '@/features/auth/assets/foto-verificar.jpg'
 import { guardarNegocio, leerMiNegocio, type Negocio } from './api'
 import { CATEGORIAS, MAX_DESCRIPCION, validarNegocio, VACIO, type Errores } from './negocio'
+import { MarcoRegistro } from './MarcoRegistro'
 import { ESTADOS, zonaHoraria } from './ubicacion'
 import styles from './RegistroNegocio.module.css'
 
@@ -135,275 +135,239 @@ export function RegistroNegocioPage() {
     void guardar('/proveedor/registro/documentos')
   }
 
-  const nombrePersona = (session?.user.user_metadata?.full_name as string | undefined)?.trim()
-
   return (
-    <div className={styles.pagina}>
-      <header className={styles.encabezado}>
-        <Link to="/" aria-label="Ir al inicio">
-          <img src={logo} alt="ORGANICE" width={126} height={42} />
-        </Link>
-        {nombrePersona && (
-          <span className={styles.persona}>
-            {nombrePersona}
-            <span className={styles.iniciales} aria-hidden="true">
-              {nombrePersona.slice(0, 1).toUpperCase()}
-            </span>
-          </span>
-        )}
-      </header>
-
-      <main className={styles.contenido}>
-        <ol className={styles.pasos} aria-label="Pasos del registro">
-          <li aria-current="step" data-estado="actual">
-            <span>1</span> <em>Tu negocio</em>
-          </li>
-          <li data-estado="siguiente">
-            <span>2</span> <em>Documentos</em>
-          </li>
-          <li data-estado="siguiente">
-            <span>3</span> <em>Revisión</em>
-          </li>
-        </ol>
-
-        <div className={styles.columnas}>
-          <aside className={styles.lateral}>
-            <section className={styles.tarjeta}>
-              <h2>Registrarte toma 10 minutos</h2>
-              <p className={styles.atenuado}>Lo que sigue después de este paso:</p>
-              <ul className={styles.siguientes}>
-                <li>
-                  <span className={styles.icono}>
-                    <IconoDocumento />
-                  </span>
-                  <div>
-                    <strong>Sube tus documentos</strong>
-                    <span>INE, comprobante de domicilio y RFC.</span>
-                  </div>
-                </li>
-                <li>
-                  <span className={styles.icono}>
-                    <IconoEscudo />
-                  </span>
-                  <div>
-                    <strong>Revisamos tu solicitud</strong>
-                    <span>Tarda de 24 a 48 horas.</span>
-                  </div>
-                </li>
-                <li>
-                  <span className={styles.icono}>
-                    <IconoCalendario />
-                  </span>
-                  <div>
-                    <strong>Publica y recibe reservas</strong>
-                    <span>Arma tu perfil, precios y calendario.</span>
-                  </div>
-                </li>
-              </ul>
-            </section>
-            <figure className={`${styles.tarjeta} ${styles.testimonio}`}>
-              <img src={foto} alt="" />
-              <figcaption>
-                <p className={styles.estrellas}>★ 5.0</p>
-                <blockquote>
-                  “Pasé de llenar tres sábados al mes a llenar nueve. Ya no pierdo horas cotizando,
-                  solo confirmo.”
-                </blockquote>
-                <p className={styles.autor}>
-                  <strong>Carmen R.</strong> · Salón Las Palmas
-                </p>
-                {/* Inventado mientras no haya proveedores reales: nunca lleva "Proveedor verificado". */}
-                <p className={styles.ilustrativo}>Testimonio ilustrativo</p>
-              </figcaption>
-            </figure>
-          </aside>
-
-          <form
-            className={`${styles.tarjeta} ${styles.formulario}`}
-            onSubmit={continuar}
-            noValidate
-          >
-            {estado === 'enviado' ? (
-              <>
-                <h1>Tu solicitud ya se envió</h1>
-                <p className={styles.atenuado}>
-                  La estamos revisando. Los cambios a tu negocio se hacen desde tu perfil.
-                </p>
-              </>
-            ) : (
-              <>
+    <MarcoRegistro paso={1}>
+      <div className={styles.columnas}>
+        <aside className={styles.lateral}>
+          <section className={styles.tarjeta}>
+            <h2>Registrarte toma 10 minutos</h2>
+            <p className={styles.atenuado}>Lo que sigue después de este paso:</p>
+            <ul className={styles.siguientes}>
+              <li>
+                <span className={styles.icono}>
+                  <IconoDocumento />
+                </span>
                 <div>
-                  <h1>Cuéntanos de tu negocio</h1>
-                  <p className={styles.atenuado}>
-                    Es lo que verán los clientes en tu perfil. Podrás cambiarlo después.
-                  </p>
+                  <strong>Sube tus documentos</strong>
+                  <span>INE, comprobante de domicilio y RFC.</span>
                 </div>
+              </li>
+              <li>
+                <span className={styles.icono}>
+                  <IconoEscudo />
+                </span>
+                <div>
+                  <strong>Revisamos tu solicitud</strong>
+                  <span>Tarda de 24 a 48 horas.</span>
+                </div>
+              </li>
+              <li>
+                <span className={styles.icono}>
+                  <IconoCalendario />
+                </span>
+                <div>
+                  <strong>Publica y recibe reservas</strong>
+                  <span>Arma tu perfil, precios y calendario.</span>
+                </div>
+              </li>
+            </ul>
+          </section>
+          <figure className={`${styles.tarjeta} ${styles.testimonio}`}>
+            <img src={foto} alt="" />
+            <figcaption>
+              <p className={styles.estrellas}>★ 5.0</p>
+              <blockquote>
+                “Pasé de llenar tres sábados al mes a llenar nueve. Ya no pierdo horas cotizando,
+                solo confirmo.”
+              </blockquote>
+              <p className={styles.autor}>
+                <strong>Carmen R.</strong> · Salón Las Palmas
+              </p>
+              {/* Inventado mientras no haya proveedores reales: nunca lleva "Proveedor verificado". */}
+              <p className={styles.ilustrativo}>Testimonio ilustrativo</p>
+            </figcaption>
+          </figure>
+        </aside>
 
-                {aviso && <Alert key={intento} type="error" title={aviso} />}
+        <form className={`${styles.tarjeta} ${styles.formulario}`} onSubmit={continuar} noValidate>
+          {estado === 'enviado' ? (
+            <>
+              <h1>Tu solicitud ya se envió</h1>
+              <p className={styles.atenuado}>
+                La estamos revisando. Los cambios a tu negocio se hacen desde tu perfil.
+              </p>
+            </>
+          ) : (
+            <>
+              <div>
+                <h1>Cuéntanos de tu negocio</h1>
+                <p className={styles.atenuado}>
+                  Es lo que verán los clientes en tu perfil. Podrás cambiarlo después.
+                </p>
+              </div>
 
+              {aviso && <Alert key={intento} type="error" title={aviso} />}
+
+              <TextField
+                label="Nombre del negocio"
+                placeholder="Ej. Salón Las Jacarandas"
+                value={negocio.nombre}
+                onChange={(e) => cambiar('nombre', e.target.value)}
+                error={errores.nombre}
+                maxLength={80}
+                autoComplete="organization"
+                key={`nombre-${errores.nombre ? intento : 0}`}
+              />
+
+              <fieldset className={styles.grupo} aria-describedby="categorias-error">
+                <legend>¿Qué ofreces?</legend>
+                <div className={styles.chips} data-error={errores.categorias ? true : undefined}>
+                  {CATEGORIAS.map((c) => {
+                    const elegida = negocio.categorias.includes(c.slug)
+                    return (
+                      <button
+                        key={c.slug}
+                        type="button"
+                        className={styles.chip}
+                        aria-pressed={elegida}
+                        onClick={() => alternarCategoria(c.slug)}
+                      >
+                        {elegida && <span aria-hidden="true">✓</span>}
+                        {c.nombre}
+                      </button>
+                    )
+                  })}
+                </div>
+                {errores.categorias && (
+                  <p id="categorias-error" className={styles.error} role="alert" key={intento}>
+                    {errores.categorias}
+                  </p>
+                )}
+              </fieldset>
+
+              <div className={styles.fila}>
+                <label className={styles.selector}>
+                  <span>Estado</span>
+                  <select
+                    value={negocio.estado}
+                    onChange={(e) => cambiar('estado', e.target.value)}
+                  >
+                    {ESTADOS.map((e) => (
+                      <option key={e.nombre}>{e.nombre}</option>
+                    ))}
+                  </select>
+                </label>
                 <TextField
-                  label="Nombre del negocio"
-                  placeholder="Ej. Salón Las Jacarandas"
-                  value={negocio.nombre}
-                  onChange={(e) => cambiar('nombre', e.target.value)}
-                  error={errores.nombre}
-                  maxLength={80}
-                  autoComplete="organization"
-                  key={`nombre-${errores.nombre ? intento : 0}`}
+                  label="Municipio"
+                  placeholder="Ej. Tepic"
+                  value={negocio.municipio}
+                  onChange={(e) => cambiar('municipio', e.target.value)}
+                  error={errores.municipio}
+                  autoComplete="address-level2"
+                  key={`municipio-${errores.municipio ? intento : 0}`}
                 />
+              </div>
 
-                <fieldset className={styles.grupo} aria-describedby="categorias-error">
-                  <legend>¿Qué ofreces?</legend>
-                  <div className={styles.chips} data-error={errores.categorias ? true : undefined}>
-                    {CATEGORIAS.map((c) => {
-                      const elegida = negocio.categorias.includes(c.slug)
-                      return (
-                        <button
-                          key={c.slug}
-                          type="button"
-                          className={styles.chip}
-                          aria-pressed={elegida}
-                          onClick={() => alternarCategoria(c.slug)}
-                        >
-                          {elegida && <span aria-hidden="true">✓</span>}
-                          {c.nombre}
-                        </button>
-                      )
-                    })}
-                  </div>
-                  {errores.categorias && (
-                    <p id="categorias-error" className={styles.error} role="alert" key={intento}>
-                      {errores.categorias}
-                    </p>
-                  )}
-                </fieldset>
+              <div className={styles.fila}>
+                <TextField
+                  label="Colonia (opcional)"
+                  placeholder="Ej. Centro"
+                  value={negocio.colonia}
+                  onChange={(e) => cambiar('colonia', e.target.value)}
+                  autoComplete="address-level3"
+                />
+                <PhoneField
+                  label="WhatsApp del negocio"
+                  value={negocio.whatsapp}
+                  onChange={(valor) => cambiar('whatsapp', valor)}
+                  error={errores.whatsapp}
+                  key={`whatsapp-${errores.whatsapp ? intento : 0}`}
+                />
+              </div>
+              <p className={styles.nota}>
+                Tu WhatsApp solo lo ve un cliente después de apartar con el anticipo pagado.
+              </p>
 
-                <div className={styles.fila}>
+              <div className={styles.zona}>
+                {zonaManual ? (
                   <label className={styles.selector}>
-                    <span>Estado</span>
+                    <span>Zona horaria de tu agenda</span>
                     <select
-                      value={negocio.estado}
-                      onChange={(e) => cambiar('estado', e.target.value)}
+                      value={negocio.zonaHoraria}
+                      onChange={(e) => cambiar('zonaHoraria', e.target.value as MexicoTimeZone)}
                     >
-                      {ESTADOS.map((e) => (
-                        <option key={e.nombre}>{e.nombre}</option>
+                      {MEXICO_TIME_ZONES.map((z) => (
+                        <option key={z.id} value={z.id}>
+                          {z.label}
+                        </option>
                       ))}
                     </select>
                   </label>
-                  <TextField
-                    label="Municipio"
-                    placeholder="Ej. Tepic"
-                    value={negocio.municipio}
-                    onChange={(e) => cambiar('municipio', e.target.value)}
-                    error={errores.municipio}
-                    autoComplete="address-level2"
-                    key={`municipio-${errores.municipio ? intento : 0}`}
-                  />
-                </div>
+                ) : (
+                  <p>
+                    Tu agenda usará la hora de <strong>{nombreZona(negocio.zonaHoraria)}</strong>.{' '}
+                    <button
+                      type="button"
+                      className={styles.enlace}
+                      onClick={() => setZonaManual(true)}
+                    >
+                      Cambiar
+                    </button>
+                  </p>
+                )}
+              </div>
 
-                <div className={styles.fila}>
-                  <TextField
-                    label="Colonia (opcional)"
-                    placeholder="Ej. Centro"
-                    value={negocio.colonia}
-                    onChange={(e) => cambiar('colonia', e.target.value)}
-                    autoComplete="address-level3"
-                  />
-                  <PhoneField
-                    label="WhatsApp del negocio"
-                    value={negocio.whatsapp}
-                    onChange={(valor) => cambiar('whatsapp', valor)}
-                    error={errores.whatsapp}
-                    key={`whatsapp-${errores.whatsapp ? intento : 0}`}
-                  />
-                </div>
-                <p className={styles.nota}>
-                  Tu WhatsApp solo lo ve un cliente después de apartar con el anticipo pagado.
-                </p>
+              <label className={styles.selector}>
+                <span>Descripción corta</span>
+                <textarea
+                  rows={3}
+                  placeholder="Ej. Jardín para 150 personas con salón techado, cocina y estacionamiento."
+                  value={negocio.descripcion}
+                  onChange={(e) => cambiar('descripcion', e.target.value)}
+                  maxLength={MAX_DESCRIPCION}
+                  aria-describedby="descripcion-cuenta"
+                />
+                <small id="descripcion-cuenta" className={styles.atenuado}>
+                  {negocio.descripcion.length} de {MAX_DESCRIPCION} caracteres
+                </small>
+              </label>
 
-                <div className={styles.zona}>
-                  {zonaManual ? (
-                    <label className={styles.selector}>
-                      <span>Zona horaria de tu agenda</span>
-                      <select
-                        value={negocio.zonaHoraria}
-                        onChange={(e) => cambiar('zonaHoraria', e.target.value as MexicoTimeZone)}
-                      >
-                        {MEXICO_TIME_ZONES.map((z) => (
-                          <option key={z.id} value={z.id}>
-                            {z.label}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  ) : (
-                    <p>
-                      Tu agenda usará la hora de <strong>{nombreZona(negocio.zonaHoraria)}</strong>.{' '}
-                      <button
-                        type="button"
-                        className={styles.enlace}
-                        onClick={() => setZonaManual(true)}
-                      >
-                        Cambiar
-                      </button>
-                    </p>
-                  )}
-                </div>
-
-                <label className={styles.selector}>
-                  <span>Descripción corta</span>
-                  <textarea
-                    rows={3}
-                    placeholder="Ej. Jardín para 150 personas con salón techado, cocina y estacionamiento."
-                    value={negocio.descripcion}
-                    onChange={(e) => cambiar('descripcion', e.target.value)}
-                    maxLength={MAX_DESCRIPCION}
-                    aria-describedby="descripcion-cuenta"
-                  />
-                  <small id="descripcion-cuenta" className={styles.atenuado}>
-                    {negocio.descripcion.length} de {MAX_DESCRIPCION} caracteres
-                  </small>
-                </label>
-
-                <div className={styles.acciones}>
-                  <Button
-                    variant="secondary"
-                    disabled={estado !== 'listo'}
-                    onClick={() => void guardar('/')}
-                  >
-                    Guardar y salir
-                  </Button>
-                  <Button
-                    type="submit"
-                    loading={estado === 'guardando'}
-                    disabled={estado === 'cargando'}
-                  >
-                    Continuar
-                  </Button>
-                </div>
-              </>
-            )}
-          </form>
-        </div>
-      </main>
-    </div>
+              <div className={styles.acciones}>
+                <Button
+                  variant="secondary"
+                  disabled={estado !== 'listo'}
+                  onClick={() => void guardar('/')}
+                >
+                  Guardar y salir
+                </Button>
+                <Button
+                  type="submit"
+                  loading={estado === 'guardando'}
+                  disabled={estado === 'cargando'}
+                >
+                  Continuar
+                </Button>
+              </div>
+            </>
+          )}
+        </form>
+      </div>
+    </MarcoRegistro>
   )
 }
 
 /** Paso 2 (documentos): llega en cuanto exista la carga de archivos compartida (`media`). */
 export function DocumentosPendientePage() {
   return (
-    <div className={styles.pagina}>
-      <main className={styles.contenido}>
-        <section className={`${styles.tarjeta} ${styles.formulario}`}>
-          <h1>Tu negocio quedó guardado</h1>
-          <p className={styles.atenuado}>
-            Muy pronto podrás subir aquí tus documentos (INE, comprobante de domicilio y RFC) para
-            enviar tu solicitud.
-          </p>
-          <Link to="/proveedor/registro">Volver a los datos de tu negocio</Link>
-        </section>
-      </main>
-    </div>
+    <MarcoRegistro paso={2}>
+      <section className={`${styles.tarjeta} ${styles.formulario}`}>
+        <h1>Tu negocio quedó guardado</h1>
+        <p className={styles.atenuado}>
+          Muy pronto podrás subir aquí tus documentos (INE, comprobante de domicilio y RFC) para
+          enviar tu solicitud.
+        </p>
+        <Link to="/proveedor/registro">Volver a los datos de tu negocio</Link>
+      </section>
+    </MarcoRegistro>
   )
 }
