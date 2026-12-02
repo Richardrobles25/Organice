@@ -637,7 +637,8 @@ Todas las funcionalidades diseñadas para los negocios que ofrecen servicios en 
   - sin negocio (o sin sesión), lleva a la página para proveedores (`/proveedores`), que explica qué gana un negocio y desde donde se registra;
   - con el registro ya empezado (borrador, en revisión o con correcciones), lleva siempre a la pantalla del punto en que va su proceso.
 - La página para proveedores cambia su encabezado según la sesión (sin sesión: "Iniciar sesión" y "Registrarse"; con sesión: notificaciones, lupa y menú de cuenta). "Registrar mi negocio" lleva a los pasos del registro; sin sesión, primero crea la cuenta.
-- Con el negocio aprobado, el botón "Hazte proveedor" desaparece del encabezado y aparece el interruptor **"Modo proveedor"** arriba del menú de cuenta. Al encenderlo cambia el entorno al Inicio del proveedor (`/proveedor`); al apagarlo se vuelve al inicio de organizador. El menú de cuenta no lleva otro acceso al registro.
+- Las pantallas del registro (paso 1, documentos y estado de la solicitud) usan el mismo encabezado de la app, con "Hazte proveedor" mientras el negocio no esté aprobado.
+- Con el negocio aprobado, el enlace "Hazte proveedor" desaparece del encabezado y aparece el interruptor **"Modo proveedor"** arriba del menú de cuenta. Al encenderlo cambia el entorno al Inicio del proveedor (`/proveedor`); al apagarlo se vuelve al inicio de organizador. El menú de cuenta no lleva otro acceso al registro.
 - "Guardar y salir" guarda un borrador con solo el nombre; "Continuar" pide el paso completo.
 - El Inicio del proveedor sigue el diseño completo (saludo con la hora del negocio, aviso, cifras, accesos, por atender, próximas reservas, hoy en tu negocio). Mientras no existan los bloques que lo alimentan (reservas, pagos, chat, reseñas, calendario), cada sección muestra un estado vacío, nunca datos de ejemplo.
 - Solicitud de documentos: identificación del representante legal, RFC, constancia de situación fiscal.
