@@ -115,21 +115,21 @@ erDiagram
 
 | Tabla | Dueño | Para qué | Columnas principales | RF |
 |---|---|---|---|---|
-| `providers` | B | Negocio. Parte pública. | owner_id, name, slug, description, history, founded_year<br>colonia, lat, lng, coverage_km, business_hours<br>time_zone (zona de México, por defecto Tepic)<br>person_type (fisica, moral) · state, municipality · submitted_at<br>status (pendiente, aprobado, rechazado, falta_info, suspendido)<br>verified_at, premium_badge, is_founder<br>deposit_pct (20 a 50), requires_deposit_to_book, cancellation_policy<br>payment_account_id, payout_frequency<br>rating_avg, cancel_rate, closing_rate (las dos últimas solo internas) | 20, 56, 57, 59, 74, 79, 85, 86, 105, 106 |
-| `provider_contacts` | B | Teléfono, WhatsApp, email y redes. Visible solo tras apartar. | provider_id, phone, whatsapp, email, social | 20, 59, 71 |
+| `providers` | B | Negocio. Parte pública. | owner_id, name, slug, description, history, founded_year<br>colonia, lat, lng, coverage_km, business_hours<br>time_zone (zona de México, por defecto Tepic)<br>history y founded_year ("Sobre tu negocio" del perfil); business_hours queda sin uso en el perfil (los horarios son de cada servicio)<br>person_type (fisica, moral) · state, municipality · submitted_at<br>status (pendiente, aprobado, rechazado, falta_info, suspendido)<br>verified_at, premium_badge, is_founder<br>deposit_pct (20 a 50), requires_deposit_to_book, cancellation_policy<br>payment_account_id, payout_frequency<br>rating_avg, cancel_rate, closing_rate (las dos últimas solo internas) | 20, 56, 57, 59, 74, 79, 85, 86, 105, 106 |
+| `provider_contacts` | B | Teléfono, WhatsApp, email y redes (social: instagram, facebook, tiktok). Visible solo tras apartar. | provider_id, phone, whatsapp, email, social | 20, 59, 71 |
 | `provider_documents` | B | Documentos del **negocio** (nivel 1): identidad y datos fiscales. Uno por tipo. | provider_id, type (identificacion, comprobante_domicilio, constancia_fiscal; persona moral: acta_constitutiva, poder_representante), file_path, file_name, size_bytes, status, reviewed_by | 56, 57, 85, 86 |
 | `permit_requirements` | B | Lista editable de permisos por categoría (nivel 2). | category_id, name, required, question (la pregunta de sí o no que lo activa, o vacía), per_location (uno por lugar), state, municipality (vacíos = todo el país), active | 57, 62, 85 |
 | `provider_permits` | B | Permiso que sube un proveedor y su revisión. Sirve para todos sus servicios de esa categoría (o de ese lugar). | provider_id, requirement_id, resource_id (si es por lugar), file_path, status (en_revision, aprobado, correcciones), notes, reviewed_by, expires_at | 57, 62, 85 |
 | `provider_billing` | B | RFC y CLABE cifrados a nivel de campo. | provider_id, rfc_enc, clabe_enc, bank, holder, verified_at | 56, 74 |
 | `provider_contracts` | B | Contrato firmado, versión e IP. | provider_id, version, signed_at, ip, pdf_path, expires_at | 58 |
 | `categories` | B | Las 7 categorías y subcategorías. | parent_id, name, slug, icon, color | 14, 96, 98 |
-| `provider_categories` | B | Categorías que atiende cada proveedor. | provider_id, category_id | 14, 59 |
+| `provider_categories` | B | Categorías que atiende cada proveedor: se eligen en el registro y se actualizan con las de sus servicios publicados. | provider_id, category_id | 14, 59 |
 | `services` | B | Paquete o servicio que se reserva. | provider_id, category_id, name, description<br>capacity_min, capacity_max, duration_min<br>attributes (menú, etc.), included_items, search_vector, active<br>kind (principal, extra), deposit_pct, requires_deposit<br>permit_answers (respuestas de sí o no, por ejemplo alcohol), publish_requested (pidió publicar; `active` se enciende cuando los permisos obligatorios están aprobados) | 15, 16, 20, 62, 94, 116 |
 | `service_addons` | B | Extras con precio. | service_id, name, price | 62, 63 |
 | `amenities` | B | Aire acondicionado, alberca, cocina, sonido… | name, category_id | 16, 25 |
 | `service_amenities` | B | Qué incluye cada servicio. | service_id, amenity_id | 16 |
 | `prices` | B | Precio base y reglas por temporada, día, turno o anticipación. | service_id, unit (fijo, persona, hora, dia), amount<br>season_start, season_end, weekday, shift_id, early_discount_pct | 63, 67 |
-| `media` | B | Fotos, videos y tour 360. | provider_id, service_id, type, url, section, position, is_main, moderation_status | 20, 22, 23, 60, 61, 94, 114, 115 |
+| `media` | B | Fotos, videos y tour 360. Del negocio solo el logo y la portada (section `logo`, `portada`); el resto son fotos de cada servicio (service_id). | provider_id, service_id, type, url, section, position, is_main, moderation_status | 20, 22, 23, 60, 61, 94, 114, 115 |
 | `floor_plans` | B | Acomodo de mesas de un salón. | provider_id, owner_id, layout (json), capacity | 24 |
 
 ## Calendario y disponibilidad

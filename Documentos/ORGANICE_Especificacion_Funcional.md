@@ -690,13 +690,17 @@ Todas las funcionalidades diseñadas para los negocios que ofrecen servicios en 
 
 #### RF-059 — Editor de perfil de negocio
 
-*Editar la información pública de la marca (el negocio), no la de sus servicios.*
+*Editar la información pública de la marca (el negocio), no la de sus servicios. Cada campo corresponde a una columna existente.*
 
-- Logo, foto de portada, nombre comercial y descripción.
-- Sobre tu negocio: año en que empezó, historia (opcional) y redes sociales.
-- Ubicación (se muestra como zona; la dirección exacta solo tras apartar) y área de cobertura (radio de servicio para móviles como taquizas).
-- Datos de contacto (teléfono, WhatsApp, email), privados hasta que el cliente aparte con anticipo.
-- **No van aquí** las categorías, la capacidad ni los horarios: dependen de cada servicio y se definen en él (RF-062). Las categorías del negocio se deducen de sus servicios publicados.
+| Sección | Campos | Dónde se guarda |
+|---|---|---|
+| Identidad | Logo, foto de portada, nombre comercial, descripción | `media` (sección `logo` y `portada`), `providers.name`, `providers.description` |
+| Ubicación | Calle y número, colonia, código postal, zona donde da servicio (en mapa) | `providers.colonia`, `lat`, `lng`, `coverage_km` |
+| Contacto (privado hasta que el cliente aparte con anticipo) | WhatsApp, teléfono, correo, redes sociales (Instagram, Facebook, TikTok) | `provider_contacts.whatsapp`, `phone`, `email`, `social` |
+| Sobre tu negocio | Año en que empezó, historia (opcional) | `providers.founded_year`, `providers.history` |
+
+- **No van aquí** la capacidad ni los horarios: dependen de cada servicio (`services.capacity_max`, `duration_min` y los turnos de su calendario, RF-062 y RF-067). La columna `providers.business_hours` queda sin uso en el perfil.
+- **Categorías:** se eligen en el registro (paso 1, "¿Qué tipo de servicios ofreces?") y se guardan en `provider_categories` para ubicar al negocio en el buscador; después se actualizan solas con las categorías de sus servicios publicados. No se editan en el perfil.
 - Avance del perfil: datos del negocio, ubicación, contacto, "Sobre tu negocio" y al menos un servicio publicado.
 
 #### RF-060 — Gestión de galería de fotos
