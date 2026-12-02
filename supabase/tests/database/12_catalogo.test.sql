@@ -26,7 +26,7 @@ select public.guardar_negocio('Salón Catálogo', array['salones'], 'Nayarit', '
   'America/Mazatlan', '3115550101', null);
 
 insert into s select public.guardar_servicio(null, '{
-  "nombre": "Renta del salón · turno noche", "categoria": "salones", "tipo": "principal",
+  "nombre": "Renta del salón · turno noche", "categoria": "mobiliario", "tipo": "principal",
   "capacidad_max": 250, "duracion_horas": 7, "incluye": ["Mesas", "Sillas"],
   "anticipo_pct": 30, "exige_anticipo": true, "publicar": true,
   "tarifas": [
@@ -42,7 +42,7 @@ select is((select duration_min from public.mi_catalogo()), 420, 'guarda la durac
 select is((select jsonb_array_length(tarifas) from public.mi_catalogo()), 3, 'guarda sus 3 tarifas');
 -- La app manda "meses": null y "dias": null para "todo el año" y "todos los días".
 select lives_ok(format($$ select public.guardar_servicio(%L, '{"nombre": "Renta del salón · turno noche",
-  "categoria": "salones", "anticipo_pct": 30, "publicar": true, "tarifas": [
+  "categoria": "mobiliario", "anticipo_pct": 30, "publicar": true, "tarifas": [
     {"temporada": null, "meses": null, "dias": [1,2,3,4], "unidad": "fijo", "monto": 11000},
     {"temporada": null, "meses": null, "dias": [5,6,0], "unidad": "fijo", "monto": 18000},
     {"temporada": "Temporada alta", "meses": [11,12], "dias": null, "unidad": "fijo", "monto": 22000}
@@ -53,15 +53,15 @@ select is((select count(*) from public.service_resources where service_id = (sel
 
 -- Guardar otra vez reemplaza las tarifas y puede pasarlo a borrador.
 select is(public.guardar_servicio((select id from s), '{
-  "nombre": "Renta del salón · turno noche", "categoria": "salones", "publicar": false,
+  "nombre": "Renta del salón · turno noche", "categoria": "mobiliario", "publicar": false,
   "tarifas": [{"unidad": "fijo", "monto": 15000}]}'::jsonb), (select id from s), 'editar conserva el id');
 select is((select jsonb_array_length(tarifas) from public.mi_catalogo()), 1, 'las tarifas se reemplazan');
 select is((select deposit_pct_efectivo from public.mi_catalogo()), 30, 'sin anticipo propio usa el del negocio (30 %)');
 
-select throws_ok($$ select public.guardar_servicio(null, '{"nombre": "X", "categoria": "salones"}'::jsonb) $$,
+select throws_ok($$ select public.guardar_servicio(null, '{"nombre": "X", "categoria": "mobiliario"}'::jsonb) $$,
   '22023', null, 'pide un nombre de al menos 2 caracteres');
 select throws_ok($$ select public.guardar_servicio(null,
-  '{"nombre": "Salón", "categoria": "salones", "anticipo_pct": 10}'::jsonb) $$,
+  '{"nombre": "Salón", "categoria": "mobiliario", "anticipo_pct": 10}'::jsonb) $$,
   '22023', null, 'el anticipo no puede ser menor a 20 %');
 
 -- Un borrador no se ve en público; otro proveedor no puede editarlo.
@@ -70,7 +70,7 @@ select is((select count(*) from public.services where id = (select id from s)), 
   'un borrador no se ve sin sesión');
 set local role authenticated;
 select pg_temp.como((select otro from c));
-select throws_ok(format($$ select public.guardar_servicio(%L, '{"nombre": "Robado", "categoria": "salones"}'::jsonb) $$, (select id from s)),
+select throws_ok(format($$ select public.guardar_servicio(%L, '{"nombre": "Robado", "categoria": "mobiliario"}'::jsonb) $$, (select id from s)),
   '42501', null, 'otra cuenta no puede editar el servicio');
 
 reset role;

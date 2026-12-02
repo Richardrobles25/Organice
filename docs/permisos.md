@@ -55,16 +55,17 @@ Decididos por Nicolás el 28/11/2026; Ricardo los aprueba al revisar el pull req
 | `search_providers(fecha, invitados, categoría)`, `search_nearby_dates(fecha, invitados, categoría)` | Todos, incluso sin cuenta | Búsqueda por fecha (RF-013): solo proveedores aprobados con algún turno libre y cupo; no muestran qué ocupa cada horario |
 | `login_bloqueado_hasta(correo)`, `registrar_intento_login(correo, éxito)` | Solo el servidor (función `iniciar-sesion`) | Bloqueo de 15 minutos tras 5 intentos fallidos (RF-006) |
 
-## Pendiente de programar: alta en dos niveles (propuesta del 02/12/2026)
-
-Así quedarían los permisos cuando se programe (RF-056, RF-057, RF-062, RF-085; ver `docs/modelo_datos.md`, decisión 7):
+## Permisos por servicio (nivel 2 del alta, RF-057, RF-062, RF-085)
 
 | Tabla o función | Quién | Para qué |
 |---|---|---|
-| `permit_requirements` | Todos leen los activos; solo admin crea y edita | Lista de permisos por categoría, obligatorios u opcionales, con la pregunta que los activa |
-| `provider_permits` | El dueño ve, sube y reemplaza los suyos; admin los revisa | Permisos de cada negocio (o de cada lugar); el archivo va a `privado/proveedores/<negocio>/permisos/` |
-| `pedir_publicar(servicio)` | Dueño del negocio | Marca que quiere publicarlo; se publica solo si no le faltan permisos obligatorios aprobados |
-| `revisar_permiso(permiso, decisión, nota)` | Admin | Aprueba o pide correcciones; si con eso el servicio ya cumple, lo publica y avisa. Queda en la bitácora |
+| `permit_requirements` | Todos leen los activos; solo admin crea y edita | Documentos legales por categoría: obligatorio u opcional, pregunta de sí o no que lo activa, si va por lugar, estado o municipio |
+| `provider_permits` | El dueño los ve; se escriben con `guardar_permiso` y `quitar_permiso`; admin los revisa (estado, nota) | Permisos de cada negocio, uno por requisito y lugar; el archivo va a `privado/proveedores/<negocio>/documentos/permisos/` |
+| `requisitos_servicio(servicio)` | Dueño del servicio | Lo que pide ese servicio según su categoría, respuestas y lugar, con lo ya subido |
+| `preguntas_categoria(categoría)` | Todos | Las preguntas de sí o no de una categoría |
+| `mis_lugares()` | Dueño del negocio | Lugares que ya usan sus servicios, para reutilizar sus permisos |
+| `guardar_permiso(servicio, requisito, ruta, nombre, tamaño)`, `quitar_permiso(servicio, requisito)` | Dueño del servicio | Registra o quita un permiso (no se quita uno aprobado); devuelve la ruta anterior para borrarla |
+| `guardar_servicio(servicio, datos)` con `publicar` | Dueño del negocio | Sin los obligatorios subidos no deja publicar; con todos aprobados publica; si falta aprobar alguno queda "en revisión" y se publica solo cuando administración lo aprueba |
 
 ## Archivos (Supabase Storage)
 

@@ -16,7 +16,7 @@ Tomadas por Nicolás y aprobadas por Ricardo (26/11/2026):
 
 6. **Estado `esperando_pago`:** con proveedores que exigen anticipo, dura 15 minutos con tarjeta o hasta 24 h con OXXO o SPEI, y pasa a `anticipo_pagado` o a `expirada`. La ventana de 24 h del proveedor empieza al recibir el pago.
 
-7. **Alta del proveedor en dos niveles** (propuesta de Ricardo del 02/12/2026; falta confirmarla con Nicolás y programarla): el negocio (`providers`) es la marca y lleva solo documentos de identidad y fiscales según su tipo de persona (`person_type`); los permisos van por categoría de servicio en `permit_requirements` (editable por administración) y `provider_permits` (lo que sube cada proveedor, por negocio o por lugar). Un servicio con permisos obligatorios se publica solo cuando están aprobados.
+7. **Alta del proveedor en dos niveles** (propuesta de Ricardo del 02/12/2026, programada en las migraciones 20261203000004 y 20261203000005; falta confirmarla con Nicolás): el negocio (`providers`) es la marca y lleva solo documentos de identidad y fiscales según su tipo de persona (`person_type`); los permisos van por categoría de servicio en `permit_requirements` (editable por administración) y `provider_permits` (lo que sube cada proveedor, por negocio o por lugar, `services.place`). Un servicio con permisos obligatorios se publica solo cuando están aprobados.
 
 Siguen por definir en las reglas de negocio (el modelo ya deja el espacio): política de cancelación, monto de la multa, proveedores fundadores y pasarela.
 
@@ -93,7 +93,6 @@ erDiagram
   categories ||--o{ permit_requirements : ""
   providers ||--o{ provider_permits : ""
   permit_requirements ||--o{ provider_permits : ""
-  resources ||--o{ provider_permits : ""
   providers ||--o{ provider_billing : ""
   providers ||--o{ provider_contracts : ""
   categories ||--o{ categories : ""
@@ -118,8 +117,8 @@ erDiagram
 | `providers` | B | Negocio. Parte pública. | owner_id, name, slug, description, history, founded_year<br>colonia, lat, lng, coverage_km, business_hours<br>time_zone (zona de México, por defecto Tepic)<br>history y founded_year ("Sobre tu negocio" del perfil); business_hours queda sin uso en el perfil (los horarios son de cada servicio)<br>person_type (fisica, moral) · state, municipality · submitted_at<br>status (pendiente, aprobado, rechazado, falta_info, suspendido)<br>verified_at, premium_badge, is_founder<br>deposit_pct (20 a 50), requires_deposit_to_book, cancellation_policy<br>payment_account_id, payout_frequency<br>rating_avg, cancel_rate, closing_rate (las dos últimas solo internas) | 20, 56, 57, 59, 74, 79, 85, 86, 105, 106 |
 | `provider_contacts` | B | Teléfono, WhatsApp, email y redes (social: instagram, facebook, tiktok). Visible solo tras apartar. | provider_id, phone, whatsapp, email, social | 20, 59, 71 |
 | `provider_documents` | B | Documentos del **negocio** (nivel 1): identidad y datos fiscales. Uno por tipo. | provider_id, type (identificacion, comprobante_domicilio, constancia_fiscal; persona moral: acta_constitutiva, poder_representante), file_path, file_name, size_bytes, status, reviewed_by | 56, 57, 85, 86 |
-| `permit_requirements` | B | Lista editable de permisos por categoría (nivel 2). | category_id, name, required, question (la pregunta de sí o no que lo activa, o vacía), per_location (uno por lugar), state, municipality (vacíos = todo el país), active | 57, 62, 85 |
-| `provider_permits` | B | Permiso que sube un proveedor y su revisión. Sirve para todos sus servicios de esa categoría (o de ese lugar). | provider_id, requirement_id, resource_id (si es por lugar), file_path, status (en_revision, aprobado, correcciones), notes, reviewed_by, expires_at | 57, 62, 85 |
+| `permit_requirements` | B | Lista editable de permisos por categoría (nivel 2). | category_id, code, name, issuer, required, question_key y question (la pregunta de sí o no que lo activa, o vacías), per_location (uno por lugar), state, municipality (vacíos = todo el país), position, active | 57, 62, 85 |
+| `provider_permits` | B | Permiso que sube un proveedor y su revisión. Sirve para todos sus servicios de esa categoría (o de ese lugar). | provider_id, requirement_id, place (vacío si no va por lugar), file_path, file_name, size_bytes, status (en_revision, aprobado, correcciones), notes, reviewed_by, reviewed_at | 57, 62, 85 |
 | `provider_billing` | B | RFC y CLABE cifrados a nivel de campo. | provider_id, rfc_enc, clabe_enc, bank, holder, verified_at | 56, 74 |
 | `provider_contracts` | B | Contrato firmado, versión e IP. | provider_id, version, signed_at, ip, pdf_path, expires_at | 58 |
 | `categories` | B | Las 7 categorías y subcategorías. | parent_id, name, slug, icon, color | 14, 96, 98 |
