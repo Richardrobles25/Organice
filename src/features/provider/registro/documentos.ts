@@ -83,3 +83,17 @@ export function tamanoLegible(bytes: number | null): string {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`
 }
+
+/**
+ * Cancela la solicitud: primero borra sus archivos del cubo privado (mientras la carpeta todavía es
+ * de su negocio; después el permiso ya no lo deja) y luego el negocio, que también quita el rol de
+ * proveedor. La cuenta sigue siendo la misma para organizar fiestas.
+ */
+export async function cancelarSolicitud(client: SupabaseClient, negocio: string) {
+  const carpeta = carpetaDocumentos(negocio)
+  const { data: archivos } = await client.storage.from('privado').list(carpeta, { limit: 100 })
+  const rutas = (archivos ?? []).map((a) => `${carpeta}/${a.name}`)
+  if (rutas.length) await client.storage.from('privado').remove(rutas)
+  const { error } = await client.rpc('cancelar_solicitud')
+  if (error) throw error
+}

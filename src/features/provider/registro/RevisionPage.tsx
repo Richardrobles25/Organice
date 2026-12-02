@@ -5,6 +5,7 @@ import { formatDateTime } from '@/shared/lib/formato'
 import { estadoDe } from '../modo/modo'
 import { leerMiNegocio, type MiNegocio } from './api'
 import { leerDocumentos } from './documentos'
+import { CancelarSolicitud } from './CancelarSolicitud'
 import { MarcoRegistro } from './MarcoRegistro'
 import { CATEGORIAS } from './negocio'
 import d from './Documentos.module.css'
@@ -155,6 +156,7 @@ export function RevisionPage() {
               <span>Puedes ir pensando en tus fotos y en los servicios que vas a ofrecer.</span>
             </div>
           )}
+          <CancelarSolicitud negocio={negocio.id} />
         </aside>
       </div>
     </MarcoRegistro>

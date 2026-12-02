@@ -47,7 +47,12 @@ function abrir(rpc: (nombre: string) => unknown, ruta = '/proveedor/registro/doc
       signOut: vi.fn(),
     },
     rpc: vi.fn((nombre: string) => Promise.resolve(rpc(nombre))),
-    storage: { from: () => ({ remove: vi.fn().mockResolvedValue({ error: null }) }) },
+    storage: {
+      from: () => ({
+        remove: vi.fn().mockResolvedValue({ error: null }),
+        list: vi.fn().mockResolvedValue({ data: [{ name: 'ine.pdf' }], error: null }),
+      }),
+    },
   } as unknown as SupabaseClient & { rpc: ReturnType<typeof vi.fn> }
   const router = createMemoryRouter(routes, { initialEntries: [ruta] })
   render(
@@ -91,6 +96,41 @@ describe('Paso 2 · documentos', () => {
     expect(await screen.findByText('Estamos revisando tu solicitud')).toBeInTheDocument()
     // Fecha y hora en la zona del negocio (Tepic, UTC−7): 18:12 UTC = 11:12.
     expect(screen.getByText('03/12/2026 11:12')).toBeInTheDocument()
+  })
+})
+
+describe('Regresar y cancelar la solicitud', () => {
+  const rpcBorrador = (nombre: string) => {
+    if (nombre === 'mi_negocio') return { data: [negocio(null)], error: null }
+    if (nombre === 'cancelar_solicitud')
+      return { data: ['proveedores/n1/documentos/ine.pdf'], error: null }
+    if (nombre === 'mis_documentos') return { data: TIPOS.map((t) => doc(t, false)), error: null }
+    return { data: [], error: null }
+  }
+
+  it('"Regresar" lleva a los datos del negocio', async () => {
+    const { router } = abrir(rpcBorrador)
+    await userEvent.click(
+      await screen.findByRole('link', { name: '← Regresar a los datos de tu negocio' }),
+    )
+    await waitFor(() => expect(router.state.location.pathname).toBe('/proveedor/registro'))
+  })
+
+  it('pide confirmar; "Seguir con mi registro" no borra nada', async () => {
+    const { client } = abrir(rpcBorrador)
+    await userEvent.click(await screen.findByRole('button', { name: 'Cancelar solicitud' }))
+    expect(screen.getByRole('alertdialog', { name: '¿Cancelar tu solicitud?' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Seguir con mi registro' }))
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(client.rpc).not.toHaveBeenCalledWith('cancelar_solicitud')
+  })
+
+  it('al confirmar borra la solicitud y vuelve al inicio', async () => {
+    const { client, router } = abrir(rpcBorrador)
+    await userEvent.click(await screen.findByRole('button', { name: 'Cancelar solicitud' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Sí, cancelar solicitud' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'))
+    expect(client.rpc).toHaveBeenCalledWith('cancelar_solicitud')
   })
 })
 

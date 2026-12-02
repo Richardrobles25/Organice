@@ -1,7 +1,7 @@
 -- Bloque B1 · RF-056 y RF-057: documentos del registro de proveedor y envío de la solicitud.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(13);
+select plan(17);
 
 create function pg_temp.cuenta(n int) returns uuid language sql as $$
   insert into auth.users (instance_id, id, aud, role, email, raw_user_meta_data, created_at, updated_at)
@@ -74,6 +74,21 @@ select is((select count(*) from public.provider_documents where provider_id = (s
   'otra cuenta no ve sus documentos');
 select is((select count(*) from public.mis_documentos() where ruta is not null), 0::bigint,
   'y en los suyos no aparece nada del salón');
+
+-- Cancelar la solicitud (RF-056): la pastelería, con un documento, se arrepiente.
+select public.guardar_documento('identificacion',
+  'proveedores/' || (select id from public.providers where name = 'Pastelería Docs') || '/documentos/ine.pdf',
+  'ine.pdf', 100);
+select is(cardinality(public.cancelar_solicitud()), 1, 'cancelar devuelve las rutas de sus documentos');
+select is((select count(*) from public.mis_documentos()), 0::bigint, 'ya no tiene negocio');
+reset role;
+select is((select count(*) from public.user_roles
+            where profile_id = (select pasteleria from c) and role = 'proveedor'), 0::bigint,
+  'y pierde el rol de proveedor');
+set local role authenticated;
+select pg_temp.como((select pasteleria from c));
+select throws_ok($$ select public.cancelar_solicitud() $$, '22023', 'No tienes una solicitud de proveedor',
+  'sin negocio no hay nada que cancelar');
 
 reset role;
 select * from finish();

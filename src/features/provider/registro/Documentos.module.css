@@ -429,3 +429,109 @@
     flex-basis: 100%;
   }
 }
+
+/* "← Regresar" y "Cancelar solicitud" (Figma · D04 · paso 2 y paso 3). */
+.regresar {
+  align-self: flex-start;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-secundario);
+  text-decoration: none;
+}
+
+.regresar:hover {
+  color: var(--color-tinta);
+}
+
+.cancelarSolicitud {
+  align-self: center;
+  padding: 6px 10px;
+  background: none;
+  border: 0;
+  border-radius: var(--radio-pildora);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-ocupado);
+  cursor: pointer;
+}
+
+.cancelarSolicitud:hover {
+  text-decoration: underline;
+}
+
+.capa {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: var(--espacio-4);
+  background: rgb(23 24 26 / 45%);
+  animation: var(--anim-aparecer) var(--mov-medio) var(--curva-suave) both;
+}
+
+.dialogo {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(460px, 100%);
+  padding: 28px;
+  background: var(--color-blanco);
+  border-radius: 24px;
+  box-shadow: 0 16px 48px rgb(0 0 0 / 18%);
+  animation: var(--anim-subir) var(--mov-medio) var(--curva-suave) both;
+}
+
+.dialogo h2 {
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.dialogo p {
+  font-size: 15px;
+  color: var(--color-secundario);
+}
+
+.dialogoBotones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: flex-end;
+  padding-top: 12px;
+}
+
+.botonSeguir,
+.botonCancelar {
+  height: 46px;
+  padding: 0 22px;
+  border: 1px solid var(--color-tinta);
+  border-radius: var(--radio-pildora);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.botonSeguir {
+  background: var(--color-blanco);
+  color: var(--color-tinta);
+}
+
+.botonCancelar {
+  background: var(--color-ocupado);
+  border-color: var(--color-ocupado);
+  color: var(--color-blanco);
+}
+
+.botonSeguir:disabled,
+.botonCancelar:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+@media (width < 600px) {
+  .dialogoBotones > * {
+    flex: 1 1 100%;
+  }
+}

@@ -15,6 +15,7 @@ import {
   tamanoLegible,
   type Documento,
 } from './documentos'
+import { CancelarSolicitud } from './CancelarSolicitud'
 import { MarcoRegistro } from './MarcoRegistro'
 import { validarNegocio } from './negocio'
 import d from './Documentos.module.css'
@@ -103,6 +104,9 @@ export function DocumentosPage() {
     <MarcoRegistro paso={2}>
       <div className={d.columnas}>
         <div className={d.principal}>
+          <Link className={d.regresar} to="/proveedor/registro">
+            ← Regresar a los datos de tu negocio
+          </Link>
           <header className={`${styles.tarjeta} ${d.cabecera}`}>
             <h1>Sube tus documentos</h1>
             <p className={styles.atenuado}>
@@ -246,6 +250,7 @@ export function DocumentosPage() {
           <Button variant="secondary" fullWidth onClick={() => navigate('/')}>
             Guardar y salir
           </Button>
+          {negocio && <CancelarSolicitud negocio={negocio.id} />}
         </aside>
       </div>
     </MarcoRegistro>
