@@ -1,0 +1,93 @@
+/* Figma · D04 · Registro proveedor · paso 2 · documentos (zona punteada, avance y error). */
+.carga {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-3);
+}
+
+.zona {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
+  padding: 24px 16px;
+  border: 1.5px dashed var(--color-borde);
+  border-radius: 16px;
+  text-align: center;
+  font-size: 14px;
+  transition:
+    border-color var(--mov-rapido) var(--curva-suave),
+    background-color var(--mov-rapido) var(--curva-suave);
+}
+
+.zona[data-encima] {
+  background: var(--color-fondo-claro);
+  border-color: var(--color-tinta);
+}
+
+.zona[data-deshabilitada] {
+  opacity: 0.6;
+}
+
+.zona small {
+  font-size: 12px;
+  color: var(--color-secundario);
+}
+
+.subida {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  background: var(--color-fondo-claro);
+  border-radius: 14px;
+  animation: var(--anim-bajar) var(--mov-medio) var(--curva-suave) both;
+}
+
+.subida[data-error] {
+  background: var(--color-beige);
+  animation:
+    var(--anim-bajar) var(--mov-medio) var(--curva-suave) both,
+    var(--anim-sacudir) 400ms var(--curva-suave) var(--mov-medio);
+}
+
+.fila {
+  display: flex;
+  gap: var(--espacio-3);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.nombre {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.barra {
+  height: 6px;
+  overflow: hidden;
+  background: var(--color-borde);
+  border-radius: var(--radio-pildora);
+}
+
+.barra span {
+  display: block;
+  height: 100%;
+  background: var(--color-tinta);
+  border-radius: inherit;
+  transition: width var(--mov-medio) var(--curva-suave);
+}
+
+.porcentaje {
+  font-size: 12px;
+  color: var(--color-secundario);
+}
+
+.error {
+  font-size: 13px;
+  color: var(--color-tinta);
+}

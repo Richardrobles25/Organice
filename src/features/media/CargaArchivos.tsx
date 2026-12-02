@@ -1,0 +1,193 @@
+import { useRef, useState, type DragEvent } from 'react'
+import { useAuth } from '@/features/auth'
+import { Button } from '@/shared/components'
+import { ACEPTA, subirArchivo, type Cubeta, type TipoArchivo } from '@/shared/lib/archivos'
+import styles from './CargaArchivos.module.css'
+
+// Carga de archivos (compartida, `media`; Figma · D04 · paso 2 documentos): zona para arrastrar o
+// elegir, avance con porcentaje y "Cancelar", y errores que dicen qué hacer. Sirve para fotos del
+// negocio, documentos, foto de perfil y, después, adjuntos del chat o invitaciones.
+
+type Props = {
+  cubeta: Cubeta
+  /** Carpeta donde se guarda (`proveedores/<id>`, `usuarios/<id>`…); la base revisa el permiso. */
+  carpeta: string
+  tipo: TipoArchivo
+  /** Se llama con la ruta guardada de cada archivo que terminó de subir. */
+  onSubido: (ruta: string, archivo: File) => void
+  /** Varios archivos a la vez (galería). */
+  multiple?: boolean
+  /** Texto del botón; por defecto "Subir archivo". */
+  textoBoton?: string
+  disabled?: boolean
+  /** Solo el botón, sin la zona para arrastrar (p. ej. "Cambiar foto" en Mi perfil). */
+  compacto?: boolean
+}
+
+type EnCurso = { id: string; nombre: string; bytes: number; porcentaje: number; error?: string }
+
+const peso = (bytes: number) =>
+  bytes < 1024 * 1024
+    ? `${Math.max(1, Math.round(bytes / 1024))} KB`
+    : `${(bytes / 1024 / 1024).toFixed(1)} MB`
+
+export function CargaArchivos({
+  cubeta,
+  carpeta,
+  tipo,
+  onSubido,
+  multiple = false,
+  textoBoton = 'Subir archivo',
+  disabled = false,
+  compacto = false,
+}: Props) {
+  const { client } = useAuth()
+  const entrada = useRef<HTMLInputElement>(null)
+  const cancelar = useRef(new Map<string, AbortController>())
+  const [encima, setEncima] = useState(false)
+  const [subidas, setSubidas] = useState<EnCurso[]>([])
+
+  const cambiar = (id: string, cambio: Partial<EnCurso>) =>
+    setSubidas((s) => s.map((x) => (x.id === id ? { ...x, ...cambio } : x)))
+  const quitar = (id: string) => setSubidas((s) => s.filter((x) => x.id !== id))
+
+  async function subir(archivo: File) {
+    const id = crypto.randomUUID()
+    const control = new AbortController()
+    cancelar.current.set(id, control)
+    setSubidas((s) => [...s, { id, nombre: archivo.name, bytes: archivo.size, porcentaje: 0 }])
+    try {
+      const ruta = await subirArchivo({
+        client,
+        cubeta,
+        carpeta,
+        archivo,
+        tipo,
+        senal: control.signal,
+        onProgreso: (porcentaje) => cambiar(id, { porcentaje }),
+      })
+      quitar(id)
+      onSubido(ruta, archivo)
+    } catch (e) {
+      if ((e as Error).name === 'AbortError') quitar(id)
+      else cambiar(id, { error: (e as Error).message })
+    } finally {
+      cancelar.current.delete(id)
+    }
+  }
+
+  function elegir(lista: FileList | null) {
+    if (!lista || disabled) return
+    const archivos = multiple ? [...lista] : [...lista].slice(0, 1)
+    for (const a of archivos) void subir(a)
+  }
+
+  function soltar(e: DragEvent) {
+    e.preventDefault()
+    setEncima(false)
+    elegir(e.dataTransfer.files)
+  }
+
+  const campoArchivo = (
+    <input
+      ref={entrada}
+      className="solo-lectores"
+      type="file"
+      accept={ACEPTA[tipo]}
+      multiple={multiple}
+      tabIndex={-1}
+      onChange={(e) => {
+        elegir(e.target.files)
+        e.target.value = ''
+      }}
+    />
+  )
+
+  return (
+    <div className={styles.carga}>
+      {compacto ? (
+        <div>
+          <Button variant="secondary" disabled={disabled} onClick={() => entrada.current?.click()}>
+            {textoBoton}
+          </Button>
+          {campoArchivo}
+        </div>
+      ) : (
+        <div
+          className={styles.zona}
+          data-encima={encima || undefined}
+          data-deshabilitada={disabled || undefined}
+          onDragOver={(e) => {
+            e.preventDefault()
+            setEncima(true)
+          }}
+          onDragLeave={() => setEncima(false)}
+          onDrop={soltar}
+        >
+          <svg
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 16V4M7 9l5-5 5 5M5 20h14" />
+          </svg>
+          <p>Arrastra {multiple ? 'tus archivos' : 'el archivo'} aquí o elígelo desde tu equipo</p>
+          <Button disabled={disabled} onClick={() => entrada.current?.click()}>
+            {textoBoton}
+          </Button>
+          <small>
+            {tipo === 'foto' ? 'JPG, PNG o WebP' : 'PDF, JPG, PNG o WebP'}, hasta 10 MB.
+          </small>
+          {campoArchivo}
+        </div>
+      )}
+
+      {subidas.map((s) => (
+        <div key={s.id} className={styles.subida} data-error={s.error ? true : undefined}>
+          <div className={styles.fila}>
+            <span className={styles.nombre}>
+              {s.nombre} ·{' '}
+              {s.error
+                ? peso(s.bytes)
+                : `${peso((s.bytes * s.porcentaje) / 100)} de ${peso(s.bytes)}`}
+            </span>
+            {s.error ? (
+              <Button variant="secondary" onClick={() => quitar(s.id)}>
+                Quitar
+              </Button>
+            ) : (
+              <Button variant="secondary" onClick={() => cancelar.current.get(s.id)?.abort()}>
+                Cancelar
+              </Button>
+            )}
+          </div>
+          {s.error ? (
+            <p className={styles.error} role="alert">
+              {s.error}
+            </p>
+          ) : (
+            <>
+              <div
+                className={styles.barra}
+                role="progressbar"
+                aria-valuenow={s.porcentaje}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-label={`Subiendo ${s.nombre}`}
+              >
+                <span style={{ width: `${s.porcentaje}%` }} />
+              </div>
+              <small className={styles.porcentaje}>Subiendo {s.porcentaje}%</small>
+            </>
+          )}
+        </div>
+      ))}
+    </div>
+  )
+}

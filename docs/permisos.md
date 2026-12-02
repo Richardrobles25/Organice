@@ -49,9 +49,21 @@ Decididos por Nicolás el 28/11/2026; Ricardo los aprueba al revisar el pull req
 | `search_providers(fecha, invitados, categoría)`, `search_nearby_dates(fecha, invitados, categoría)` | Todos, incluso sin cuenta | Búsqueda por fecha (RF-013): solo proveedores aprobados con algún turno libre y cupo; no muestran qué ocupa cada horario |
 | `login_bloqueado_hasta(correo)`, `registrar_intento_login(correo, éxito)` | Solo el servidor (función `iniciar-sesion`) | Bloqueo de 15 minutos tras 5 intentos fallidos (RF-006) |
 
+## Archivos (Supabase Storage)
+
+Acordado con Nicolás el 02/12/2026. Migración `20261202000002_almacenamiento.sql`; para subir se usa `subirArchivo` (`src/shared/lib/archivos.ts`) o el componente `CargaArchivos` (`src/features/media`), que revisan tipo y tamaño, achican las fotos (lado máximo 2000 px, WebP) y muestran el avance.
+
+| Cubeta | Quién lee | Carpeta | Quién sube y borra |
+|---|---|---|---|
+| `publico` (fotos JPG, PNG, WebP; máximo 10 MB) | Cualquiera, con el enlace | `proveedores/<negocio>/…` | El dueño del negocio |
+| | | `usuarios/<cuenta>/…` (foto de perfil) | Esa misma cuenta |
+| `privado` (fotos y PDF; máximo 10 MB) | El dueño y administración | `proveedores/<negocio>/documentos/…` | El dueño del negocio |
+
+- Una foto en `publico` todavía no aparece en la app: se muestra cuando su fila de `media` está aprobada. El nombre del archivo es un uuid, así que su enlace no se adivina.
+- Para agregar carpetas (adjuntos del chat, invitaciones) se suma una política con el mismo patrón: una función `private.carpeta_de_…` que revise que la carpeta es de quien sube.
+
 ## Pendiente
 
 - Verificación en dos pasos obligatoria para el admin (RF-008, bloque B8).
 - Reportes de chat: no existe tabla; por ahora solo las disputas abren un chat al admin.
-- Permisos de archivos (Storage), cuando se suban fotos y documentos.
 - Que una cuenta suspendida pierda acceso (RF-084, bloque B6).
