@@ -128,11 +128,12 @@ describe('registro (RF-001)', () => {
     await llenarRegistro(user)
     await user.click(screen.getByRole('button', { name: 'Crear cuenta' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/verificar-correo'))
-    expect(screen.getByRole('link', { name: 'Cámbialo' })).toHaveAttribute(
+    // La pantalla nueva entra con transición: se espera a que esté dibujada.
+    expect(await screen.findByRole('link', { name: 'Cámbialo' })).toHaveAttribute(
       'href',
       '/registro?tipo=proveedor',
     )
-    await user.click(screen.getByRole('button', { name: 'Cambiar correo' }))
+    await user.click(await screen.findByRole('button', { name: 'Cambiar correo' }))
     expect(router.state.location.search).toBe('?tipo=proveedor')
   })
 
