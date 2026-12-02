@@ -69,9 +69,15 @@ type Fila = {
 
 /** Reseñas reales; si no hay ninguna o falla la consulta, las ilustrativas. */
 export async function cargarTestimonios(client: SupabaseClient): Promise<Testimonio[]> {
-  const { data, error } = await client.rpc('testimonios', { p_limite: 6 })
-  const filas = (data ?? []) as Fila[]
-  if (error || filas.length === 0) return ILUSTRATIVOS
+  let filas: Fila[] = []
+  try {
+    const { data, error } = await client.rpc('testimonios', { p_limite: 6 })
+    if (error) return ILUSTRATIVOS
+    filas = (data ?? []) as Fila[]
+  } catch {
+    return ILUSTRATIVOS
+  }
+  if (filas.length === 0) return ILUSTRATIVOS
   return filas.map((f) => ({
     id: f.id,
     rating: f.rating,
