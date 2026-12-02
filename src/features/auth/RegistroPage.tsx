@@ -201,7 +201,7 @@ export function RegistroPage() {
           </ul>
         ) : (
           <p className={f.ayuda}>
-            Mínimo 8 caracteres, con mayúscula, minúscula, un número y un símbolo.
+            Mínimo 8 caracteres, con letras y números.
           </p>
         )}
         <PasswordField

@@ -10,17 +10,17 @@ const bueno = {
 }
 
 describe('contraseña', () => {
-  it('pide 8 caracteres, mayúscula, minúscula, número y símbolo', () => {
-    expect(contrasenaValida('Fiesta-2027')).toBe(true)
-    expect(contrasenaValida('Fie-27')).toBe(false) // corta
-    expect(contrasenaValida('fiesta-2027')).toBe(false) // sin mayúscula
-    expect(contrasenaValida('FIESTA-2027')).toBe(false) // sin minúscula
-    expect(contrasenaValida('Fiesta-boda')).toBe(false) // sin número
-    expect(contrasenaValida('Fiesta2027')).toBe(false) // sin símbolo
+  it('pide mínimo 8 caracteres con letras y números', () => {
+    expect(contrasenaValida('fiesta2027')).toBe(true) // sin mayúscula ni símbolo: vale
+    expect(contrasenaValida('FIESTA2027')).toBe(true)
+    expect(contrasenaValida('Fiesta-2027')).toBe(true) // con símbolo también vale
+    expect(contrasenaValida('fies27')).toBe(false) // corta
+    expect(contrasenaValida('fiestaboda')).toBe(false) // sin número
+    expect(contrasenaValida('20272027')).toBe(false) // sin letra
   })
 
-  it('acepta letras con acento y ñ como mayúsculas o minúsculas', () => {
-    expect(contrasenaValida('Ñandú#2027')).toBe(true)
+  it('acepta letras con acento y ñ', () => {
+    expect(contrasenaValida('ñandú2027')).toBe(true)
   })
 })
 

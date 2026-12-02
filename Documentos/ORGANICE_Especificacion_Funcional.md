@@ -3,7 +3,9 @@
 *Documento de referencia para desarrollo del sistema*
 **Marketplace de servicios para eventos y fiestas**
 
-Autor: Nicolás · Tepic, Nayarit · Abril 2026 · *Versión 1.2 (actualizada el 30/11/2026)*
+Autor: Nicolás · Tepic, Nayarit · Abril 2026 · *Versión 1.3 (actualizada el 02/12/2026)*
+
+> **Cambios de la versión 1.3:** la contraseña pide solo mínimo 8 caracteres que mezclen letras y números; mayúsculas y símbolos son opcionales (RF-001, RF-007, RF-009; decisión de Ricardo). Registro de proveedor con "una cuenta, dos modos", el enlace "Hazte proveedor" del encabezado y el Inicio del proveedor (RF-056).
 
 > **Cambios de la versión 1.2:** al implementar la autenticación (cimiento 1.6): la contraseña pide también minúscula y un símbolo, como el diseño de Figma (RF-001), y "Recordarme" mantiene la sesión abierta hasta que la persona la cierre, sin vencer a los 30 días (RF-006; decisión de Ricardo para no pedir iniciar sesión a cada rato).
 
@@ -62,7 +64,7 @@ Todas las funcionalidades relacionadas con el registro, inicio de sesión y gest
 
 - Formulario con campos: nombre completo, email, contraseña, confirmación de contraseña.
 - Validación de email en formato correcto y que no esté ya registrado.
-- Validación de contraseña: mínimo 8 caracteres, con al menos una mayúscula, una minúscula, un número y un símbolo.
+- Validación de contraseña: mínimo 8 caracteres que mezclen letras y números (al menos una letra y un número). Mayúsculas y símbolos son opcionales. Supabase Auth revisa lo mismo (`password_requirements = letters_digits`).
 - La contraseña se protege con el hash que aplica Supabase Auth; no se implementa a mano.
 - Envío automático de email de verificación al registrarse.
 - El usuario no puede reservar hasta que verifique su email.
