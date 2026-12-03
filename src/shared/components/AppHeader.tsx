@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import logo from '../assets/img/logo-tinta.png'
 import partyHat from '../assets/icons/gorro.svg'
 import { Icon } from './Icon'
@@ -63,6 +63,29 @@ export function AppHeader({
 }: Props) {
   const [menu, setMenu] = useState(false)
   const [cuenta, setCuenta] = useState(false)
+  const botonCuenta = useRef<HTMLButtonElement>(null)
+  const menuCuenta = useRef<HTMLDivElement>(null)
+
+  // El menú de cuenta se cierra con un clic fuera de él o con Escape.
+  useEffect(() => {
+    if (!cuenta) return
+    const alTocar = (e: PointerEvent) => {
+      const donde = e.target as Node
+      if (!menuCuenta.current?.contains(donde) && !botonCuenta.current?.contains(donde))
+        setCuenta(false)
+    }
+    const alTeclear = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      setCuenta(false)
+      botonCuenta.current?.focus()
+    }
+    document.addEventListener('pointerdown', alTocar)
+    document.addEventListener('keydown', alTeclear)
+    return () => {
+      document.removeEventListener('pointerdown', alTocar)
+      document.removeEventListener('keydown', alTeclear)
+    }
+  }, [cuenta])
 
   const avatar = (
     <>
@@ -167,6 +190,7 @@ export function AppHeader({
           {account ? (
             <>
               <button
+                ref={botonCuenta}
                 type="button"
                 className={`${styles.account} ${styles.boton}`}
                 aria-label="Mi cuenta"
@@ -176,7 +200,12 @@ export function AppHeader({
                 {avatar}
               </button>
               {cuenta && (
-                <div className={styles.menuCuenta} role="menu" aria-label="Mi cuenta">
+                <div
+                  ref={menuCuenta}
+                  className={styles.menuCuenta}
+                  role="menu"
+                  aria-label="Mi cuenta"
+                >
                   <a className={styles.quien} href={accountHref}>
                     <span className={styles.avatar}>
                       <Icon name="user" size={18} />
