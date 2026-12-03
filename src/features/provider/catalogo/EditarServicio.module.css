@@ -581,22 +581,6 @@
   color: var(--color-secundario);
 }
 
-.cliente {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 12px 14px;
-  background: var(--color-fondo-claro);
-  border-radius: 14px;
-  font-size: 13px;
-  color: var(--color-secundario);
-}
-
-.cliente strong {
-  font-size: 14px;
-  color: var(--color-tinta);
-}
-
 @media (width < 700px) {
   .normal,
   .excepcionPrecio,

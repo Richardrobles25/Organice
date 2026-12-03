@@ -1154,7 +1154,6 @@ export function LoQueRecibes({ s }: { s: ServicioEnEdicion }) {
   const tarifas = tarifasDe(s)
   const base = precioBase(tarifas)
   const excepciones = tarifas.filter((t) => !esNormal(t) && t.monto > 0)
-  const cargo = pagaCliente(base, cuotas) - base
   return (
     <section className={e.tarjeta}>
       <small className={e.sobretitulo}>LO QUE RECIBIRÁS</small>
@@ -1201,14 +1200,6 @@ export function LoQueRecibes({ s }: { s: ServicioEnEdicion }) {
               </ul>
             </div>
           )}
-          <div className={e.cliente}>
-            <strong>El cliente paga {pesos(base + cargo)}</strong>
-            <span>
-              {cuotas.tarifaServicioActiva
-                ? `Tu precio más la tarifa de servicio de ${porciento(cuotas.tarifaServicio)} (${pesos(cargo)}), que cobra ORGANICE aparte; no sale de lo tuyo.`
-                : `Tu precio, sin cargos extra. La tarifa de servicio de ${porciento(cuotas.tarifaServicio)} al cliente no se cobra durante la beta, y cuando se active tampoco sale de lo tuyo.`}
-            </span>
-          </div>
         </>
       )}
       <small className={styles.atenuado}>
