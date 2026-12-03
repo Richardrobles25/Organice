@@ -233,11 +233,11 @@ export function CaptacionPage() {
               <span>de comisión solo por reserva confirmada</span>
             </div>
             <div className={styles.tarjeta} data-revelar style={paso(1)}>
-              <strong>20–50%</strong>
+              <strong>20 a 50 %</strong>
               <span>de anticipo que tú decides, con mínimo de $500</span>
             </div>
             <div className={styles.tarjeta} data-revelar style={paso(2)}>
-              <strong>24–48 h</strong>
+              <strong>24 a 48 h</strong>
               <span>después del evento recibes tu pago</span>
             </div>
           </div>

@@ -133,8 +133,8 @@ function Servicios({ negocio }: { negocio: MiNegocio }) {
         <div className={a.listo}>
           <h1>Todavía no tienes servicios</h1>
           <p>
-            Tu negocio ya está aprobado. Agrega lo que ofreces —tu salón, la comida, el
-            mobiliario…—, cada uno con su precio, sus fotos y su anticipo. Apareces en las búsquedas
+            Tu negocio ya está aprobado. Agrega lo que ofreces, como tu salón, la comida o el
+            mobiliario, cada uno con su precio, sus fotos y su anticipo. Apareces en las búsquedas
             en cuanto publicas el primero.
           </p>
           <strong>¿Qué quieres ofrecer primero?</strong>
@@ -190,7 +190,7 @@ function Servicios({ negocio }: { negocio: MiNegocio }) {
               <option value="recientes">Más recientes primero</option>
               <option value="precio-menor">Precio: menor a mayor</option>
               <option value="precio-mayor">Precio: mayor a menor</option>
-              <option value="nombre">Nombre (A–Z)</option>
+              <option value="nombre">Nombre (A a Z)</option>
             </select>
           </div>
           <div className={a.chips} role="group" aria-label="Estado">

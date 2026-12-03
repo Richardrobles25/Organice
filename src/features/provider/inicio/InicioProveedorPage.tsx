@@ -67,7 +67,7 @@ function AvisoAprobado() {
         <strong>Tu negocio ya está aprobado</strong>
         <span>
           {sinServicios
-            ? 'Ahora agrega tus servicios —tu salón, la comida, el mobiliario…— para aparecer en las búsquedas y recibir reservas.'
+            ? 'Ahora agrega tus servicios, como tu salón, la comida o el mobiliario, para aparecer en las búsquedas y recibir reservas.'
             : 'Aquí verás cada reserva nueva en cuanto llegue, con el tiempo que tienes para cancelarla sin penalización.'}
         </span>
       </span>
@@ -145,7 +145,7 @@ export function InicioProveedorPage() {
               </div>
               <div className={styles.tarjeta}>
                 <span>Próximo pago</span>
-                <strong>—</strong>
+                <strong>Sin fecha</strong>
                 <small>Llega 24 a 48 h después del evento</small>
               </div>
             </section>
