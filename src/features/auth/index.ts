@@ -1,4 +1,4 @@
-export { AuthProvider, useAuth } from './AuthProvider'
+export { AuthProvider, esCuentaProveedor, useAuth } from './AuthProvider'
 export { CorreoConfirmadoPage } from './CorreoConfirmadoPage'
 export { IniciarSesionPage } from './IniciarSesionPage'
 export { NuevaContrasenaPage } from './NuevaContrasenaPage'

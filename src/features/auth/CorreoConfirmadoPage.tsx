@@ -5,7 +5,7 @@ import { fotoVerificar as foto } from './assets/fotos'
 import iconoPalomita from './assets/icono-palomita.svg'
 import iconoReloj from './assets/icono-reloj.svg'
 import { AuthLayout, Encabezado, IconoGrande } from './AuthLayout'
-import { useAuth } from './AuthProvider'
+import { esCuentaProveedor, useAuth } from './AuthProvider'
 import {
   leerCorreoPendiente,
   olvidarCorreoPendiente,
@@ -69,15 +69,21 @@ function Confirmado({ verificando }: { verificando: boolean }) {
       <Encabezado titulo={verificando ? 'Verificando tu correo…' : '¡Correo verificado!'}>
         {verificando
           ? 'Un momento, estamos confirmando tu enlace.'
-          : 'Tu cuenta está lista. Ya puedes buscar y apartar la fecha de tu fiesta.'}
+          : esCuentaProveedor(session)
+            ? 'Tu cuenta está lista. Ahora cuéntanos de tu negocio para publicarlo.'
+            : 'Tu cuenta está lista. Ya puedes buscar y apartar la fecha de tu fiesta.'}
       </Encabezado>
       {!verificando && !loading && !session ? (
         <Button fullWidth onClick={() => navigate('/iniciar-sesion')}>
           Iniciar sesión
         </Button>
       ) : (
-        <Button fullWidth loading={verificando || loading} onClick={() => navigate('/')}>
-          Empezar a explorar
+        <Button
+          fullWidth
+          loading={verificando || loading}
+          onClick={() => navigate(esCuentaProveedor(session) ? '/proveedor/registro' : '/')}
+        >
+          {esCuentaProveedor(session) ? 'Registrar mi negocio' : 'Empezar a explorar'}
         </Button>
       )}
     </AuthLayout>

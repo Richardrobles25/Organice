@@ -33,7 +33,12 @@ export function IniciarSesionPage() {
   const navigate = useNavigate()
   const location = useLocation()
   /** A dónde volver después de entrar (p. ej. la ficha que estaba viendo). */
-  const destino = (location.state as { desde?: string } | null)?.desde ?? '/'
+  // A dónde volver al entrar: por `state` (pantallas que piden sesión) o por `?desde=` en un enlace.
+  // Solo rutas de la app ("/…"), nunca otra página.
+  const desdeEnlace = new URLSearchParams(location.search).get('desde')
+  const desde =
+    (location.state as { desde?: string } | null)?.desde ??
+    (desdeEnlace?.startsWith('/') && !desdeEnlace.startsWith('//') ? desdeEnlace : undefined)
 
   const [correo, setCorreo] = useState('')
   const [contrasena, setContrasena] = useState('')
@@ -73,7 +78,10 @@ export function IniciarSesionPage() {
 
     if (resultado.ok) {
       recordarSesion(recordar)
-      navigate(destino, { replace: true })
+      // Al entrar, todos van al Inicio de ORGANICE (también los proveedores: su negocio se abre
+      // con "Hazte proveedor" o el interruptor "Modo proveedor"). Solo si se llegó aquí desde una
+      // pantalla concreta (`desde`), se vuelve a ella.
+      navigate(desde ?? '/', { replace: true })
       return
     }
     if (resultado.code === 'cuenta_bloqueada' && 'hasta' in resultado) {

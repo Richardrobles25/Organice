@@ -102,7 +102,19 @@ describe('recuperar contraseña (RF-007)', () => {
     abrir('/recuperar')
     await user.type(screen.getByLabelText('Correo electrónico'), 'nadie@ejemplo.test')
     await user.click(screen.getByRole('button', { name: 'Enviar enlace' }))
-    expect(await screen.findByText(/Si ese correo tiene una cuenta/)).toBeInTheDocument()
+    // Muestra el correo escrito, pero nunca si tiene cuenta.
+    expect(await screen.findByText('nadie@ejemplo.test')).toBeInTheDocument()
+    expect(screen.getByText(/tiene una cuenta, recibirás un enlace/)).toBeInTheDocument()
+  })
+
+  it('"¿No es tu correo? Corrígelo" regresa al formulario con el correo escrito', async () => {
+    falso = supabaseFalso(null)
+    const user = userEvent.setup()
+    abrir('/recuperar')
+    await user.type(screen.getByLabelText('Correo electrónico'), 'ana@gmial.com')
+    await user.click(screen.getByRole('button', { name: 'Enviar enlace' }))
+    await user.click(await screen.findByRole('button', { name: '¿No es tu correo? Corrígelo' }))
+    expect(await screen.findByLabelText('Correo electrónico')).toHaveValue('ana@gmial.com')
   })
 
   it('una sesión abierta normal NO puede cambiar la contraseña desde aquí', async () => {
@@ -228,9 +240,7 @@ describe('mi perfil (RF-009)', () => {
     await user.clear(telefono)
     await user.type(telefono, '12345')
     await user.click(screen.getByRole('button', { name: 'Guardar cambios' }))
-    expect(
-      screen.getByText('Escribe un teléfono de 10 dígitos, como 311 555 0123.'),
-    ).toBeInTheDocument()
+    expect(screen.getByText('El número de México lleva 10 dígitos.')).toBeInTheDocument()
     expect(falso.update).not.toHaveBeenCalled()
   })
 

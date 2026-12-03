@@ -1,0 +1,165 @@
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import type { Session, SupabaseClient } from '@supabase/supabase-js'
+import { createMemoryRouter, RouterProvider } from 'react-router'
+import { describe, expect, it, vi } from 'vitest'
+import { routes } from '@/app/routes'
+import { AuthProvider } from '@/features/auth'
+
+// Bloque B1 · RF-085 · Administración revisa solicitudes de negocio y permisos.
+
+const SESION = {
+  user: { id: 'a1', email: 'admin@ejemplo.test', user_metadata: { full_name: 'Equipo' } },
+} as unknown as Session
+
+const NEGOCIO = {
+  id: 'n1',
+  nombre: 'Salón Las Palmas',
+  descripcion: null,
+  tipo_persona: 'fisica',
+  municipio: 'Tepic',
+  estado: 'Nayarit',
+  status: 'pendiente',
+  enviado: '2026-12-02T18:00:00Z',
+  nota: null,
+  dueno: 'Carmen López',
+  correo: 'carmen@ejemplo.test',
+  whatsapp: '+523115550198',
+  categorias: ['salones'],
+  documentos: [
+    {
+      id: 'd1',
+      tipo: 'identificacion',
+      ruta: 'proveedores/n1/documentos/ine.pdf',
+      nombre: 'ine.pdf',
+      status: 'pendiente',
+      subido: '2026-12-02T18:00:00Z',
+    },
+    {
+      id: 'd2',
+      tipo: 'constancia_fiscal',
+      ruta: 'proveedores/n1/documentos/rfc.pdf',
+      nombre: 'rfc.pdf',
+      status: 'pendiente',
+      subido: '2026-12-02T18:00:00Z',
+    },
+  ],
+  servicios: [],
+  permisos: [
+    {
+      id: 'p1',
+      requisito: 'Licencia de funcionamiento municipal',
+      emisor: 'Ayuntamiento',
+      obligatorio: true,
+      lugar: null,
+      ruta: 'x.pdf',
+      archivo: 'licencia.pdf',
+      status: 'en_revision',
+      nota: null,
+      subido: '2026-12-02T18:00:00Z',
+    },
+  ],
+}
+
+function abrir(ruta: string) {
+  const rpc = vi.fn((nombre: string) =>
+    Promise.resolve(
+      nombre === 'soy_admin'
+        ? { data: true, error: null }
+        : nombre === 'admin_negocio'
+          ? { data: NEGOCIO, error: null }
+          : nombre === 'admin_solicitudes'
+            ? {
+                data: [
+                  {
+                    id: 'n1',
+                    nombre: 'Salón Las Palmas',
+                    tipo_persona: 'fisica',
+                    municipio: 'Tepic',
+                    estado: 'Nayarit',
+                    status: 'pendiente',
+                    enviado: '2026-12-02T18:00:00Z',
+                    dueno: 'Carmen López',
+                    correo: 'carmen@ejemplo.test',
+                    documentos: 3,
+                    categorias: ['salones'],
+                  },
+                ],
+                error: null,
+              }
+            : { data: [], error: null },
+    ),
+  )
+  const client = {
+    auth: {
+      getSession: vi.fn().mockResolvedValue({ data: { session: SESION } }),
+      onAuthStateChange: vi.fn(() => ({ data: { subscription: { unsubscribe: vi.fn() } } })),
+      signOut: vi.fn(),
+    },
+    rpc,
+    from: () => ({ select: () => ({ eq: () => Promise.resolve({ data: [], error: null }) }) }),
+  } as unknown as SupabaseClient
+  render(
+    <AuthProvider client={client}>
+      <RouterProvider router={createMemoryRouter(routes, { initialEntries: [ruta] })} />
+    </AuthProvider>,
+  )
+  return rpc
+}
+
+describe('Administración · revisión', () => {
+  it('las solicitudes por revisar aparecen con su dueño y un enlace para revisarlas', async () => {
+    abrir('/admin/solicitudes')
+    const fila = (await screen.findByText('Salón Las Palmas')).closest('li')!
+    expect(within(fila).getByText('Por revisar')).toBeInTheDocument()
+    expect(within(fila).getByRole('link', { name: 'Revisar' })).toHaveAttribute(
+      'href',
+      '/admin/negocios/n1',
+    )
+  })
+
+  it('pedir correcciones pide una nota y manda los documentos marcados', async () => {
+    const rpc = abrir('/admin/negocios/n1')
+    expect(await screen.findByRole('heading', { name: 'Salón Las Palmas' })).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: /^Pedir correcciones/ }))
+    expect(
+      await screen.findByText('Escribe qué tiene que corregir el proveedor.'),
+    ).toBeInTheDocument()
+
+    const ine = screen.getByRole('radiogroup', { name: 'INE o pasaporte' })
+    await userEvent.click(within(ine).getByRole('radio', { name: 'Por corregir' }))
+    await userEvent.type(
+      screen.getByLabelText(/Nota para el proveedor/),
+      'La INE se ve borrosa, súbela de nuevo.',
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Pedir correcciones (1)' }))
+    await waitFor(() =>
+      expect(rpc).toHaveBeenCalledWith('admin_revisar_negocio', {
+        p_negocio: 'n1',
+        p_decision: 'falta_info',
+        p_nota: 'La INE se ve borrosa, súbela de nuevo.',
+        p_documentos: { d1: 'rechazado', d2: 'aprobado' },
+      }),
+    )
+  })
+
+  it('no deja aprobar con documentos marcados por corregir; aprobar un permiso lo manda', async () => {
+    const rpc = abrir('/admin/negocios/n1')
+    const ine = await screen.findByRole('radiogroup', { name: 'INE o pasaporte' })
+    await userEvent.click(within(ine).getByRole('radio', { name: 'Por corregir' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Aprobar negocio' }))
+    expect(await screen.findByText(/Hay documentos marcados "Por corregir"/)).toBeInTheDocument()
+    expect(rpc).not.toHaveBeenCalledWith('admin_revisar_negocio', expect.anything())
+
+    const permiso = screen.getByText('Licencia de funcionamiento municipal').closest('li')!
+    await userEvent.click(within(permiso).getByRole('button', { name: 'Aprobar' }))
+    await waitFor(() =>
+      expect(rpc).toHaveBeenCalledWith('admin_revisar_permiso', {
+        p_permiso: 'p1',
+        p_decision: 'aprobado',
+        p_nota: '',
+      }),
+    )
+  })
+})

@@ -1,0 +1,455 @@
+/* Figma · D04 · Registro proveedor · paso 1 (escritorio 1440 y celular 390). */
+.pagina {
+  min-height: 100svh;
+  background: var(--color-fondo-claro);
+}
+
+.contenido {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: var(--espacio-6) var(--espacio-7) var(--espacio-8);
+}
+
+/* Pasos 1 · 2 · 3 */
+.pasos {
+  display: flex;
+  gap: var(--espacio-4);
+  align-items: center;
+  margin: 0 0 var(--espacio-5);
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+  animation: var(--anim-aparecer) var(--mov-lento) var(--curva-suave) both;
+}
+
+.pasos li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  color: var(--color-secundario);
+}
+
+.pasos li + li::before {
+  content: '';
+  width: 40px;
+  height: 1px;
+  margin-right: var(--espacio-2);
+  background: var(--color-borde);
+}
+
+.pasos li > span {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-pildora);
+  font-size: 13px;
+}
+
+.pasos em {
+  font-style: normal;
+}
+
+.pasos li[data-estado='listo'] > span {
+  background: var(--color-tinta);
+  border-color: var(--color-tinta);
+  color: var(--color-blanco);
+}
+
+.pasos li[data-estado='actual'] {
+  font-weight: 600;
+  color: var(--color-tinta);
+}
+
+.pasos li[data-estado='actual'] > span {
+  background: var(--color-tinta);
+  border-color: var(--color-tinta);
+  color: var(--color-blanco);
+}
+
+.columnas {
+  display: grid;
+  grid-template-columns: 380px minmax(0, 1fr);
+  gap: var(--espacio-5);
+  align-items: start;
+}
+
+.lateral {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-4);
+}
+
+.tarjeta {
+  padding: var(--espacio-5) 28px;
+  background: var(--color-blanco);
+  border-radius: var(--radio-tarjeta);
+  box-shadow: 0 1px 2px rgb(23 24 26 / 4%);
+  animation: var(--anim-subir) var(--mov-lento) var(--curva-suave) both;
+}
+
+.lateral .tarjeta:nth-child(2) {
+  animation-delay: calc(var(--mov-escalon) * 2);
+}
+
+.tarjeta h2 {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 28px;
+}
+
+.atenuado {
+  margin-top: var(--espacio-2);
+  font-size: 14px;
+  color: var(--color-secundario);
+}
+
+.siguientes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-4);
+  margin: var(--espacio-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.siguientes li {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+
+.siguientes li div {
+  display: flex;
+  flex-direction: column;
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
+.siguientes strong {
+  font-size: 15px;
+  color: var(--color-tinta);
+}
+
+.icono {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  background: var(--color-beige);
+  border-radius: var(--radio-campo);
+}
+
+.testimonio {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.testimonio img {
+  display: block;
+  width: 100%;
+  height: 200px;
+  object-fit: cover;
+}
+
+.testimonio figcaption {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-2);
+  padding: var(--espacio-4) 22px 22px;
+}
+
+.estrellas {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-secundario);
+}
+
+.testimonio blockquote {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 24px;
+}
+
+.autor {
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
+.autor strong {
+  color: var(--color-tinta);
+}
+
+.ilustrativo {
+  align-self: flex-start;
+  padding: 3px 10px;
+  border: 1px dashed var(--color-borde);
+  border-radius: var(--radio-pildora);
+  font-size: 12px;
+  color: var(--color-secundario);
+}
+
+/* Formulario */
+.formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 40px var(--espacio-6);
+  animation-delay: var(--mov-escalon);
+}
+
+.formulario h1 {
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 38px;
+}
+
+.grupo {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.grupo legend,
+.selector > span {
+  margin-bottom: var(--espacio-2);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.chips[data-error] {
+  animation: var(--anim-sacudir) 400ms var(--curva-suave);
+}
+
+.chip {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  height: 40px;
+  padding: 0 18px;
+  background: var(--color-blanco);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-pildora);
+  font-size: 14px;
+  cursor: pointer;
+  transition:
+    background-color var(--mov-rapido) var(--curva-suave),
+    color var(--mov-rapido) var(--curva-suave),
+    transform var(--mov-rapido) var(--curva-suave);
+}
+
+.chip:hover {
+  border-color: var(--color-tinta);
+}
+
+.chip:active {
+  transform: scale(0.96);
+}
+
+.chip[aria-pressed='true'] {
+  background: var(--color-tinta);
+  border-color: var(--color-tinta);
+  color: var(--color-blanco);
+  font-weight: 600;
+}
+
+.error {
+  margin-top: var(--espacio-2);
+  font-size: 13px;
+  color: var(--color-ocupado);
+}
+
+.fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--espacio-4);
+  align-items: start;
+}
+
+.selector {
+  display: flex;
+  flex-direction: column;
+}
+
+.selector select,
+.selector textarea {
+  width: 100%;
+  padding: 12px 14px;
+  background: var(--color-blanco);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-campo);
+  font: inherit;
+  font-size: 15px;
+  color: var(--color-tinta);
+}
+
+.selector select {
+  height: 48px;
+}
+
+.selector textarea {
+  resize: vertical;
+}
+
+.selector select:focus-visible,
+.selector textarea:focus-visible {
+  outline: 2px solid var(--color-tinta);
+  outline-offset: 1px;
+}
+
+.selector small {
+  margin-top: 6px;
+  font-size: 12px;
+}
+
+.nota {
+  margin-top: -6px;
+  font-size: 12px;
+  color: var(--color-secundario);
+}
+
+.zona {
+  padding: 12px 14px;
+  background: var(--color-fondo-claro);
+  border-radius: var(--radio-campo);
+  font-size: 14px;
+}
+
+.acciones {
+  display: flex;
+  gap: var(--espacio-3);
+  justify-content: flex-end;
+  margin-top: var(--espacio-2);
+}
+
+@media (width < 900px) {
+  .contenido {
+    padding: var(--espacio-4) var(--espacio-4) var(--espacio-7);
+  }
+
+  .pasos {
+    font-size: 13px;
+  }
+
+  .pasos li + li::before {
+    width: 16px;
+  }
+
+  /* En celular solo se nombra el paso actual; los demás quedan como número. */
+  .pasos li:not([data-estado='actual']) em {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .columnas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Figma · D04 celular: primero "Registrarte toma 10 minutos" y el testimonio, luego el formulario.
+     Abajo queda espacio para la navegación inferior. */
+  .contenido {
+    padding-bottom: 96px;
+  }
+
+  .formulario {
+    padding: var(--espacio-5) var(--espacio-4);
+  }
+
+  .formulario h1 {
+    font-size: 26px;
+    line-height: 32px;
+  }
+
+  .fila {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .acciones {
+    flex-direction: column-reverse;
+  }
+
+  .acciones > * {
+    width: 100%;
+  }
+}
+
+/* "¿Cómo ofreces tus servicios?": dos opciones tipo tarjeta (Figma · D04 · paso 1). */
+.tipos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.tipo {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 16px;
+  background: var(--color-blanco);
+  border: 1.5px solid var(--color-borde);
+  border-radius: 16px;
+  cursor: pointer;
+  transition: border-color var(--mov-rapido) var(--curva-suave);
+}
+
+.tipo:has(input:checked) {
+  border: 2px solid var(--color-tinta);
+}
+
+.tipo:has(input:focus-visible) {
+  outline: 2px solid var(--color-tinta);
+  outline-offset: 2px;
+}
+
+.tipo input {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  margin: 1px 0 0;
+  accent-color: var(--color-tinta);
+}
+
+.tipo > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tipo strong {
+  font-size: 15px;
+}
+
+.tipo small {
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
+@media (width < 600px) {
+  .tipos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Flecha propia a 16 px de la orilla (la del navegador queda pegada al borde). */
+.selector select {
+  appearance: none;
+  padding-right: 44px;
+  background: var(--color-blanco)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%236b6d75' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E")
+    no-repeat right 16px center;
+  cursor: pointer;
+}

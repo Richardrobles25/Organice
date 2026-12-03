@@ -9,13 +9,14 @@ export const VERSION_PRIVACIDAD = PRIVACIDAD.version
 
 export type ReglaContrasena = { id: string; texto: string; cumple: (valor: string) => boolean }
 
-/** Las del Figma: mínimo 8 caracteres, una mayúscula, un número y un símbolo. */
+/**
+ * Mínimo 8 caracteres que mezclen letras y números (decisión del 02/12/2026). Mayúsculas y
+ * símbolos son opcionales. Supabase Auth revisa lo mismo: `password_requirements = letters_digits`.
+ */
 export const REGLAS_CONTRASENA: ReglaContrasena[] = [
   { id: 'largo', texto: 'Mínimo 8 caracteres', cumple: (v) => v.length >= 8 },
-  { id: 'mayuscula', texto: 'Una mayúscula', cumple: (v) => /\p{Lu}/u.test(v) },
-  { id: 'minuscula', texto: 'Una minúscula', cumple: (v) => /\p{Ll}/u.test(v) },
+  { id: 'letra', texto: 'Una letra', cumple: (v) => /\p{L}/u.test(v) },
   { id: 'numero', texto: 'Un número', cumple: (v) => /\d/.test(v) },
-  { id: 'simbolo', texto: 'Un símbolo', cumple: (v) => /[^\p{L}\d\s]/u.test(v) },
 ]
 
 export function contrasenaValida(valor: string): boolean {

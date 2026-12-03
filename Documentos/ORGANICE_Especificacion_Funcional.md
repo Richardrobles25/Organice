@@ -3,7 +3,11 @@
 *Documento de referencia para desarrollo del sistema*
 **Marketplace de servicios para eventos y fiestas**
 
-Autor: Nicolás · Tepic, Nayarit · Abril 2026 · *Versión 1.2 (actualizada el 30/11/2026)*
+Autor: Nicolás · Tepic, Nayarit · Abril 2026 · *Versión 1.4 (actualizada el 02/12/2026)*
+
+> **Cambios de la versión 1.4:** alta del proveedor en dos niveles (decisión de Ricardo, pendiente de confirmar con Nicolás y con un abogado y un contador). El **negocio** es la marca: su perfil de proveedor, que puede ser una sola persona con un solo servicio; al registrarlo se elige persona física o moral y se piden solo documentos de identidad y fiscales (RF-056, RF-057). Los **permisos** dependen de la categoría de cada **servicio** y se piden al publicarlo; el servicio no se publica hasta que administración los aprueba (RF-062, RF-085). La CLABE se pide al conectar la pasarela, no en el registro. Tras la aprobación: aviso, confeti y recorrido guiado (RF-056).
+
+> **Cambios de la versión 1.3:** la contraseña pide solo mínimo 8 caracteres que mezclen letras y números; mayúsculas y símbolos son opcionales (RF-001, RF-007, RF-009; decisión de Ricardo). Registro de proveedor con "una cuenta, dos modos", el enlace "Hazte proveedor" del encabezado y el Inicio del proveedor (RF-056).
 
 > **Cambios de la versión 1.2:** al implementar la autenticación (cimiento 1.6): la contraseña pide también minúscula y un símbolo, como el diseño de Figma (RF-001), y "Recordarme" mantiene la sesión abierta hasta que la persona la cierre, sin vencer a los 30 días (RF-006; decisión de Ricardo para no pedir iniciar sesión a cada rato).
 
@@ -62,7 +66,7 @@ Todas las funcionalidades relacionadas con el registro, inicio de sesión y gest
 
 - Formulario con campos: nombre completo, email, contraseña, confirmación de contraseña.
 - Validación de email en formato correcto y que no esté ya registrado.
-- Validación de contraseña: mínimo 8 caracteres, con al menos una mayúscula, una minúscula, un número y un símbolo.
+- Validación de contraseña: mínimo 8 caracteres que mezclen letras y números (al menos una letra y un número). Mayúsculas y símbolos son opcionales. Supabase Auth revisa lo mismo (`password_requirements = letters_digits`).
 - La contraseña se protege con el hash que aplica Supabase Auth; no se implementa a mano.
 - Envío automático de email de verificación al registrarse.
 - El usuario no puede reservar hasta que verifique su email.
@@ -126,6 +130,7 @@ Todas las funcionalidades relacionadas con el registro, inicio de sesión y gest
 - Enlace "Olvidé mi contraseña" visible en pantalla de login.
 - Formulario para ingresar email.
 - Envío de email con link único para restablecer (token válido 1 hora).
+- Por seguridad nunca se dice si el correo tiene cuenta (evita que alguien averigüe quién usa ORGANICE): el mensaje es el mismo en los dos casos. Sí se muestra el correo escrito ("Si ana@gmail.com tiene una cuenta, recibirás un enlace…") con "¿No es tu correo? Corrígelo", para notar un error de dedo.
 - Pantalla para crear nueva contraseña (con misma validación de seguridad).
 - Notificación al usuario cuando su contraseña se cambia exitosamente.
 - Invalidación de todas las sesiones activas al cambiar contraseña.
@@ -145,7 +150,7 @@ Todas las funcionalidades relacionadas con el registro, inicio de sesión y gest
 
 *Página donde el usuario puede ver y modificar sus datos personales.*
 
-- Campos editables: nombre, apellidos, teléfono, foto de perfil, fecha de nacimiento (opcional).
+- Campos editables: nombre, apellidos, teléfono, foto de perfil, fecha de nacimiento (opcional). La foto se sube con "Cambiar foto" (JPG, PNG o WebP, hasta 10 MB) y se achica antes de subirla.
 - Campo NO editable: email (solo con proceso especial de cambio).
 - Preferencias: idioma, notificaciones (email, SMS, push), tipo de evento favorito.
 - Guardado automático o botón "Guardar cambios".
@@ -632,18 +637,44 @@ Todas las funcionalidades diseñadas para los negocios que ofrecen servicios en 
 *Proceso especializado para que un negocio se registre en la plataforma.*
 
 - Formulario paso a paso: datos del negocio, categoría, ubicación, servicios ofrecidos.
-- Solicitud de documentos: identificación del representante legal, RFC, constancia de situación fiscal.
+- Una misma cuenta puede organizar fiestas y ser proveedor. Al guardar su negocio, una cuenta de cliente recibe también el rol de proveedor.
+- **"Hazte proveedor"** es un enlace de solo texto en beige oscuro (#8B6F4E, sin fondo) en el encabezado, junto a la lupa. Se ve sin sesión y con cuenta de cliente:
+  - sin negocio (o sin sesión), lleva a la página para proveedores (`/proveedores`), que explica qué gana un negocio y desde donde se registra;
+  - con el registro ya empezado (borrador, en revisión o con correcciones), lleva siempre a la pantalla del punto en que va su proceso.
+- La página para proveedores cambia su encabezado según la sesión (sin sesión: "Iniciar sesión" y "Registrarse"; con sesión: notificaciones, lupa y menú de cuenta). "Registrar mi negocio" lleva a los pasos del registro; sin sesión, primero crea la cuenta.
+- Las pantallas del registro (paso 1, documentos y estado de la solicitud) usan el mismo encabezado de la app, con "Hazte proveedor" mientras el negocio no esté aprobado.
+- Con el negocio aprobado, el enlace "Hazte proveedor" desaparece del encabezado y aparece el interruptor **"Modo proveedor"** arriba del menú de cuenta. Al encenderlo cambia el entorno al Inicio del proveedor (`/proveedor`); al apagarlo se vuelve al inicio de organizador. El menú de cuenta no lleva otro acceso al registro.
+- "Guardar y salir" guarda un borrador con solo el nombre; "Continuar" pide el paso completo.
+- El Inicio del proveedor sigue el diseño completo (saludo con la hora del negocio, aviso, cifras, accesos, por atender, próximas reservas, hoy en tu negocio). Mientras no existan los bloques que lo alimentan (reservas, pagos, chat, reseñas, calendario), cada sección muestra un estado vacío, nunca datos de ejemplo.
+- **El negocio es la marca** (el perfil del proveedor): nombre con el que lo encuentran, categorías generales, zona, WhatsApp y descripción. Puede ser una empresa o **una persona por su cuenta**, con uno o varios servicios (por ejemplo, alguien que solo vende comida, o alguien que renta su salón y también mobiliario con su RFC personal). Los servicios se agregan después, cada uno por separado, desde "Mi negocio" (RF-062). En el paso 1 el título es "Da de alta tu negocio" y el nombre se pide como "¿Con qué nombre te van a encontrar?" (puede ser su nombre o el de su negocio).
+- **Tipo de persona** (paso 1): "¿Cómo ofreces tus servicios?" → *Por mi cuenta* (persona física, su propio RFC) o *Como empresa* (persona moral). Solo decide qué documentos se piden en el paso 2: en los dos casos se pueden ofrecer uno o varios servicios.
+- **Documentos del negocio** (paso 2, nivel 1 de verificación): comprueban quién es y quién recibe el dinero, no los permisos de lo que vende.
+  - Persona física: INE o pasaporte, constancia de situación fiscal (RFC) y comprobante de domicilio.
+  - Persona moral: lo mismo (la constancia es de la empresa) más acta constitutiva y poder del representante.
+  - PDF, JPG o PNG hasta 10 MB; se guardan en almacenamiento privado que solo ven el dueño y administración. Uno por tipo (subir otro lo reemplaza). "Enviar solicitud" se activa con todos los documentos y el paso 1 completo; enviada, ya no se cambian hasta que administración pida correcciones.
+  - Las licencias y avisos (salón, comida, etc.) **no** se piden aquí: van con cada servicio (RF-062).
+  - **Por definir con un contador:** si el RFC es obligatorio para todos o si se acepta sin RFC con una retención mayor. Las plataformas digitales que intermedian ventas o servicios de personas físicas pueden estar obligadas a retener ISR e IVA y reportarlo al SAT; eso decide también cómo se configuran los pagos divididos.
+- En el paso 2, "← Regresar a los datos de tu negocio" vuelve al paso 1. En los pasos 2 y 3, **"Cancelar solicitud"** (pide confirmar) borra el negocio y sus documentos, y quita el rol de proveedor; la cuenta sigue igual para organizar fiestas y puede volver a registrarse. Un negocio ya aprobado no se cancela así: eso es una baja de proveedor.
+- La CLABE para recibir pagos no se pide en el registro: se pide al conectar la pasarela de pagos (se guarda cifrada y la pasarela suele pedirla en su propio alta).
+- Paso 3 · estado de la solicitud: en revisión (avance: enviada, documentos recibidos, revisión del equipo, aprobación) o requiere correcciones (lleva de vuelta a los documentos). "Hazte proveedor" lleva aquí mientras la solicitud está enviada.
 - Verificación manual por parte del equipo ORGANICE (24-48 horas).
-- Notificación por email cuando la cuenta es aprobada.
-- Tutorial guiado tras la aprobación.
+- **Al aprobarse** (Figma · D04 · APROBACIÓN):
+  - llega una notificación "¡Tu negocio fue aprobado!" (y correo cuando exista el dominio propio);
+  - "Hazte proveedor" aparece **una última vez**; al dar clic en él o en la notificación se abre "¡Tu negocio fue aprobado!" (con confeti que sale de la palomita, 1.2 s, una sola vez; sin animación si la persona pidió menos movimiento). Desde ahí desaparece y aparece el interruptor "Modo proveedor";
+  - esa pantalla propone 4 pasos que siguen los dos niveles: **completar el perfil del negocio** (logo, portada, descripción y horarios), **agregar tus servicios** (cada uno con sus fotos, precio y anticipo; botón "Agregar servicio"), **subir los permisos que te pidan** (solo salón o comida) y **abrir tu calendario**. Las fotos van en cada servicio, no en el negocio;
+  - "Ir a mi panel" abre el Inicio del proveedor con un **recorrido guiado de 4 pasos** (bienvenida, interruptor "Modo proveedor", "Servicios" para dar de alta lo que ofrece, "Calendario" para bloquear fechas), con "Atrás", "Siguiente" y "Ahora no". Sale una sola vez por cuenta.
+  - en el Inicio del proveedor, el aviso beige "Tu negocio ya está aprobado" invita a agregar servicios y lleva el botón **"Dar de alta tus servicios"** (va a Servicios) mientras no tenga ninguno publicado.
 
 #### RF-057 — Verificación de proveedor
 
 *Proceso para validar la legitimidad del negocio.*
 
+- Verificación en **dos niveles**:
+  1. **Negocio** (al registrarse, RF-056): identidad y datos fiscales del dueño o de la empresa.
+  2. **Servicio** (al publicarlo, RF-062): los permisos que pide su categoría.
 - Revisión manual de documentos por administrador.
 - Visita física opcional para validar existencia (proveedores Premium).
-- Badge de "Verificado" visible en la ficha del proveedor.
+- Badge de "Verificado" visible en la ficha del proveedor; "Permisos verificados" en los servicios que subieron también sus permisos opcionales (seguro, curso de manejo de alimentos).
 - Diferenciación visual entre verificado y no verificado.
 
 #### RF-058 — Contrato digital de servicios
@@ -659,24 +690,29 @@ Todas las funcionalidades diseñadas para los negocios que ofrecen servicios en 
 
 #### RF-059 — Editor de perfil de negocio
 
-*Editar toda la información pública del negocio.*
+*Editar la información pública de la marca (el negocio), no la de sus servicios. Cada campo corresponde a una columna existente.*
 
-- Nombre comercial, descripción, historia, año de fundación.
-- Categorías y sub-categorías atendidas.
-- Ubicación exacta en mapa.
-- Datos de contacto (teléfono, WhatsApp, email, redes sociales).
-- Horarios de atención.
-- Área de cobertura (radio de servicio para móviles como taquizas).
+| Sección | Campos | Dónde se guarda |
+|---|---|---|
+| Identidad | Logo, foto de portada, nombre comercial, descripción | `media` (sección `logo` y `portada`), `providers.name`, `providers.description` |
+| Ubicación | Calle y número, colonia, código postal, zona donde da servicio (en mapa) | `providers.colonia`, `lat`, `lng`, `coverage_km` |
+| Contacto (privado hasta que el cliente aparte con anticipo) | WhatsApp, teléfono, correo, redes sociales (Instagram, Facebook, TikTok) | `provider_contacts.whatsapp`, `phone`, `email`, `social` |
+| Sobre tu negocio | Año en que empezó, historia (opcional) | `providers.founded_year`, `providers.history` |
+
+- **No van aquí** la capacidad ni los horarios: dependen de cada servicio (`services.capacity_max`, `duration_min` y los turnos de su calendario, RF-062 y RF-067). La columna `providers.business_hours` queda sin uso en el perfil.
+- **Categorías:** se eligen en el registro (paso 1, "¿Qué tipo de servicios ofreces?") y se guardan en `provider_categories` para ubicar al negocio en el buscador; después se actualizan solas con las categorías de sus servicios publicados. No se editan en el perfil.
+- Avance del perfil: datos del negocio, ubicación, contacto, "Sobre tu negocio" y al menos un servicio publicado.
 
 #### RF-060 — Gestión de galería de fotos
 
-*Subir, ordenar y eliminar fotos del negocio.*
+*Las fotos de los servicios del negocio, agrupadas por servicio.*
 
-- Plan gratis: hasta 5 fotos. Plan premium: ilimitadas.
-- Compresión automática y optimización para carga rápida.
-- Reordenamiento con drag & drop.
-- Foto principal destacada.
-- Categorización de fotos: exterior, interior, eventos pasados, montajes.
+- La galería de "Mi negocio" muestra las fotos de **cada servicio, agrupadas** (filtro por servicio, cuántas tiene cada uno y "Editar fotos", que lleva al servicio). Las fotos se suben y ordenan desde cada servicio (asistente, paso 3), no desde la galería.
+- Del negocio solo se elige la foto de portada del perfil.
+- Por servicio: mínimo 3 fotos y hasta 10. El proveedor elige cuál es la principal (la que se ve primero en la búsqueda) y puede abrir cada foto en grande.
+- Compresión automática y optimización para carga rápida: antes de subirla, la foto se achica (lado máximo 2000 px) y se pasa a WebP; máximo 10 MB por archivo.
+- Reordenamiento con drag & drop; la primera foto es la principal.
+- Aviso cuando un servicio no tiene fotos ("Un servicio sin fotos casi no recibe reservas").
 
 #### RF-061 — Gestión de videos
 
@@ -695,6 +731,38 @@ Todas las funcionalidades diseñadas para los negocios que ofrecen servicios en 
 - Servicios incluidos en cada paquete (checklist).
 - Servicios opcionales/adicionales con precios.
 - Duración típica del servicio.
+- Cada servicio es **principal** (salón, banquete) o **extra** (DJ, meseros) y se publica o se queda como borrador; solo los publicados se ven y se pueden apartar. Cada uno se aparta por separado y tiene su propio calendario, así un negocio puede tener varios salones. Las fotos de cada servicio se suben desde su pantalla (la primera es la principal) y pasan por moderación.
+- **Dónde se dan de alta:** en **"Servicios"**, una sección propia del encabezado del proveedor (Inicio · Calendario · Reservas · Mensajes · Finanzas · **Servicios** · Mi negocio), y también en el menú de cuenta. "Mi negocio" queda para la marca (perfil y galería). Figma · PROVEEDOR · fila **D · Alta de servicios**:
+  1. **Tus servicios** agrupados por **categoría**, con buscador por nombre, filtro de categoría (selector y atajos con conteo), orden (más recientes, precio, nombre), filtros de estado (Todos · Publicados · En revisión · Borradores), conteo de resultados y "Limpiar filtros". Sin servicios: estado vacío "Todavía no tienes servicios" con atajos a las categorías del negocio y "Agregar mi primer servicio".
+  2. **"+ Nuevo servicio" abre un asistente de 6 pasos** con indicador de avance, vista previa "Lo que verá el cliente" a la derecha y "Atrás · Guardar borrador · Continuar":
+     1. *Categoría* — las del negocio marcadas "De tu negocio"; cada una dice si pide permiso.
+     2. *Datos* — nombre, principal o extra, capacidad, descripción y qué incluye.
+     3. *Fotos* — mínimo 3, hasta 10; "Hacer principal" en cada foto o desde el visor en grande (flechas, teclado y tira de miniaturas); si se quita la principal, la siguiente toma su lugar; muestran el avance de carga y pasan por moderación.
+     4. *Permisos y documentos legales* — primero la dirección del lugar por campos (calle, número exterior, interior opcional, colonia, código postal de 5 números, municipio y estado), con atajo para usar la de otro de sus servicios; para salones va un permiso por lugar y si ya hay uno aprobado para esa dirección se reutiliza. El cliente ve solo la colonia y el municipio hasta que aparta. Luego los requisitos de la categoría; los que agrega una respuesta (alcohol, pirotecnia…) aparecen al final. Si la categoría no pide permisos, este paso se salta solo.
+     5. *Precios y anticipo* — cómo cobra (por evento, persona, hora o día) y, junto a eso, las horas: por evento o por persona, las que incluye; por hora, el mínimo; por día no se piden (se guardan en `services.duration_hours`). Luego el **precio normal** (cualquier día) y las **excepciones**: nombre ("Semana Santa", "14 de febrero", "Fines de semana"), fechas del y al con "Se repite cada año" y/o días de la semana, y su precio; si dos se juntan, se cobra la más específica (la de menos días). Cada precio dice cuánto le queda al proveedor después de la comisión de su plan, y "Lo que recibirás" muestra además lo que paga el cliente (con la tarifa de servicio cuando esté activa). Después, anticipo en % o pesos enlazados.
+     6. *Revisar y publicar* — resumen por paso con "Editar", casilla de confirmación y botón **"Enviar a revisión"** (si falta aprobar un permiso obligatorio) o **"Publicar"** (si no pide o ya están aprobados).
+  3. Al terminar: **"¡Listo! Tu servicio está en revisión"** (o "ya está publicado"), con lo que sigue y los botones "Agregar otro servicio" y "Ver mis servicios".
+  4. Un servicio ya creado se edita en **una sola página** (datos, permisos, tarifas y anticipo), sin el asistente.
+- **Permisos para publicar** (nivel 2 de verificación, Figma · D04 · Precios y anticipo y "Permisos para publicar · variantes por categoría"). Cada categoría tiene su lista de requisitos, obligatorios u opcionales, y preguntas de sí o no que agregan requisitos:
+
+  | Categoría | Siempre | Opcional (suma "Permisos verificados") | Si contesta que sí |
+  |---|---|---|---|
+  | Salones y jardines | Licencia de funcionamiento municipal (Ayuntamiento) · dictamen o visto bueno de Protección Civil con el aforo | Seguro de responsabilidad civil (obligatorio si Protección Civil lo pide por el aforo) | ¿Bebidas alcohólicas? → licencia de alcoholes |
+  | Catering | Aviso de funcionamiento sanitario (COFEPRIS por Digipris o Secretaría de Salud de Nayarit) | Constancia del curso de manejo higiénico de alimentos (NOM-251-SSA1-2009) · Distintivo H | ¿Cocinas en un local propio? → licencia de funcionamiento del local · ¿Bebidas alcohólicas? → licencia de alcoholes |
+  | Pastelería | Aviso de funcionamiento sanitario | Constancia del curso de manejo higiénico de alimentos | ¿Local o venta al público? → licencia de funcionamiento |
+  | Espectáculos | — | Seguro de responsabilidad civil | ¿Pirotecnia o efectos especiales? → permiso de la Defensa (SEDENA) de quien la maneja y visto bueno de Protección Civil · ¿Juegos inflables o mecánicos? → visto bueno de Protección Civil y seguro de daños a terceros |
+  | Mobiliario | — | Seguro de responsabilidad civil | — |
+  | Decoración | — | — | ¿Chisperos, pirotecnia fría o fuego? → visto bueno de Protección Civil |
+  | Fotografía y video | — | — | ¿Dron de más de 250 g? → registro ante la AFAC (NOM-107-SCT3-2019) |
+
+  - Un permiso se sube una vez y sirve para todos los servicios a los que aplica: el sanitario, para todos los de comida; la licencia y Protección Civil, para todos los del **mismo lugar** (dos salones en dos direcciones llevan dos licencias).
+  - El servicio se puede guardar como borrador; **se publica cuando administración aprueba los obligatorios** (RF-085). Mientras tanto, el catálogo lo muestra como "Permiso en revisión". Sin permisos obligatorios, se publica al guardar.
+  - Estados de cada requisito: falta, en revisión, aprobado o requiere correcciones.
+  - **Cómo se muestran los estados** (en todo el panel del proveedor): con una palabra ("Publicado", "En revisión", "Borrador", "Falta", "Subido", "Aprobado"), sin puntos de color, palomitas en círculo ni íconos decorativos. Solo lo que requiere atención se destaca: "En revisión" o "por revisar" con fondo beige y los errores ("Con error", "Requiere correcciones") en rojo. El avance del asistente es texto ("Paso 2 de 6 · Datos") con una barra segmentada.
+  - La lista de requisitos **no se programa fija**: vive en una tabla que administración puede editar (categoría, documento, obligatorio u opcional, pregunta que lo activa y estado o municipio donde aplica), para ajustarla a lo que diga el abogado y al crecer a otras ciudades.
+  - Los requisitos de esta tabla son una propuesta: **hay que confirmarlos con un abogado y en el Ayuntamiento de Tepic** antes del lanzamiento.
+- **Paquetes con otros servicios del negocio** (decisión del 02/12/2026): en "Precios y anticipo" el proveedor marca qué otros servicios suyos se pueden apartar junto con este y el descuento (1 % a 30 % sobre la suma). Al cliente se le sugiere "Apártalo junto con… y ahorra 10 %"; el descuento se aplica al apartar los dos en el mismo evento y sale de lo que recibe el proveedor.
+- Mejora futura: espacios compartidos entre servicios.
 
 #### RF-063 — Gestión de precios
 
@@ -705,6 +773,9 @@ Todas las funcionalidades diseñadas para los negocios que ofrecen servicios en 
 - Precios diferenciados por día de la semana.
 - Descuentos por reserva anticipada.
 - Cargos adicionales por servicios extras.
+- Anticipo para apartar: el proveedor lo escribe en **porcentaje o en pesos**, en dos campos enlazados (al cambiar uno, el otro se recalcula). Se guarda el porcentaje (20 % a 50 %, mínimo $500) y se aplica a cada tarifa; los pesos se calculan sobre el precio base. La pantalla muestra si cumple la regla y cuánto pagaría el cliente en cada tarifa; fuera de la regla no se guarda.
+- Interruptor "Exigir el anticipo para apartar" (encendido por defecto): apagado, el cliente aparta sin pagar y tiene 24 horas para pagar el anticipo.
+- Cada servicio puede tener su propio anticipo; si no, usa el del negocio. La pantalla muestra lo que verá el cliente y lo que recibirá el proveedor después de la comisión (7 % o 4 % con Premium).
 
 ### 4.3 Calendario y disponibilidad
 
@@ -888,6 +959,8 @@ Todas las funcionalidades diseñadas para los negocios que ofrecen servicios en 
 
 #### RF-080 — Plan Premium
 
+> **Pospuesto** (decisión del 02/12/2026): por ahora no hay plan Premium; todos pagan la comisión general y a los fundadores administración les fija una propia (RF-095). Este requisito, RF-086 y RF-092 se retoman después.
+
 *Suscripción mensual con beneficios adicionales.*
 
 - Precio: $399 MXN/mes (dinámico según modelo).
@@ -948,11 +1021,16 @@ Panel interno para el equipo de ORGANICE (Nicolás y colaboradores) para operar 
 
 *Revisar y aprobar solicitudes de registro de proveedores.*
 
-- Cola de proveedores pendientes.
-- Vista de documentos subidos.
-- Botones: aprobar, rechazar (con motivo), solicitar más info.
+- Dos colas: **solicitudes de negocio** (documentos del nivel 1) y **permisos de servicios** (nivel 2, por servicio o lugar).
+- Vista de documentos subidos (solo administración y el dueño los abren).
+- Botones: aprobar, rechazar (con motivo), solicitar más info (correcciones), por solicitud y por cada documento.
+- Aprobar un negocio crea la notificación "¡Tu negocio fue aprobado!" (RF-056); aprobar los permisos obligatorios de un servicio lo publica y lo avisa.
+- Edición de la tabla de requisitos por categoría (RF-062).
+- Cada decisión queda en la bitácora.
 - Envío automático de email según decisión.
 
+
+> **Programado (02/12/2026):** Administración · **Solicitudes** (por revisar y esperando correcciones), **Permisos** (por revisar) y **Negocios** (con su comisión). En cada negocio se ven sus datos, sus documentos (se abren en otra pestaña) y se marca cada uno "Bien" o "Por corregir"; la decisión es aprobar, pedir correcciones o rechazar, con una nota que ve el proveedor en su solicitud. Cada permiso se aprueba o se le pide corrección con nota; al aprobar los obligatorios, el servicio se publica solo. Cada decisión le avisa al proveedor y queda en la bitácora.
 #### RF-086 — Verificación premium
 
 *Proceso de verificación exhaustiva para el badge premium.*
@@ -1045,7 +1123,8 @@ Panel interno para el equipo de ORGANICE (Nicolás y colaboradores) para operar 
 
 - Comisión por defecto: 7% al proveedor del plan gratuito y 4% al del plan Premium.
 - Tarifa de servicio al usuario (activable): 3%. Arranca en 0% durante la beta cerrada y se activa en el lanzamiento público. Se muestra como "Tarifa de servicio ORGANICE" en el resumen de pago.
-- Precio del Plan Premium.
+- Comisión general (7 %) y **comisión propia por negocio** para proveedores fundadores: se pone a mano en Administración · Negocios (de 0 % a la general), con motivo, y queda en la bitácora.
+- Precio del Plan Premium (pospuesto).
 - Políticas de cancelación por defecto.
 - Datos de contacto de soporte.
 

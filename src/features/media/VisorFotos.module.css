@@ -1,0 +1,132 @@
+/* Visor de fotos en grande. */
+.visor {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  gap: 14px;
+  padding: 18px 24px 22px;
+  background: rgb(14 15 16 / 98%);
+  color: var(--color-blanco);
+  animation: var(--anim-aparecer) var(--mov-medio) var(--curva-suave) both;
+}
+
+.arriba {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  color: rgb(255 255 255 / 80%);
+}
+
+.cerrar {
+  height: 38px;
+  padding: 0 16px;
+  background: rgb(255 255 255 / 12%);
+  border: 0;
+  border-radius: var(--radio-pildora);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-blanco);
+  cursor: pointer;
+}
+
+.cerrar:hover,
+.flecha:hover {
+  background: rgb(255 255 255 / 22%);
+}
+
+/* Caja fija: cada foto se ajusta adentro (sin importar su tamaño o proporción) y las flechas
+   nunca se mueven. */
+.escenario {
+  position: relative;
+  min-height: 0;
+}
+
+.marco {
+  position: absolute;
+  inset: 0 64px;
+}
+
+.foto {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  animation: var(--anim-aparecer) var(--mov-medio) var(--curva-suave) both;
+}
+
+.flecha {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  transform: translateY(-50%);
+  width: 48px;
+  height: 48px;
+  background: rgb(255 255 255 / 12%);
+  border: 0;
+  border-radius: 50%;
+  font-size: 28px;
+  line-height: 1;
+  color: var(--color-blanco);
+  cursor: pointer;
+}
+
+.flecha[data-lado='siguiente'] {
+  right: 0;
+  left: auto;
+}
+
+.acciones {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+
+.tiras {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  overflow-x: auto;
+}
+
+.tiras button {
+  flex-shrink: 0;
+  width: 64px;
+  height: 48px;
+  padding: 0;
+  overflow: hidden;
+  background: none;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  opacity: 0.55;
+  cursor: pointer;
+}
+
+.tiras button[aria-current] {
+  border-color: var(--color-blanco);
+  opacity: 1;
+}
+
+.tiras img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (width < 700px) {
+  .visor {
+    padding: 14px 12px 18px;
+  }
+
+  .marco {
+    inset: 0 44px;
+  }
+
+  .flecha {
+    width: 36px;
+    height: 36px;
+    font-size: 22px;
+  }
+}

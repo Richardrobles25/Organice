@@ -1,0 +1,222 @@
+/* Figma · D04 · C2 · ¡Tu negocio fue aprobado! (con confeti). */
+.pagina {
+  min-height: 100svh;
+  background: var(--color-fondo-claro);
+}
+
+.contenido {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--espacio-6) var(--espacio-5) var(--espacio-8);
+}
+
+.columnas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: var(--espacio-5);
+  align-items: start;
+}
+
+.principal,
+.lateral {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-4);
+}
+
+.tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 24px;
+  background: var(--color-blanco);
+  border-radius: 24px;
+  animation: var(--anim-subir) var(--mov-lento) var(--curva-suave) both;
+}
+
+.tarjeta h2 {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.tarjeta h3 {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.aprobado {
+  gap: 14px;
+  padding: 36px;
+}
+
+.aprobado h1 {
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 40px;
+}
+
+.atenuado {
+  font-size: 14px;
+  color: var(--color-secundario);
+}
+
+.sobretitulo {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--color-secundario);
+}
+
+/* La palomita con su confeti: las piezas salen de su centro, caen girando y se desvanecen
+   (2.4 s, una vez). Solo se anima transform y opacity para que vaya fluido. */
+.marca {
+  position: relative;
+  width: 72px;
+  height: 72px;
+}
+
+.palomita {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  background: var(--color-disponible);
+  border-radius: 50%;
+  font-size: 30px;
+  color: var(--color-blanco);
+  animation: var(--anim-crecer) var(--mov-medio) var(--curva-rebote) both;
+}
+
+.confeti {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.confeti i {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: confeti 2400ms linear both;
+}
+
+@keyframes confeti {
+  /* Estallido rápido que frena (sale de la palomita)… */
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(0deg) scale(0.3);
+    animation-timing-function: cubic-bezier(0.1, 0.8, 0.3, 1);
+  }
+
+  8% {
+    opacity: 1;
+  }
+
+  /* …luego cae con gravedad, girando… */
+  30% {
+    opacity: 1;
+    transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) rotate(var(--giro)) scale(1);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.75, 0.6);
+  }
+
+  70% {
+    opacity: 1;
+  }
+
+  /* …y se desvanece mientras sigue bajando. */
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--x) * 1.15), calc(-50% + var(--y) + 140px))
+      rotate(calc(var(--giro) + 260deg)) scale(0.9);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .confeti {
+    display: none;
+  }
+
+  .palomita {
+    animation: none;
+  }
+}
+
+.pasos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--espacio-4);
+}
+
+.pasos a {
+  align-self: flex-start;
+  margin-top: 4px;
+}
+
+.botonOscuro,
+.botonContorno {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  padding: 0 22px;
+  border: 1px solid var(--color-tinta);
+  border-radius: var(--radio-pildora);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.botonOscuro {
+  background: var(--color-tinta);
+  color: var(--color-blanco);
+}
+
+.botonContorno {
+  background: var(--color-blanco);
+  color: var(--color-tinta);
+}
+
+.pie {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+
+.privado {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 16px 18px;
+  background: var(--color-beige);
+  border-radius: 16px;
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
+.privado strong {
+  color: var(--color-tinta);
+}
+
+@media (width < 900px) {
+  .contenido {
+    padding: var(--espacio-4) var(--espacio-4) 96px;
+  }
+
+  .columnas,
+  .pasos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .aprobado {
+    padding: 24px;
+  }
+
+  .aprobado h1 {
+    font-size: 28px;
+    line-height: 34px;
+  }
+}

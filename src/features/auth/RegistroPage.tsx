@@ -1,13 +1,13 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 import { Alert, Button, Checkbox, PasswordField, TextField } from '@/shared/components'
 import google from '@/shared/assets/icons/google.svg'
 import { fotoRegistro as foto } from './assets/fotos'
 import { AuthLayout, Encabezado, Separador } from './AuthLayout'
-import { useAuth } from './AuthProvider'
+import { esCuentaProveedor, useAuth } from './AuthProvider'
 import { mensajeGeneral } from './errores'
 import { guardarCorreoPendiente } from './correo-pendiente'
-import { TarjetaTestimonio } from './Tarjetas'
+import { TarjetaNegocio, TarjetaTestimonio } from './Tarjetas'
 import {
   REGLAS_CONTRASENA,
   validarRegistro,
@@ -29,7 +29,7 @@ const VACIO: DatosRegistro = {
 }
 
 export function RegistroPage() {
-  const { client } = useAuth()
+  const { client, session } = useAuth()
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const esProveedor = params.get('tipo') === 'proveedor'
@@ -115,11 +115,22 @@ export function RegistroPage() {
 
   const contrasenaConError = Boolean(errores.contrasena)
 
+  // Con sesión abierta, "Registrar mi negocio" sigue con el registro del negocio en la misma cuenta
+  // (una cuenta puede organizar fiestas y ser proveedor) en lugar de crear otra.
+  if (session && (esProveedor || esCuentaProveedor(session))) {
+    return <Navigate to="/proveedor/registro" replace />
+  }
+
   return (
     <AuthLayout
       foto={foto}
-      tarjeta={<TarjetaTestimonio />}
-      enlace={{ texto: '¿Ya tienes cuenta?', etiqueta: 'Inicia sesión', a: '/iniciar-sesion' }}
+      tarjeta={esProveedor ? <TarjetaNegocio /> : <TarjetaTestimonio />}
+      enlace={{
+        texto: '¿Ya tienes cuenta?',
+        etiqueta: 'Inicia sesión',
+        // Quien ya tiene cuenta y viene a registrar su negocio vuelve a ese registro al entrar.
+        a: esProveedor ? '/iniciar-sesion?desde=/proveedor/registro' : '/iniciar-sesion',
+      }}
     >
       <Encabezado titulo={esProveedor ? 'Registra tu negocio' : 'Crea tu cuenta'}>
         {esProveedor
@@ -189,9 +200,7 @@ export function RegistroPage() {
             ))}
           </ul>
         ) : (
-          <p className={f.ayuda}>
-            Mínimo 8 caracteres, con mayúscula, minúscula, un número y un símbolo.
-          </p>
+          <p className={f.ayuda}>Mínimo 8 caracteres, con letras y números.</p>
         )}
         <PasswordField
           label="Confirmar contraseña"

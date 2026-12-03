@@ -1,0 +1,312 @@
+import { useCallback, useEffect, useState } from 'react'
+import { Link, useParams } from 'react-router'
+import { useAuth } from '@/features/auth'
+import { Alert, Button } from '@/shared/components'
+import { formatDate } from '@/shared/lib/formato'
+import { nombreCategoria } from '@/features/provider/catalogo/servicio'
+import { DOCUMENTOS } from '@/features/provider/registro/documentos'
+import {
+  abrirDocumento,
+  ESTADOS,
+  leerNegocioRevision,
+  revisarNegocio,
+  type Decision,
+  type NegocioRevision,
+} from './api'
+import { MarcoAdmin } from './MarcoAdmin'
+import { PermisoFila } from './PermisoFila'
+import s from './Admin.module.css'
+
+// Bloque B1 · RF-085 · Revisar un negocio: sus datos, sus documentos (cada uno se puede marcar
+// "Bien" o "Por corregir") y la decisión: aprobar, pedir correcciones o rechazar, con una nota que
+// ve el proveedor. A la derecha, sus servicios y los permisos que subió.
+
+let avisos = 0
+
+const ESTADO_SERVICIO: Record<string, string> = {
+  publicado: 'Publicado',
+  en_revision: 'En revisión',
+  borrador: 'Borrador',
+}
+
+export function NegocioRevisionPage() {
+  const [version, setVersion] = useState(0)
+  return (
+    <MarcoAdmin seccion="solicitudes" version={version}>
+      <Revision alCambiar={() => setVersion((v) => v + 1)} />
+    </MarcoAdmin>
+  )
+}
+
+function Revision({ alCambiar }: { alCambiar: () => void }) {
+  const { id = '' } = useParams()
+  const { client } = useAuth()
+  const [n, setN] = useState<NegocioRevision>()
+  const [marcas, setMarcas] = useState<Record<string, 'aprobado' | 'rechazado'>>({})
+  const [nota, setNota] = useState('')
+  const [enviando, setEnviando] = useState<Decision | null>(null)
+  const [aviso, setAviso] = useState<{ tipo: 'success' | 'error'; texto: string; clave: number }>()
+  const avisar = (tipo: 'success' | 'error', texto: string) =>
+    setAviso({ tipo, texto, clave: ++avisos })
+
+  const aplicar = useCallback((r: NegocioRevision) => {
+    setN(r)
+    setMarcas(
+      Object.fromEntries(
+        r.documentos.map((d) => [d.id, d.status === 'rechazado' ? 'rechazado' : 'aprobado']),
+      ),
+    )
+  }, [])
+  const cargar = useCallback(
+    async () => aplicar(await leerNegocioRevision(client, id)),
+    [aplicar, client, id],
+  )
+
+  useEffect(() => {
+    let vigente = true
+    leerNegocioRevision(client, id).then(
+      (r) => vigente && aplicar(r),
+      () =>
+        vigente &&
+        setAviso({ tipo: 'error', texto: 'No pudimos cargar el negocio.', clave: ++avisos }),
+    )
+    return () => {
+      vigente = false
+    }
+  }, [aplicar, client, id])
+
+  if (!n) return <div className={s.cargando} aria-busy="true" />
+
+  const porCorregir = Object.values(marcas).filter((m) => m === 'rechazado').length
+  const enRevision = n.status === 'pendiente' && !!n.enviado
+
+  async function decidir(decision: Decision) {
+    if (decision !== 'aprobado' && nota.trim().length < 5)
+      return avisar(
+        'error',
+        decision === 'rechazado'
+          ? 'Escribe por qué se rechaza.'
+          : 'Escribe qué tiene que corregir el proveedor.',
+      )
+    if (decision === 'aprobado' && porCorregir > 0)
+      return avisar(
+        'error',
+        'Hay documentos marcados "Por corregir": pide correcciones o desmárcalos.',
+      )
+    setEnviando(decision)
+    try {
+      await revisarNegocio(client, id, decision, nota, decision === 'falta_info' ? marcas : {})
+      setNota('')
+      await cargar()
+      alCambiar()
+      avisar(
+        'success',
+        decision === 'aprobado'
+          ? `Aprobaste ${n!.nombre}. Le llegó el aviso con su bienvenida.`
+          : decision === 'falta_info'
+            ? 'Le pedimos las correcciones al proveedor.'
+            : 'Se rechazó la solicitud y se avisó al proveedor.',
+      )
+    } catch (e) {
+      avisar('error', (e as Error).message)
+    } finally {
+      setEnviando(null)
+    }
+  }
+
+  return (
+    <>
+      <nav className={s.migas} aria-label="Ruta">
+        <Link to="/admin/solicitudes">Solicitudes</Link>
+        <span aria-hidden="true">›</span>
+        <strong>{n.nombre}</strong>
+      </nav>
+      {aviso && (
+        <Alert
+          key={aviso.clave}
+          type={aviso.tipo}
+          title={aviso.texto}
+          duracion={aviso.tipo === 'success' ? 5000 : undefined}
+        />
+      )}
+      <div className={s.columnas}>
+        <div className={s.principal}>
+          <section className={s.tarjeta}>
+            <div className={s.tituloNegocio}>
+              <h1>{n.nombre}</h1>
+              <span className={s.estado} data-estado={n.status}>
+                {enRevision ? 'Por revisar' : (ESTADOS[n.status] ?? n.status)}
+              </span>
+            </div>
+            {n.descripcion && <p className={s.atenuado}>{n.descripcion}</p>}
+            <dl className={s.ficha}>
+              <div>
+                <dt>Dueño</dt>
+                <dd>{n.dueno || 'Sin nombre'}</dd>
+              </div>
+              <div>
+                <dt>Correo</dt>
+                <dd>{n.correo}</dd>
+              </div>
+              <div>
+                <dt>WhatsApp</dt>
+                <dd>{n.whatsapp ?? 'Sin registrar'}</dd>
+              </div>
+              <div>
+                <dt>Se registra como</dt>
+                <dd>{n.tipoPersona === 'moral' ? 'Empresa (persona moral)' : 'Persona física'}</dd>
+              </div>
+              <div>
+                <dt>Categorías</dt>
+                <dd>{n.categorias.map(nombreCategoria).join(', ') || 'Ninguna'}</dd>
+              </div>
+              <div>
+                <dt>Zona</dt>
+                <dd>{[n.municipio, n.estado].filter(Boolean).join(', ')}</dd>
+              </div>
+              <div>
+                <dt>Solicitud enviada</dt>
+                <dd>{n.enviado ? formatDate(n.enviado) : 'Todavía no la envía'}</dd>
+              </div>
+            </dl>
+            {n.nota && n.status !== 'aprobado' && (
+              <p className={s.notaPrevia}>Nota que le dejamos: {n.nota}</p>
+            )}
+          </section>
+
+          <section className={s.tarjeta}>
+            <h2>Documentos del negocio</h2>
+            <p className={s.atenuado}>
+              Ábrelos y revisa que se lean bien y coincidan con el nombre del dueño o de la empresa.
+              Marca los que tenga que volver a subir.
+            </p>
+            {n.documentos.length === 0 && <p className={s.vacio}>Todavía no sube documentos.</p>}
+            <ul className={s.documentos}>
+              {n.documentos.map((d) => {
+                const info = DOCUMENTOS[d.tipo as keyof typeof DOCUMENTOS]
+                return (
+                  <li key={d.id}>
+                    <div className={s.datos}>
+                      <strong>{info?.titulo ?? d.tipo}</strong>
+                      <span>
+                        {d.nombre ?? 'Documento'} · subido el {formatDate(d.subido)}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      className={s.enlace}
+                      onClick={() => void abrirDocumento(client, d.ruta, (t) => avisar('error', t))}
+                    >
+                      Ver
+                    </button>
+                    <div className={s.marca} role="radiogroup" aria-label={info?.titulo ?? d.tipo}>
+                      {(['aprobado', 'rechazado'] as const).map((m) => (
+                        <button
+                          key={m}
+                          type="button"
+                          role="radio"
+                          aria-checked={marcas[d.id] === m}
+                          data-tipo={m}
+                          onClick={() => setMarcas((x) => ({ ...x, [d.id]: m }))}
+                        >
+                          {m === 'aprobado' ? 'Bien' : 'Por corregir'}
+                        </button>
+                      ))}
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+
+          {n.status !== 'aprobado' && (
+            <section className={s.tarjeta}>
+              <h2>Tu decisión</h2>
+              <label className={s.campoNota}>
+                <span>Nota para el proveedor (para correcciones o rechazo)</span>
+                <textarea
+                  rows={3}
+                  maxLength={500}
+                  value={nota}
+                  placeholder="Ej. La INE se ve borrosa; súbela otra vez por los dos lados."
+                  onChange={(e) => setNota(e.target.value)}
+                />
+              </label>
+              <div className={s.acciones}>
+                <button
+                  type="button"
+                  className={s.rechazar}
+                  disabled={!!enviando}
+                  onClick={() => void decidir('rechazado')}
+                >
+                  Rechazar solicitud
+                </button>
+                <Button
+                  variant="secondary"
+                  loading={enviando === 'falta_info'}
+                  disabled={!!enviando}
+                  onClick={() => void decidir('falta_info')}
+                >
+                  Pedir correcciones{porCorregir ? ` (${porCorregir})` : ''}
+                </Button>
+                <Button
+                  loading={enviando === 'aprobado'}
+                  disabled={!!enviando || !n.enviado}
+                  onClick={() => void decidir('aprobado')}
+                >
+                  Aprobar negocio
+                </Button>
+              </div>
+            </section>
+          )}
+        </div>
+
+        <aside className={s.lateral}>
+          <section className={s.tarjeta}>
+            <h2>Servicios</h2>
+            {n.servicios.length === 0 ? (
+              <p className={s.atenuado}>Todavía no da de alta servicios.</p>
+            ) : (
+              <ul className={s.servicios}>
+                {n.servicios.map((x) => (
+                  <li key={x.id}>
+                    <span>
+                      <strong>{x.nombre}</strong>
+                      <small>
+                        {nombreCategoria(x.categoria)}
+                        {x.lugar ? ` · ${x.lugar}` : ''}
+                      </small>
+                    </span>
+                    <span className={s.estado} data-estado={x.estado}>
+                      {ESTADO_SERVICIO[x.estado] ?? x.estado}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+          <section className={s.tarjeta}>
+            <h2>Permisos de sus servicios</h2>
+            {n.permisos.length === 0 ? (
+              <p className={s.atenuado}>No ha subido permisos.</p>
+            ) : (
+              <ul className={s.lista}>
+                {n.permisos.map((p) => (
+                  <PermisoFila
+                    key={p.id}
+                    p={p}
+                    alCambiar={() => {
+                      void cargar()
+                      alCambiar()
+                    }}
+                    alAviso={avisar}
+                  />
+                ))}
+              </ul>
+            )}
+          </section>
+        </aside>
+      </div>
+    </>
+  )
+}

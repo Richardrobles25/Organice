@@ -1,4 +1,10 @@
-import type { RouteObject } from 'react-router'
+import {
+  NegocioRevisionPage,
+  NegociosAdminPage,
+  PermisosPage,
+  SolicitudesPage,
+} from '@/features/admin/business'
+import { Navigate, type RouteObject } from 'react-router'
 import {
   CorreoConfirmadoPage,
   IniciarSesionPage,
@@ -10,6 +16,21 @@ import {
   TerminosPage,
   VerificarCorreoPage,
 } from '@/features/auth'
+import {
+  BienvenidaPage,
+  CaptacionPage,
+  DocumentosPage,
+  EditarServicioPage,
+  GaleriaPage,
+  NuevoServicioPage,
+  PerfilNegocioPage,
+  InicioProveedorPage,
+  RegistroNegocioPage,
+  RevisionPage,
+  ServicioListoPage,
+  ServiciosPage,
+  SeccionPendientePage,
+} from '@/features/provider'
 import { InicioPage, ResultadosPage } from '@/features/search'
 import { NoEncontrada, Sistema } from './pages'
 
@@ -29,6 +50,28 @@ export const routes: RouteObject[] = [
   { path: '/recuperar/nueva', element: <NuevaContrasenaPage /> },
   { path: '/cuenta', element: <PerfilPage /> },
   { path: '/terminos', element: <TerminosPage /> },
+  // Bloque B1 · Página para proveedores y registro de su negocio (RF-056)
+  { path: '/proveedores', element: <CaptacionPage /> },
+  { path: '/proveedor/registro', element: <RegistroNegocioPage /> },
+  { path: '/proveedor/registro/documentos', element: <DocumentosPage /> },
+  { path: '/proveedor/registro/revision', element: <RevisionPage /> },
+  // Modo proveedor: inicio y sus secciones (las que aún no existen muestran "Muy pronto").
+  { path: '/admin', element: <Navigate to="/admin/solicitudes" replace /> },
+  { path: '/admin/solicitudes', element: <SolicitudesPage /> },
+  { path: '/admin/permisos', element: <PermisosPage /> },
+  { path: '/admin/negocios', element: <NegociosAdminPage /> },
+  { path: '/admin/negocios/:id', element: <NegocioRevisionPage /> },
+  { path: '/proveedor', element: <InicioProveedorPage /> },
+  { path: '/proveedor/bienvenida', element: <BienvenidaPage /> },
+  // Bloque B1 · Catálogo y precios (RF-062, RF-063)
+  { path: '/proveedor/servicios', element: <ServiciosPage /> },
+  { path: '/proveedor/servicios/nuevo', element: <NuevoServicioPage /> },
+  { path: '/proveedor/servicios/:id', element: <EditarServicioPage /> },
+  { path: '/proveedor/servicios/:id/listo', element: <ServicioListoPage /> },
+  // Bloque B1 · Mi negocio: la marca (RF-059, RF-060)
+  { path: '/proveedor/negocio', element: <PerfilNegocioPage /> },
+  { path: '/proveedor/negocio/galeria', element: <GaleriaPage /> },
+  { path: '/proveedor/:seccion', element: <SeccionPendientePage /> },
   { path: '/privacidad', element: <PrivacidadPage /> },
   { path: '*', element: <NoEncontrada /> },
 ]

@@ -1,0 +1,247 @@
+import { useEffect, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router'
+import { useAuth } from '@/features/auth'
+import { borrarBorrador, haceCuanto, leerBorrador, useBorradorAutomatico } from './borrador'
+import { Alert } from '@/shared/components'
+import { MarcoProveedor } from '../inicio/MarcoProveedor'
+import type { MiNegocio } from '../registro/api'
+import {
+  fotosDelServicio,
+  guardarServicio,
+  leerCatalogo,
+  type EstadoServicio,
+  type Foto,
+} from './api'
+import { precioBase, revisarAnticipo } from './catalogo'
+import {
+  LoQueRecibes,
+  SeccionDatos,
+  SeccionFotos,
+  SeccionPermisos,
+  SeccionPrecios,
+  VistaCliente,
+} from './Secciones'
+import {
+  aDatos,
+  desdeServicio,
+  faltaEnTarifas,
+  nombreCategoria,
+  tarifasDe,
+  type ServicioEnEdicion,
+} from './servicio'
+import styles from './Catalogo.module.css'
+import e from './EditarServicio.module.css'
+import a from './Asistente.module.css'
+
+// Bloque B1 · RF-057, RF-062 y RF-063 · Editar servicio, todo en una página (Figma · D04 · D10):
+// datos, fotos, permisos, tarifas y anticipo. Un servicio nuevo se crea con el asistente.
+
+const ETIQUETA: Record<EstadoServicio, string> = {
+  publicado: 'Publicado',
+  en_revision: 'En revisión',
+  borrador: 'Borrador',
+}
+
+let avisos = 0
+const nuevaClave = () => ++avisos
+
+export function EditarServicioPage() {
+  return (
+    <MarcoProveedor seccion="servicios">{(negocio) => <Editor negocio={negocio} />}</MarcoProveedor>
+  )
+}
+
+function Editor({ negocio }: { negocio: MiNegocio }) {
+  const { id = '' } = useParams()
+  const { client, session } = useAuth()
+  const cuenta = session?.user.id
+  const navigate = useNavigate()
+  const [s, setS] = useState<ServicioEnEdicion>()
+  /** Lo que está en la base; si `s` es distinto, se guarda un borrador en el navegador. */
+  const [guardado, setGuardado] = useState<ServicioEnEdicion>()
+  const [recuperado, setRecuperado] = useState<number | null>(null)
+  const [estado, setEstado] = useState<EstadoServicio>('borrador')
+  const [fotos, setFotos] = useState<Foto[]>([])
+  const [guardando, setGuardando] = useState(false)
+  const [aviso, setAviso] = useState<{ tipo: 'error' | 'success'; texto: string; clave: number }>()
+  const error = (texto: string) => setAviso({ tipo: 'error', texto, clave: nuevaClave() })
+
+  useEffect(() => {
+    let vigente = true
+    async function cargar() {
+      const encontrado = (await leerCatalogo(client)).find((x) => x.id === id)
+      if (!vigente) return
+      if (!encontrado) return navigate('/proveedor/servicios', { replace: true })
+      const base = desdeServicio(encontrado)
+      const local = cuenta ? leerBorrador(cuenta, id) : null
+      setGuardado(base)
+      setS(local?.s ?? base)
+      setRecuperado(local?.cuando ?? null)
+      setEstado(encontrado.estado)
+      setFotos(await fotosDelServicio(client, id))
+    }
+    cargar().catch(() => vigente && error('No pudimos cargar el servicio. Recarga la página.'))
+    return () => {
+      vigente = false
+    }
+  }, [client, id, navigate, cuenta])
+
+  useBorradorAutomatico(cuenta, id, s, guardado)
+
+  if (!s) return <div className={e.cargando} aria-busy="true" />
+  const cambiar = (cambio: Partial<ServicioEnEdicion>) => setS((x) => (x ? { ...x, ...cambio } : x))
+
+  async function guardar(publicar: boolean, servicio: ServicioEnEdicion = s!) {
+    if (servicio.nombre.trim().length < 2) return error('Escribe el nombre del servicio.')
+    const tarifas = tarifasDe(servicio)
+    const falta = faltaEnTarifas(servicio, publicar)
+    if (falta) return error(falta)
+    const r = revisarAnticipo(Number(servicio.pct), precioBase(tarifas))
+    if (!r.ok) return error(`Anticipo: ${r.mensaje}`)
+    setGuardando(true)
+    try {
+      await guardarServicio(client, id, aDatos(servicio, publicar))
+      // Ya está en la base: el borrador del navegador sobra.
+      setGuardado(servicio)
+      setRecuperado(null)
+      if (cuenta) borrarBorrador(cuenta, id)
+      const nuevo = (await leerCatalogo(client)).find((x) => x.id === id)
+      const est = nuevo?.estado ?? 'borrador'
+      setEstado(est)
+      setAviso({
+        tipo: 'success',
+        texto:
+          est === 'publicado'
+            ? 'Cambios guardados. Tu servicio está publicado.'
+            : est === 'en_revision'
+              ? 'Guardado. Se publica en cuanto aprobemos sus permisos.'
+              : 'Guardado como borrador.',
+        clave: nuevaClave(),
+      })
+    } catch (err) {
+      const m = (err as { message?: string }).message
+      error(m ? `${m}.` : 'No pudimos guardar. Inténtalo de nuevo.')
+    } finally {
+      setGuardando(false)
+    }
+  }
+
+  // Mientras esté publicado o en revisión, guardar conserva esa intención.
+  const quierePublicar = estado !== 'borrador'
+
+  return (
+    <div className={e.pagina}>
+      <nav className={e.migas} aria-label="Ruta">
+        <Link to="/proveedor/servicios">Tus servicios</Link> <span aria-hidden="true">›</span>{' '}
+        <strong>{s.nombre.trim() || 'Servicio'}</strong>
+      </nav>
+
+      <header className={styles.cabecera}>
+        <div>
+          <h1>{s.nombre.trim() || 'Servicio'}</h1>
+          <p className={styles.atenuado}>
+            {nombreCategoria(s.categoria)} ·{' '}
+            <span
+              className={a.estado}
+              data-estado={estado === 'en_revision' ? 'en-revision' : estado}
+            >
+              {ETIQUETA[estado]}
+            </span>
+          </p>
+        </div>
+        <div className={e.acciones}>
+          <Link className={styles.botonContorno} to="/proveedor/servicios">
+            Cancelar
+          </Link>
+          {quierePublicar ? (
+            <button
+              type="button"
+              className={styles.botonOscuro}
+              disabled={guardando}
+              onClick={() => void guardar(true)}
+            >
+              Guardar cambios
+            </button>
+          ) : (
+            <>
+              <button
+                type="button"
+                className={styles.botonContorno}
+                disabled={guardando}
+                onClick={() => void guardar(false)}
+              >
+                Guardar borrador
+              </button>
+              <button
+                type="button"
+                className={styles.botonOscuro}
+                disabled={guardando}
+                onClick={() => void guardar(true)}
+              >
+                Publicar
+              </button>
+            </>
+          )}
+        </div>
+      </header>
+
+      {aviso && (
+        <Alert
+          key={aviso.clave}
+          type={aviso.tipo}
+          title={aviso.texto}
+          duracion={aviso.tipo === 'success' ? 5000 : undefined}
+          onCerrar={aviso.tipo === 'success' ? () => setAviso(undefined) : undefined}
+        />
+      )}
+
+      <div className={e.columnas}>
+        <div className={e.principal}>
+          {recuperado && (
+            <div className={a.recuperado} role="status">
+              <span>
+                Recuperamos lo que llevabas sin guardar ({haceCuanto(recuperado)}). Se guarda solo
+                mientras escribes.
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setS(guardado)
+                  if (cuenta) borrarBorrador(cuenta, id)
+                  setRecuperado(null)
+                }}
+              >
+                Descartar
+              </button>
+            </div>
+          )}
+          <SeccionDatos s={s} cambiar={cambiar} />
+          <SeccionFotos
+            negocio={negocio.id}
+            servicio={id}
+            fotos={fotos}
+            alCambiar={setFotos}
+            alError={error}
+          />
+          <SeccionPermisos
+            negocio={negocio.id}
+            servicio={id}
+            s={s}
+            cambiar={cambiar}
+            guardarRespuestas={async (c) => {
+              await guardarServicio(client, id, aDatos({ ...s, ...c }, false))
+              // Guardar respuestas como borrador no debe despublicar: se vuelve a pedir si estaba.
+              if (quierePublicar) await guardar(true, { ...s, ...c })
+            }}
+            alError={error}
+          />
+          <SeccionPrecios s={s} cambiar={cambiar} servicio={id} />
+        </div>
+        <aside className={e.lateral}>
+          <VistaCliente s={s} fotos={fotos} conPrecio servicio={id} />
+          <LoQueRecibes s={s} />
+        </aside>
+      </div>
+    </div>
+  )
+}

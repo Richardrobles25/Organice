@@ -1,10 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Navigate, NavLink, useLocation } from 'react-router'
-import { Alert, AppHeader, Button, Checkbox, TextField } from '@/shared/components'
+import { Alert, AppHeader, Button, Checkbox, TextField, PhoneField } from '@/shared/components'
 import avatarVacio from './assets/avatar-grande.svg'
 import puntoVerde from './assets/punto-verde.svg'
 import { useAuth } from './AuthProvider'
 import { mensajeGeneral } from './errores'
+import { CargaArchivos } from '@/features/media'
+import { urlPublica } from '@/shared/lib/archivos'
+import { aInternacional, leerTelefono, numeroCompleto } from '@/shared/lib/telefono'
 import styles from './Perfil.module.css'
 
 // RF-009 · Ver y editar el perfil personal: nombre, apellidos, teléfono, fecha de nacimiento,
@@ -96,10 +99,22 @@ function nacimientoValido(valor: string): boolean {
   return !Number.isNaN(fecha) && valor >= '1900-01-01' && fecha <= Date.now()
 }
 
-/** Acepta 10 dígitos de México, con o sin +52, espacios o guiones. */
+/** Teléfono completo para su país (o vacío: es opcional). */
 function telefonoValido(valor: string): boolean {
-  const digitos = valor.replace(/\D/g, '').replace(/^52(?=\d{10}$)/, '')
-  return digitos.length === 10
+  const tel = leerTelefono(valor)
+  return !tel.numero || numeroCompleto(tel)
+}
+
+/**
+ * Lo que se guarda: formato internacional, o nada si se dejó vacío. Si es el mismo número que ya
+ * estaba (aunque guardado en otro formato, como "311 555 0123"), se deja tal cual para no perder
+ * su verificación.
+ */
+function telefonoParaGuardar(valor: string, guardado: string | null | undefined): string | null {
+  const tel = leerTelefono(valor)
+  if (!tel.numero) return null
+  const nuevo = aInternacional(tel)
+  return guardado && aInternacional(leerTelefono(guardado)) === nuevo ? guardado : nuevo
 }
 
 export function PerfilPage() {
@@ -193,15 +208,25 @@ function Perfil({
     if (estado === 'guardado') setEstado('listo')
   }
 
+  /** Foto de perfil nueva (RF-009): ya subida a `publico/usuarios/<id>/`, se guarda su enlace. */
+  async function cambiarFoto(ruta: string) {
+    const url = urlPublica(client, ruta)
+    const { error } = await client.from('profiles').update({ avatar_url: url }).eq('id', usuarioId)
+    if (error) {
+      setAviso('No pudimos guardar tu foto. Inténtalo de nuevo.')
+      return
+    }
+    setPerfil((p) => (p ? { ...p, avatar_url: url } : p))
+  }
+
   async function guardar(e: FormEvent) {
     e.preventDefault()
     setIntento((n) => n + 1)
     const encontrados = {
       nombre: datos.nombre.trim().length < 2 ? 'Escribe tu nombre.' : undefined,
-      telefono:
-        datos.telefono.trim() && !telefonoValido(datos.telefono)
-          ? 'Escribe un teléfono de 10 dígitos, como 311 555 0123.'
-          : undefined,
+      telefono: telefonoValido(datos.telefono)
+        ? undefined
+        : `El número de ${leerTelefono(datos.telefono).pais.nombre} lleva ${leerTelefono(datos.telefono).pais.digitos} dígitos.`,
       nacimiento: nacimientoValido(datos.nacimiento)
         ? undefined
         : 'Revisa la fecha: no puede ser en el futuro.',
@@ -214,7 +239,7 @@ function Perfil({
     const cambios = {
       full_name: datos.nombre.trim(),
       last_name: datos.apellidos.trim() || null,
-      phone: datos.telefono.trim() || null,
+      phone: telefonoParaGuardar(datos.telefono, perfil?.phone),
       birth_date: datos.nacimiento || null,
       favorite_event_type: datos.tipo,
     }
@@ -302,11 +327,16 @@ function Perfil({
               className={styles.avatar}
             />
             <div className={styles.fotoAcciones}>
-              {/* Subir fotos necesita los permisos de archivos (Storage), que aún no existen. */}
-              <Button variant="secondary" disabled>
-                Cambiar foto
-              </Button>
-              <p>JPG o PNG, máximo 5 MB. Muy pronto podrás subir tu foto.</p>
+              <CargaArchivos
+                compacto
+                cubeta="publico"
+                carpeta={`usuarios/${usuarioId}`}
+                tipo="foto"
+                textoBoton="Cambiar foto"
+                disabled={estado === 'cargando'}
+                onSubido={(ruta) => void cambiarFoto(ruta)}
+              />
+              <p>JPG, PNG o WebP, hasta 10 MB. La achicamos para que cargue rápido.</p>
             </div>
           </section>
 
@@ -334,15 +364,11 @@ function Perfil({
               />
             </div>
             <div className={styles.fila}>
-              <TextField
+              <PhoneField
                 label="Teléfono"
-                name="telefono"
-                type="tel"
                 autoComplete="tel"
-                inputMode="tel"
-                placeholder="311 555 0123"
                 value={datos.telefono}
-                onChange={(e) => cambiar({ telefono: e.target.value })}
+                onChange={(valor) => cambiar({ telefono: valor })}
                 error={errores.telefono}
                 disabled={estado === 'cargando'}
                 trailing={telefonoVerificado ? <Verificado /> : undefined}

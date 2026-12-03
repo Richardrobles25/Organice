@@ -110,3 +110,23 @@
   transform-origin: left;
   animation: var(--anim-tiempo) var(--duracion) linear forwards;
 }
+
+/* "Revisa tu correo" (recuperar): el correo escrito, para notar un error de dedo. */
+.correoEnviado {
+  font-weight: 600;
+  color: var(--color-tinta);
+  overflow-wrap: anywhere;
+}
+
+/* Enlace con forma de texto que no navega ("¿No es tu correo? Corrígelo"). */
+.enlaceBoton {
+  padding: 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-tinta);
+  text-decoration: underline;
+  cursor: pointer;
+}

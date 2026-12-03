@@ -29,14 +29,14 @@
   background-color: #cfc6ba;
   background-size: cover;
   background-position: center;
-  animation: foto-entra 1100ms var(--curva-suave) both;
+  animation: foto-entra var(--mov-lento) ease-out both;
 }
 
-/* La foto entra desvaneciéndose y "acercándose" un poco, como al enfocar una cámara. */
+/* La foto entra solo desvaneciéndose. Sin cambiar de tamaño: un "acercamiento" se cortaba al
+   terminar la transición entre pantallas y la foto daba un salto a su tamaño normal. */
 @keyframes foto-entra {
   from {
     opacity: 0;
-    transform: scale(1.06);
   }
 }
 

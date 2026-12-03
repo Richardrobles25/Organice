@@ -1,0 +1,531 @@
+/* Figma · D04 · Registro proveedor · paso 2 · documentos y Solicitud · en revisión. */
+.columnas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: var(--espacio-4);
+  align-items: start;
+  max-width: 1080px;
+}
+
+.principal,
+.lateral {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-4);
+}
+
+.lateral {
+  position: sticky;
+  top: var(--espacio-5);
+}
+
+.cabecera h1 {
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 34px;
+}
+
+.documento {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-3);
+}
+
+.titulo {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: center;
+}
+
+.titulo h2 {
+  font-size: 17px !important;
+  line-height: 22px !important;
+}
+
+.titulo p {
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
+.icono {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  background: var(--color-beige);
+  border-radius: 12px;
+  font-size: 18px;
+  transition: background-color var(--mov-medio) var(--curva-suave);
+}
+
+.icono[data-listo] {
+  background: var(--color-tinta);
+  color: var(--color-blanco);
+  animation: var(--anim-crecer) var(--mov-medio) var(--curva-rebote);
+}
+
+.estado {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  padding: 3px 10px;
+  background: var(--color-fondo-claro);
+  border-radius: var(--radio-pildora);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.estado[data-estado='listo'] {
+  background: none;
+  color: var(--color-secundario);
+}
+
+.estado[data-estado='falta'] {
+  background: var(--color-beige);
+}
+
+.estado[data-estado='error'] {
+  background: rgb(217 59 59 / 10%);
+  color: var(--color-ocupado);
+}
+
+.archivo {
+  display: flex;
+  gap: var(--espacio-3);
+  align-items: center;
+  padding: 12px 14px;
+  background: var(--color-fondo-claro);
+  border-radius: 12px;
+  font-size: 14px;
+}
+
+.nombre {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.boton {
+  padding: 6px 16px;
+  background: var(--color-blanco);
+  border: 1px solid var(--color-tinta);
+  border-radius: var(--radio-pildora);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.quitar {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  background: none;
+  border: 0;
+  border-radius: 50%;
+  font-size: 18px;
+  color: var(--color-secundario);
+  cursor: pointer;
+}
+
+.quitar:hover {
+  background: var(--color-borde);
+}
+
+.cancelar {
+  align-self: flex-start;
+  padding: 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-size: 13px;
+  color: var(--color-secundario);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.resumen {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.avance {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.avance span:last-child {
+  color: var(--color-secundario);
+}
+
+.barra {
+  height: 6px;
+  overflow: hidden;
+  background: var(--color-fondo-claro);
+  border-radius: var(--radio-pildora);
+}
+
+.barra span {
+  display: block;
+  height: 100%;
+  background: var(--color-tinta);
+  border-radius: inherit;
+  transition: width var(--mov-lento) var(--curva-suave);
+}
+
+.lista {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 4px 0;
+  padding: 0 0 14px;
+  border-bottom: 1px solid var(--color-borde);
+  list-style: none;
+  font-size: 14px;
+}
+
+.lista li {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  justify-content: space-between;
+  color: var(--color-tinta);
+}
+
+/* El estado de cada documento va como palabra a la derecha. */
+.lista li small {
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--color-secundario);
+}
+
+.lista li[data-estado='falta'] small {
+  color: #8b6f4e; /* beige oscuro, como "Hazte proveedor" */
+}
+
+.lista li[data-estado='error'] small {
+  color: var(--color-ocupado);
+}
+
+.nota {
+  font-size: 12px;
+  color: var(--color-secundario);
+}
+
+/* Paso 3 · en revisión */
+.pildora {
+  display: inline-flex;
+  align-self: flex-start;
+  gap: 6px;
+  align-items: center;
+  padding: 3px 10px;
+  background: var(--color-beige);
+  border-radius: var(--radio-pildora);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.pildora[data-estado='correcciones'] {
+  background: rgb(217 59 59 / 10%);
+  color: var(--color-ocupado);
+}
+
+.encabezado {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-3);
+}
+
+.encabezado h1 {
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 36px;
+}
+
+.pasosRevision {
+  display: flex;
+  flex-direction: column;
+  margin: var(--espacio-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pasosRevision li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 12px;
+  padding-bottom: 20px;
+}
+
+.pasosRevision li:last-child {
+  padding-bottom: 0;
+}
+
+.pasosRevision li::after {
+  content: '';
+  position: absolute;
+  top: 22px;
+  bottom: 0;
+  left: 10px;
+  width: 2px;
+  background: var(--color-tinta);
+}
+
+.pasosRevision li[data-estado='siguiente']::after,
+.pasosRevision li[data-estado='actual']::after,
+.pasosRevision li:last-child::after {
+  background: var(--color-borde);
+}
+
+.pasosRevision li:last-child::after {
+  display: none;
+}
+
+.punto {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--color-borde);
+  border-radius: 50%;
+  font-size: 11px;
+  background: var(--color-blanco);
+}
+
+[data-estado='listo'] > .punto {
+  background: var(--color-tinta);
+  border-color: var(--color-tinta);
+  color: var(--color-blanco);
+}
+
+[data-estado='actual'] > .punto {
+  border-color: var(--color-tinta);
+}
+
+[data-estado='actual'] > .punto {
+  font-weight: 600;
+}
+
+.pasosRevision strong {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.pasosRevision small {
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
+[data-estado='siguiente'] strong {
+  color: var(--color-secundario);
+}
+
+.datos {
+  margin: 0;
+}
+
+.datos div {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.datos div:last-child {
+  border-bottom: 0;
+}
+
+.datos dt {
+  font-size: 12px;
+  color: var(--color-secundario);
+}
+
+.datos dd {
+  margin: 2px 0 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.sobretitulo {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--color-secundario);
+}
+
+.espera {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 16px 18px;
+  background: var(--color-beige);
+  border-radius: 16px;
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
+.espera strong {
+  color: var(--color-tinta);
+}
+
+@media (width < 900px) {
+  .columnas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lateral {
+    position: static;
+  }
+
+  .titulo {
+    grid-template-columns: 40px minmax(0, 1fr);
+  }
+
+  .titulo .estado {
+    grid-column: 2;
+    justify-self: start;
+  }
+
+  .archivo {
+    flex-wrap: wrap;
+  }
+
+  .nombre {
+    flex-basis: 100%;
+  }
+}
+
+/* "← Regresar" y "Cancelar solicitud" (Figma · D04 · paso 2 y paso 3). */
+.regresar {
+  align-self: flex-start;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-secundario);
+  text-decoration: none;
+}
+
+.regresar:hover {
+  color: var(--color-tinta);
+}
+
+.cancelarSolicitud {
+  align-self: center;
+  padding: 6px 10px;
+  background: none;
+  border: 0;
+  border-radius: var(--radio-pildora);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-ocupado);
+  cursor: pointer;
+}
+
+.cancelarSolicitud:hover {
+  text-decoration: underline;
+}
+
+.capa {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: var(--espacio-4);
+  background: rgb(23 24 26 / 45%);
+  animation: var(--anim-aparecer) var(--mov-medio) var(--curva-suave) both;
+}
+
+.dialogo {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(520px, 100%);
+  padding: 28px;
+  background: var(--color-blanco);
+  border-radius: 24px;
+  box-shadow: 0 16px 48px rgb(0 0 0 / 18%);
+  animation: var(--anim-subir) var(--mov-medio) var(--curva-suave) both;
+}
+
+.dialogo h2 {
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.dialogo p {
+  font-size: 15px;
+  color: var(--color-secundario);
+}
+
+/* Los dos botones abajo, del mismo ancho; en celular, uno sobre otro. */
+.dialogoBotones {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding-top: 12px;
+}
+
+.botonSeguir,
+.botonCancelar {
+  height: 46px;
+  padding: 0 22px;
+  border: 1px solid var(--color-tinta);
+  border-radius: var(--radio-pildora);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.botonSeguir {
+  background: var(--color-blanco);
+  color: var(--color-tinta);
+}
+
+.botonCancelar {
+  background: var(--color-ocupado);
+  border-color: var(--color-ocupado);
+  color: var(--color-blanco);
+}
+
+.botonSeguir:disabled,
+.botonCancelar:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+@media (width < 600px) {
+  .dialogoBotones {
+    grid-template-columns: 1fr;
+  }
+
+  /* El que confirma arriba, al alcance del pulgar el de seguir. */
+  .botonCancelar {
+    order: -1;
+  }
+}
+
+/* Nota de administración al pedir correcciones (RF-085). */
+.notaRevision {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 16px;
+  background: var(--color-beige);
+  border-radius: 14px;
+  font-size: 14px;
+}
+
+.notaRevision strong {
+  font-size: 13px;
+  font-weight: 600;
+}

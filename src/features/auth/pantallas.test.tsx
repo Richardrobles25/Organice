@@ -101,8 +101,10 @@ describe('registro (RF-001)', () => {
         },
       },
     })
-    await waitFor(() => expect(router.state.location.pathname).toBe('/verificar-correo'))
-    expect(screen.getByText('ana@ejemplo.test')).toBeInTheDocument()
+    await waitFor(() => expect(router.state.location.pathname).toBe('/verificar-correo'), {
+      timeout: 3000,
+    })
+    expect(await screen.findByText('ana@ejemplo.test', {}, { timeout: 3000 })).toBeInTheDocument()
   })
 
   it('desde "Registrar mi negocio" crea la cuenta como proveedor', async () => {
@@ -127,12 +129,15 @@ describe('registro (RF-001)', () => {
     const router = abrir('/registro?tipo=proveedor')
     await llenarRegistro(user)
     await user.click(screen.getByRole('button', { name: 'Crear cuenta' }))
-    await waitFor(() => expect(router.state.location.pathname).toBe('/verificar-correo'))
-    expect(screen.getByRole('link', { name: 'Cámbialo' })).toHaveAttribute(
+    await waitFor(() => expect(router.state.location.pathname).toBe('/verificar-correo'), {
+      timeout: 3000,
+    })
+    // La pantalla nueva entra con transición: se espera a que esté dibujada.
+    expect(await screen.findByRole('link', { name: 'Cámbialo' })).toHaveAttribute(
       'href',
       '/registro?tipo=proveedor',
     )
-    await user.click(screen.getByRole('button', { name: 'Cambiar correo' }))
+    await user.click(await screen.findByRole('button', { name: 'Cambiar correo' }))
     expect(router.state.location.search).toBe('?tipo=proveedor')
   })
 
@@ -172,7 +177,45 @@ describe('inicio de sesión (RF-006)', () => {
       body: { email: 'ana@ejemplo.test', password: 'Fiesta-2027' },
     })
     expect(falso.auth.setSession).toHaveBeenCalledWith({ access_token: 'a', refresh_token: 'r' })
-    await waitFor(() => expect(router.state.location.pathname).toBe('/'))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'), { timeout: 3000 })
+  })
+
+  it('una cuenta de proveedor que inicia sesión también llega al Inicio', async () => {
+    falso.functions.invoke.mockResolvedValue(
+      respuestaFuncion(200, { access_token: 'a', refresh_token: 'r' }),
+    )
+    falso.auth.getSession.mockResolvedValue({
+      data: { session: { user: { id: 'p1', user_metadata: { account_type: 'proveedor' } } } },
+    })
+    const user = userEvent.setup()
+    const router = abrir('/iniciar-sesion')
+    const visitadas: string[] = []
+    router.subscribe((estado) => visitadas.push(estado.location.pathname))
+    await entrar(user)
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'), { timeout: 3000 })
+    expect(visitadas).not.toContain('/proveedor/registro')
+  })
+
+  it('al entrar desde "Registra tu negocio" vuelve al registro del negocio, nunca a otra página', async () => {
+    falso.functions.invoke.mockResolvedValue(
+      respuestaFuncion(200, { access_token: 'a', refresh_token: 'r' }),
+    )
+    const user = userEvent.setup()
+    const router = abrir('/iniciar-sesion?desde=/proveedor/registro')
+    const visitadas: string[] = []
+    router.subscribe((estado) => visitadas.push(estado.location.pathname))
+    await entrar(user)
+    await waitFor(() => expect(visitadas).toContain('/proveedor/registro'), { timeout: 3000 })
+  })
+
+  it('ignora un ?desde= que apunte fuera de la app', async () => {
+    falso.functions.invoke.mockResolvedValue(
+      respuestaFuncion(200, { access_token: 'a', refresh_token: 'r' }),
+    )
+    const user = userEvent.setup()
+    const router = abrir('/iniciar-sesion?desde=//sitio-falso.com')
+    await entrar(user)
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'), { timeout: 3000 })
   })
 
   it('avisa si el correo o la contraseña están mal', async () => {
@@ -213,7 +256,9 @@ describe('inicio de sesión (RF-006)', () => {
     const user = userEvent.setup()
     const router = abrir('/iniciar-sesion')
     await entrar(user)
-    await waitFor(() => expect(router.state.location.pathname).toBe('/verificar-correo'))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/verificar-correo'), {
+      timeout: 3000,
+    })
     expect(
       screen.getByText('Antes de iniciar sesión, abre el enlace que te enviamos.'),
     ).toBeInTheDocument()
@@ -233,7 +278,9 @@ describe('"Recordarme" (RF-006)', () => {
     localStorage.setItem('organice:sesion-temporal', '1')
     // Navegador nuevo: sessionStorage vacío y ninguna otra pestaña abierta.
     abrir('/')
-    await waitFor(() => expect(falso.auth.signOut).toHaveBeenCalledWith({ scope: 'local' }))
+    await waitFor(() => expect(falso.auth.signOut).toHaveBeenCalledWith({ scope: 'local' }), {
+      timeout: 3000,
+    })
   })
 
   it('sin marcarlo, abrir otra pestaña NO cierra la sesión', async () => {

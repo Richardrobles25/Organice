@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import logo from '../assets/img/logo-tinta.png'
 import partyHat from '../assets/icons/gorro.svg'
 import { Icon } from './Icon'
@@ -6,19 +6,41 @@ import styles from './AppHeader.module.css'
 
 export type NavLink = { label: string; href: string; active?: boolean; badge?: number }
 
+/** Interruptor "Modo proveedor" arriba del menú de cuenta (solo con el negocio aprobado). */
+export type MenuProveedor = { activo: boolean; onCambiar: (activo: boolean) => void }
+
 type Props = {
   links: NavLink[]
   notifications?: number
   searchHref?: string
   notificationsHref?: string
   accountHref?: string
+  /** Inicio al que lleva el logo ("/" o, en modo proveedor, "/proveedor"). */
+  logoHref?: string
+  /** Etiqueta junto al logo, como "Proveedor" en el modo proveedor. */
+  etiqueta?: string
+  /**
+   * "Hazte proveedor": enlace de texto beige junto a la lupa (sin sesión o cuenta de cliente sin
+   * negocio aprobado). Es a dónde lleva: la página para proveedores o el punto del registro.
+   */
+  hazteProveedor?: string
   /** Sin sesión iniciada: en lugar de notificaciones y perfil, enseña Iniciar sesión y Registrarse. */
   guest?: boolean
-  /** Con sesión: el botón de perfil abre el menú de cuenta con "Cerrar sesión". */
-  account?: { name: string; onSignOut: () => void }
+  /**
+   * Con sesión: el botón de perfil abre el menú de cuenta con "Cerrar sesión". `items` reemplaza
+   * las opciones (las del modo proveedor) y `proveedor` agrega el interruptor "Modo proveedor".
+   */
+  account?: {
+    name: string
+    /** Debajo del nombre; por defecto "Ver mi perfil". */
+    subtitle?: string
+    onSignOut: () => void
+    proveedor?: MenuProveedor
+    items?: { label: string; href: string; badge?: number }[]
+  }
 }
 
-const MENU_CUENTA = [
+const MENU_CUENTA: { label: string; href: string; badge?: number }[] = [
   { label: 'Mi perfil', href: '/cuenta' },
   { label: 'Mis eventos', href: '/cuenta/eventos' },
   { label: 'Mis reservas', href: '/reservas' },
@@ -33,11 +55,37 @@ export function AppHeader({
   searchHref = '/buscar',
   notificationsHref = '/notificaciones',
   accountHref = '/cuenta',
+  logoHref = '/',
+  etiqueta,
+  hazteProveedor,
   guest = false,
   account,
 }: Props) {
   const [menu, setMenu] = useState(false)
   const [cuenta, setCuenta] = useState(false)
+  const botonCuenta = useRef<HTMLButtonElement>(null)
+  const menuCuenta = useRef<HTMLDivElement>(null)
+
+  // El menú de cuenta se cierra con un clic fuera de él o con Escape.
+  useEffect(() => {
+    if (!cuenta) return
+    const alTocar = (e: PointerEvent) => {
+      const donde = e.target as Node
+      if (!menuCuenta.current?.contains(donde) && !botonCuenta.current?.contains(donde))
+        setCuenta(false)
+    }
+    const alTeclear = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      setCuenta(false)
+      botonCuenta.current?.focus()
+    }
+    document.addEventListener('pointerdown', alTocar)
+    document.addEventListener('keydown', alTeclear)
+    return () => {
+      document.removeEventListener('pointerdown', alTocar)
+      document.removeEventListener('keydown', alTeclear)
+    }
+  }, [cuenta])
 
   const avatar = (
     <>
@@ -50,8 +98,9 @@ export function AppHeader({
 
   return (
     <header className={styles.header}>
-      <a className={styles.logo} href="/">
+      <a className={styles.logo} href={logoHref}>
         <img src={logo} alt="ORGANICE" width={156} height={52} />
+        {etiqueta && <span className={styles.etiqueta}>{etiqueta}</span>}
       </a>
       <nav className={styles.links} aria-label="Principal">
         {links.map((link) => (
@@ -63,6 +112,11 @@ export function AppHeader({
       </nav>
       {guest ? (
         <div className={styles.actions}>
+          {hazteProveedor && (
+            <a className={`${styles.hazte} ${styles.soloAncho}`} href={hazteProveedor}>
+              Hazte proveedor
+            </a>
+          )}
           <a className={styles.round} href={searchHref} aria-label="Buscar">
             <Icon name="search" />
           </a>
@@ -101,11 +155,21 @@ export function AppHeader({
               ))}
               <a href="/iniciar-sesion">Iniciar sesión</a>
               <a href="/registro">Registrarse</a>
+              {hazteProveedor && (
+                <a className={styles.hazte} href={hazteProveedor}>
+                  Hazte proveedor
+                </a>
+              )}
             </nav>
           )}
         </div>
       ) : (
         <div className={styles.actions}>
+          {hazteProveedor && (
+            <a className={`${styles.hazte} ${styles.soloAncho}`} href={hazteProveedor}>
+              Hazte proveedor
+            </a>
+          )}
           <a
             className={styles.round}
             href={notificationsHref}
@@ -126,6 +190,7 @@ export function AppHeader({
           {account ? (
             <>
               <button
+                ref={botonCuenta}
                 type="button"
                 className={`${styles.account} ${styles.boton}`}
                 aria-label="Mi cuenta"
@@ -135,19 +200,48 @@ export function AppHeader({
                 {avatar}
               </button>
               {cuenta && (
-                <div className={styles.menuCuenta} role="menu" aria-label="Mi cuenta">
+                <div
+                  ref={menuCuenta}
+                  className={styles.menuCuenta}
+                  role="menu"
+                  aria-label="Mi cuenta"
+                >
                   <a className={styles.quien} href={accountHref}>
                     <span className={styles.avatar}>
                       <Icon name="user" size={18} />
                     </span>
                     <span>
                       <strong>{account.name}</strong>
-                      <small>Ver mi perfil</small>
+                      <small>{account.subtitle ?? 'Ver mi perfil'}</small>
                     </span>
                   </a>
-                  {MENU_CUENTA.map((item) => (
+                  {account.proveedor && (
+                    <button
+                      type="button"
+                      role="menuitemcheckbox"
+                      aria-checked={account.proveedor.activo}
+                      className={styles.modo}
+                      onClick={() => {
+                        const p = account.proveedor
+                        setCuenta(false)
+                        if (p) p.onCambiar(!p.activo)
+                      }}
+                    >
+                      <span>
+                        <strong>Modo proveedor</strong>
+                        <small>
+                          {account.proveedor.activo
+                            ? 'Administrando tu negocio'
+                            : 'Administra tu negocio'}
+                        </small>
+                      </span>
+                      <span className={styles.interruptor} aria-hidden="true" />
+                    </button>
+                  )}
+                  {(account.items ?? MENU_CUENTA).map((item) => (
                     <a key={item.href} href={item.href} role="menuitem">
                       {item.label}
+                      {!!item.badge && <span className={styles.count}>{item.badge}</span>}
                     </a>
                   ))}
                   <hr />
@@ -161,6 +255,20 @@ export function AppHeader({
                   <button type="button" role="menuitem" onClick={account.onSignOut}>
                     Cerrar sesión
                   </button>
+                  {hazteProveedor && (
+                    // En celular no cabe en el encabezado: va al final del menú (Figma · menú lateral).
+                    <a
+                      className={`${styles.proveedor} ${styles.soloMovil}`}
+                      href={hazteProveedor}
+                      role="menuitem"
+                    >
+                      <span>
+                        <strong>Hazte proveedor</strong>
+                        <small>Publica tu negocio y recibe reservas</small>
+                      </span>
+                      <span aria-hidden="true">›</span>
+                    </a>
+                  )}
                 </div>
               )}
             </>

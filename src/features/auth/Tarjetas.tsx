@@ -1,4 +1,5 @@
 import iconoCalendario from './assets/icono-calendario.svg'
+import iconoCorreo from './assets/icono-correo.svg'
 import iconoCandado from './assets/icono-candado.svg'
 import iconoLlave from './assets/icono-llave.svg'
 import iconoRelojChico from './assets/icono-reloj-chico.svg'
@@ -23,6 +24,44 @@ const BENEFICIOS = [
     texto: 'Conversaciones y cotizaciones.',
   },
 ]
+
+const PASOS_NEGOCIO = [
+  { icono: iconoCorreo, titulo: 'Crea tu cuenta', texto: 'Y confirma tu correo con un clic.' },
+  {
+    icono: iconoMensaje,
+    titulo: 'Tu negocio',
+    texto: 'Qué ofreces, dónde estás y tu WhatsApp.',
+  },
+  {
+    icono: iconoCandado,
+    titulo: 'Documentos',
+    texto: 'INE, comprobante de domicilio y RFC.',
+  },
+  { icono: iconoRelojChico, titulo: 'Revisión', texto: 'Tarda de 24 a 48 horas; luego publicas.' },
+]
+
+/** Registro de negocio: lo que sigue para publicarse (en lugar de reseñas de clientes). */
+export function TarjetaNegocio() {
+  return (
+    <>
+      <p className={styles.etiqueta}>PARA TU NEGOCIO</p>
+      <p className={styles.tituloTarjeta}>Registrarte toma 10 minutos</p>
+      <ul className={styles.lista}>
+        {PASOS_NEGOCIO.map((b) => (
+          <li key={b.titulo}>
+            <span className={styles.icono}>
+              <img src={b.icono} alt="" width={22} height={22} />
+            </span>
+            <span className={styles.textos}>
+              <strong>{b.titulo}</strong>
+              <span>{b.texto}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </>
+  )
+}
 
 const MOTIVOS_BLOQUEO = [
   {

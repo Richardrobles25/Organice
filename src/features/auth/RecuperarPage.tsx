@@ -68,8 +68,20 @@ export function RecuperarPage() {
       <AuthLayout foto={foto} tarjeta={<TarjetaProteccion />} enlace={ENLACE_RECORDASTE} centrado>
         <IconoGrande src={iconoCorreo} />
         <Encabezado titulo="Revisa tu correo">
-          Si ese correo tiene una cuenta, recibirás un enlace en unos minutos. Vence en 1 hora.
+          {/* Se muestra el correo para notar un error de dedo, sin decir si tiene cuenta. */}
+          Si <strong className={f.correoEnviado}>{enviadoA}</strong> tiene una cuenta, recibirás un
+          enlace en unos minutos. Vence en 1 hora.
         </Encabezado>
+        <button
+          type="button"
+          className={f.enlaceBoton}
+          onClick={() => {
+            setEnviadoA(undefined)
+            setAviso(undefined)
+          }}
+        >
+          ¿No es tu correo? Corrígelo
+        </button>
         <Button
           variant="secondary"
           fullWidth
