@@ -98,7 +98,8 @@ function Asistente({ negocio }: { negocio: MiNegocio }) {
   const [recuperado, setRecuperado] = useState<number | null>(null)
   const [fotos, setFotos] = useState<Foto[]>([])
   const [resumen, setResumen] = useState<Record<string, ResumenPermisos>>({})
-  const [requisitos, setRequisitos] = useState<Requisito[]>([])
+  // En el paso 6: null mientras se revisa, 'error' si no se pudo leer.
+  const [revision, setRevision] = useState<Requisito[] | 'error' | null>(null)
   const [guardando, setGuardando] = useState(false)
   const [confirmo, setConfirmo] = useState(false)
   const [aviso, setAviso] = useState<{ texto: string; clave: number }>()
@@ -149,7 +150,7 @@ function Asistente({ negocio }: { negocio: MiNegocio }) {
   // En el paso 6, el estado de los permisos.
   useEffect(() => {
     if (paso !== 6 || !id) return
-    requisitosDelServicio(client, id).then(setRequisitos, () => undefined)
+    requisitosDelServicio(client, id).then(setRevision, () => setRevision('error'))
   }, [client, id, paso])
 
   const tarifas = useMemo(() => (s ? tarifasDe(s) : []), [s])
@@ -225,6 +226,7 @@ function Asistente({ negocio }: { negocio: MiNegocio }) {
     if (await guardar()) navigate('/proveedor/servicios')
   }
 
+  const requisitos = Array.isArray(revision) ? revision : []
   const faltan = requisitos.filter((r) => r.obligatorio && !r.ruta).length
   const porRevisar = requisitos.filter(
     (r) => r.obligatorio && r.ruta && r.estado !== 'aprobado',
@@ -350,15 +352,19 @@ function Asistente({ negocio }: { negocio: MiNegocio }) {
                     <Fila
                       etiqueta="Permisos y documentos legales"
                       valor={
-                        requisitos.length === 0
-                          ? 'No pide permisos'
-                          : requisitos
-                              .filter((r) => r.obligatorio)
-                              .map(
-                                (r) =>
-                                  `${r.nombre}: ${r.estado === 'aprobado' ? 'aprobado' : r.ruta ? 'por revisar' : 'falta'}`,
-                              )
-                              .join(' · ')
+                        revision === null
+                          ? 'Revisando tus permisos…'
+                          : revision === 'error'
+                            ? 'No pudimos revisar tus permisos. Vuelve al paso 4 para verlos.'
+                            : !requisitos.some((x) => x.obligatorio)
+                              ? 'No pide permisos obligatorios'
+                              : requisitos
+                                  .filter((r) => r.obligatorio)
+                                  .map(
+                                    (r) =>
+                                      `${r.nombre}: ${r.estado === 'aprobado' ? 'aprobado' : r.ruta ? 'por revisar' : 'falta'}`,
+                                  )
+                                  .join(' · ')
                       }
                       marca={
                         faltan > 0
@@ -440,7 +446,9 @@ function Asistente({ negocio }: { negocio: MiNegocio }) {
         <button
           type="button"
           className={styles.botonOscuro}
-          disabled={guardando || (paso === 6 && faltan > 0)}
+          disabled={
+            guardando || (paso === 6 && (faltan > 0 || (!sinPermisos && !Array.isArray(revision))))
+          }
           onClick={() => void continuar()}
         >
           {paso === 1
