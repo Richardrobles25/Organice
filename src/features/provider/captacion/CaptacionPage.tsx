@@ -175,10 +175,7 @@ export function CaptacionPage() {
       <main>
         <section className={styles.hero}>
           <div className={styles.columna}>
-            <p className={styles.etiqueta}>
-              <span className={styles.punto} aria-hidden="true" />
-              Para proveedores · salones, catering, música y más
-            </p>
+            <p className={styles.etiqueta}>Para proveedores · salones, catering, música y más</p>
             <h1>Llena tu calendario con fiestas que sí van a ocurrir</h1>
             <p className={styles.subtitulo}>
               Publica tu negocio, recibe reservas con anticipo y cobra directo a tu cuenta. Tu

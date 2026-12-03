@@ -45,7 +45,7 @@ export function MarcoRegistro({ paso, children }: { paso: 1 | 2 | 3; children: R
                 data-estado={estado}
                 aria-current={estado === 'actual' ? 'step' : undefined}
               >
-                <span>{estado === 'listo' ? '✓' : n}</span> <em>{titulo}</em>
+                <span>{n}</span> <em>{titulo}</em>
               </li>
             )
           })}

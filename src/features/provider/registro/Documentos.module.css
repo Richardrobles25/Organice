@@ -77,20 +77,18 @@
   white-space: nowrap;
 }
 
-.estado::before {
-  content: '';
-  width: 7px;
-  height: 7px;
-  background: var(--color-atenuado);
-  border-radius: 50%;
+.estado[data-estado='listo'] {
+  background: none;
+  color: var(--color-secundario);
 }
 
-.estado[data-estado='listo']::before {
-  background: var(--color-disponible);
+.estado[data-estado='falta'] {
+  background: var(--color-beige);
 }
 
-.estado[data-estado='error']::before {
-  background: var(--color-ocupado);
+.estado[data-estado='error'] {
+  background: rgb(217 59 59 / 10%);
+  color: var(--color-ocupado);
 }
 
 .archivo {
@@ -197,37 +195,24 @@
 .lista li {
   display: flex;
   gap: 10px;
-  align-items: center;
-  color: var(--color-secundario);
-}
-
-.lista li::before {
-  content: '';
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 18px;
-  height: 18px;
-  border: 1.5px solid var(--color-borde);
-  border-radius: 50%;
-  font-size: 11px;
-  color: var(--color-blanco);
-}
-
-.lista li[data-estado='listo'] {
+  align-items: baseline;
+  justify-content: space-between;
   color: var(--color-tinta);
 }
 
-.lista li[data-estado='listo']::before {
-  content: '✓';
-  background: var(--color-disponible);
-  border-color: var(--color-disponible);
+/* El estado de cada documento va como palabra a la derecha. */
+.lista li small {
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--color-secundario);
 }
 
-.lista li[data-estado='error']::before {
-  content: '×';
-  background: var(--color-ocupado);
-  border-color: var(--color-ocupado);
+.lista li[data-estado='falta'] small {
+  color: #8b6f4e; /* beige oscuro, como "Hazte proveedor" */
+}
+
+.lista li[data-estado='error'] small {
+  color: var(--color-ocupado);
 }
 
 .nota {
@@ -242,22 +227,15 @@
   gap: 6px;
   align-items: center;
   padding: 3px 10px;
-  background: var(--color-fondo-claro);
+  background: var(--color-beige);
   border-radius: var(--radio-pildora);
   font-size: 12px;
   font-weight: 500;
 }
 
-.pildora::before {
-  content: '';
-  width: 7px;
-  height: 7px;
-  background: var(--color-parcial);
-  border-radius: 50%;
-}
-
-.pildora[data-estado='correcciones']::before {
-  background: var(--color-ocupado);
+.pildora[data-estado='correcciones'] {
+  background: rgb(217 59 59 / 10%);
+  color: var(--color-ocupado);
 }
 
 .encabezado {
@@ -333,13 +311,8 @@
   border-color: var(--color-tinta);
 }
 
-[data-estado='actual'] > .punto::after {
-  content: '';
-  width: 8px;
-  height: 8px;
-  background: var(--color-tinta);
-  border-radius: 50%;
-  animation: var(--anim-crecer) var(--mov-lento) var(--curva-rebote) both;
+[data-estado='actual'] > .punto {
+  font-weight: 600;
 }
 
 .pasosRevision strong {

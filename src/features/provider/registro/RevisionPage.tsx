@@ -99,13 +99,13 @@ export function RevisionPage() {
           <section className={styles.tarjeta}>
             <h2>Avance de tu solicitud</h2>
             <ol className={d.pasosRevision}>
-              {pasos.map((p) => (
+              {pasos.map((p, i) => (
                 <li
                   key={p.titulo}
                   data-estado={p.estado}
                   aria-current={p.estado === 'actual' ? 'step' : undefined}
                 >
-                  <span className={d.punto}>{p.estado === 'listo' ? '✓' : ''}</span>
+                  <span className={d.punto}>{i + 1}</span>
                   <span>
                     <strong>{p.titulo}</strong>
                     <small>{p.detalle}</small>

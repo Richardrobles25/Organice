@@ -94,13 +94,6 @@
   font-weight: 500;
 }
 
-.punto {
-  width: 8px;
-  height: 8px;
-  background: var(--color-disponible);
-  border-radius: 50%;
-}
-
 .hero h1 {
   font-size: 58px;
   font-weight: 600;

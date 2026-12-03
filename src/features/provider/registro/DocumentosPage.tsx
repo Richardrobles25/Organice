@@ -146,7 +146,7 @@ export function DocumentosPage() {
                       className={d.icono}
                       data-listo={doc.ruta && !rechazado ? true : undefined}
                     >
-                      {doc.ruta && !rechazado ? '✓' : <Icon name={info.icono} />}
+                      <Icon name={info.icono} />
                     </span>
                     <div>
                       <h2>{info.titulo}</h2>
@@ -232,7 +232,10 @@ export function DocumentosPage() {
                   key={doc.tipo}
                   data-estado={doc.status === 'rechazado' ? 'error' : doc.ruta ? 'listo' : 'falta'}
                 >
-                  {DOCUMENTOS[doc.tipo].titulo.replace(' (RFC)', '')}
+                  <span>{DOCUMENTOS[doc.tipo].titulo.replace(' (RFC)', '')}</span>
+                  <small>
+                    {doc.status === 'rechazado' ? 'Por corregir' : doc.ruta ? 'Listo' : 'Falta'}
+                  </small>
                 </li>
               ))}
             </ul>

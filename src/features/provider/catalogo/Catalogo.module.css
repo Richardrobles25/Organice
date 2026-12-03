@@ -189,29 +189,6 @@
   margin-top: auto;
 }
 
-.estado {
-  display: inline-flex;
-  gap: 6px;
-  align-items: center;
-  padding: 3px 10px;
-  background: var(--color-fondo-claro);
-  border-radius: var(--radio-pildora);
-  font-size: 12px;
-  font-weight: 500;
-}
-
-.estado::before {
-  content: '';
-  width: 7px;
-  height: 7px;
-  background: var(--color-atenuado);
-  border-radius: 50%;
-}
-
-.estado[data-publicado]::before {
-  background: var(--color-disponible);
-}
-
 .editar {
   padding: 6px 16px;
   border: 1px solid var(--color-tinta);
