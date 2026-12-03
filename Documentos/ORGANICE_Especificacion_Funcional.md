@@ -709,7 +709,7 @@ Todas las funcionalidades diseñadas para los negocios que ofrecen servicios en 
 
 - La galería de "Mi negocio" muestra las fotos de **cada servicio, agrupadas** (filtro por servicio, cuántas tiene cada uno y "Editar fotos", que lleva al servicio). Las fotos se suben y ordenan desde cada servicio (asistente, paso 3), no desde la galería.
 - Del negocio solo se elige la foto de portada del perfil.
-- Por servicio: mínimo 3 fotos y hasta 5 (más fotos era beneficio de Premium, pospuesto).
+- Por servicio: mínimo 3 fotos y hasta 10. El proveedor elige cuál es la principal (la que se ve primero en la búsqueda) y puede abrir cada foto en grande.
 - Compresión automática y optimización para carga rápida: antes de subirla, la foto se achica (lado máximo 2000 px) y se pasa a WebP; máximo 10 MB por archivo.
 - Reordenamiento con drag & drop; la primera foto es la principal.
 - Aviso cuando un servicio no tiene fotos ("Un servicio sin fotos casi no recibe reservas").
@@ -737,7 +737,7 @@ Todas las funcionalidades diseñadas para los negocios que ofrecen servicios en 
   2. **"+ Nuevo servicio" abre un asistente de 6 pasos** con indicador de avance, vista previa "Lo que verá el cliente" a la derecha y "Atrás · Guardar borrador · Continuar":
      1. *Categoría* — las del negocio marcadas "De tu negocio"; cada una dice si pide permiso.
      2. *Datos* — nombre, principal o extra, capacidad, descripción y qué incluye.
-     3. *Fotos* — mínimo 3, hasta 20; la primera es la principal; se ordenan arrastrando; muestran el avance de carga y pasan por moderación.
+     3. *Fotos* — mínimo 3, hasta 10; "Hacer principal" en cada foto o desde el visor en grande (flechas, teclado y tira de miniaturas); si se quita la principal, la siguiente toma su lugar; muestran el avance de carga y pasan por moderación.
      4. *Permisos y documentos legales* — primero el lugar (para salones: un permiso por lugar; si ya hay uno aprobado para ese lugar, se reutiliza), luego los requisitos de la categoría y sus preguntas. Si la categoría no pide permisos, este paso se salta solo.
      5. *Precios y anticipo* — cómo cobra (por evento, persona, hora o día) y, junto a eso, las horas: por evento o por persona, las que incluye; por hora, el mínimo; por día no se piden (se guardan en `services.duration_hours`). Luego el **precio normal** (cualquier día) y las **excepciones**: nombre ("Semana Santa", "14 de febrero", "Fines de semana"), fechas del y al con "Se repite cada año" y/o días de la semana, y su precio; si dos se juntan, se cobra la más específica (la de menos días). Cada precio dice cuánto le queda al proveedor después de la comisión de su plan, y "Lo que recibirás" muestra además lo que paga el cliente (con la tarifa de servicio cuando esté activa). Después, anticipo en % o pesos enlazados.
      6. *Revisar y publicar* — resumen por paso con "Editar", casilla de confirmación y botón **"Enviar a revisión"** (si falta aprobar un permiso obligatorio) o **"Publicar"** (si no pide o ya están aprobados).

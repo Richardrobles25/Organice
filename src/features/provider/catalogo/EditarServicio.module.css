@@ -575,3 +575,69 @@
     padding-bottom: 0;
   }
 }
+
+/* Fotos: la principal se elige en la cuadrícula o en el visor (RF-060). */
+.fotos li[data-principal] {
+  outline: 2px solid var(--color-tinta);
+  outline-offset: 2px;
+}
+
+.verFoto {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: zoom-in;
+}
+
+.hacerPrincipal {
+  position: absolute;
+  bottom: 6px;
+  left: 6px;
+  padding: 3px 9px;
+  background: rgb(255 255 255 / 92%);
+  border: 0;
+  border-radius: var(--radio-pildora);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-tinta);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity var(--mov-rapido, 150ms) var(--curva-suave);
+}
+
+.fotos li:hover .hacerPrincipal,
+.hacerPrincipal:focus-visible {
+  opacity: 1;
+}
+
+/* En pantallas táctiles no hay "pasar el cursor": el botón se ve siempre. */
+@media (hover: none) {
+  .hacerPrincipal {
+    opacity: 1;
+  }
+}
+
+.botonVisor {
+  height: 42px;
+  padding: 0 20px;
+  background: var(--color-blanco);
+  border: 0;
+  border-radius: var(--radio-pildora);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-tinta);
+  cursor: pointer;
+}
+
+.esPrincipal {
+  display: inline-flex;
+  align-items: center;
+  height: 42px;
+  font-size: 14px;
+  color: rgb(255 255 255 / 75%);
+}

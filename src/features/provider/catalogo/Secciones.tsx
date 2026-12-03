@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '@/features/auth'
-import { CargaArchivos } from '@/features/media'
+import { CargaArchivos, VisorFotos } from '@/features/media'
 import { TextField } from '@/shared/components'
 import { formatMoney } from '@/shared/lib/formato'
 import {
@@ -8,6 +8,7 @@ import {
   carpetaPermisos,
   fotosDelServicio,
   guardarPermiso,
+  hacerPrincipal,
   misLugares,
   preguntasDeCategoria,
   quitarFoto,
@@ -191,18 +192,38 @@ export function SeccionFotos({
   alError: (texto: string) => void
 }) {
   const { client } = useAuth()
+  const [viendo, setViendo] = useState<number | null>(null)
+  const recargar = async () => alCambiar(await fotosDelServicio(client, servicio))
+
   async function subida(ruta: string) {
     try {
       const actuales = await fotosDelServicio(client, servicio)
       await agregarFoto(client, negocio, servicio, ruta, actuales.length === 0, actuales.length)
-      alCambiar(await fotosDelServicio(client, servicio))
+      await recargar()
     } catch {
       alError('La foto se subió pero no pudimos guardarla. Inténtalo de nuevo.')
     }
   }
   async function quitar(f: Foto) {
-    await quitarFoto(client, f)
-    alCambiar(await fotosDelServicio(client, servicio))
+    try {
+      await quitarFoto(client, f)
+      // Si era la principal, la siguiente toma su lugar.
+      const quedan = await fotosDelServicio(client, servicio)
+      if (f.principal && quedan.length && !quedan.some((x) => x.principal))
+        await hacerPrincipal(client, servicio, quedan[0].id)
+      await recargar()
+    } catch {
+      alError('No pudimos quitar la foto. Inténtalo de nuevo.')
+    }
+  }
+  async function principal(f: Foto) {
+    try {
+      await hacerPrincipal(client, servicio, f.id)
+      await recargar()
+      setViendo((v) => (v === null ? null : 0))
+    } catch {
+      alError('No pudimos cambiar la foto principal. Inténtalo de nuevo.')
+    }
   }
   const lleno = fotos.length >= MAX_FOTOS
   return (
@@ -210,7 +231,8 @@ export function SeccionFotos({
       <h2>Fotos del servicio</h2>
       <p className={styles.atenuado}>
         JPG, PNG o WebP, hasta 10 MB cada una. Las reducimos para que carguen rápido y pasan por una
-        revisión rápida antes de mostrarse. La primera es la principal.
+        revisión rápida antes de mostrarse. Elige cuál es la principal: es la que se ve primero en
+        la búsqueda. Da clic en una foto para verla en grande.
       </p>
       {!lleno && (
         <CargaArchivos
@@ -218,23 +240,42 @@ export function SeccionFotos({
           carpeta={`proveedores/${negocio}/servicios/${servicio}`}
           tipo="foto"
           multiple
+          restantes={MAX_FOTOS - fotos.length}
           textoBoton="Subir fotos"
           onSubido={(ruta) => void subida(ruta)}
         />
       )}
       <p className={a.conteo}>
         {fotos.length} de {MAX_FOTOS} fotos · mínimo {MIN_FOTOS}
+        {lleno && ' · quita una para subir otra'}
       </p>
       {fotos.length > 0 && (
         <ul className={e.fotos}>
-          {fotos.map((f) => (
-            <li key={f.id}>
-              <img src={f.url} alt="" />
-              {f.principal && <span className={e.principalFoto}>Principal</span>}
+          {fotos.map((f, i) => (
+            <li key={f.id} data-principal={f.principal || undefined}>
+              <button
+                type="button"
+                className={e.verFoto}
+                aria-label={`Ver foto ${i + 1} en grande`}
+                onClick={() => setViendo(i)}
+              >
+                <img src={f.url} alt="" />
+              </button>
+              {f.principal ? (
+                <span className={e.principalFoto}>Principal</span>
+              ) : (
+                <button
+                  type="button"
+                  className={e.hacerPrincipal}
+                  onClick={() => void principal(f)}
+                >
+                  Hacer principal
+                </button>
+              )}
               <button
                 type="button"
                 className={e.quitarFoto}
-                aria-label="Quitar foto"
+                aria-label={`Quitar foto ${i + 1}`}
                 onClick={() => void quitar(f)}
               >
                 ×
@@ -242,6 +283,25 @@ export function SeccionFotos({
             </li>
           ))}
         </ul>
+      )}
+      {viendo !== null && fotos.length > 0 && (
+        <VisorFotos
+          // Al cambiar la principal, las fotos se reordenan: el visor vuelve a abrir en ella.
+          key={fotos.find((f) => f.principal)?.id}
+          fotos={fotos.map((f) => ({ ...f, texto: f.principal ? 'Principal' : undefined }))}
+          inicio={viendo}
+          alCerrar={() => setViendo(null)}
+          acciones={(v) => {
+            const f = fotos.find((x) => x.id === v.id)
+            return f && !f.principal ? (
+              <button type="button" className={e.botonVisor} onClick={() => void principal(f)}>
+                Hacer principal
+              </button>
+            ) : (
+              <span className={e.esPrincipal}>Es la foto principal</span>
+            )
+          }}
+        />
       )}
     </section>
   )

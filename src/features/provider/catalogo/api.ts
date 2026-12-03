@@ -174,9 +174,23 @@ export async function fotosDelServicio(client: SupabaseClient, servicio: string)
     .select('id, url, is_main')
     .eq('service_id', servicio)
     .eq('type', 'foto')
+    .order('is_main', { ascending: false })
     .order('position')
   if (error) throw error
   return (data ?? []).map((m) => ({ id: m.id, url: m.url, principal: m.is_main }))
+}
+
+/** La foto que se ve primero en la búsqueda y en el perfil del servicio. */
+export async function hacerPrincipal(client: SupabaseClient, servicio: string, foto: string) {
+  const quitar = await client
+    .from('media')
+    .update({ is_main: false })
+    .eq('service_id', servicio)
+    .eq('type', 'foto')
+    .neq('id', foto)
+  if (quitar.error) throw quitar.error
+  const { error } = await client.from('media').update({ is_main: true }).eq('id', foto)
+  if (error) throw error
 }
 
 /** Registra una foto ya subida a `publico/proveedores/<negocio>/servicios/<servicio>/`. */

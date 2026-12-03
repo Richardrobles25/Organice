@@ -23,6 +23,8 @@ type Props = {
   disabled?: boolean
   /** Solo el botón, sin la zona para arrastrar (p. ej. "Cambiar foto" en Mi perfil). */
   compacto?: boolean
+  /** Cuántos archivos caben todavía (galería con máximo); los demás no se suben y se avisa. */
+  restantes?: number
 }
 
 type EnCurso = { id: string; nombre: string; bytes: number; porcentaje: number; error?: string }
@@ -41,6 +43,7 @@ export function CargaArchivos({
   textoBoton = 'Subir archivo',
   disabled = false,
   compacto = false,
+  restantes = Infinity,
 }: Props) {
   const { client } = useAuth()
   const entrada = useRef<HTMLInputElement>(null)
@@ -77,10 +80,27 @@ export function CargaArchivos({
     }
   }
 
+  /** Los que caben; si sobran, un aviso dice cuántos no se subieron. */
+  function caben<T>(lista: T[]): T[] {
+    const tope = multiple ? Math.max(0, restantes) : 1
+    const sobran = lista.length - tope
+    if (multiple && sobran > 0)
+      setSubidas((s) => [
+        ...s,
+        {
+          id: crypto.randomUUID(),
+          nombre: `${sobran} ${sobran === 1 ? 'archivo' : 'archivos'}`,
+          bytes: 0,
+          porcentaje: 0,
+          error: `Solo caben ${tope} más. ${sobran === 1 ? 'Ese no se subió' : 'Esos no se subieron'}.`,
+        },
+      ])
+    return lista.slice(0, tope)
+  }
+
   function elegir(lista: FileList | null) {
     if (!lista || disabled) return
-    const archivos = multiple ? [...lista] : [...lista].slice(0, 1)
-    for (const a of archivos) void subir(a)
+    for (const a of caben([...lista])) void subir(a)
   }
 
   async function desdeOtraPagina(direccion: string) {
@@ -104,7 +124,7 @@ export function CargaArchivos({
     if (e.dataTransfer.files.length) return elegir(e.dataTransfer.files)
     // Desde otra página no llega un archivo, solo la dirección de la imagen.
     const direcciones = imagenesArrastradas(e.dataTransfer)
-    for (const d of multiple ? direcciones : direcciones.slice(0, 1)) void desdeOtraPagina(d)
+    for (const d of caben(direcciones)) void desdeOtraPagina(d)
   }
 
   const campoArchivo = (

@@ -6,7 +6,7 @@ import { AuthProvider } from '@/features/auth'
 import { CargaArchivos } from './CargaArchivos'
 import { imagenesArrastradas, NO_SE_PUDO_TRAER } from './arrastrarDesdeWeb'
 
-function abrir(onSubido = vi.fn()) {
+function abrir(onSubido = vi.fn(), extra: { multiple?: boolean; restantes?: number } = {}) {
   const client = {
     auth: {
       getSession: vi
@@ -18,7 +18,13 @@ function abrir(onSubido = vi.fn()) {
   } as unknown as SupabaseClient
   render(
     <AuthProvider client={client}>
-      <CargaArchivos cubeta="publico" carpeta="usuarios/u1" tipo="foto" onSubido={onSubido} />
+      <CargaArchivos
+        cubeta="publico"
+        carpeta="usuarios/u1"
+        tipo="foto"
+        onSubido={onSubido}
+        {...extra}
+      />
     </AuthProvider>,
   )
   return { client, onSubido }
@@ -41,6 +47,19 @@ describe('CargaArchivos', () => {
     await userEvent.upload(document.querySelector('input[type="file"]') as HTMLInputElement, pesado)
     await userEvent.click(await screen.findByRole('button', { name: 'Quitar' }))
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('con un máximo, solo sube las que caben y avisa de las demás', async () => {
+    const { client } = abrir(vi.fn(), { multiple: true, restantes: 1 })
+    const pesada = () =>
+      new File([new Uint8Array(11 * 1024 * 1024)], 'salon.png', { type: 'image/png' })
+    const entrada = document.querySelector('input[type="file"]') as HTMLInputElement
+    await userEvent.upload(entrada, [pesada(), pesada(), pesada()])
+    const avisos = await screen.findAllByRole('alert')
+    expect(avisos.map((a) => a.textContent).join(' ')).toMatch(/Solo caben 1 más/)
+    // Solo una pasó a revisarse (y se detuvo por el peso).
+    expect(avisos.filter((a) => /máximo es 10 MB/.test(a.textContent ?? ''))).toHaveLength(1)
+    expect(client.storage.from).not.toHaveBeenCalled()
   })
 
   it('una imagen arrastrada desde otra página se descarga y pasa por las mismas revisiones', async () => {

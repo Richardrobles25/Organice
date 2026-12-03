@@ -29,6 +29,7 @@ import {
 import {
   aDatos,
   desdeServicio,
+  MAX_FOTOS,
   MIN_FOTOS,
   nombreCategoria,
   servicioNuevo,
@@ -439,7 +440,7 @@ function Fila({
 const SUBTITULOS = [
   'Elige la categoría de este servicio. Después pones su nombre, precio, fotos y anticipo. Puedes agregar todos los que quieras, uno por uno.',
   'Cuéntale al cliente qué es y qué incluye. Lo podrás cambiar cuando quieras.',
-  `Las fotos son lo primero que ve el cliente. Sube al menos ${MIN_FOTOS}; la primera es la principal.`,
+  `Las fotos son lo primero que ve el cliente. Sube de ${MIN_FOTOS} a ${MAX_FOTOS} y elige la principal.`,
   'Revisamos estos documentos antes de publicarlo. Un permiso sirve para todos tus servicios a los que aplica.',
   'Pon tu precio normal y, si quieres, excepciones por fechas o días. Después decide cuánto pides para apartar.',
   'Revisa que todo esté bien antes de enviarlo.',
