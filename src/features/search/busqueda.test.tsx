@@ -256,3 +256,37 @@ describe('RF-013 · buscador del inicio', () => {
     )
   })
 })
+
+describe('RF-014 · Ver todas', () => {
+  it('lista las 7 categorías con sus libres de hoy y lleva a sus resultados', async () => {
+    responder([salon])
+    const router = abrir('/categorias')
+
+    const salones = await screen.findByRole('link', { name: /Salones.*1 libre el/ })
+    expect(rpc).toHaveBeenCalledWith('category_overview', { p_date: todayIn() })
+    expect(within(screen.getByRole('main')).getAllByRole('listitem')).toHaveLength(7)
+    await userEvent.click(salones)
+    expect(router.state.location.search).toBe(`?categoria=salones&fecha=${todayIn()}`)
+    expect(await screen.findByRole('link', { name: 'Salón Uno' })).toBeInTheDocument()
+  })
+
+  it('usa la fecha que se venía buscando', async () => {
+    sessionStorage.setItem('organice:busqueda', `categoria=salones&fecha=${DIA}`)
+    responder([salon])
+    abrir('/categorias')
+    expect(await screen.findByRole('link', { name: /Salones.*libre el 10\/03/ })).toBeVisible()
+    expect(rpc).toHaveBeenCalledWith('category_overview', { p_date: DIA })
+  })
+
+  it('filtra las categorías al escribir, sin importar acentos', async () => {
+    responder([])
+    abrir('/categorias')
+    const campo = screen.getByRole('searchbox', { name: 'Buscar una categoría' })
+    await userEvent.type(campo, 'musica')
+    expect(screen.getByRole('link', { name: /Espectáculos/ })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Salones/ })).not.toBeInTheDocument()
+    await userEvent.clear(campo)
+    await userEvent.type(campo, 'xyz')
+    expect(screen.getByText(/Ninguna categoría coincide/)).toBeInTheDocument()
+  })
+})

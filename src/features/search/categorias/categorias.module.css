@@ -1,0 +1,184 @@
+/* RF-014 · Índice de categorías (Figma). Escritorio: rejilla de fotos; celular: lista. */
+.pagina {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+}
+
+.principal {
+  flex: 1;
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 40px 40px 56px;
+}
+
+.ruta {
+  display: flex;
+  gap: var(--espacio-2);
+  font-size: 13px;
+  color: var(--color-atenuado);
+}
+.ruta a {
+  color: inherit;
+  text-decoration: none;
+}
+.ruta a:hover {
+  text-decoration: underline;
+}
+
+.cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--espacio-4);
+  margin: var(--espacio-2) 0 var(--espacio-6);
+}
+.cabecera h1 {
+  margin: 0 0 var(--espacio-2);
+  font-family: var(--fuente-texto, inherit);
+  font-size: 40px;
+  line-height: 1.15;
+}
+.cabecera p {
+  margin: 0;
+  font-size: 18px;
+  color: var(--color-secundario);
+}
+
+.buscar {
+  width: min(380px, 100%);
+  min-height: 52px;
+  padding: 0 20px 0 50px;
+  font: inherit;
+  color: var(--color-tinta);
+  background: url('@/shared/assets/icons/lupa.svg') no-repeat 22px center / 18px;
+  border: 1px solid var(--color-borde);
+  border-radius: 999px;
+}
+
+.vacio {
+  color: var(--color-secundario);
+}
+
+.rejilla {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 36px 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tarjeta {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: var(--espacio-3);
+  color: var(--color-tinta);
+  text-decoration: none;
+}
+
+.foto {
+  grid-column: 1 / -1;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 322 / 250;
+  margin-bottom: var(--espacio-4);
+  overflow: hidden;
+  background: var(--color-beige);
+  border-radius: 16px;
+}
+.foto > svg {
+  width: 56px;
+  height: 56px;
+}
+.foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.insignia {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  background: #fff;
+  border-radius: 12px;
+}
+
+.datos {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.datos strong {
+  font-size: 20px;
+}
+.datos > span {
+  font-size: 14px;
+  color: var(--color-secundario);
+}
+.flecha {
+  display: flex;
+}
+.tarjeta:hover .datos strong {
+  text-decoration: underline;
+}
+
+@media (max-width: 1099px) {
+  .rejilla {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 899px) {
+  .principal {
+    padding: var(--espacio-4) var(--espacio-4) var(--espacio-6);
+  }
+  .cabecera h1 {
+    font-size: 28px;
+  }
+  .cabecera p {
+    font-size: 15px;
+  }
+  .buscar {
+    display: none;
+  }
+  .rejilla {
+    grid-template-columns: 1fr;
+    gap: var(--espacio-3);
+  }
+  .tarjeta {
+    grid-template-columns: 72px 1fr auto;
+    column-gap: 14px;
+    padding: 10px 16px 10px 10px;
+    border: 1px solid var(--color-borde);
+    border-radius: 16px;
+  }
+  .foto {
+    grid-column: auto;
+    width: 72px;
+    aspect-ratio: 1;
+    margin: 0;
+    border-radius: 12px;
+  }
+  .foto > svg {
+    width: 28px;
+    height: 28px;
+  }
+  .insignia {
+    display: none;
+  }
+  .datos strong {
+    font-size: 17px;
+  }
+}
