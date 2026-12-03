@@ -514,7 +514,7 @@ export function SeccionPrecios({ s, cambiar }: { s: ServicioEnEdicion; cambiar: 
                 label="Precio"
                 inputMode="numeric"
                 value={f.monto ? `$${Number(f.monto).toLocaleString('es-MX')}` : ''}
-                placeholder="$18,000"
+                placeholder="Escríbelo"
                 onChange={(x) =>
                   cambiarFila(f.clave, { monto: x.target.value.replace(/\D/g, '').slice(0, 9) })
                 }
@@ -577,7 +577,9 @@ export function SeccionPrecios({ s, cambiar }: { s: ServicioEnEdicion; cambiar: 
         </div>
         <div className={e.calculo} data-error={revision.ok ? undefined : true}>
           <p className={e.regla} role={revision.ok ? undefined : 'alert'}>
-            {revision.mensaje}
+            {base || !revision.ok
+              ? revision.mensaje
+              : 'Escribe el precio de la tarifa para calcular el anticipo en pesos.'}
           </p>
           {base > 0 && (
             <>
@@ -668,7 +670,11 @@ export function VistaCliente({
             </p>
           </>
         ) : (
-          <p className={a.pendiente}>El precio y el anticipo los defines en el paso 5.</p>
+          <p className={a.pendiente}>
+            {conPrecio
+              ? 'Escribe el precio para ver cómo lo verá el cliente.'
+              : 'El precio y el anticipo los defines en el paso 5.'}
+          </p>
         )}
       </div>
     </section>
@@ -680,20 +686,26 @@ export function LoQueRecibes({ s }: { s: ServicioEnEdicion }) {
   return (
     <section className={e.tarjeta}>
       <small className={e.sobretitulo}>LO QUE RECIBIRÁS</small>
-      <dl className={e.recibes}>
-        <div>
-          <dt>Precio del servicio</dt>
-          <dd>{formatMoney(base, { cents: false })}</dd>
-        </div>
-        <div>
-          <dt>Comisión ORGANICE (7%)</dt>
-          <dd>− {formatMoney(comision(base), { cents: false })}</dd>
-        </div>
-        <div className={e.total}>
-          <dt>Tú recibes</dt>
-          <dd>{formatMoney(base - comision(base), { cents: false })}</dd>
-        </div>
-      </dl>
+      {!base ? (
+        <p className={styles.atenuado}>
+          Escribe el precio para ver cuánto recibes por cada evento.
+        </p>
+      ) : (
+        <dl className={e.recibes}>
+          <div>
+            <dt>Precio del servicio</dt>
+            <dd>{formatMoney(base, { cents: false })}</dd>
+          </div>
+          <div>
+            <dt>Comisión ORGANICE (7 %)</dt>
+            <dd>menos {formatMoney(comision(base), { cents: false })}</dd>
+          </div>
+          <div className={e.total}>
+            <dt>Tú recibes</dt>
+            <dd>{formatMoney(base - comision(base), { cents: false })}</dd>
+          </div>
+        </dl>
+      )}
       <small className={styles.atenuado}>Se deposita 24 a 48 horas después del evento.</small>
     </section>
   )
