@@ -704,3 +704,29 @@
     no-repeat right 16px center;
   cursor: pointer;
 }
+
+/* Borrador recuperado del navegador (RF-062). */
+.recuperado {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background: var(--color-beige);
+  border-radius: 14px;
+  font-size: 14px;
+  color: var(--color-tinta);
+  animation: var(--anim-bajar) var(--mov-medio) var(--curva-suave) both;
+}
+
+.recuperado button {
+  flex-shrink: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--color-tinta);
+  text-decoration: underline;
+  cursor: pointer;
+}

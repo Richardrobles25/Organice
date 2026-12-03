@@ -83,9 +83,8 @@ export const textoDireccion = (d: Direccion) =>
 /** Un paquete con otro servicio del negocio: descuento como texto del campo. */
 export type Paquete = { servicio: string; descuento: string }
 
-let claves = 0
 export const nuevaExcepcion = (parcial: Partial<Omit<Excepcion, 'clave'>> = {}): Excepcion => ({
-  clave: `excepcion-${++claves}`,
+  clave: crypto.randomUUID(),
   nombre: '',
   desde: '',
   hasta: '',

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useAuth } from '@/features/auth'
+import { borrarBorrador, haceCuanto, leerBorrador, useBorradorAutomatico } from './borrador'
 import { Alert } from '@/shared/components'
 import { formatMoney } from '@/shared/lib/formato'
 import { MarcoProveedor } from '../inicio/MarcoProveedor'
@@ -84,13 +85,17 @@ export function NuevoServicioPage() {
 }
 
 function Asistente({ negocio }: { negocio: MiNegocio }) {
-  const { client } = useAuth()
+  const { client, session } = useAuth()
+  const cuenta = session?.user.id
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const paso = Math.min(6, Math.max(1, Number(params.get('paso')) || 1))
   const id = params.get('id')
 
   const [s, setS] = useState<ServicioEnEdicion>()
+  /** Lo que está en la base; si `s` es distinto, se guarda un borrador en el navegador. */
+  const [guardado, setGuardado] = useState<ServicioEnEdicion>()
+  const [recuperado, setRecuperado] = useState<number | null>(null)
   const [fotos, setFotos] = useState<Foto[]>([])
   const [resumen, setResumen] = useState<Record<string, ResumenPermisos>>({})
   const [requisitos, setRequisitos] = useState<Requisito[]>([])
@@ -107,12 +112,21 @@ function Asistente({ negocio }: { negocio: MiNegocio }) {
         const encontrado = (await leerCatalogo(client)).find((x) => x.id === id)
         if (!vigente) return
         if (!encontrado) return navigate('/proveedor/servicios', { replace: true })
-        setS(desdeServicio(encontrado))
+        const base = desdeServicio(encontrado)
+        const local = cuenta ? leerBorrador(cuenta, id) : null
+        setGuardado(base)
+        setS(local?.s ?? base)
+        setRecuperado(local?.cuando ?? null)
         setFotos(await fotosDelServicio(client, id))
       } else {
         const def = await anticipoDelNegocio(client, negocio.id)
         const inicial = params.get('categoria') ?? negocio.categorias[0] ?? 'salones'
-        if (vigente) setS((actual) => actual ?? servicioNuevo(inicial, def))
+        if (!vigente) return
+        const base = servicioNuevo(inicial, def)
+        const local = cuenta ? leerBorrador(cuenta, null) : null
+        setGuardado((actual) => actual ?? base)
+        setS((actual) => actual ?? local?.s ?? base)
+        setRecuperado(local?.cuando ?? null)
       }
     }
     cargar().catch(() => vigente && error('No pudimos cargar el servicio. Recarga la página.'))
@@ -120,7 +134,9 @@ function Asistente({ negocio }: { negocio: MiNegocio }) {
       vigente = false
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [client, id])
+  }, [client, id, cuenta])
+
+  useBorradorAutomatico(cuenta, id, s, guardado)
 
   useEffect(() => {
     resumenPermisos(client).then(setResumen, () => undefined)
@@ -150,7 +166,15 @@ function Asistente({ negocio }: { negocio: MiNegocio }) {
   ): Promise<string | null> {
     setGuardando(true)
     try {
-      return await guardarServicio(client, id, aDatos(servicio, publicar))
+      const nuevo = await guardarServicio(client, id, aDatos(servicio, publicar))
+      // Ya está en la base: el borrador del navegador sobra.
+      setGuardado(servicio)
+      setRecuperado(null)
+      if (cuenta) {
+        borrarBorrador(cuenta, id)
+        borrarBorrador(cuenta, null)
+      }
+      return nuevo
     } catch (err) {
       const m = (err as { message?: string }).message
       error(m ? `${m}.` : 'No pudimos guardar. Inténtalo de nuevo.')
@@ -258,6 +282,24 @@ function Asistente({ negocio }: { negocio: MiNegocio }) {
       ) : (
         <div className={e.columnas}>
           <div className={e.principal}>
+            {recuperado && (
+              <div className={a.recuperado} role="status">
+                <span>
+                  Recuperamos lo que llevabas sin guardar ({haceCuanto(recuperado)}). Se guarda solo
+                  mientras escribes.
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setS(guardado)
+                    if (cuenta) borrarBorrador(cuenta, id ?? null)
+                    setRecuperado(null)
+                  }}
+                >
+                  Descartar
+                </button>
+              </div>
+            )}
             {paso === 2 && <SeccionDatos s={s} cambiar={cambiar} />}
             {paso === 3 && id && (
               <SeccionFotos

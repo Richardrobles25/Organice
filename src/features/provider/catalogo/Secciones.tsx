@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '@/features/auth'
 import { CargaArchivos, VisorFotos } from '@/features/media'
@@ -661,87 +661,129 @@ function SeccionPaquetes({
   servicio?: string
 }) {
   const otros = useOtrosServicios(servicio)
+  const [menu, setMenu] = useState(false)
+  const caja = useRef<HTMLDivElement>(null)
   const base = precioBase(tarifasDe(s))
-  const elegido = (id: string) => s.paquetes.find((p) => p.servicio === id)
-  const alternar = (id: string) =>
-    cambiar({
-      paquetes: elegido(id)
-        ? s.paquetes.filter((p) => p.servicio !== id)
-        : [...s.paquetes, { servicio: id, descuento: '10' }],
-    })
+  const elegidos = s.paquetes
+    .map((p) => ({ ...p, otro: otros.find((x) => x.id === p.servicio) }))
+    .filter((p) => p.otro)
+  const disponibles = otros.filter((x) => !s.paquetes.some((p) => p.servicio === x.id))
+
+  // El menú se cierra con un clic fuera o con Escape.
+  useEffect(() => {
+    if (!menu) return
+    const fuera = (e: PointerEvent) => !caja.current?.contains(e.target as Node) && setMenu(false)
+    const tecla = (e: KeyboardEvent) => e.key === 'Escape' && setMenu(false)
+    document.addEventListener('pointerdown', fuera)
+    document.addEventListener('keydown', tecla)
+    return () => {
+      document.removeEventListener('pointerdown', fuera)
+      document.removeEventListener('keydown', tecla)
+    }
+  }, [menu])
+
+  const agregar = (id: string) => {
+    cambiar({ paquetes: [...s.paquetes, { servicio: id, descuento: '10' }] })
+    setMenu(false)
+  }
+  const quitar = (id: string) => cambiar({ paquetes: s.paquetes.filter((p) => p.servicio !== id) })
   const descuento = (id: string, valor: string) =>
     cambiar({
       paquetes: s.paquetes.map((p) =>
         p.servicio === id ? { ...p, descuento: valor.replace(/\D/g, '').slice(0, 2) } : p,
       ),
     })
+  const detalle = (x: Servicio) =>
+    [
+      nombreCategoria(x.categoria),
+      precioDe(x) ? `${pesos(precioDe(x))} por ${porUnidad(x.unidad ?? 'fijo')}` : '',
+      x.estado !== 'publicado' ? 'aún no publicado' : '',
+    ]
+      .filter(Boolean)
+      .join(' · ')
 
   return (
-    <section className={e.tarjeta}>
+    // Con el menú abierto, la tarjeta va encima de la siguiente (cada tarjeta es su propia capa).
+    <section className={e.tarjeta} style={menu ? { position: 'relative', zIndex: 5 } : undefined}>
       <h2>Paquetes con tus otros servicios</h2>
       <p className={styles.atenuado}>
         Si el cliente aparta este servicio junto con otro tuyo para el mismo evento, le das un
         descuento sobre la suma de los dos. Se lo sugerimos al ver tu servicio.
       </p>
-      {otros.length === 0 ? (
-        <div className={e.sinPaquetes}>
-          <p>
-            Cuando tengas otro servicio (por ejemplo, mobiliario o un banquete), aquí podrás
-            ofrecerlos juntos con descuento.
-          </p>
-          <Link className={styles.botonContorno} to="/proveedor/servicios/nuevo">
-            Agregar otro servicio
-          </Link>
-        </div>
-      ) : (
+
+      {elegidos.length > 0 && (
         <ul className={e.paquetes}>
-          {otros.map((x) => {
-            const p = elegido(x.id)
-            const suyo = precioDe(x)
+          {elegidos.map(({ servicio: id, descuento: d, otro }) => {
+            const suyo = precioDe(otro!)
             const suma = base + suyo
-            const pct = Number(p?.descuento) || 0
+            const pct = Number(d) || 0
             const ahorro = Math.round((suma * pct) / 100)
             return (
-              <li key={x.id} data-elegido={p ? true : undefined}>
-                <label className={e.paqueteCabeza}>
-                  <input type="checkbox" checked={!!p} onChange={() => alternar(x.id)} />
+              <li key={id}>
+                <div className={e.paqueteCabeza}>
                   <span>
-                    <strong>{x.nombre}</strong>
-                    <small>
-                      {nombreCategoria(x.categoria)}
-                      {suyo ? ` · ${pesos(suyo)} por ${porUnidad(x.unidad ?? 'fijo')}` : ''}
-                      {x.estado !== 'publicado' ? ' · aún no publicado' : ''}
-                    </small>
+                    <strong>{otro!.nombre}</strong>
+                    <small>{detalle(otro!)}</small>
                   </span>
-                </label>
-                {p && (
-                  <div className={e.paqueteDetalle}>
-                    <TextField
-                      label="Descuento"
-                      inputMode="numeric"
-                      value={p.descuento}
-                      trailing={<span className={e.sufijo}>%</span>}
-                      onChange={(v) => descuento(x.id, v.target.value)}
-                      error={
-                        Number(p.descuento) >= 1 && Number(p.descuento) <= 30
-                          ? undefined
-                          : 'De 1 % a 30 %'
-                      }
-                    />
-                    {base > 0 && suyo > 0 && pct > 0 && (
-                      <p className={e.paqueteCuenta}>
-                        Juntos suman {pesos(suma)}. Con {pct} % el cliente paga{' '}
-                        <strong>{pesos(suma - ahorro)}</strong> y ahorra{' '}
-                        <strong>{pesos(ahorro)}</strong>. El descuento sale de lo que recibes tú.
-                      </p>
-                    )}
-                  </div>
-                )}
+                  <button type="button" className={e.quitarPaquete} onClick={() => quitar(id)}>
+                    Quitar
+                  </button>
+                </div>
+                <div className={e.paqueteDetalle}>
+                  <TextField
+                    label="Descuento"
+                    inputMode="numeric"
+                    value={d}
+                    trailing={<span className={e.sufijo}>%</span>}
+                    onChange={(v) => descuento(id, v.target.value)}
+                    error={pct >= 1 && pct <= 30 ? undefined : 'De 1 % a 30 %'}
+                  />
+                  {base > 0 && suyo > 0 && pct > 0 && (
+                    <p className={e.paqueteCuenta}>
+                      Juntos suman {pesos(suma)}. Con {pct} % el cliente paga{' '}
+                      <strong>{pesos(suma - ahorro)}</strong> y ahorra{' '}
+                      <strong>{pesos(ahorro)}</strong>. El descuento sale de lo que recibes tú.
+                    </p>
+                  )}
+                </div>
               </li>
             )
           })}
         </ul>
       )}
+
+      <div className={e.agregarPaquete} ref={caja}>
+        <button
+          type="button"
+          className={styles.botonContorno}
+          aria-expanded={menu}
+          aria-haspopup="menu"
+          onClick={() => setMenu((m) => !m)}
+        >
+          + Agregar un servicio al paquete
+        </button>
+        {menu && (
+          <div className={e.menuPaquete} role="menu" aria-label="Tus servicios">
+            {disponibles.length > 0 ? (
+              disponibles.map((x) => (
+                <button key={x.id} type="button" role="menuitem" onClick={() => agregar(x.id)}>
+                  <strong>{x.nombre}</strong>
+                  <small>{detalle(x)}</small>
+                </button>
+              ))
+            ) : (
+              <div className={e.menuVacio}>
+                <p>
+                  {otros.length === 0
+                    ? 'Aún no tienes otros servicios dados de alta (por ejemplo, mobiliario o un banquete).'
+                    : 'Ya agregaste todos tus servicios.'}
+                </p>
+                <Link to="/proveedor/servicios/nuevo">Dar de alta otro servicio</Link>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
     </section>
   )
 }

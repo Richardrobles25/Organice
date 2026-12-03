@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useAuth } from '@/features/auth'
+import { borrarBorrador, haceCuanto, leerBorrador, useBorradorAutomatico } from './borrador'
 import { Alert } from '@/shared/components'
 import { MarcoProveedor } from '../inicio/MarcoProveedor'
 import type { MiNegocio } from '../registro/api'
@@ -52,9 +53,13 @@ export function EditarServicioPage() {
 
 function Editor({ negocio }: { negocio: MiNegocio }) {
   const { id = '' } = useParams()
-  const { client } = useAuth()
+  const { client, session } = useAuth()
+  const cuenta = session?.user.id
   const navigate = useNavigate()
   const [s, setS] = useState<ServicioEnEdicion>()
+  /** Lo que está en la base; si `s` es distinto, se guarda un borrador en el navegador. */
+  const [guardado, setGuardado] = useState<ServicioEnEdicion>()
+  const [recuperado, setRecuperado] = useState<number | null>(null)
   const [estado, setEstado] = useState<EstadoServicio>('borrador')
   const [fotos, setFotos] = useState<Foto[]>([])
   const [guardando, setGuardando] = useState(false)
@@ -67,7 +72,11 @@ function Editor({ negocio }: { negocio: MiNegocio }) {
       const encontrado = (await leerCatalogo(client)).find((x) => x.id === id)
       if (!vigente) return
       if (!encontrado) return navigate('/proveedor/servicios', { replace: true })
-      setS(desdeServicio(encontrado))
+      const base = desdeServicio(encontrado)
+      const local = cuenta ? leerBorrador(cuenta, id) : null
+      setGuardado(base)
+      setS(local?.s ?? base)
+      setRecuperado(local?.cuando ?? null)
       setEstado(encontrado.estado)
       setFotos(await fotosDelServicio(client, id))
     }
@@ -75,7 +84,9 @@ function Editor({ negocio }: { negocio: MiNegocio }) {
     return () => {
       vigente = false
     }
-  }, [client, id, navigate])
+  }, [client, id, navigate, cuenta])
+
+  useBorradorAutomatico(cuenta, id, s, guardado)
 
   if (!s) return <div className={e.cargando} aria-busy="true" />
   const cambiar = (cambio: Partial<ServicioEnEdicion>) => setS((x) => (x ? { ...x, ...cambio } : x))
@@ -90,6 +101,10 @@ function Editor({ negocio }: { negocio: MiNegocio }) {
     setGuardando(true)
     try {
       await guardarServicio(client, id, aDatos(servicio, publicar))
+      // Ya está en la base: el borrador del navegador sobra.
+      setGuardado(servicio)
+      setRecuperado(null)
+      if (cuenta) borrarBorrador(cuenta, id)
       const nuevo = (await leerCatalogo(client)).find((x) => x.id === id)
       const est = nuevo?.estado ?? 'borrador'
       setEstado(est)
@@ -182,6 +197,24 @@ function Editor({ negocio }: { negocio: MiNegocio }) {
 
       <div className={e.columnas}>
         <div className={e.principal}>
+          {recuperado && (
+            <div className={a.recuperado} role="status">
+              <span>
+                Recuperamos lo que llevabas sin guardar ({haceCuanto(recuperado)}). Se guarda solo
+                mientras escribes.
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setS(guardado)
+                  if (cuenta) borrarBorrador(cuenta, id)
+                  setRecuperado(null)
+                }}
+              >
+                Descartar
+              </button>
+            </div>
+          )}
           <SeccionDatos s={s} cambiar={cambiar} />
           <SeccionFotos
             negocio={negocio.id}
