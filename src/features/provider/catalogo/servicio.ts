@@ -2,17 +2,20 @@
 // guarda completo cada vez, porque `guardar_servicio` reemplaza todos sus datos y tarifas.
 import { CATEGORIAS } from '../registro/negocio'
 import type { DatosServicio, Servicio } from './api'
-import {
-  DIAS,
-  diasDe,
-  TEMPORADAS,
-  temporadaDe,
-  type Tarifa,
-  type TipoServicio,
-  type Unidad,
-} from './catalogo'
+import { DIAS, diasDe, esNormal, type Tarifa, type TipoServicio, type Unidad } from './catalogo'
 
-export type FilaTarifa = { clave: string; temporada: string; dias: string; monto: string }
+/** Una excepción al precio normal: fechas (que pueden repetirse cada año) y/o días de la semana. */
+export type Excepcion = {
+  clave: string
+  nombre: string
+  /** `AAAA-MM-DD`; vacías = cualquier fecha (solo cuentan los días). */
+  desde: string
+  hasta: string
+  cadaAnio: boolean
+  /** id de DIAS ("todos", "vie-dom"…). */
+  dias: string
+  monto: string
+}
 
 export type ServicioEnEdicion = {
   categoria: string
@@ -23,7 +26,9 @@ export type ServicioEnEdicion = {
   descripcion: string
   incluye: string[]
   unidad: Unidad
-  filas: FilaTarifa[]
+  /** Precio normal, para cualquier día (texto del campo). */
+  normal: string
+  excepciones: Excepcion[]
   /** Porcentaje del anticipo como texto (lo que se escribe en el campo). */
   pct: string
   exige: boolean
@@ -31,21 +36,65 @@ export type ServicioEnEdicion = {
   respuestas: Record<string, boolean>
 }
 
-let filas = 0
-export const nuevaFila = (temporada = 'todo', dias = 'todos', monto = ''): FilaTarifa => ({
-  clave: `fila-${++filas}`,
-  temporada,
-  dias,
-  monto,
+let claves = 0
+export const nuevaExcepcion = (parcial: Partial<Omit<Excepcion, 'clave'>> = {}): Excepcion => ({
+  clave: `excepcion-${++claves}`,
+  nombre: '',
+  desde: '',
+  hasta: '',
+  cadaAnio: false,
+  dias: 'todos',
+  monto: '',
+  ...parcial,
 })
 
-export const aTarifa = (f: FilaTarifa, unidad: Unidad): Tarifa => {
-  const t = TEMPORADAS.find((x) => x.id === f.temporada) ?? TEMPORADAS[0]
-  const d = DIAS.find((x) => x.id === f.dias) ?? DIAS[0]
-  return { temporada: t.nombre, meses: t.meses, dias: d.dias, unidad, monto: Number(f.monto) || 0 }
+export const aTarifa = (x: Excepcion, unidad: Unidad): Tarifa => ({
+  temporada: x.nombre.trim() || null,
+  desde: x.desde || null,
+  hasta: x.hasta || x.desde || null,
+  cadaAnio: !!x.desde && x.cadaAnio,
+  dias: (DIAS.find((d) => d.id === x.dias) ?? DIAS[0]).dias,
+  unidad,
+  monto: Number(x.monto) || 0,
+})
+
+/** El precio normal primero y luego las excepciones (con monto 0 si aún no tienen precio). */
+export const tarifasDe = (s: ServicioEnEdicion): Tarifa[] => [
+  {
+    temporada: null,
+    desde: null,
+    hasta: null,
+    cadaAnio: false,
+    dias: null,
+    unidad: s.unidad,
+    monto: Number(s.normal) || 0,
+  },
+  ...s.excepciones.map((x) => aTarifa(x, s.unidad)),
+]
+
+/**
+ * Qué falta en las tarifas; null si se pueden guardar. El precio normal se pide para seguir o
+ * publicar; las excepciones, siempre (una a medias se guardaría como un segundo precio normal).
+ */
+export function faltaEnTarifas(s: ServicioEnEdicion, conNormal = true): string | null {
+  if (conNormal && !(Number(s.normal) > 0)) return 'Escribe el precio normal.'
+  for (const [i, x] of s.excepciones.entries()) {
+    const falta = faltaEnExcepcion(x)
+    if (falta) return `${x.nombre.trim() || `Excepción ${i + 1}`}: ${falta}`
+  }
+  return null
 }
 
-export const tarifasDe = (s: ServicioEnEdicion) => s.filas.map((f) => aTarifa(f, s.unidad))
+/** Qué le falta a una excepción para guardarse; null si está completa. */
+export function faltaEnExcepcion(x: Excepcion): string | null {
+  if (!(Number(x.monto) > 0)) return 'Escribe su precio.'
+  if (!x.desde && x.dias === 'todos') return 'Elige sus fechas o sus días.'
+  if (x.hasta && !x.desde) return 'Pon la fecha de inicio.'
+  if (x.desde && x.hasta && x.hasta < x.desde) return 'La fecha final va después de la inicial.'
+  if (x.cadaAnio && x.desde && x.hasta && Date.parse(x.hasta) - Date.parse(x.desde) > 365 * 864e5)
+    return 'Una fecha que se repite cada año dura menos de un año.'
+  return null
+}
 
 /** Un servicio nuevo de esa categoría, con el anticipo del negocio. */
 export function servicioNuevo(
@@ -61,7 +110,8 @@ export function servicioNuevo(
     descripcion: '',
     incluye: [],
     unidad: 'fijo',
-    filas: [nuevaFila()],
+    normal: '',
+    excepciones: [],
     pct: String(anticipo.pct),
     exige: anticipo.exige,
     lugar: '',
@@ -80,9 +130,19 @@ export function desdeServicio(s: Servicio): ServicioEnEdicion {
     descripcion: s.descripcion,
     incluye: s.incluye,
     unidad: s.tarifas[0]?.unidad ?? 'fijo',
-    filas: s.tarifas.length
-      ? s.tarifas.map((t) => nuevaFila(temporadaDe(t).id, diasDe(t).id, String(t.monto)))
-      : [nuevaFila()],
+    normal: String(s.tarifas.find((t) => esNormal(t))?.monto ?? ''),
+    excepciones: s.tarifas
+      .filter((t) => !esNormal(t))
+      .map((t) =>
+        nuevaExcepcion({
+          nombre: t.temporada ?? '',
+          desde: t.desde ?? '',
+          hasta: t.hasta ?? '',
+          cadaAnio: t.cadaAnio,
+          dias: diasDe(t).id,
+          monto: String(t.monto),
+        }),
+      ),
     pct: String(s.anticipoPctEfectivo),
     exige: s.exigeAnticipoEfectivo,
     lugar: s.lugar,

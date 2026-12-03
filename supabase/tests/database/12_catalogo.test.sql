@@ -32,7 +32,7 @@ insert into s select public.guardar_servicio(null, '{
   "tarifas": [
     {"temporada": null, "dias": [1,2,3,4], "unidad": "fijo", "monto": 11000},
     {"temporada": null, "dias": [5,6,0], "unidad": "fijo", "monto": 18000},
-    {"temporada": "Temporada alta", "meses": [11,12], "dias": [5,6,0], "unidad": "fijo", "monto": 22000}
+    {"temporada": "Temporada alta", "desde": "2026-11-01", "hasta": "2026-12-31", "cadaAnio": true, "dias": [5,6,0], "unidad": "fijo", "monto": 22000}
   ]}'::jsonb);
 
 select is((select count(*) from public.mi_catalogo()), 1::bigint, 'el servicio aparece en el catálogo del dueño');
@@ -40,13 +40,13 @@ select is((select price_from from public.mi_catalogo()), 11000::numeric, 'su pre
 select is((select deposit_pct_efectivo from public.mi_catalogo()), 30, 'guarda su anticipo propio');
 select is((select duration_min from public.mi_catalogo()), 420, 'guarda la duración en minutos (7 h)');
 select is((select jsonb_array_length(tarifas) from public.mi_catalogo()), 3, 'guarda sus 3 tarifas');
--- La app manda "meses": null y "dias": null para "todo el año" y "todos los días".
+-- La app manda "desde": null y "dias": null para "todo el año" y "todos los días".
 select lives_ok(format($$ select public.guardar_servicio(%L, '{"nombre": "Renta del salón · turno noche",
   "categoria": "mobiliario", "anticipo_pct": 30, "publicar": true, "tarifas": [
-    {"temporada": null, "meses": null, "dias": [1,2,3,4], "unidad": "fijo", "monto": 11000},
-    {"temporada": null, "meses": null, "dias": [5,6,0], "unidad": "fijo", "monto": 18000},
-    {"temporada": "Temporada alta", "meses": [11,12], "dias": null, "unidad": "fijo", "monto": 22000}
-  ]}'::jsonb) $$, (select id from s)), 'acepta meses y días en null');
+    {"temporada": null, "desde": null, "dias": [1,2,3,4], "unidad": "fijo", "monto": 11000},
+    {"temporada": null, "desde": null, "dias": [5,6,0], "unidad": "fijo", "monto": 18000},
+    {"temporada": "Temporada alta", "desde": "2026-11-01", "hasta": "2026-12-31", "cadaAnio": true, "dias": null, "unidad": "fijo", "monto": 22000}
+  ]}'::jsonb) $$, (select id from s)), 'acepta fechas y días en null');
 select is((select (tarifas -> 2 ->> 'temporada') from public.mi_catalogo()), 'Temporada alta', 'con su temporada');
 select is((select count(*) from public.service_resources where service_id = (select id from s)), 1::bigint,
   'tiene su propio espacio para apartarse');

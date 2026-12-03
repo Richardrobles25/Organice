@@ -34,6 +34,7 @@ import {
   servicioNuevo,
   tarifasDe,
   type ServicioEnEdicion,
+  faltaEnTarifas,
   textoHoras,
 } from './servicio'
 import styles from './Catalogo.module.css'
@@ -173,7 +174,8 @@ function Asistente({ negocio }: { negocio: MiNegocio }) {
     }
     if (paso === 4) return ir(5)
     if (paso === 5) {
-      if (!tarifas.some((t) => t.monto > 0)) return error('Pon el precio de al menos una tarifa.')
+      const falta = faltaEnTarifas(s!)
+      if (falta) return error(falta)
       const r = revisarAnticipo(Number(s!.pct), precioBase(tarifas))
       if (!r.ok) return error(`Anticipo: ${r.mensaje}`)
       if (await guardar()) ir(6)
@@ -193,6 +195,8 @@ function Asistente({ negocio }: { negocio: MiNegocio }) {
 
   async function guardarBorrador() {
     if (s!.nombre.trim().length < 2) return error('Escribe el nombre del servicio para guardarlo.')
+    const falta = faltaEnTarifas(s!, false)
+    if (falta) return error(falta)
     if (await guardar()) navigate('/proveedor/servicios')
   }
 
@@ -437,7 +441,7 @@ const SUBTITULOS = [
   'Cuéntale al cliente qué es y qué incluye. Lo podrás cambiar cuando quieras.',
   `Las fotos son lo primero que ve el cliente. Sube al menos ${MIN_FOTOS}; la primera es la principal.`,
   'Revisamos estos documentos antes de publicarlo. Un permiso sirve para todos tus servicios a los que aplica.',
-  'Pon tu precio base y, si quieres, precios por día o temporada. Después decide cuánto pides para apartar.',
+  'Pon tu precio normal y, si quieres, excepciones por fechas o días. Después decide cuánto pides para apartar.',
   'Revisa que todo esté bien antes de enviarlo.',
 ]
 

@@ -106,7 +106,6 @@
   white-space: nowrap;
 }
 
-
 .tarifas {
   display: flex;
   flex-direction: column;
@@ -434,5 +433,145 @@
 
   .tarjeta {
     padding: 20px 16px;
+  }
+}
+
+/* Tarifas: precio normal y excepciones con fechas (RF-062). */
+.normal,
+.excepcionPrecio {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 12px;
+  align-items: end;
+}
+
+.teQueda {
+  padding-bottom: 14px;
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
+.teQueda strong {
+  color: var(--color-tinta);
+}
+
+.excepciones {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: var(--espacio-4);
+  border-top: 1px solid var(--color-borde);
+}
+
+.excepciones h3 {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.excepcion {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  background: var(--color-fondo-claro);
+  border-radius: 18px;
+  animation: var(--anim-bajar) var(--mov-medio) var(--curva-suave) both;
+}
+
+.excepcionTitulo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 40px;
+  gap: 12px;
+  align-items: end;
+}
+
+.excepcionFechas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+
+.excepcion .quitar {
+  background: var(--color-blanco);
+}
+
+.casilla {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  cursor: pointer;
+}
+
+.casilla input {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  accent-color: var(--color-tinta);
+}
+
+.casilla span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 14px;
+}
+
+.casilla small {
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
+.falta {
+  font-size: 13px;
+  color: #8b6f4e; /* beige oscuro: falta algo, no es un error todavía */
+}
+
+.recibesExcepciones {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
+.recibesExcepciones li {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+}
+
+.recibesExcepciones strong {
+  color: var(--color-tinta);
+}
+
+.cliente {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  background: var(--color-fondo-claro);
+  border-radius: 14px;
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
+.cliente strong {
+  font-size: 14px;
+  color: var(--color-tinta);
+}
+
+@media (width < 700px) {
+  .normal,
+  .excepcionPrecio,
+  .excepcionFechas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .teQueda {
+    padding-bottom: 0;
   }
 }

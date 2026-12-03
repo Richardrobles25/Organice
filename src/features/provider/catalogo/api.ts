@@ -3,7 +3,13 @@
 // por categoría (`requisitos_servicio`, `guardar_permiso`, …).
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { urlPublica } from '@/shared/lib/archivos'
-import type { Tarifa, TipoServicio, Unidad } from './catalogo'
+import {
+  CUOTAS_INICIALES,
+  type Cuotas,
+  type Tarifa,
+  type TipoServicio,
+  type Unidad,
+} from './catalogo'
 
 /** Publicado, en revisión (pidió publicar y falta aprobar un permiso) o borrador. */
 export type EstadoServicio = 'publicado' | 'en_revision' | 'borrador'
@@ -59,7 +65,9 @@ type Fila = {
   created_at: string
   tarifas: {
     temporada: string | null
-    meses: number[] | null
+    desde: string | null
+    hasta: string | null
+    cadaAnio: boolean | null
     dias: number[] | null
     unidad: Unidad
     monto: number | string
@@ -90,7 +98,7 @@ export async function leerCatalogo(client: SupabaseClient): Promise<Servicio[]> 
     precioDesde: f.price_from === null ? null : Number(f.price_from),
     unidad: f.price_unit,
     foto: f.foto,
-    tarifas: f.tarifas.map((t) => ({ ...t, monto: Number(t.monto) })),
+    tarifas: f.tarifas.map((t) => ({ ...t, cadaAnio: !!t.cadaAnio, monto: Number(t.monto) })),
   }))
 }
 
@@ -134,7 +142,9 @@ export async function guardarServicio(
       ...(d.lugar !== undefined ? { lugar: d.lugar } : {}),
       tarifas: d.tarifas.map((t) => ({
         temporada: t.temporada,
-        meses: t.meses,
+        desde: t.desde,
+        hasta: t.hasta,
+        cadaAnio: t.cadaAnio,
         dias: t.dias,
         unidad: t.unidad,
         monto: t.monto,
@@ -314,4 +324,19 @@ export async function resumenPermisos(
     else r[slug].opcionales++
   }
   return r
+}
+
+/** Comisión que le toca a este negocio y tarifa de servicio al cliente (`mis_cuotas()`). */
+export async function leerCuotas(client: SupabaseClient): Promise<Cuotas> {
+  const { data, error } = await client.rpc('mis_cuotas')
+  if (error) throw error
+  const fila = (
+    data as { comision: number; tarifa_servicio: number; tarifa_servicio_activa: boolean }[] | null
+  )?.[0]
+  if (!fila) return CUOTAS_INICIALES
+  return {
+    comision: Number(fila.comision),
+    tarifaServicio: Number(fila.tarifa_servicio),
+    tarifaServicioActiva: !!fila.tarifa_servicio_activa,
+  }
 }

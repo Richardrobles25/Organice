@@ -1,12 +1,17 @@
 // Bloque B1 · RF-062 y RF-063: reglas del catálogo (sin pantalla), para usarlas y probarlas aparte.
+import { formatDate, formatDayMonth } from '@/shared/lib/formato'
 
 export type Unidad = 'fijo' | 'persona' | 'hora' | 'dia'
 export type TipoServicio = 'principal' | 'extra'
 
 export type Tarifa = {
-  /** Nombre de la temporada ("Temporada alta"); vacío = todo el año. */
+  /** Nombre de la excepción ("Semana Santa", "Fines de semana"); vacío en el precio normal. */
   temporada: string | null
-  meses: number[] | null
+  /** Fechas `AAAA-MM-DD` en que aplica; vacías = cualquier fecha. */
+  desde: string | null
+  hasta: string | null
+  /** Las fechas se repiten cada año (se compara mes y día). */
+  cadaAnio: boolean
   /** 0 = domingo … 6 = sábado; vacío = todos los días. */
   dias: number[] | null
   unidad: Unidad
@@ -22,36 +27,8 @@ export const UNIDADES: { id: Unidad; texto: string; por: string }[] = [
 
 export const porUnidad = (u: Unidad) => UNIDADES.find((x) => x.id === u)?.por ?? 'evento'
 
-/** Temporadas que el proveedor elige (se repiten cada año). */
-export const TEMPORADAS: {
-  id: string
-  texto: string
-  nombre: string | null
-  meses: number[] | null
-}[] = [
-  { id: 'todo', texto: 'Base · todo el año', nombre: null, meses: null },
-  {
-    id: 'alta-nov-dic',
-    texto: 'Temporada alta (nov y dic)',
-    nombre: 'Temporada alta',
-    meses: [11, 12],
-  },
-  {
-    id: 'alta-may-jun',
-    texto: 'Temporada alta (may y jun)',
-    nombre: 'Temporada alta',
-    meses: [5, 6],
-  },
-  {
-    id: 'baja-ene-feb',
-    texto: 'Temporada baja (ene y feb)',
-    nombre: 'Temporada baja',
-    meses: [1, 2],
-  },
-]
-
 export const DIAS: { id: string; texto: string; dias: number[] | null }[] = [
-  { id: 'todos', texto: 'Todos los días', dias: null },
+  { id: 'todos', texto: 'Cualquier día', dias: null },
   { id: 'lun-jue', texto: 'Lun a jue', dias: [1, 2, 3, 4] },
   { id: 'vie-dom', texto: 'Vie a dom', dias: [5, 6, 0] },
   { id: 'sab-dom', texto: 'Sáb y dom', dias: [6, 0] },
@@ -60,17 +37,56 @@ export const DIAS: { id: string; texto: string; dias: number[] | null }[] = [
 const igual = (a: number[] | null, b: number[] | null) =>
   JSON.stringify([...(a ?? [])].sort()) === JSON.stringify([...(b ?? [])].sort())
 
-export const temporadaDe = (t: Pick<Tarifa, 'meses'>) =>
-  TEMPORADAS.find((x) => igual(x.meses, t.meses)) ?? TEMPORADAS[0]
 export const diasDe = (t: Pick<Tarifa, 'dias'>) =>
   DIAS.find((x) => igual(x.dias, t.dias)) ?? DIAS[0]
 
-/** Texto corto de una tarifa: "Vie a dom · $18,000" sale de aquí sin el precio. */
+/** El precio normal: sin fechas ni días. Las demás tarifas son excepciones. */
+export const esNormal = (t: Pick<Tarifa, 'desde' | 'dias'>) => !t.desde && !t.dias?.length
+
+/** "14 de febrero · cada año", "21/03/2027 al 28/03/2027". */
+export function textoFechas(t: Pick<Tarifa, 'desde' | 'hasta' | 'cadaAnio'>): string {
+  if (!t.desde || !t.hasta) return ''
+  const f = t.cadaAnio ? formatDayMonth : formatDate
+  const rango = t.desde === t.hasta ? f(t.desde) : `${f(t.desde)} al ${f(t.hasta)}`
+  return t.cadaAnio ? `${rango} · cada año` : rango
+}
+
+/** Texto corto de una tarifa: "Precio normal", "Semana Santa", "Fines de semana · Vie a dom". */
 export function nombreTarifa(t: Tarifa): string {
-  const temporada = temporadaDe(t)
+  if (esNormal(t)) return 'Precio normal'
   const dias = diasDe(t)
-  const partes = [temporada.nombre ?? '', dias.dias ? dias.texto : ''].filter(Boolean)
-  return partes.join(' · ') || 'Todo el año'
+  const partes = [t.temporada?.trim() || textoFechas(t), dias.dias ? dias.texto : '']
+  return partes.filter(Boolean).join(' · ')
+}
+
+const mesDia = (fecha: string) => fecha.slice(5).replace('-', '')
+const diasEntre = (a: string, b: string) => (Date.parse(b) - Date.parse(a)) / 86_400_000
+
+/** ¿La tarifa aplica ese día? (igual que `private.tarifa_aplica` en la base) */
+export function tarifaAplica(t: Tarifa, fecha: string): boolean {
+  const dia = new Date(`${fecha}T12:00:00Z`).getUTCDay()
+  if (t.dias?.length && !t.dias.includes(dia)) return false
+  if (!t.desde || !t.hasta) return true
+  if (!t.cadaAnio) return fecha >= t.desde && fecha <= t.hasta
+  const [d, ini, fin] = [mesDia(fecha), mesDia(t.desde), mesDia(t.hasta)]
+  return ini <= fin ? d >= ini && d <= fin : d >= ini || d <= fin
+}
+
+/**
+ * Precio de una fecha (igual que `precio_de_fecha` en la base): gana la tarifa más específica. Una
+ * con fechas le gana a una sin fechas, y entre dos con fechas gana el rango más corto; luego, una
+ * con días de la semana le gana a una sin días; si aún empatan, la más cara.
+ */
+export function tarifaDeFecha(tarifas: Tarifa[], fecha: string): Tarifa | undefined {
+  const largo = (t: Tarifa) => (t.desde && t.hasta ? diasEntre(t.desde, t.hasta) : Infinity)
+  return tarifas
+    .filter((t) => t.monto > 0 && tarifaAplica(t, fecha))
+    .sort(
+      (a, b) =>
+        largo(a) - largo(b) ||
+        Number(!a.dias?.length) - Number(!b.dias?.length) ||
+        b.monto - a.monto,
+    )[0]
 }
 
 /** Regla de CLAUDE.md: el anticipo es del 20 % al 50 % del precio, con mínimo de $500. */
@@ -112,21 +128,36 @@ export function revisarAnticipo(pct: number, precioBase: number): RevisionAntici
   }
 }
 
-/**
- * Precio base para calcular los pesos del anticipo: la tarifa más cara sin temporada (la de todo el
- * año, normalmente vie a dom). Si todas tienen temporada, la más cara.
- */
+/** Precio base para calcular los pesos del anticipo y lo que recibes: el precio normal (0 si falta). */
 export function precioBase(tarifas: Tarifa[]): number {
-  const validas = tarifas.filter((t) => t.monto > 0)
-  const sinTemporada = validas.filter((t) => !t.meses?.length)
-  const lista = sinTemporada.length ? sinTemporada : validas
-  return lista.reduce((max, t) => Math.max(max, t.monto), 0)
+  return tarifas.find((t) => esNormal(t) && t.monto > 0)?.monto ?? 0
 }
 
 export const tarifaBase = (tarifas: Tarifa[]) =>
   tarifas.find((t) => t.monto === precioBase(tarifas))
 
-/** Comisión de ORGANICE al proveedor: 7 % en el plan gratuito y 4 % en Premium (CLAUDE.md). */
-export function comision(precio: number, premium = false): number {
-  return Math.round(precio * (premium ? 0.04 : 0.07))
+/**
+ * Lo que cobra ORGANICE (RF-095, `mis_cuotas()`): al proveedor una comisión sobre el precio (7 % en
+ * el plan gratuito, 4 % en Premium, 0 % a fundadores) y al cliente una tarifa de servicio encima
+ * (3 %, apagada durante la beta). Mientras se leen de la base se usan los valores de CLAUDE.md.
+ */
+export type Cuotas = { comision: number; tarifaServicio: number; tarifaServicioActiva: boolean }
+export const CUOTAS_INICIALES: Cuotas = {
+  comision: 0.07,
+  tarifaServicio: 0.03,
+  tarifaServicioActiva: false,
 }
+
+export function comision(precio: number, tasa = CUOTAS_INICIALES.comision): number {
+  return Math.round(precio * tasa)
+}
+
+/** Lo que le queda al proveedor de un precio. */
+export const teQueda = (precio: number, tasa?: number) => precio - comision(precio, tasa)
+
+/** Lo que paga el cliente por un precio (con la tarifa de servicio si está activa). */
+export const pagaCliente = (precio: number, c: Cuotas) =>
+  precio + (c.tarifaServicioActiva ? Math.round(precio * c.tarifaServicio) : 0)
+
+/** "7 %", "4 %", "0 %". */
+export const porciento = (tasa: number) => `${Math.round(tasa * 1000) / 10} %`

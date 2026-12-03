@@ -23,6 +23,7 @@ import {
 import {
   aDatos,
   desdeServicio,
+  faltaEnTarifas,
   nombreCategoria,
   tarifasDe,
   type ServicioEnEdicion,
@@ -82,8 +83,8 @@ function Editor({ negocio }: { negocio: MiNegocio }) {
   async function guardar(publicar: boolean, servicio: ServicioEnEdicion = s!) {
     if (servicio.nombre.trim().length < 2) return error('Escribe el nombre del servicio.')
     const tarifas = tarifasDe(servicio)
-    if (publicar && !tarifas.some((t) => t.monto > 0))
-      return error('Pon el precio de al menos una tarifa para publicar.')
+    const falta = faltaEnTarifas(servicio, publicar)
+    if (falta) return error(falta)
     const r = revisarAnticipo(Number(servicio.pct), precioBase(tarifas))
     if (!r.ok) return error(`Anticipo: ${r.mensaje}`)
     setGuardando(true)
