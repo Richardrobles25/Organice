@@ -17,9 +17,12 @@ export type NegocioAdmin = {
 }
 
 export async function soyAdmin(client: SupabaseClient): Promise<boolean> {
-  const { data, error } = await client.rpc('soy_admin')
-  if (error) return false
-  return data === true
+  try {
+    const { data, error } = await client.rpc('soy_admin')
+    return !error && data === true
+  } catch {
+    return false
+  }
 }
 
 type Fila = {

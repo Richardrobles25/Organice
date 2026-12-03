@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
+import { soyAdmin } from '@/features/admin/business/api'
 import { Alert, Button, Checkbox, PasswordField, TextField } from '@/shared/components'
 import google from '@/shared/assets/icons/google.svg'
 import { fotoLogin as foto } from './assets/fotos'
@@ -78,9 +79,14 @@ export function IniciarSesionPage() {
 
     if (resultado.ok) {
       recordarSesion(recordar)
-      // Al entrar, todos van al Inicio de ORGANICE (también los proveedores: su negocio se abre
-      // con "Hazte proveedor" o el interruptor "Modo proveedor"). Solo si se llegó aquí desde una
-      // pantalla concreta (`desde`), se vuelve a ella.
+      // Administración entra siempre a su panel (Solicitudes), salvo que viniera de otra pantalla
+      // del panel. Los demás van al Inicio de ORGANICE (también los proveedores: su negocio se abre
+      // con "Hazte proveedor" o el interruptor "Modo proveedor"), o a la pantalla de la que venían.
+      const esAdmin = await soyAdmin(client)
+      if (esAdmin) {
+        navigate(desde?.startsWith('/admin') ? desde : '/admin/solicitudes', { replace: true })
+        return
+      }
       navigate(desde ?? '/', { replace: true })
       return
     }
