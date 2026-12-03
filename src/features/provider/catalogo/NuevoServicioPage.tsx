@@ -280,7 +280,7 @@ function Asistente({ negocio }: { negocio: MiNegocio }) {
                 alError={error}
               />
             )}
-            {paso === 5 && <SeccionPrecios s={s} cambiar={cambiar} />}
+            {paso === 5 && <SeccionPrecios s={s} cambiar={cambiar} servicio={id ?? undefined} />}
             {paso === 6 && (
               <section className={e.tarjeta}>
                 <h2>Revisa tu servicio</h2>
@@ -370,7 +370,7 @@ function Asistente({ negocio }: { negocio: MiNegocio }) {
             )}
           </div>
           <aside className={e.lateral}>
-            <VistaCliente s={s} fotos={fotos} conPrecio={paso >= 5} />
+            <VistaCliente s={s} fotos={fotos} conPrecio={paso >= 5} servicio={id ?? undefined} />
             {paso >= 5 && <LoQueRecibes s={s} />}
             <div className={e.reembolso}>
               <strong>{CONSEJOS[paso - 2]?.[0]}</strong>

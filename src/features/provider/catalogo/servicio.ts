@@ -33,8 +33,55 @@ export type ServicioEnEdicion = {
   pct: string
   exige: boolean
   lugar: string
+  direccion: Direccion
+  paquetes: Paquete[]
   respuestas: Record<string, boolean>
 }
+
+/** Dirección del lugar (México): el interior es opcional; el CP lleva 5 números. */
+export type Direccion = {
+  calle: string
+  numero: string
+  interior: string
+  colonia: string
+  cp: string
+  municipio: string
+  estado: string
+}
+
+export const DIRECCION_VACIA: Direccion = {
+  calle: '',
+  numero: '',
+  interior: '',
+  colonia: '',
+  cp: '',
+  municipio: '',
+  estado: '',
+}
+
+/** Qué le falta a la dirección; null si está completa. */
+export function faltaEnDireccion(d: Direccion): string | null {
+  const vacios = (
+    [
+      ['calle', 'la calle'],
+      ['numero', 'el número'],
+      ['colonia', 'la colonia'],
+      ['cp', 'el código postal'],
+      ['municipio', 'el municipio'],
+      ['estado', 'el estado'],
+    ] as const
+  ).filter(([k]) => !d[k].trim())
+  if (vacios.length) return `Falta ${vacios.map(([, t]) => t).join(', ')}.`
+  if (!/^\d{5}$/.test(d.cp)) return 'El código postal lleva 5 números.'
+  return null
+}
+
+/** Igual que `private.texto_direccion` en la base: es la llave de los permisos por lugar. */
+export const textoDireccion = (d: Direccion) =>
+  `${d.calle.trim()} ${d.numero.trim()}${d.interior.trim() ? `, int. ${d.interior.trim()}` : ''}, Col. ${d.colonia.trim()}, C.P. ${d.cp}, ${d.municipio.trim()}, ${d.estado.trim()}`
+
+/** Un paquete con otro servicio del negocio: descuento como texto del campo. */
+export type Paquete = { servicio: string; descuento: string }
 
 let claves = 0
 export const nuevaExcepcion = (parcial: Partial<Omit<Excepcion, 'clave'>> = {}): Excepcion => ({
@@ -78,6 +125,10 @@ export const tarifasDe = (s: ServicioEnEdicion): Tarifa[] => [
  */
 export function faltaEnTarifas(s: ServicioEnEdicion, conNormal = true): string | null {
   if (conNormal && !(Number(s.normal) > 0)) return 'Escribe el precio normal.'
+  for (const p of s.paquetes) {
+    const n = Number(p.descuento)
+    if (!(n >= 1 && n <= 30)) return 'El descuento de cada paquete va de 1 % a 30 %.'
+  }
   for (const [i, x] of s.excepciones.entries()) {
     const falta = faltaEnExcepcion(x)
     if (falta) return `${x.nombre.trim() || `Excepción ${i + 1}`}: ${falta}`
@@ -87,6 +138,7 @@ export function faltaEnTarifas(s: ServicioEnEdicion, conNormal = true): string |
 
 /** Qué le falta a una excepción para guardarse; null si está completa. */
 export function faltaEnExcepcion(x: Excepcion): string | null {
+  if (!x.nombre.trim()) return 'Ponle un nombre (por ejemplo, "Semana Santa").'
   if (!(Number(x.monto) > 0)) return 'Escribe su precio.'
   if (!x.desde && x.dias === 'todos') return 'Elige sus fechas o sus días.'
   if (x.hasta && !x.desde) return 'Pon la fecha de inicio.'
@@ -115,6 +167,8 @@ export function servicioNuevo(
     pct: String(anticipo.pct),
     exige: anticipo.exige,
     lugar: '',
+    direccion: DIRECCION_VACIA,
+    paquetes: [],
     respuestas: {},
   }
 }
@@ -146,6 +200,8 @@ export function desdeServicio(s: Servicio): ServicioEnEdicion {
     pct: String(s.anticipoPctEfectivo),
     exige: s.exigeAnticipoEfectivo,
     lugar: s.lugar,
+    direccion: s.direccion ?? DIRECCION_VACIA,
+    paquetes: s.paquetes.map((p) => ({ servicio: p.servicio, descuento: String(p.descuento) })),
     respuestas: s.respuestas,
   }
 }
@@ -183,12 +239,18 @@ export function aDatos(s: ServicioEnEdicion, publicar: boolean): DatosServicio {
     exigeAnticipo: s.exige,
     tarifas: tarifasDe(s).filter((t) => t.monto > 0),
     respuestas: s.respuestas,
-    lugar: s.lugar,
+    // Con la dirección completa, el lugar sale de ella; si no, se conserva el que había.
+    ...(faltaEnDireccion(s.direccion) ? { lugar: s.lugar } : { direccion: s.direccion }),
+    paquetes: s.paquetes.map((p) => ({ servicio: p.servicio, descuento: Number(p.descuento) })),
     publicar,
   }
 }
 
 /** Sugerencias de "¿Qué incluye?" por categoría (se pueden quitar y agregar otras). */
+/**
+ * Sugerencias de "¿Qué incluye?" por categoría. Se muestran de 5 en 5 y, al agregar una, entra la
+ * siguiente; si se acaban, siguen las generales. Nunca queda vacío.
+ */
 export const INCLUYE_SUGERIDO: Record<string, string[]> = {
   salones: [
     'Mesas y sillas',
@@ -196,13 +258,117 @@ export const INCLUYE_SUGERIDO: Record<string, string[]> = {
     'Pista de baile',
     'Estacionamiento',
     'Aire acondicionado',
+    'Sonido ambiental',
+    'Iluminación',
+    'Baños',
+    'Área de niños',
+    'Cocina de servicio',
+    'Planta de luz',
+    'Coordinador del evento',
+    'Seguridad',
+    'Limpieza',
+    'Jardín',
+    'Acceso para personas con discapacidad',
   ],
-  catering: ['Meseros', 'Loza y cubiertos', 'Montaje', 'Refrescos'],
-  espectaculos: ['Equipo de sonido', 'Luces', 'Microfonía'],
-  mobiliario: ['Entrega e instalación', 'Recolección', 'Mantelería'],
-  decoracion: ['Montaje', 'Desmontaje', 'Centros de mesa'],
-  fotografia: ['Fotos editadas', 'Galería en línea', 'Video resumen'],
-  pasteleria: ['Entrega', 'Base para pastel', 'Velas'],
+  catering: [
+    'Meseros',
+    'Loza y cubiertos',
+    'Montaje',
+    'Refrescos',
+    'Agua fresca',
+    'Café',
+    'Pan y tortillas',
+    'Postre',
+    'Menú infantil',
+    'Opción vegetariana',
+    'Cristalería',
+    'Hielo',
+    'Capitán de meseros',
+    'Degustación previa',
+  ],
+  espectaculos: [
+    'Equipo de sonido',
+    'Luces',
+    'Microfonía',
+    'Pista iluminada',
+    'Pantalla',
+    'Máquina de humo',
+    'Animador',
+    'Playlist a tu gusto',
+    'Horas extra',
+    'Traslado',
+    'Ensayo previo',
+  ],
+  mobiliario: [
+    'Entrega e instalación',
+    'Recolección',
+    'Mantelería',
+    'Cubremanteles',
+    'Fundas para sillas',
+    'Mesas redondas',
+    'Mesas tablón',
+    'Sillas Tiffany',
+    'Carpa',
+    'Lounge',
+    'Calentadores',
+    'Periqueras',
+  ],
+  decoracion: [
+    'Montaje',
+    'Desmontaje',
+    'Centros de mesa',
+    'Arco de globos',
+    'Flores naturales',
+    'Telas',
+    'Backdrop',
+    'Letras gigantes',
+    'Iluminación decorativa',
+    'Mesa de dulces',
+    'Señalética',
+  ],
+  fotografia: [
+    'Fotos editadas',
+    'Galería en línea',
+    'Video resumen',
+    'Sesión previa',
+    'Álbum impreso',
+    'Dron',
+    'Segundo fotógrafo',
+    'Cabina de fotos',
+    'Fotos impresas al momento',
+    'Entrega en USB',
+  ],
+  pasteleria: [
+    'Entrega',
+    'Base para pastel',
+    'Velas',
+    'Degustación',
+    'Diseño personalizado',
+    'Figura de azúcar',
+    'Cupcakes',
+    'Mesa de postres',
+    'Opción sin azúcar',
+    'Montaje del pastel',
+  ],
+}
+
+const INCLUYE_GENERAL = [
+  'Montaje',
+  'Desmontaje',
+  'Traslado',
+  'Coordinador',
+  'Limpieza',
+  'Horas extra',
+  'Factura',
+  'Atención por WhatsApp',
+]
+
+/** Las 5 sugerencias que tocan: las de su categoría que no estén ya, y luego las generales. */
+export function sugerenciasIncluye(categoria: string, incluye: string[], cuantas = 5): string[] {
+  const ya = new Set(incluye.map((x) => x.toLowerCase()))
+  return [...new Set([...(INCLUYE_SUGERIDO[categoria] ?? []), ...INCLUYE_GENERAL])]
+    .filter((x) => !ya.has(x.toLowerCase()))
+    .slice(0, cuantas)
 }
 
 export const nombreCategoria = (slug: string) =>

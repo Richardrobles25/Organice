@@ -202,10 +202,10 @@ function Editor({ negocio }: { negocio: MiNegocio }) {
             }}
             alError={error}
           />
-          <SeccionPrecios s={s} cambiar={cambiar} />
+          <SeccionPrecios s={s} cambiar={cambiar} servicio={id} />
         </div>
         <aside className={e.lateral}>
-          <VistaCliente s={s} fotos={fotos} conPrecio />
+          <VistaCliente s={s} fotos={fotos} conPrecio servicio={id} />
           <LoQueRecibes s={s} />
         </aside>
       </div>

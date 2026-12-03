@@ -3,6 +3,7 @@
 // por categoría (`requisitos_servicio`, `guardar_permiso`, …).
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { urlPublica } from '@/shared/lib/archivos'
+import type { Direccion } from './servicio'
 import {
   CUOTAS_INICIALES,
   type Cuotas,
@@ -19,6 +20,10 @@ export type Servicio = {
   estado: EstadoServicio
   /** Lugar del servicio (salones): comparte permisos con los servicios del mismo lugar. */
   lugar: string
+  /** La dirección por campos; `null` si se escribió antes de tenerlos. */
+  direccion: Direccion | null
+  /** Paquetes con otros servicios del negocio y su descuento (1 % a 30 %). */
+  paquetes: { servicio: string; descuento: number }[]
   /** Respuestas a las preguntas de su categoría ({ alcohol: true }). */
   respuestas: Record<string, boolean>
   creado: string
@@ -63,6 +68,8 @@ type Fila = {
   place: string | null
   permit_answers: Record<string, boolean> | null
   created_at: string
+  direccion: Direccion | null
+  paquetes: { servicio: string; descuento: number }[] | null
   tarifas: {
     temporada: string | null
     desde: string | null
@@ -81,6 +88,8 @@ export async function leerCatalogo(client: SupabaseClient): Promise<Servicio[]> 
     id: f.id,
     estado: f.estado,
     lugar: f.place ?? '',
+    direccion: f.direccion ? { ...f.direccion, interior: f.direccion.interior ?? '' } : null,
+    paquetes: f.paquetes ?? [],
     respuestas: f.permit_answers ?? {},
     creado: f.created_at,
     nombre: f.name,
@@ -116,6 +125,9 @@ export type DatosServicio = {
   /** Respuestas a las preguntas de la categoría y lugar (para los permisos). */
   respuestas?: Record<string, boolean>
   lugar?: string
+  /** Si viene, el lugar sale de ella (y los permisos de la dirección vieja pasan a esta). */
+  direccion?: Direccion
+  paquetes?: { servicio: string; descuento: number }[]
   publicar: boolean
 }
 
@@ -140,6 +152,8 @@ export async function guardarServicio(
       publicar: d.publicar,
       ...(d.respuestas ? { respuestas: d.respuestas } : {}),
       ...(d.lugar !== undefined ? { lugar: d.lugar } : {}),
+      ...(d.direccion ? { direccion: d.direccion } : {}),
+      ...(d.paquetes ? { paquetes: d.paquetes } : {}),
       tarifas: d.tarifas.map((t) => ({
         temporada: t.temporada,
         desde: t.desde,
@@ -275,12 +289,16 @@ export async function preguntasDeCategoria(
 }
 
 /** Lugares que ya usan los servicios del negocio, para reutilizar sus permisos. */
-export async function misLugares(client: SupabaseClient): Promise<string[]> {
-  const { data, error } = await client.rpc('mis_lugares')
+/** Direcciones que el negocio ya usó en otros servicios, para reutilizarlas. */
+export async function misDirecciones(
+  client: SupabaseClient,
+): Promise<{ lugar: string; direccion: Direccion; servicio: string }[]> {
+  const { data, error } = await client.rpc('mis_direcciones')
   if (error) throw error
-  return ((data ?? []) as unknown[]).map((x) =>
-    typeof x === 'string' ? x : String((x as Record<string, unknown>).mis_lugares ?? ''),
-  )
+  return ((data ?? []) as { lugar: string; direccion: Direccion; servicio: string }[]).map((d) => ({
+    ...d,
+    direccion: { ...d.direccion, interior: d.direccion.interior ?? '' },
+  }))
 }
 
 export const carpetaPermisos = (negocio: string) => `proveedores/${negocio}/documentos/permisos`

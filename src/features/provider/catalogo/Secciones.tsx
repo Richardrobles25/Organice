@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router'
 import { useAuth } from '@/features/auth'
 import { CargaArchivos, VisorFotos } from '@/features/media'
 import { TextField } from '@/shared/components'
@@ -9,21 +10,24 @@ import {
   fotosDelServicio,
   guardarPermiso,
   hacerPrincipal,
-  misLugares,
+  misDirecciones,
   preguntasDeCategoria,
   quitarFoto,
   quitarPermiso,
   requisitosDelServicio,
+  leerCatalogo,
   leerCuotas,
   type Foto,
   type Pregunta,
   type Requisito,
+  type Servicio,
 } from './api'
 import {
   anticipo,
   comision,
   CUOTAS_INICIALES,
   DIAS,
+  diasDe,
   esNormal,
   montoDesdePct,
   nombreTarifa,
@@ -34,24 +38,29 @@ import {
   precioBase,
   revisarAnticipo,
   teQueda,
+  textoFechas,
   UNIDADES,
   type Cuotas,
   type TipoServicio,
   type Unidad,
 } from './catalogo'
 import {
-  INCLUYE_SUGERIDO,
+  sugerenciasIncluye,
   MAX_FOTOS,
   MIN_FOTOS,
+  faltaEnDireccion,
   faltaEnExcepcion,
   nombreCategoria,
   nuevaExcepcion,
   tarifasDe,
+  textoDireccion,
+  type Direccion,
   type Excepcion,
   type ServicioEnEdicion,
   CAMPO_HORAS,
   textoHoras,
 } from './servicio'
+import { ESTADOS } from '../registro/ubicacion'
 import styles from './Catalogo.module.css'
 import e from './EditarServicio.module.css'
 import a from './Asistente.module.css'
@@ -64,7 +73,7 @@ type Cambiar = (cambio: Partial<ServicioEnEdicion>) => void
 // ============================================================ Datos
 export function SeccionDatos({ s, cambiar }: { s: ServicioEnEdicion; cambiar: Cambiar }) {
   const [nuevo, setNuevo] = useState('')
-  const sugeridos = (INCLUYE_SUGERIDO[s.categoria] ?? []).filter((x) => !s.incluye.includes(x))
+  const sugeridos = sugerenciasIncluye(s.categoria, s.incluye)
   const agregar = (x: string) => {
     const t = x.trim()
     if (t && !s.incluye.includes(t) && s.incluye.length < 15)
@@ -328,28 +337,33 @@ export function SeccionPermisos({
   s: ServicioEnEdicion
   cambiar: Cambiar
   /** Guarda respuestas y lugar en la base (cambian los requisitos) y devuelve cuando terminó. */
-  guardarRespuestas: (cambio: Pick<ServicioEnEdicion, 'respuestas' | 'lugar'>) => Promise<void>
+  guardarRespuestas: (
+    cambio: Pick<ServicioEnEdicion, 'respuestas' | 'lugar' | 'direccion'>,
+  ) => Promise<void>
   alError: (texto: string) => void
   alCargar?: (requisitos: Requisito[], preguntas: Pregunta[]) => void
 }) {
   const { client } = useAuth()
   const [requisitos, setRequisitos] = useState<Requisito[]>()
   const [preguntas, setPreguntas] = useState<Pregunta[]>([])
-  const [lugares, setLugares] = useState<string[]>([])
-  const [otroLugar, setOtroLugar] = useState(false)
+  const [direcciones, setDirecciones] = useState<
+    { lugar: string; direccion: Direccion; servicio: string }[]
+  >([])
+  const [faltaDir, setFaltaDir] = useState<string | null>(null)
+  const [guardandoDir, setGuardandoDir] = useState(false)
 
   useEffect(() => {
     let vigente = true
     Promise.all([
       requisitosDelServicio(client, servicio),
       preguntasDeCategoria(client, s.categoria),
-      misLugares(client),
+      misDirecciones(client),
     ])
-      .then(([r, p, l]) => {
+      .then(([r, p, d]) => {
         if (!vigente) return
         setRequisitos(r)
         setPreguntas(p)
-        setLugares(l)
+        setDirecciones(d)
         alCargar?.(r, p)
       })
       .catch(() => vigente && alError('No pudimos cargar los permisos. Recarga la página.'))
@@ -369,14 +383,29 @@ export function SeccionPermisos({
   async function responder(clave: string, valor: boolean) {
     const respuestas = { ...s.respuestas, [clave]: valor }
     cambiar({ respuestas })
-    await guardarRespuestas({ respuestas, lugar: s.lugar })
+    await guardarRespuestas({ respuestas, lugar: s.lugar, direccion: s.direccion })
     await recargar()
   }
 
-  async function elegirLugar(lugar: string) {
-    cambiar({ lugar })
-    await guardarRespuestas({ respuestas: s.respuestas, lugar })
-    await recargar()
+  const cambiarDir = (cambio: Partial<Direccion>) => {
+    setFaltaDir(null)
+    cambiar({ direccion: { ...s.direccion, ...cambio } })
+  }
+
+  async function guardarDireccion(direccion: Direccion = s.direccion) {
+    const falta = faltaEnDireccion(direccion)
+    if (falta) return setFaltaDir(falta)
+    const lugar = textoDireccion(direccion)
+    setGuardandoDir(true)
+    try {
+      cambiar({ direccion, lugar })
+      await guardarRespuestas({ respuestas: s.respuestas, lugar, direccion })
+      await recargar()
+    } catch {
+      alError('No pudimos guardar la dirección. Inténtalo de nuevo.')
+    } finally {
+      setGuardandoDir(false)
+    }
   }
 
   async function subido(r: Requisito, ruta: string, archivo: File) {
@@ -411,40 +440,112 @@ export function SeccionPermisos({
             ¿Dónde está este {nombreCategoria(s.categoria) === 'Salones' ? 'salón' : 'lugar'}?
           </h2>
           <p className={styles.atenuado}>
-            Estos permisos son del lugar: si tienes otro en otra dirección, ese lleva los suyos.
+            La licencia y el visto bueno de Protección Civil son del lugar: si tienes otro salón en
+            otra dirección, ese lleva los suyos.
           </p>
-          {lugares.length > 0 && !otroLugar ? (
-            <div className={a.lugar}>
-              <label className={e.selector}>
-                <span>Lugar</span>
-                <select
-                  value={s.lugar}
-                  onChange={(x) =>
-                    x.target.value === '__otro'
-                      ? setOtroLugar(true)
-                      : void elegirLugar(x.target.value)
-                  }
-                >
-                  <option value="">Elige el lugar</option>
-                  {lugares.map((l) => (
-                    <option key={l} value={l}>
-                      {l}
-                    </option>
-                  ))}
-                  <option value="__otro">Otro lugar…</option>
-                </select>
-              </label>
+          {direcciones.filter((d) => d.lugar !== s.lugar).length > 0 && (
+            <div className={a.reusar}>
+              <span>Usar la dirección de otro de tus servicios:</span>
+              {direcciones
+                .filter((d) => d.lugar !== s.lugar)
+                .map((d) => (
+                  <button
+                    key={d.lugar}
+                    type="button"
+                    className={a.chipDireccion}
+                    onClick={() => void guardarDireccion(d.direccion)}
+                  >
+                    <strong>{d.servicio}</strong>
+                    <small>
+                      {d.direccion.calle} {d.direccion.numero}, {d.direccion.colonia}
+                    </small>
+                  </button>
+                ))}
             </div>
-          ) : (
-            <TextField
-              label="Dirección del lugar"
-              value={s.lugar}
-              maxLength={120}
-              placeholder="Ej. Av. Insurgentes 120, Col. Centro, Tepic"
-              onChange={(x) => cambiar({ lugar: x.target.value })}
-              onBlur={() => void elegirLugar(s.lugar)}
-            />
           )}
+          {s.lugar && faltaEnDireccion(s.direccion) && (
+            <p className={a.antes}>
+              Antes la escribiste así: <strong>{s.lugar}</strong>. Llénala por partes; los permisos
+              que ya subiste se conservan.
+            </p>
+          )}
+          <div className={a.direccion}>
+            <div className={a.calle}>
+              <TextField
+                label="Calle"
+                autoComplete="address-line1"
+                value={s.direccion.calle}
+                placeholder="Ej. Av. Insurgentes"
+                onChange={(x) => cambiarDir({ calle: x.target.value })}
+              />
+            </div>
+            <TextField
+              label="Número exterior"
+              value={s.direccion.numero}
+              placeholder="Ej. 120"
+              onChange={(x) => cambiarDir({ numero: x.target.value.slice(0, 10) })}
+            />
+            <TextField
+              label="Interior (opcional)"
+              value={s.direccion.interior}
+              placeholder="Ej. Local 4"
+              onChange={(x) => cambiarDir({ interior: x.target.value.slice(0, 20) })}
+            />
+            <TextField
+              label="Colonia"
+              value={s.direccion.colonia}
+              placeholder="Ej. Centro"
+              onChange={(x) => cambiarDir({ colonia: x.target.value })}
+            />
+            <TextField
+              label="Código postal"
+              inputMode="numeric"
+              autoComplete="postal-code"
+              value={s.direccion.cp}
+              placeholder="Ej. 63000"
+              onChange={(x) => cambiarDir({ cp: x.target.value.replace(/\D/g, '').slice(0, 5) })}
+            />
+            <TextField
+              label="Municipio"
+              autoComplete="address-level2"
+              value={s.direccion.municipio}
+              placeholder="Ej. Tepic"
+              onChange={(x) => cambiarDir({ municipio: x.target.value })}
+            />
+            <label className={e.selector}>
+              <span>Estado</span>
+              <select
+                value={s.direccion.estado}
+                onChange={(x) => cambiarDir({ estado: x.target.value })}
+              >
+                <option value="">Elige el estado</option>
+                {ESTADOS.map((x) => (
+                  <option key={x.nombre}>{x.nombre}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <div className={a.pieDireccion}>
+            {faltaDir ? (
+              <p className={a.notaError} role="alert">
+                {faltaDir}
+              </p>
+            ) : !faltaEnDireccion(s.direccion) && s.lugar === textoDireccion(s.direccion) ? (
+              <p className={styles.atenuado}>Guardada. El cliente ve la colonia y el municipio.</p>
+            ) : (
+              <p className={styles.atenuado}>
+                El cliente ve solo la colonia y el municipio hasta que aparta.
+              </p>
+            )}
+            <button
+              type="button"
+              className={styles.botonContorno}
+              disabled={guardandoDir}
+              onClick={() => void guardarDireccion()}
+            >
+              {guardandoDir ? 'Guardando…' : 'Guardar dirección'}
+            </button>
+          </div>
         </section>
       )}
 
@@ -477,39 +578,42 @@ export function SeccionPermisos({
           </label>
         ))}
 
-        {requisitos.map((r) => (
-          <div key={r.id} className={a.requisito}>
-            <div className={a.requisitoTexto}>
-              <p>
-                <strong>{r.nombre}</strong>{' '}
-                <small>{r.obligatorio ? 'Obligatorio' : 'Opcional'}</small>
-              </p>
-              {r.emisor && <span>{r.emisor}</span>}
-              {r.archivo && <span className={a.archivo}>{r.archivo}</span>}
-              {r.nota && <span className={a.notaError}>{r.nota}</span>}
-            </div>
-            <span className={a.estado} data-estado={r.estado ?? 'falta'}>
-              {r.estado ? ESTADO_PERMISO[r.estado] : 'Falta'}
-            </span>
-            {(!r.ruta || r.estado === 'correcciones') &&
-            (porLugar ? !!s.lugar || !r.porLugar : true) ? (
-              <div className={a.subirPermiso}>
-                <CargaArchivos
-                  cubeta="privado"
-                  carpeta={carpetaPermisos(negocio)}
-                  tipo="documento"
-                  compacto
-                  textoBoton={r.ruta ? 'Subir de nuevo' : 'Subir'}
-                  onSubido={(ruta, archivo) => void subido(r, ruta, archivo)}
-                />
+        {/* Los que agrega una respuesta (alcohol, pirotecnia…) son extra: van al final. */}
+        {[...requisitos.filter((r) => !r.pregunta), ...requisitos.filter((r) => r.pregunta)].map(
+          (r) => (
+            <div key={r.id} className={a.requisito}>
+              <div className={a.requisitoTexto}>
+                <p>
+                  <strong>{r.nombre}</strong>{' '}
+                  <small>{r.obligatorio ? 'Obligatorio' : 'Opcional'}</small>
+                </p>
+                {r.emisor && <span>{r.emisor}</span>}
+                {r.archivo && <span className={a.archivo}>{r.archivo}</span>}
+                {r.nota && <span className={a.notaError}>{r.nota}</span>}
               </div>
-            ) : r.ruta && r.estado !== 'aprobado' ? (
-              <button type="button" className={a.enlace} onClick={() => void quitar(r)}>
-                Quitar
-              </button>
-            ) : null}
-          </div>
-        ))}
+              <span className={a.estado} data-estado={r.estado ?? 'falta'}>
+                {r.estado ? ESTADO_PERMISO[r.estado] : 'Falta'}
+              </span>
+              {(!r.ruta || r.estado === 'correcciones') &&
+              (porLugar ? !!s.lugar || !r.porLugar : true) ? (
+                <div className={a.subirPermiso}>
+                  <CargaArchivos
+                    cubeta="privado"
+                    carpeta={carpetaPermisos(negocio)}
+                    tipo="documento"
+                    compacto
+                    textoBoton={r.ruta ? 'Subir de nuevo' : 'Subir'}
+                    onSubido={(ruta, archivo) => void subido(r, ruta, archivo)}
+                  />
+                </div>
+              ) : r.ruta && r.estado !== 'aprobado' ? (
+                <button type="button" className={a.enlace} onClick={() => void quitar(r)}>
+                  Quitar
+                </button>
+              ) : null}
+            </div>
+          ),
+        )}
         {porLugar && !s.lugar && <p className={a.notaError}>Primero indica dónde está el lugar.</p>}
       </section>
     </>
@@ -529,6 +633,117 @@ function useCuotas(): Cuotas {
     leerCuotas(client).then(setCuotas, () => undefined)
   }, [client])
   return cuotas
+}
+
+/** Los demás servicios del negocio (para armar paquetes). */
+function useOtrosServicios(servicio?: string): Servicio[] {
+  const { client } = useAuth()
+  const [otros, setOtros] = useState<Servicio[]>([])
+  useEffect(() => {
+    leerCatalogo(client).then(
+      (todos) => setOtros(todos.filter((x) => x.id !== servicio)),
+      () => undefined,
+    )
+  }, [client, servicio])
+  return otros
+}
+
+/** Precio normal de un servicio ya guardado. */
+const precioDe = (x: Servicio) => precioBase(x.tarifas)
+
+function SeccionPaquetes({
+  s,
+  cambiar,
+  servicio,
+}: {
+  s: ServicioEnEdicion
+  cambiar: Cambiar
+  servicio?: string
+}) {
+  const otros = useOtrosServicios(servicio)
+  const base = precioBase(tarifasDe(s))
+  const elegido = (id: string) => s.paquetes.find((p) => p.servicio === id)
+  const alternar = (id: string) =>
+    cambiar({
+      paquetes: elegido(id)
+        ? s.paquetes.filter((p) => p.servicio !== id)
+        : [...s.paquetes, { servicio: id, descuento: '10' }],
+    })
+  const descuento = (id: string, valor: string) =>
+    cambiar({
+      paquetes: s.paquetes.map((p) =>
+        p.servicio === id ? { ...p, descuento: valor.replace(/\D/g, '').slice(0, 2) } : p,
+      ),
+    })
+
+  return (
+    <section className={e.tarjeta}>
+      <h2>Paquetes con tus otros servicios</h2>
+      <p className={styles.atenuado}>
+        Si el cliente aparta este servicio junto con otro tuyo para el mismo evento, le das un
+        descuento sobre la suma de los dos. Se lo sugerimos al ver tu servicio.
+      </p>
+      {otros.length === 0 ? (
+        <div className={e.sinPaquetes}>
+          <p>
+            Cuando tengas otro servicio (por ejemplo, mobiliario o un banquete), aquí podrás
+            ofrecerlos juntos con descuento.
+          </p>
+          <Link className={styles.botonContorno} to="/proveedor/servicios/nuevo">
+            Agregar otro servicio
+          </Link>
+        </div>
+      ) : (
+        <ul className={e.paquetes}>
+          {otros.map((x) => {
+            const p = elegido(x.id)
+            const suyo = precioDe(x)
+            const suma = base + suyo
+            const pct = Number(p?.descuento) || 0
+            const ahorro = Math.round((suma * pct) / 100)
+            return (
+              <li key={x.id} data-elegido={p ? true : undefined}>
+                <label className={e.paqueteCabeza}>
+                  <input type="checkbox" checked={!!p} onChange={() => alternar(x.id)} />
+                  <span>
+                    <strong>{x.nombre}</strong>
+                    <small>
+                      {nombreCategoria(x.categoria)}
+                      {suyo ? ` · ${pesos(suyo)} por ${porUnidad(x.unidad ?? 'fijo')}` : ''}
+                      {x.estado !== 'publicado' ? ' · aún no publicado' : ''}
+                    </small>
+                  </span>
+                </label>
+                {p && (
+                  <div className={e.paqueteDetalle}>
+                    <TextField
+                      label="Descuento"
+                      inputMode="numeric"
+                      value={p.descuento}
+                      trailing={<span className={e.sufijo}>%</span>}
+                      onChange={(v) => descuento(x.id, v.target.value)}
+                      error={
+                        Number(p.descuento) >= 1 && Number(p.descuento) <= 30
+                          ? undefined
+                          : 'De 1 % a 30 %'
+                      }
+                    />
+                    {base > 0 && suyo > 0 && pct > 0 && (
+                      <p className={e.paqueteCuenta}>
+                        Juntos suman {pesos(suma)}. Con {pct} % el cliente paga{' '}
+                        <strong>{pesos(suma - ahorro)}</strong> y ahorra{' '}
+                        <strong>{pesos(ahorro)}</strong>. El descuento sale de lo que recibes tú.
+                      </p>
+                    )}
+                  </div>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </section>
+  )
 }
 
 /** "Te quedan $4,650 (comisión de 7 %)" debajo de cada precio. */
@@ -561,7 +776,8 @@ function FilaExcepcion({
     <div className={e.excepcion}>
       <div className={e.excepcionTitulo}>
         <TextField
-          label={`Excepción ${numero}`}
+          label={`Nombre de la excepción ${numero}`}
+          required
           value={x.nombre}
           maxLength={40}
           placeholder="Ej. Semana Santa, 14 de febrero, fines de semana"
@@ -635,7 +851,16 @@ function FilaExcepcion({
   )
 }
 
-export function SeccionPrecios({ s, cambiar }: { s: ServicioEnEdicion; cambiar: Cambiar }) {
+export function SeccionPrecios({
+  s,
+  cambiar,
+  servicio,
+}: {
+  s: ServicioEnEdicion
+  cambiar: Cambiar
+  /** Para armar paquetes con los demás servicios del negocio. */
+  servicio?: string
+}) {
   /** Mientras se escribe en pesos, ese texto manda; al salir, se vuelve a calcular del porcentaje. */
   const [montoEscrito, setMontoEscrito] = useState<string | null>(null)
   const cuotas = useCuotas()
@@ -721,6 +946,8 @@ export function SeccionPrecios({ s, cambiar }: { s: ServicioEnEdicion; cambiar: 
           </button>
         </div>
       </section>
+
+      <SeccionPaquetes s={s} cambiar={cambiar} servicio={servicio} />
 
       <section className={e.tarjeta}>
         <h2>Anticipo para apartar</h2>
@@ -817,14 +1044,20 @@ export function VistaCliente({
   s,
   fotos,
   conPrecio,
+  servicio,
 }: {
   s: ServicioEnEdicion
   fotos: Foto[]
+  servicio?: string
   /** El precio y el anticipo se muestran hasta el paso 5. */
   conPrecio: boolean
 }) {
   const cuotas = useCuotas()
+  const otros = useOtrosServicios(servicio)
   const base = precioBase(tarifasDe(s))
+  const paquetes = s.paquetes
+    .map((p) => ({ ...p, otro: otros.find((x) => x.id === p.servicio) }))
+    .filter((p) => p.otro && Number(p.descuento) > 0)
   const detalle = [
     nombreCategoria(s.categoria),
     s.capacidad && `hasta ${s.capacidad} personas`,
@@ -852,6 +1085,11 @@ export function VistaCliente({
               Aparta hoy con{' '}
               <strong>{formatMoney(anticipo(base, Number(s.pct) || 0), { cents: false })}</strong>
             </p>
+            {paquetes.map((p) => (
+              <p key={p.servicio} className={e.vistaPaquete}>
+                Apártalo junto con <strong>{p.otro!.nombre}</strong> y ahorra {p.descuento} %
+              </p>
+            ))}
           </>
         ) : (
           <p className={a.pendiente}>
@@ -895,17 +1133,27 @@ export function LoQueRecibes({ s }: { s: ServicioEnEdicion }) {
             </div>
           </dl>
           {excepciones.length > 0 && (
-            <ul className={e.recibesExcepciones}>
-              {excepciones.map((t, i) => (
-                <li key={i}>
-                  <span>{nombreTarifa(t)}</span>
-                  <span>
-                    {pesos(t.monto)}, te quedan{' '}
-                    <strong>{pesos(teQueda(t.monto, cuotas.comision))}</strong>
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <div className={e.recibesExcepciones}>
+              <small className={e.sobretitulo}>EN TUS EXCEPCIONES</small>
+              <ul>
+                {excepciones.map((t, i) => (
+                  <li key={i}>
+                    <span className={e.excepcionCuando}>
+                      <strong>{t.temporada ?? nombreTarifa(t)}</strong>
+                      <small>
+                        {[textoFechas(t), diasDe(t).dias ? diasDe(t).texto : '']
+                          .filter(Boolean)
+                          .join(' · ') || 'Cualquier día'}
+                      </small>
+                    </span>
+                    <span className={e.excepcionMontos}>
+                      <strong>{pesos(teQueda(t.monto, cuotas.comision))}</strong>
+                      <small>de {pesos(t.monto)}</small>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
           <div className={e.cliente}>
             <strong>El cliente paga {pesos(base + cargo)}</strong>

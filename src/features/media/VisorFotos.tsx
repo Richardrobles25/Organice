@@ -71,11 +71,14 @@ export function VisorFotos({
             ‹
           </button>
         )}
-        <img key={actual.id} src={actual.url} alt="" className={s.foto} />
+        <div className={s.marco} onClick={(e) => e.target === e.currentTarget && alCerrar()}>
+          <img key={actual.id} src={actual.url} alt="" className={s.foto} />
+        </div>
         {total > 1 && (
           <button
             type="button"
             className={s.flecha}
+            data-lado="siguiente"
             aria-label="Foto siguiente"
             onClick={() => setI((x) => (x + 1) % total)}
           >

@@ -68,7 +68,10 @@ Decididos por Nicolás el 28/11/2026; Ricardo los aprueba al revisar el pull req
 | `provider_permits` | El dueño los ve; se escriben con `guardar_permiso` y `quitar_permiso`; admin los revisa (estado, nota) | Permisos de cada negocio, uno por requisito y lugar; el archivo va a `privado/proveedores/<negocio>/documentos/permisos/` |
 | `requisitos_servicio(servicio)` | Dueño del servicio | Lo que pide ese servicio según su categoría, respuestas y lugar, con lo ya subido |
 | `preguntas_categoria(categoría)` | Todos | Las preguntas de sí o no de una categoría |
-| `mis_lugares()` | Dueño del negocio | Lugares que ya usan sus servicios, para reutilizar sus permisos |
+| `mis_lugares()` | Dueño del negocio | Lugares que ya usan sus servicios (texto). La app usa ahora `mis_direcciones()` |
+| `mis_direcciones()` | Dueño del negocio | Direcciones por campos que ya usan sus servicios, para reutilizarlas (y sus permisos) en otro servicio |
+| `guardar_servicio` con `direccion` y `paquetes` | Dueño del negocio | La dirección por campos arma el lugar; si cambia una dirección escrita a mano que ningún otro servicio usa, sus permisos pasan a la nueva. Los paquetes solo con servicios del mismo negocio, con descuento de 1 % a 30 %. Cada excepción de tarifa lleva nombre |
+| `paquetes_del_servicio(servicio)` | Todos | Los paquetes de un servicio (otro servicio, descuento, precio normal y foto) si los dos están publicados; el dueño y administración los ven siempre. `service_combos` se lee con la misma regla y solo se escribe con `guardar_servicio` |
 | `guardar_permiso(servicio, requisito, ruta, nombre, tamaño)`, `quitar_permiso(servicio, requisito)` | Dueño del servicio | Registra o quita un permiso (no se quita uno aprobado); devuelve la ruta anterior para borrarla |
 | `guardar_servicio(servicio, datos)` con `publicar` | Dueño del negocio | Sin los obligatorios subidos no deja publicar; con todos aprobados publica; si falta aprobar alguno queda "en revisión" y se publica solo cuando administración lo aprueba |
 | Disparador `providers_aviso_aprobado` | Solo la base (nadie lo llama) | Cuando administración aprueba un negocio, le escribe al dueño un aviso en `notifications` (categoría `sistema`, tipo `negocio_aprobado`) que abre "¡Tu negocio fue aprobado!" (`/proveedor/bienvenida`). Cuando exista `notify` (Track B), pasa por ahí |
