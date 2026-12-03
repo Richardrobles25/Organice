@@ -94,7 +94,7 @@ export function MarcoAdmin({
                     guardarModoAdmin(cuenta, false)
                     guardarModoProveedor(cuenta, false)
                   }
-                  navigate('/')
+                  navigate('/', { viewTransition: true })
                 },
               },
             ],

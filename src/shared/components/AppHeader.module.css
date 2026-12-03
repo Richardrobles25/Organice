@@ -244,6 +244,8 @@
 }
 
 .menuCuenta {
+  /* Al cambiar de modo, el menú se queda quieto mientras la página cambia detrás. */
+  view-transition-name: menu-cuenta;
   position: absolute;
   top: calc(100% + 1px);
   right: 40px;

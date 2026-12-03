@@ -50,6 +50,14 @@ type Props = {
   }
 }
 
+// Al cambiar de modo, la página cambia pero el menú de cuenta no se cierra: el encabezado de la
+// página nueva lo abre de nuevo si el cambio fue hace un momento.
+const cambioDeModo = { cuando: 0 }
+const sigueAbierto = () => Date.now() - cambioDeModo.cuando < 2000
+
+/** Lo que tarda el interruptor en deslizarse antes de cambiar de página (`--mov-medio`). */
+const ANIMACION_INTERRUPTOR = 260
+
 const MENU_CUENTA: { label: string; href: string; badge?: number }[] = [
   { label: 'Mi perfil', href: '/cuenta' },
   { label: 'Mis eventos', href: '/cuenta/eventos' },
@@ -72,9 +80,15 @@ export function AppHeader({
   account,
 }: Props) {
   const [menu, setMenu] = useState(false)
-  const [cuenta, setCuenta] = useState(false)
+  const [cuenta, setCuenta] = useState(sigueAbierto)
+  // Mientras el interruptor se desliza, muestra el modo al que va.
+  const [cambiando, setCambiando] = useState<boolean | null>(null)
   const botonCuenta = useRef<HTMLButtonElement>(null)
   const menuCuenta = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    cambioDeModo.cuando = 0
+  }, [])
 
   // El menú de cuenta se cierra con un clic fuera de él o con Escape.
   useEffect(() => {
@@ -232,7 +246,7 @@ export function AppHeader({
                       role="menuitem"
                       className={styles.modo}
                       onClick={() => {
-                        setCuenta(false)
+                        cambioDeModo.cuando = Date.now()
                         m.onElegir()
                       }}
                     >
@@ -247,18 +261,31 @@ export function AppHeader({
                     <button
                       type="button"
                       role="menuitemcheckbox"
-                      aria-checked={account.proveedor.activo}
+                      aria-checked={cambiando ?? account.proveedor.activo}
                       className={styles.modo}
                       onClick={() => {
                         const p = account.proveedor
-                        setCuenta(false)
-                        p?.onCambiar?.(!p.activo)
+                        if (!p?.onCambiar || cambiando !== null) return
+                        const nuevo = !p.activo
+                        const cambiar = p.onCambiar
+                        // Primero se desliza el interruptor; luego cambia la página con el menú abierto.
+                        setCambiando(nuevo)
+                        window.setTimeout(
+                          () => {
+                            cambioDeModo.cuando = Date.now()
+                            cambiar(nuevo)
+                            setCambiando(null)
+                          },
+                          window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
+                            ? 0
+                            : ANIMACION_INTERRUPTOR,
+                        )
                       }}
                     >
                       <span>
                         <strong>Modo proveedor</strong>
                         <small>
-                          {account.proveedor.activo
+                          {(cambiando ?? account.proveedor.activo)
                             ? 'Administrando tu negocio'
                             : 'Administra tu negocio'}
                         </small>

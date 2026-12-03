@@ -81,6 +81,14 @@ describe('Cambiar de modo', () => {
     expect(modo).toHaveAttribute('aria-checked', 'true')
     await userEvent.click(modo)
     await waitFor(() => expect(router.state.location.pathname).toBe('/'))
+    // El menú de cuenta sigue abierto en la página nueva, con el interruptor ya apagado.
+    await waitFor(() =>
+      expect(screen.getByRole('menuitemcheckbox', { name: /Modo proveedor/ })).toHaveAttribute(
+        'aria-checked',
+        'false',
+      ),
+    )
+    expect(screen.getByRole('menu', { name: 'Mi cuenta' })).toBeInTheDocument()
   })
 
   it('administración pasa al modo cliente, se queda ahí y regresa a su panel', async () => {
@@ -97,7 +105,7 @@ describe('Cambiar de modo', () => {
     await new Promise((r) => setTimeout(r, 50))
     expect(router.state.location.pathname).toBe('/')
 
-    await abrirMenu()
+    // El menú sigue abierto: desde ahí regresa a su panel.
     await userEvent.click(await screen.findByRole('menuitem', { name: /Administración/ }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/admin/solicitudes'))
   })
@@ -107,6 +115,12 @@ describe('Cambiar de modo', () => {
     await abrirMenu()
     await userEvent.click(await screen.findByRole('menuitemcheckbox', { name: /Modo proveedor/ }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/proveedor'))
+    await waitFor(() =>
+      expect(screen.getByRole('menuitemcheckbox', { name: /Modo proveedor/ })).toHaveAttribute(
+        'aria-checked',
+        'true',
+      ),
+    )
     await new Promise((r) => setTimeout(r, 50))
     expect(router.state.location.pathname).toBe('/proveedor')
   })

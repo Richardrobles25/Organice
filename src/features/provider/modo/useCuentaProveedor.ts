@@ -98,7 +98,7 @@ export function useCuentaProveedor(): CuentaProveedor {
       guardarModoProveedor(cuenta, activo)
       guardarModoAdmin(cuenta, false)
       redibujar((n) => n + 1)
-      navigate(activo ? '/proveedor' : '/')
+      navigate(activo ? '/proveedor' : '/', { viewTransition: true })
     },
     [cuenta, navigate],
   )
@@ -115,7 +115,7 @@ export function useCuentaProveedor(): CuentaProveedor {
           detalle: 'Solicitudes, permisos y negocios',
           onElegir: () => {
             if (cuenta) guardarModoAdmin(cuenta, true)
-            navigate('/admin/solicitudes')
+            navigate('/admin/solicitudes', { viewTransition: true })
           },
         },
       ]
