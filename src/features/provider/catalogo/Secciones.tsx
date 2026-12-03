@@ -223,7 +223,7 @@ export function SeccionFotos({
         />
       )}
       <p className={a.conteo}>
-        {fotos.length} de {MAX_FOTOS} fotos · mínimo {MIN_FOTOS} · con Premium no hay límite
+        {fotos.length} de {MAX_FOTOS} fotos · mínimo {MIN_FOTOS}
       </p>
       {fotos.length > 0 && (
         <ul className={e.fotos}>

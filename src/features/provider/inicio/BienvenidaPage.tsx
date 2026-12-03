@@ -3,7 +3,8 @@ import { Link, Navigate } from 'react-router'
 import { useAuth } from '@/features/auth'
 import { AppHeader } from '@/shared/components'
 import { formatMoney } from '@/shared/lib/formato'
-import { leerCatalogo, type Servicio } from '../catalogo/api'
+import { leerCatalogo, leerCuotas, type Servicio } from '../catalogo/api'
+import { CUOTAS_INICIALES, porciento } from '../catalogo/catalogo'
 import { marcarAprobadoVisto } from '../modo/modo'
 import { useCuentaProveedor } from '../modo/useCuentaProveedor'
 import b from './Bienvenida.module.css'
@@ -59,6 +60,7 @@ export function BienvenidaPage() {
   const { client, session, loading } = useAuth()
   const { cargando, negocio, estado, hazte } = useCuentaProveedor()
   const [servicios, setServicios] = useState<Servicio[]>([])
+  const [cuotas, setCuotas] = useState(CUOTAS_INICIALES)
   const cuenta = session?.user.id
 
   useEffect(() => {
@@ -68,6 +70,7 @@ export function BienvenidaPage() {
   useEffect(() => {
     if (estado !== 'aprobado') return
     leerCatalogo(client).then(setServicios, () => undefined)
+    leerCuotas(client).then(setCuotas, () => undefined)
   }, [client, estado])
 
   if (!loading && !session) return <Navigate to="/iniciar-sesion" replace />
@@ -147,7 +150,9 @@ export function BienvenidaPage() {
               <Link className={b.botonOscuro} to="/proveedor">
                 Ir a mi panel
               </Link>
-              <span className={b.atenuado}>Plan gratis · 7 % por reserva confirmada</span>
+              <span className={b.atenuado}>
+                Comisión de {porciento(cuotas.comision)} por reserva confirmada
+              </span>
             </div>
           </div>
 

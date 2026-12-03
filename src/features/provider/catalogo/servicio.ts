@@ -209,5 +209,5 @@ export const nombreCategoria = (slug: string) =>
   CATEGORIAS.find((c) => c.slug === slug)?.nombre ?? slug
 
 export const MIN_FOTOS = 3
-/** Plan gratis: hasta 5 fotos por servicio (RF-060). */
+/** Hasta 5 fotos por servicio (RF-060). */
 export const MAX_FOTOS = 5

@@ -709,7 +709,7 @@ Todas las funcionalidades diseñadas para los negocios que ofrecen servicios en 
 
 - La galería de "Mi negocio" muestra las fotos de **cada servicio, agrupadas** (filtro por servicio, cuántas tiene cada uno y "Editar fotos", que lleva al servicio). Las fotos se suben y ordenan desde cada servicio (asistente, paso 3), no desde la galería.
 - Del negocio solo se elige la foto de portada del perfil.
-- Por servicio: mínimo 3 fotos. Plan gratis: hasta 5 por servicio. Plan Premium: ilimitadas.
+- Por servicio: mínimo 3 fotos y hasta 5 (más fotos era beneficio de Premium, pospuesto).
 - Compresión automática y optimización para carga rápida: antes de subirla, la foto se achica (lado máximo 2000 px) y se pasa a WebP; máximo 10 MB por archivo.
 - Reordenamiento con drag & drop; la primera foto es la principal.
 - Aviso cuando un servicio no tiene fotos ("Un servicio sin fotos casi no recibe reservas").
@@ -958,6 +958,8 @@ Todas las funcionalidades diseñadas para los negocios que ofrecen servicios en 
 
 #### RF-080 — Plan Premium
 
+> **Pospuesto** (decisión del 02/12/2026): por ahora no hay plan Premium; todos pagan la comisión general y a los fundadores administración les fija una propia (RF-095). Este requisito, RF-086 y RF-092 se retoman después.
+
 *Suscripción mensual con beneficios adicionales.*
 
 - Precio: $399 MXN/mes (dinámico según modelo).
@@ -1118,7 +1120,8 @@ Panel interno para el equipo de ORGANICE (Nicolás y colaboradores) para operar 
 
 - Comisión por defecto: 7% al proveedor del plan gratuito y 4% al del plan Premium.
 - Tarifa de servicio al usuario (activable): 3%. Arranca en 0% durante la beta cerrada y se activa en el lanzamiento público. Se muestra como "Tarifa de servicio ORGANICE" en el resumen de pago.
-- Precio del Plan Premium.
+- Comisión general (7 %) y **comisión propia por negocio** para proveedores fundadores: se pone a mano en Administración · Negocios (de 0 % a la general), con motivo, y queda en la bitácora.
+- Precio del Plan Premium (pospuesto).
 - Políticas de cancelación por defecto.
 - Datos de contacto de soporte.
 

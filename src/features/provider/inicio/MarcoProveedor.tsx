@@ -34,7 +34,7 @@ const MENU_PROVEEDOR = [
   { label: 'Estadísticas', href: '/proveedor/estadisticas' },
   { label: 'Servicios', href: '/proveedor/servicios' },
   { label: 'Mi negocio', href: '/proveedor/negocio' },
-  { label: 'Plan y suscripción', href: '/proveedor/plan' },
+  { label: 'Comisión y contrato', href: '/proveedor/plan' },
 ]
 
 export function MarcoProveedor({

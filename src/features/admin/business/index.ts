@@ -1,0 +1,1 @@
+export { NegociosAdminPage } from './NegociosAdminPage'

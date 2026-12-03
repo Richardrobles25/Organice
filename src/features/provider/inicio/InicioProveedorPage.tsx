@@ -21,7 +21,7 @@ const ACCESOS = [
     label: 'Reseñas',
     icono: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z',
   },
-  { id: 'plan', label: 'Plan y contrato', icono: 'M3 6h18v12H3zM3 10h18' },
+  { id: 'plan', label: 'Comisión y contrato', icono: 'M3 6h18v12H3zM3 10h18' },
   {
     id: 'cuenta-de-pago',
     label: 'Cuenta de pago',
@@ -250,7 +250,7 @@ const PENDIENTES: Record<string, { titulo: string; texto: string; seccion?: Secc
     texto: 'Aquí verás visitas, reservas y tu tasa de cierre.',
   },
   resenas: { titulo: 'Reseñas', texto: 'Aquí leerás y responderás las reseñas de tus clientes.' },
-  plan: { titulo: 'Plan y contrato', texto: 'Aquí verás tu plan, tu comisión y tu contrato.' },
+  plan: { titulo: 'Comisión y contrato', texto: 'Aquí verás tu comisión y tu contrato.' },
   'cuenta-de-pago': {
     titulo: 'Cuenta de pago',
     texto: 'Aquí darás de alta la cuenta donde recibes tus pagos.',

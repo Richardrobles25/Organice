@@ -137,9 +137,10 @@ export const tarifaBase = (tarifas: Tarifa[]) =>
   tarifas.find((t) => t.monto === precioBase(tarifas))
 
 /**
- * Lo que cobra ORGANICE (RF-095, `mis_cuotas()`): al proveedor una comisión sobre el precio (7 % en
- * el plan gratuito, 4 % en Premium, 0 % a fundadores) y al cliente una tarifa de servicio encima
- * (3 %, apagada durante la beta). Mientras se leen de la base se usan los valores de CLAUDE.md.
+ * Lo que cobra ORGANICE (RF-095, `mis_cuotas()`): al proveedor una comisión sobre el precio (la
+ * general, 7 %, o la propia que le fija administración a un fundador) y al cliente una tarifa de
+ * servicio encima (3 %, apagada durante la beta). Por ahora no hay plan Premium. Mientras se leen
+ * de la base se usan los valores de CLAUDE.md.
  */
 export type Cuotas = { comision: number; tarifaServicio: number; tarifaServicioActiva: boolean }
 export const CUOTAS_INICIALES: Cuotas = {

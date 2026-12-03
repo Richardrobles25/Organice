@@ -1,0 +1,157 @@
+/* Administración · Negocios (RF-095): lista con la comisión de cada negocio. */
+.pagina {
+  min-height: 100svh;
+  background: var(--color-fondo-claro);
+}
+
+.contenido {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-4);
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: var(--espacio-6) var(--espacio-5) var(--espacio-8);
+}
+
+.encabezado {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: var(--espacio-5);
+  align-items: end;
+}
+
+.encabezado h1 {
+  font-size: 32px;
+  font-weight: 600;
+}
+
+.atenuado {
+  font-size: 14px;
+  color: var(--color-secundario);
+}
+
+.cargando {
+  min-height: 40vh;
+}
+
+.vacio {
+  padding: 40px;
+  background: var(--color-blanco);
+  border-radius: 20px;
+  text-align: center;
+  color: var(--color-secundario);
+}
+
+.lista {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.negocio {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 170px 190px 140px;
+  gap: var(--espacio-4);
+  align-items: center;
+  padding: 18px 22px;
+  background: var(--color-blanco);
+  border-radius: 20px;
+}
+
+.datos,
+.comision {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
+.datos strong {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-tinta);
+}
+
+.comision strong {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--color-tinta);
+}
+
+.estado {
+  justify-self: start;
+  padding: 3px 10px;
+  border-radius: var(--radio-pildora);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-secundario);
+}
+
+/* Estados como palabra; beige si espera algo, rojo si está detenido. */
+.estado[data-estado='pendiente'],
+.estado[data-estado='falta_info'] {
+  background: var(--color-beige);
+  color: var(--color-tinta);
+}
+
+.estado[data-estado='rechazado'],
+.estado[data-estado='suspendido'] {
+  background: rgb(217 59 59 / 10%);
+  color: var(--color-ocupado);
+}
+
+.cambiar,
+.cancelar {
+  padding: 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-tinta);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.cancelar {
+  color: var(--color-secundario);
+}
+
+.editar {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: end;
+  padding-top: var(--espacio-4);
+  border-top: 1px solid var(--color-borde);
+}
+
+.sufijo {
+  font-size: 14px;
+  color: var(--color-secundario);
+}
+
+.botones {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding-bottom: 4px;
+}
+
+@media (width < 900px) {
+  .contenido {
+    padding: var(--espacio-4) var(--espacio-4) 96px;
+  }
+
+  .encabezado,
+  .negocio,
+  .editar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
