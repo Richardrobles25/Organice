@@ -90,6 +90,25 @@ export function desdeServicio(s: Servicio): ServicioEnEdicion {
   }
 }
 
+/**
+ * Las horas van junto a "Cobras" (paso 5) y cambian de sentido según cómo cobra: por evento o por
+ * persona son las que incluye; por hora, el mínimo que se renta; por día no se piden.
+ * Se guardan en `services.duration_hours`.
+ */
+export const CAMPO_HORAS: Record<Unidad, string | null> = {
+  fijo: 'Horas que incluye',
+  persona: 'Horas que incluye',
+  hora: 'Mínimo de horas',
+  dia: null,
+}
+
+/** Cómo se lee la duración en la vista del cliente y en la revisión ("12 horas", "mínimo 4 horas"). */
+export function textoHoras(s: Pick<ServicioEnEdicion, 'duracion' | 'unidad'>): string | null {
+  if (!s.duracion || !CAMPO_HORAS[s.unidad]) return null
+  const horas = `${s.duracion} ${s.duracion === '1' ? 'hora' : 'horas'}`
+  return s.unidad === 'hora' ? `mínimo ${horas}` : horas
+}
+
 /** Para `guardar_servicio`: solo las tarifas con precio. */
 export function aDatos(s: ServicioEnEdicion, publicar: boolean): DatosServicio {
   return {
@@ -98,7 +117,7 @@ export function aDatos(s: ServicioEnEdicion, publicar: boolean): DatosServicio {
     categoria: s.categoria,
     tipo: s.tipo,
     capacidadMax: s.capacidad ? Number(s.capacidad) : null,
-    duracionHoras: s.duracion ? Number(s.duracion) : null,
+    duracionHoras: s.duracion && s.unidad !== 'dia' ? Number(s.duracion) : null,
     incluye: s.incluye,
     anticipoPct: Math.round(Number(s.pct)),
     exigeAnticipo: s.exige,

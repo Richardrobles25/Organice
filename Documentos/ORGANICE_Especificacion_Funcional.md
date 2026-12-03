@@ -736,10 +736,10 @@ Todas las funcionalidades diseñadas para los negocios que ofrecen servicios en 
   1. **Tus servicios** agrupados por **categoría**, con buscador por nombre, filtro de categoría (selector y atajos con conteo), orden (más recientes, precio, nombre), filtros de estado (Todos · Publicados · En revisión · Borradores), conteo de resultados y "Limpiar filtros". Sin servicios: estado vacío "Todavía no tienes servicios" con atajos a las categorías del negocio y "Agregar mi primer servicio".
   2. **"+ Nuevo servicio" abre un asistente de 6 pasos** con indicador de avance, vista previa "Lo que verá el cliente" a la derecha y "Atrás · Guardar borrador · Continuar":
      1. *Categoría* — las del negocio marcadas "De tu negocio"; cada una dice si pide permiso.
-     2. *Datos* — nombre, principal o extra, capacidad, duración, descripción y qué incluye.
+     2. *Datos* — nombre, principal o extra, capacidad, descripción y qué incluye.
      3. *Fotos* — mínimo 3, hasta 20; la primera es la principal; se ordenan arrastrando; muestran el avance de carga y pasan por moderación.
      4. *Permisos y documentos legales* — primero el lugar (para salones: un permiso por lugar; si ya hay uno aprobado para ese lugar, se reutiliza), luego los requisitos de la categoría y sus preguntas. Si la categoría no pide permisos, este paso se salta solo.
-     5. *Precios y anticipo* — tarifas por temporada y día, anticipo en % o pesos enlazados y "Lo que recibirás".
+     5. *Precios y anticipo* — cómo cobra (por evento, persona, hora o día) y, junto a eso, las horas: por evento o por persona, las que incluye; por hora, el mínimo; por día no se piden (se guardan en `services.duration_hours`). Luego tarifas por temporada y día, anticipo en % o pesos enlazados y "Lo que recibirás".
      6. *Revisar y publicar* — resumen por paso con "Editar", casilla de confirmación y botón **"Enviar a revisión"** (si falta aprobar un permiso obligatorio) o **"Publicar"** (si no pide o ya están aprobados).
   3. Al terminar: **"¡Listo! Tu servicio está en revisión"** (o "ya está publicado"), con lo que sigue y los botones "Agregar otro servicio" y "Ver mis servicios".
   4. Un servicio ya creado se edita en **una sola página** (datos, permisos, tarifas y anticipo), sin el asistente.

@@ -40,6 +40,8 @@ import {
   nuevaFila,
   tarifasDe,
   type ServicioEnEdicion,
+  CAMPO_HORAS,
+  textoHoras,
 } from './servicio'
 import styles from './Catalogo.module.css'
 import e from './EditarServicio.module.css'
@@ -106,14 +108,6 @@ export function SeccionDatos({ s, cambiar }: { s: ServicioEnEdicion; cambiar: Ca
           placeholder="250"
           trailing={<span className={e.sufijo}>personas</span>}
           onChange={(x) => cambiar({ capacidad: x.target.value.replace(/\D/g, '').slice(0, 5) })}
-        />
-        <TextField
-          label="Duración"
-          inputMode="decimal"
-          value={s.duracion}
-          placeholder="7"
-          trailing={<span className={e.sufijo}>horas</span>}
-          onChange={(x) => cambiar({ duracion: x.target.value.replace(/[^\d.]/g, '').slice(0, 4) })}
         />
       </div>
       <label className={e.selector}>
@@ -471,16 +465,32 @@ export function SeccionPrecios({ s, cambiar }: { s: ServicioEnEdicion; cambiar: 
       <section className={e.tarjeta}>
         <h2>Tarifas</h2>
         <p className={styles.atenuado}>El precio base y los ajustes por temporada o día.</p>
-        <label className={`${e.selector} ${e.unidad}`}>
-          <span>Cobras</span>
-          <select value={s.unidad} onChange={(x) => cambiar({ unidad: x.target.value as Unidad })}>
-            {UNIDADES.map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.texto}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className={e.fila}>
+          <label className={e.selector}>
+            <span>Cobras</span>
+            <select
+              value={s.unidad}
+              onChange={(x) => cambiar({ unidad: x.target.value as Unidad })}
+            >
+              {UNIDADES.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.texto}
+                </option>
+              ))}
+            </select>
+          </label>
+          {CAMPO_HORAS[s.unidad] && (
+            <TextField
+              label={CAMPO_HORAS[s.unidad]!}
+              inputMode="decimal"
+              value={s.duracion}
+              trailing={<span className={e.sufijo}>horas</span>}
+              onChange={(x) =>
+                cambiar({ duracion: x.target.value.replace(/[^\d.]/g, '').slice(0, 4) })
+              }
+            />
+          )}
+        </div>
         <div className={e.tarifas}>
           {s.filas.map((f) => (
             <div key={f.clave} className={e.tarifa}>
@@ -644,7 +654,7 @@ export function VistaCliente({
   const detalle = [
     nombreCategoria(s.categoria),
     s.capacidad && `hasta ${s.capacidad} personas`,
-    s.duracion && `${s.duracion} horas`,
+    textoHoras(s),
   ]
     .filter(Boolean)
     .join(' · ')

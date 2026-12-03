@@ -34,6 +34,7 @@ import {
   servicioNuevo,
   tarifasDe,
   type ServicioEnEdicion,
+  textoHoras,
 } from './servicio'
 import styles from './Catalogo.module.css'
 import e from './EditarServicio.module.css'
@@ -289,7 +290,6 @@ function Asistente({ negocio }: { negocio: MiNegocio }) {
                     valor={[
                       s.nombre,
                       s.capacidad && `hasta ${s.capacidad} personas`,
-                      s.duracion && `${s.duracion} horas`,
                       s.incluye.length &&
                         `${s.incluye.length} ${s.incluye.length === 1 ? 'cosa incluida' : 'cosas incluidas'}`,
                     ]
@@ -331,7 +331,7 @@ function Asistente({ negocio }: { negocio: MiNegocio }) {
                       .map((t) => `${nombreTarifa(t)} ${formatMoney(t.monto, { cents: false })}`)
                       .join(
                         ' · ',
-                      )} · anticipo ${Math.round(Number(s.pct))} %${s.exige ? ' (exigido)' : ''}`}
+                      )}${textoHoras(s) ? ` · ${textoHoras(s)}` : ''} · anticipo ${Math.round(Number(s.pct))} %${s.exige ? ' (exigido)' : ''}`}
                     paso={5}
                     id={id}
                   />
