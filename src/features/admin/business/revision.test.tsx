@@ -99,15 +99,22 @@ function abrir(ruta: string) {
     rpc,
     from: () => ({ select: () => ({ eq: () => Promise.resolve({ data: [], error: null }) }) }),
   } as unknown as SupabaseClient
+  const router = createMemoryRouter(routes, { initialEntries: [ruta] })
   render(
     <AuthProvider client={client}>
-      <RouterProvider router={createMemoryRouter(routes, { initialEntries: [ruta] })} />
+      <RouterProvider router={router} />
     </AuthProvider>,
   )
-  return rpc
+  Object.assign(rpc, { router })
+  return rpc as typeof rpc & { router: typeof router }
 }
 
 describe('Administración · revisión', () => {
+  it('una cuenta de administración que abre el Inicio llega a Solicitudes', async () => {
+    const { router } = abrir('/')
+    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/solicitudes'))
+  })
+
   it('las solicitudes por revisar aparecen con su dueño y un enlace para revisarlas', async () => {
     abrir('/admin/solicitudes')
     const fila = (await screen.findByText('Salón Las Palmas')).closest('li')!

@@ -1,4 +1,5 @@
 import {
+  InicioAdmin,
   NegocioRevisionPage,
   NegociosAdminPage,
   PermisosPage,
@@ -37,7 +38,14 @@ import { NoEncontrada, Sistema } from './pages'
 // Rutas de la app. Cada bloque agrega aquí sus pantallas.
 
 export const routes: RouteObject[] = [
-  { path: '/', element: <InicioPage /> },
+  {
+    path: '/',
+    element: (
+      <InicioAdmin>
+        <InicioPage />
+      </InicioAdmin>
+    ),
+  },
   { path: '/sistema', element: <Sistema /> },
   // Bloque A1 · Búsqueda (RF-013)
   { path: '/buscar', element: <ResultadosPage /> },
