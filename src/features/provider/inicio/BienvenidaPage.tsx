@@ -113,7 +113,7 @@ export function BienvenidaPage() {
                           borderRadius: c.redondo ? '50%' : '2px',
                           width: c.redondo ? 8 : i % 2 ? 12 : 6,
                           height: c.redondo ? 8 : i % 2 ? 6 : 12,
-                          animationDelay: `${(i % 7) * 25}ms`,
+                          animationDelay: `${((i * 5) % 9) * 35}ms`,
                         } as React.CSSProperties
                       }
                     />

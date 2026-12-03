@@ -67,7 +67,8 @@
   color: var(--color-secundario);
 }
 
-/* La palomita con su confeti: las piezas salen de su centro y caen un poco (1.2 s, una vez). */
+/* La palomita con su confeti: las piezas salen de su centro, caen girando y se desvanecen
+   (2.4 s, una vez). Solo se anima transform y opacity para que vaya fluido. */
 .marca {
   position: relative;
   width: 72px;
@@ -99,24 +100,38 @@
   top: 50%;
   left: 50%;
   opacity: 0;
-  animation: confeti 1200ms cubic-bezier(0.15, 0.7, 0.3, 1) both;
+  will-change: transform, opacity;
+  animation: confeti 2400ms linear both;
 }
 
 @keyframes confeti {
+  /* Estallido rápido que frena (sale de la palomita)… */
   0% {
-    opacity: 1;
-    transform: translate(-50%, -50%) rotate(0deg) scale(0.4);
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(0deg) scale(0.3);
+    animation-timing-function: cubic-bezier(0.1, 0.8, 0.3, 1);
   }
 
-  60% {
+  8% {
     opacity: 1;
-    transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) rotate(var(--giro));
   }
 
+  /* …luego cae con gravedad, girando… */
+  30% {
+    opacity: 1;
+    transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) rotate(var(--giro)) scale(1);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.75, 0.6);
+  }
+
+  70% {
+    opacity: 1;
+  }
+
+  /* …y se desvanece mientras sigue bajando. */
   100% {
-    opacity: 1;
-    transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y) + 16px))
-      rotate(calc(var(--giro) + 40deg));
+    opacity: 0;
+    transform: translate(calc(-50% + var(--x) * 1.15), calc(-50% + var(--y) + 140px))
+      rotate(calc(var(--giro) + 260deg)) scale(0.9);
   }
 }
 
