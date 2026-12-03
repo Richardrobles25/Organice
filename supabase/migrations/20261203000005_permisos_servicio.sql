@@ -327,7 +327,7 @@ returns table (id uuid, name text, description text, kind text, categoria text, 
   capacity_max int, duration_min int, included_items text[], deposit_pct int,
   requires_deposit boolean, deposit_pct_efectivo int, requires_deposit_efectivo boolean,
   price_from numeric, price_unit text, foto text, tarifas jsonb, estado text, place text,
-  permit_answers jsonb)
+  permit_answers jsonb, created_at timestamptz)
 language sql stable security definer set search_path = '' as $$
   select s.id, s.name, s.description, s.kind, c.slug, s.active, s.capacity_max, s.duration_min,
          s.included_items, s.deposit_pct, s.requires_deposit,
@@ -341,7 +341,7 @@ language sql stable security definer set search_path = '' as $$
                      order by pr.season_months is not null, pr.amount, pr.id)
                    from public.prices pr where pr.service_id = s.id), '[]'::jsonb),
          case when s.active then 'publicado' when s.publish_requested then 'en_revision' else 'borrador' end,
-         s.place, s.permit_answers
+         s.place, s.permit_answers, s.created_at
   from public.services s
   join public.providers p on p.id = s.provider_id
   join public.categories c on c.id = s.category_id

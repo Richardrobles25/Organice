@@ -1,11 +1,21 @@
-// Bloque B1 · RF-062 y RF-063: funciones `mi_catalogo` y `guardar_servicio`
-// (migración 20261203000001_catalogo.sql) y fotos de cada servicio (tabla `media`).
+// Bloque B1 · RF-057, RF-062 y RF-063: funciones `mi_catalogo` y `guardar_servicio`
+// (migraciones 20261203000001 y 20261203000005), fotos de cada servicio (tabla `media`) y permisos
+// por categoría (`requisitos_servicio`, `guardar_permiso`, …).
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { urlPublica } from '@/shared/lib/archivos'
 import type { Tarifa, TipoServicio, Unidad } from './catalogo'
 
+/** Publicado, en revisión (pidió publicar y falta aprobar un permiso) o borrador. */
+export type EstadoServicio = 'publicado' | 'en_revision' | 'borrador'
+
 export type Servicio = {
   id: string
+  estado: EstadoServicio
+  /** Lugar del servicio (salones): comparte permisos con los servicios del mismo lugar. */
+  lugar: string
+  /** Respuestas a las preguntas de su categoría ({ alcohol: true }). */
+  respuestas: Record<string, boolean>
+  creado: string
   nombre: string
   descripcion: string
   tipo: TipoServicio
@@ -43,6 +53,10 @@ type Fila = {
   price_from: number | string | null
   price_unit: Unidad | null
   foto: string | null
+  estado: EstadoServicio
+  place: string | null
+  permit_answers: Record<string, boolean> | null
+  created_at: string
   tarifas: {
     temporada: string | null
     meses: number[] | null
@@ -57,6 +71,10 @@ export async function leerCatalogo(client: SupabaseClient): Promise<Servicio[]> 
   if (error) throw error
   return ((data ?? []) as Fila[]).map((f) => ({
     id: f.id,
+    estado: f.estado,
+    lugar: f.place ?? '',
+    respuestas: f.permit_answers ?? {},
+    creado: f.created_at,
     nombre: f.name,
     descripcion: f.description ?? '',
     tipo: f.kind,
@@ -87,6 +105,9 @@ export type DatosServicio = {
   anticipoPct: number | null
   exigeAnticipo: boolean | null
   tarifas: Tarifa[]
+  /** Respuestas a las preguntas de la categoría y lugar (para los permisos). */
+  respuestas?: Record<string, boolean>
+  lugar?: string
   publicar: boolean
 }
 
@@ -109,6 +130,8 @@ export async function guardarServicio(
       anticipo_pct: d.anticipoPct,
       exige_anticipo: d.exigeAnticipo,
       publicar: d.publicar,
+      ...(d.respuestas ? { respuestas: d.respuestas } : {}),
+      ...(d.lugar !== undefined ? { lugar: d.lugar } : {}),
       tarifas: d.tarifas.map((t) => ({
         temporada: t.temporada,
         meses: t.meses,
@@ -172,4 +195,123 @@ export async function quitarFoto(client: SupabaseClient, foto: Foto) {
   // El archivo también se borra (la ruta va después de "/publico/").
   const ruta = foto.url.split('/publico/')[1]
   if (ruta) await client.storage.from('publico').remove([decodeURIComponent(ruta)])
+}
+
+// ============================================================ permisos por servicio (RF-057, RF-062)
+
+export type EstadoPermiso = 'en_revision' | 'aprobado' | 'correcciones'
+
+export type Requisito = {
+  id: string
+  codigo: string
+  nombre: string
+  emisor: string | null
+  obligatorio: boolean
+  porLugar: boolean
+  pregunta: string | null
+  permiso: string | null
+  ruta: string | null
+  archivo: string | null
+  estado: EstadoPermiso | null
+  nota: string | null
+}
+
+/** Lo que pide un servicio según su categoría, sus respuestas y su lugar, con lo ya subido. */
+export async function requisitosDelServicio(
+  client: SupabaseClient,
+  servicio: string,
+): Promise<Requisito[]> {
+  const { data, error } = await client.rpc('requisitos_servicio', { p_servicio: servicio })
+  if (error) throw error
+  return ((data ?? []) as Record<string, unknown>[]).map((r) => ({
+    id: r.id as string,
+    codigo: r.codigo as string,
+    nombre: r.nombre as string,
+    emisor: (r.emisor as string | null) ?? null,
+    obligatorio: r.obligatorio as boolean,
+    porLugar: r.por_lugar as boolean,
+    pregunta: (r.pregunta_clave as string | null) ?? null,
+    permiso: (r.permiso as string | null) ?? null,
+    ruta: (r.ruta as string | null) ?? null,
+    archivo: (r.archivo as string | null) ?? null,
+    estado: (r.estado as EstadoPermiso | null) ?? null,
+    nota: (r.nota as string | null) ?? null,
+  }))
+}
+
+export type Pregunta = { clave: string; texto: string }
+
+export async function preguntasDeCategoria(
+  client: SupabaseClient,
+  categoria: string,
+): Promise<Pregunta[]> {
+  const { data, error } = await client.rpc('preguntas_categoria', { p_categoria: categoria })
+  if (error) throw error
+  return (data ?? []) as Pregunta[]
+}
+
+/** Lugares que ya usan los servicios del negocio, para reutilizar sus permisos. */
+export async function misLugares(client: SupabaseClient): Promise<string[]> {
+  const { data, error } = await client.rpc('mis_lugares')
+  if (error) throw error
+  return ((data ?? []) as unknown[]).map((x) =>
+    typeof x === 'string' ? x : String((x as Record<string, unknown>).mis_lugares ?? ''),
+  )
+}
+
+export const carpetaPermisos = (negocio: string) => `proveedores/${negocio}/documentos/permisos`
+
+/** Registra un permiso ya subido; si reemplaza otro, borra el anterior del cubo privado. */
+export async function guardarPermiso(
+  client: SupabaseClient,
+  servicio: string,
+  requisito: string,
+  ruta: string,
+  archivo: File,
+) {
+  const { data, error } = await client.rpc('guardar_permiso', {
+    p_servicio: servicio,
+    p_requisito: requisito,
+    p_ruta: ruta,
+    p_nombre: archivo.name,
+    p_tamano: archivo.size,
+  })
+  if (error) throw error
+  if (data) await client.storage.from('privado').remove([data as string])
+}
+
+export async function quitarPermiso(client: SupabaseClient, servicio: string, requisito: string) {
+  const { data, error } = await client.rpc('quitar_permiso', {
+    p_servicio: servicio,
+    p_requisito: requisito,
+  })
+  if (error) throw error
+  if (data) await client.storage.from('privado').remove([data as string])
+}
+
+/** Resumen de permisos por categoría (para elegir la categoría de un servicio nuevo). */
+export type ResumenPermisos = { obligatorios: number; condicionales: number; opcionales: number }
+
+export async function resumenPermisos(
+  client: SupabaseClient,
+): Promise<Record<string, ResumenPermisos>> {
+  const { data, error } = await client
+    .from('permit_requirements')
+    .select('required, question_key, categories(slug)')
+    .eq('active', true)
+  if (error) throw error
+  const r: Record<string, ResumenPermisos> = {}
+  for (const fila of (data ?? []) as unknown as {
+    required: boolean
+    question_key: string | null
+    categories: { slug: string } | null
+  }[]) {
+    const slug = fila.categories?.slug
+    if (!slug) continue
+    r[slug] ??= { obligatorios: 0, condicionales: 0, opcionales: 0 }
+    if (fila.question_key) r[slug].condicionales++
+    else if (fila.required) r[slug].obligatorios++
+    else r[slug].opcionales++
+  }
+  return r
 }

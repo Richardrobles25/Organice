@@ -1,4 +1,4 @@
-import type { RouteObject } from 'react-router'
+import { Navigate, type RouteObject } from 'react-router'
 import {
   CorreoConfirmadoPage,
   IniciarSesionPage,
@@ -12,12 +12,14 @@ import {
 } from '@/features/auth'
 import {
   CaptacionPage,
-  CatalogoPage,
   DocumentosPage,
   EditarServicioPage,
+  NuevoServicioPage,
   InicioProveedorPage,
   RegistroNegocioPage,
   RevisionPage,
+  ServicioListoPage,
+  ServiciosPage,
   SeccionPendientePage,
 } from '@/features/provider'
 import { InicioPage, ResultadosPage } from '@/features/search'
@@ -47,8 +49,12 @@ export const routes: RouteObject[] = [
   // Modo proveedor: inicio y sus secciones (las que aún no existen muestran "Muy pronto").
   { path: '/proveedor', element: <InicioProveedorPage /> },
   // Bloque B1 · Catálogo y precios (RF-062, RF-063)
-  { path: '/proveedor/negocio', element: <CatalogoPage /> },
-  { path: '/proveedor/negocio/servicios/:id', element: <EditarServicioPage /> },
+  { path: '/proveedor/servicios', element: <ServiciosPage /> },
+  { path: '/proveedor/servicios/nuevo', element: <NuevoServicioPage /> },
+  { path: '/proveedor/servicios/:id', element: <EditarServicioPage /> },
+  { path: '/proveedor/servicios/:id/listo', element: <ServicioListoPage /> },
+  // Mi negocio (perfil y galería) llega en el grupo siguiente; mientras, lleva a Servicios.
+  { path: '/proveedor/negocio', element: <Navigate to="/proveedor/servicios" replace /> },
   { path: '/proveedor/:seccion', element: <SeccionPendientePage /> },
   { path: '/privacidad', element: <PrivacidadPage /> },
   { path: '*', element: <NoEncontrada /> },

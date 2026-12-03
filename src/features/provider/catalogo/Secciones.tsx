@@ -1,0 +1,700 @@
+import { useEffect, useState } from 'react'
+import { useAuth } from '@/features/auth'
+import { CargaArchivos } from '@/features/media'
+import { TextField } from '@/shared/components'
+import { formatMoney } from '@/shared/lib/formato'
+import {
+  agregarFoto,
+  carpetaPermisos,
+  fotosDelServicio,
+  guardarPermiso,
+  misLugares,
+  preguntasDeCategoria,
+  quitarFoto,
+  quitarPermiso,
+  requisitosDelServicio,
+  type Foto,
+  type Pregunta,
+  type Requisito,
+} from './api'
+import {
+  anticipo,
+  comision,
+  DIAS,
+  montoDesdePct,
+  nombreTarifa,
+  pctDesdeMonto,
+  porUnidad,
+  precioBase,
+  revisarAnticipo,
+  TEMPORADAS,
+  UNIDADES,
+  type TipoServicio,
+  type Unidad,
+} from './catalogo'
+import {
+  INCLUYE_SUGERIDO,
+  MAX_FOTOS,
+  MIN_FOTOS,
+  nombreCategoria,
+  nuevaFila,
+  tarifasDe,
+  type ServicioEnEdicion,
+} from './servicio'
+import styles from './Catalogo.module.css'
+import e from './EditarServicio.module.css'
+import a from './Asistente.module.css'
+
+// Bloque B1 · RF-057, RF-062 y RF-063: las partes de un servicio. Las usan el asistente de 6 pasos
+// y la página de edición (Figma · D04 · fila D).
+
+type Cambiar = (cambio: Partial<ServicioEnEdicion>) => void
+
+// ============================================================ Datos
+export function SeccionDatos({ s, cambiar }: { s: ServicioEnEdicion; cambiar: Cambiar }) {
+  const [nuevo, setNuevo] = useState('')
+  const sugeridos = (INCLUYE_SUGERIDO[s.categoria] ?? []).filter((x) => !s.incluye.includes(x))
+  const agregar = (x: string) => {
+    const t = x.trim()
+    if (t && !s.incluye.includes(t) && s.incluye.length < 15)
+      cambiar({ incluye: [...s.incluye, t] })
+    setNuevo('')
+  }
+  return (
+    <section className={e.tarjeta}>
+      <h2>Datos del servicio</h2>
+      <TextField
+        label="Nombre del servicio"
+        value={s.nombre}
+        maxLength={80}
+        placeholder="Ej. Renta del salón · turno noche"
+        onChange={(x) => cambiar({ nombre: x.target.value })}
+      />
+      <fieldset className={a.grupo}>
+        <legend>¿Cómo se ofrece?</legend>
+        <div className={a.opciones}>
+          {(
+            [
+              [
+                'principal',
+                'Servicio principal',
+                'Se aparta por sí solo: el salón, el banquete, el DJ.',
+              ],
+              ['extra', 'Extra', 'Se agrega a otro servicio: meseros, horas extra, pista.'],
+            ] as [TipoServicio, string, string][]
+          ).map(([valor, titulo, detalle]) => (
+            <label key={valor} className={a.opcion}>
+              <input
+                type="radio"
+                name="tipo-servicio"
+                checked={s.tipo === valor}
+                onChange={() => cambiar({ tipo: valor })}
+              />
+              <span>
+                <strong>{titulo}</strong>
+                <small>{detalle}</small>
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <div className={e.fila}>
+        <TextField
+          label="Capacidad máxima"
+          inputMode="numeric"
+          value={s.capacidad}
+          placeholder="250"
+          trailing={<span className={e.sufijo}>personas</span>}
+          onChange={(x) => cambiar({ capacidad: x.target.value.replace(/\D/g, '').slice(0, 5) })}
+        />
+        <TextField
+          label="Duración"
+          inputMode="decimal"
+          value={s.duracion}
+          placeholder="7"
+          trailing={<span className={e.sufijo}>horas</span>}
+          onChange={(x) => cambiar({ duracion: x.target.value.replace(/[^\d.]/g, '').slice(0, 4) })}
+        />
+      </div>
+      <label className={e.selector}>
+        <span>Descripción</span>
+        <textarea
+          rows={3}
+          maxLength={300}
+          value={s.descripcion}
+          placeholder="Qué es, cómo es el lugar o el servicio, qué lo hace especial."
+          onChange={(x) => cambiar({ descripcion: x.target.value })}
+        />
+      </label>
+      <fieldset className={a.grupo}>
+        <legend>¿Qué incluye?</legend>
+        <ul className={a.incluye}>
+          {s.incluye.map((x) => (
+            <li key={x}>
+              {x}
+              <button
+                type="button"
+                aria-label={`Quitar ${x}`}
+                onClick={() => cambiar({ incluye: s.incluye.filter((y) => y !== x) })}
+              >
+                ×
+              </button>
+            </li>
+          ))}
+        </ul>
+        {sugeridos.length > 0 && (
+          <div className={a.sugeridos}>
+            {sugeridos.map((x) => (
+              <button key={x} type="button" onClick={() => agregar(x)}>
+                + {x}
+              </button>
+            ))}
+          </div>
+        )}
+        <div className={a.agregarIncluye}>
+          <TextField
+            label="Agregar otra cosa"
+            value={nuevo}
+            maxLength={40}
+            placeholder="Ej. Brincolín"
+            onChange={(x) => setNuevo(x.target.value)}
+            onKeyDown={(x) => {
+              if (x.key === 'Enter') {
+                x.preventDefault()
+                agregar(nuevo)
+              }
+            }}
+          />
+          <button type="button" className={styles.botonContorno} onClick={() => agregar(nuevo)}>
+            Agregar
+          </button>
+        </div>
+      </fieldset>
+    </section>
+  )
+}
+
+// ============================================================ Fotos
+export function SeccionFotos({
+  negocio,
+  servicio,
+  fotos,
+  alCambiar,
+  alError,
+}: {
+  negocio: string
+  servicio: string
+  fotos: Foto[]
+  alCambiar: (fotos: Foto[]) => void
+  alError: (texto: string) => void
+}) {
+  const { client } = useAuth()
+  async function subida(ruta: string) {
+    try {
+      const actuales = await fotosDelServicio(client, servicio)
+      await agregarFoto(client, negocio, servicio, ruta, actuales.length === 0, actuales.length)
+      alCambiar(await fotosDelServicio(client, servicio))
+    } catch {
+      alError('La foto se subió pero no pudimos guardarla. Inténtalo de nuevo.')
+    }
+  }
+  async function quitar(f: Foto) {
+    await quitarFoto(client, f)
+    alCambiar(await fotosDelServicio(client, servicio))
+  }
+  const lleno = fotos.length >= MAX_FOTOS
+  return (
+    <section className={e.tarjeta}>
+      <h2>Fotos del servicio</h2>
+      <p className={styles.atenuado}>
+        JPG, PNG o WebP, hasta 10 MB cada una. Las reducimos para que carguen rápido y pasan por una
+        revisión rápida antes de mostrarse. La primera es la principal.
+      </p>
+      {!lleno && (
+        <CargaArchivos
+          cubeta="publico"
+          carpeta={`proveedores/${negocio}/servicios/${servicio}`}
+          tipo="foto"
+          multiple
+          textoBoton="Subir fotos"
+          onSubido={(ruta) => void subida(ruta)}
+        />
+      )}
+      <p className={a.conteo}>
+        {fotos.length} de {MAX_FOTOS} fotos · mínimo {MIN_FOTOS} · con Premium no hay límite
+      </p>
+      {fotos.length > 0 && (
+        <ul className={e.fotos}>
+          {fotos.map((f) => (
+            <li key={f.id}>
+              <img src={f.url} alt="" />
+              {f.principal && <span className={e.principalFoto}>Principal</span>}
+              <button
+                type="button"
+                className={e.quitarFoto}
+                aria-label="Quitar foto"
+                onClick={() => void quitar(f)}
+              >
+                ×
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
+
+// ============================================================ Permisos y documentos legales
+const ESTADO_PERMISO: Record<string, string> = {
+  en_revision: 'Subido',
+  aprobado: 'Aprobado',
+  correcciones: 'Requiere correcciones',
+}
+
+export function SeccionPermisos({
+  negocio,
+  servicio,
+  s,
+  cambiar,
+  guardarRespuestas,
+  alError,
+  alCargar,
+}: {
+  negocio: string
+  servicio: string
+  s: ServicioEnEdicion
+  cambiar: Cambiar
+  /** Guarda respuestas y lugar en la base (cambian los requisitos) y devuelve cuando terminó. */
+  guardarRespuestas: (cambio: Pick<ServicioEnEdicion, 'respuestas' | 'lugar'>) => Promise<void>
+  alError: (texto: string) => void
+  alCargar?: (requisitos: Requisito[], preguntas: Pregunta[]) => void
+}) {
+  const { client } = useAuth()
+  const [requisitos, setRequisitos] = useState<Requisito[]>()
+  const [preguntas, setPreguntas] = useState<Pregunta[]>([])
+  const [lugares, setLugares] = useState<string[]>([])
+  const [otroLugar, setOtroLugar] = useState(false)
+
+  useEffect(() => {
+    let vigente = true
+    Promise.all([
+      requisitosDelServicio(client, servicio),
+      preguntasDeCategoria(client, s.categoria),
+      misLugares(client),
+    ])
+      .then(([r, p, l]) => {
+        if (!vigente) return
+        setRequisitos(r)
+        setPreguntas(p)
+        setLugares(l)
+        alCargar?.(r, p)
+      })
+      .catch(() => vigente && alError('No pudimos cargar los permisos. Recarga la página.'))
+    return () => {
+      vigente = false
+    }
+    // Solo al abrir; después se recarga a mano al cambiar algo.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [client, servicio])
+
+  const recargar = async () => {
+    const r = await requisitosDelServicio(client, servicio)
+    setRequisitos(r)
+    alCargar?.(r, preguntas)
+  }
+
+  async function responder(clave: string, valor: boolean) {
+    const respuestas = { ...s.respuestas, [clave]: valor }
+    cambiar({ respuestas })
+    await guardarRespuestas({ respuestas, lugar: s.lugar })
+    await recargar()
+  }
+
+  async function elegirLugar(lugar: string) {
+    cambiar({ lugar })
+    await guardarRespuestas({ respuestas: s.respuestas, lugar })
+    await recargar()
+  }
+
+  async function subido(r: Requisito, ruta: string, archivo: File) {
+    try {
+      await guardarPermiso(client, servicio, r.id, ruta, archivo)
+      await recargar()
+    } catch (err) {
+      await client.storage.from('privado').remove([ruta])
+      const m = (err as { message?: string }).message
+      alError(m ? `${m}.` : 'No pudimos guardar el documento.')
+    }
+  }
+
+  async function quitar(r: Requisito) {
+    try {
+      await quitarPermiso(client, servicio, r.id)
+      await recargar()
+    } catch {
+      alError('No pudimos quitar el documento.')
+    }
+  }
+
+  if (!requisitos) return <section className={e.tarjeta} aria-busy="true" />
+  const porLugar = requisitos.some((r) => r.porLugar)
+  const sinNada = requisitos.length === 0 && preguntas.length === 0
+
+  return (
+    <>
+      {porLugar && (
+        <section className={e.tarjeta}>
+          <h2>
+            ¿Dónde está este {nombreCategoria(s.categoria) === 'Salones' ? 'salón' : 'lugar'}?
+          </h2>
+          <p className={styles.atenuado}>
+            Estos permisos son del lugar: si tienes otro en otra dirección, ese lleva los suyos.
+          </p>
+          {lugares.length > 0 && !otroLugar ? (
+            <div className={a.lugar}>
+              <label className={e.selector}>
+                <span>Lugar</span>
+                <select
+                  value={s.lugar}
+                  onChange={(x) =>
+                    x.target.value === '__otro'
+                      ? setOtroLugar(true)
+                      : void elegirLugar(x.target.value)
+                  }
+                >
+                  <option value="">Elige el lugar</option>
+                  {lugares.map((l) => (
+                    <option key={l} value={l}>
+                      {l}
+                    </option>
+                  ))}
+                  <option value="__otro">Otro lugar…</option>
+                </select>
+              </label>
+            </div>
+          ) : (
+            <TextField
+              label="Dirección del lugar"
+              value={s.lugar}
+              maxLength={120}
+              placeholder="Ej. Av. Insurgentes 120, Col. Centro, Tepic"
+              onChange={(x) => cambiar({ lugar: x.target.value })}
+              onBlur={() => void elegirLugar(s.lugar)}
+            />
+          )}
+        </section>
+      )}
+
+      <section className={e.tarjeta}>
+        <h2>Permisos y documentos legales</h2>
+        {sinNada ? (
+          <p className={styles.atenuado}>
+            {nombreCategoria(s.categoria)} no pide permisos: basta con los documentos de tu negocio.
+            Se publica en cuanto lo envías.
+          </p>
+        ) : (
+          <p className={styles.atenuado}>
+            Sube cada documento en PDF, JPG o PNG (hasta 10 MB). Solo los ve nuestro equipo. Un
+            permiso sirve para todos tus servicios a los que aplica.
+          </p>
+        )}
+
+        {preguntas.map((p) => (
+          <label key={p.clave} className={e.interruptor}>
+            <span>
+              <strong>{p.texto}</strong>
+              <small>Si contestas que sí, te pedimos su permiso.</small>
+            </span>
+            <input
+              type="checkbox"
+              role="switch"
+              checked={!!s.respuestas[p.clave]}
+              onChange={(x) => void responder(p.clave, x.target.checked)}
+            />
+          </label>
+        ))}
+
+        {requisitos.map((r) => (
+          <div key={r.id} className={a.requisito}>
+            <div className={a.requisitoTexto}>
+              <p>
+                <strong>{r.nombre}</strong>{' '}
+                <small>{r.obligatorio ? 'Obligatorio' : 'Opcional'}</small>
+              </p>
+              {r.emisor && <span>{r.emisor}</span>}
+              {r.archivo && <span className={a.archivo}>{r.archivo}</span>}
+              {r.nota && <span className={a.notaError}>{r.nota}</span>}
+            </div>
+            <span className={a.estado} data-estado={r.estado ?? 'falta'}>
+              {r.estado ? ESTADO_PERMISO[r.estado] : 'Falta'}
+            </span>
+            {(!r.ruta || r.estado === 'correcciones') &&
+            (porLugar ? !!s.lugar || !r.porLugar : true) ? (
+              <div className={a.subirPermiso}>
+                <CargaArchivos
+                  cubeta="privado"
+                  carpeta={carpetaPermisos(negocio)}
+                  tipo="documento"
+                  compacto
+                  textoBoton={r.ruta ? 'Subir de nuevo' : 'Subir'}
+                  onSubido={(ruta, archivo) => void subido(r, ruta, archivo)}
+                />
+              </div>
+            ) : r.ruta && r.estado !== 'aprobado' ? (
+              <button type="button" className={a.enlace} onClick={() => void quitar(r)}>
+                Quitar
+              </button>
+            ) : null}
+          </div>
+        ))}
+        {porLugar && !s.lugar && <p className={a.notaError}>Primero indica dónde está el lugar.</p>}
+      </section>
+    </>
+  )
+}
+
+// ============================================================ Precios y anticipo
+export function SeccionPrecios({ s, cambiar }: { s: ServicioEnEdicion; cambiar: Cambiar }) {
+  /** Mientras se escribe en pesos, ese texto manda; al salir, se vuelve a calcular del porcentaje. */
+  const [montoEscrito, setMontoEscrito] = useState<string | null>(null)
+  const tarifas = tarifasDe(s)
+  const base = precioBase(tarifas)
+  const pctNum = Number(s.pct)
+  const revision = revisarAnticipo(pctNum, base)
+  const montoMostrado = montoEscrito ?? (base ? String(montoDesdePct(pctNum, base)) : '')
+  const cambiarFila = (clave: string, cambio: Partial<ServicioEnEdicion['filas'][number]>) =>
+    cambiar({ filas: s.filas.map((f) => (f.clave === clave ? { ...f, ...cambio } : f)) })
+
+  return (
+    <>
+      <section className={e.tarjeta}>
+        <h2>Tarifas</h2>
+        <p className={styles.atenuado}>El precio base y los ajustes por temporada o día.</p>
+        <label className={`${e.selector} ${e.unidad}`}>
+          <span>Cobras</span>
+          <select value={s.unidad} onChange={(x) => cambiar({ unidad: x.target.value as Unidad })}>
+            {UNIDADES.map((u) => (
+              <option key={u.id} value={u.id}>
+                {u.texto}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className={e.tarifas}>
+          {s.filas.map((f) => (
+            <div key={f.clave} className={e.tarifa}>
+              <label className={e.selector}>
+                <span>Temporada</span>
+                <select
+                  value={f.temporada}
+                  onChange={(x) => cambiarFila(f.clave, { temporada: x.target.value })}
+                >
+                  {TEMPORADAS.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.texto}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className={e.selector}>
+                <span>Días</span>
+                <select
+                  value={f.dias}
+                  onChange={(x) => cambiarFila(f.clave, { dias: x.target.value })}
+                >
+                  {DIAS.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.texto}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <TextField
+                label="Precio"
+                inputMode="numeric"
+                value={f.monto ? `$${Number(f.monto).toLocaleString('es-MX')}` : ''}
+                placeholder="$18,000"
+                onChange={(x) =>
+                  cambiarFila(f.clave, { monto: x.target.value.replace(/\D/g, '').slice(0, 9) })
+                }
+              />
+              <button
+                type="button"
+                className={e.quitar}
+                aria-label="Quitar tarifa"
+                disabled={s.filas.length === 1}
+                onClick={() => cambiar({ filas: s.filas.filter((x) => x.clave !== f.clave) })}
+              >
+                ×
+              </button>
+            </div>
+          ))}
+        </div>
+        <button
+          type="button"
+          className={`${styles.botonContorno} ${e.agregarTarifa}`}
+          onClick={() => cambiar({ filas: [...s.filas, nuevaFila()] })}
+        >
+          + Agregar tarifa
+        </button>
+      </section>
+
+      <section className={e.tarjeta}>
+        <h2>Anticipo para apartar</h2>
+        <p className={styles.atenuado}>
+          Tú decides cuánto pides para apartar: entre 20 % y 50 % del precio, con mínimo de $500.
+          Escríbelo en porcentaje o en pesos; el otro se calcula solo.
+        </p>
+        <div className={e.enlazados}>
+          <TextField
+            label="Porcentaje"
+            inputMode="decimal"
+            value={s.pct}
+            trailing={<span className={e.sufijo}>%</span>}
+            onChange={(x) => {
+              setMontoEscrito(null)
+              cambiar({ pct: x.target.value.replace(/[^\d.]/g, '').slice(0, 5) })
+            }}
+          />
+          <span className={e.enlace} aria-hidden="true">
+            ⇄
+          </span>
+          <TextField
+            label="Monto en pesos"
+            inputMode="numeric"
+            value={montoMostrado ? `$${Number(montoMostrado).toLocaleString('es-MX')}` : ''}
+            placeholder={base ? '' : 'Pon un precio primero'}
+            disabled={!base}
+            trailing={<span className={e.sufijo}>MXN</span>}
+            onChange={(x) => {
+              const limpio = x.target.value.replace(/[^\d]/g, '').slice(0, 9)
+              setMontoEscrito(limpio)
+              if (base && limpio) cambiar({ pct: String(pctDesdeMonto(Number(limpio), base)) })
+            }}
+            onBlur={() => setMontoEscrito(null)}
+          />
+        </div>
+        <div className={e.calculo} data-error={revision.ok ? undefined : true}>
+          <p className={e.regla} role={revision.ok ? undefined : 'alert'}>
+            {revision.mensaje}
+          </p>
+          {base > 0 && (
+            <>
+              <p className={styles.atenuado}>
+                Pesos calculados sobre el precio base ({formatMoney(base, { cents: false })}). En
+                cada tarifa el cliente pagará:
+              </p>
+              <ul>
+                {tarifas
+                  .filter((t) => t.monto > 0)
+                  .map((t, i) => (
+                    <li key={i}>
+                      {nombreTarifa(t)} · {formatMoney(t.monto, { cents: false })} →{' '}
+                      <strong>
+                        {formatMoney(anticipo(t.monto, pctNum || 0), { cents: false })}
+                      </strong>
+                    </li>
+                  ))}
+              </ul>
+            </>
+          )}
+        </div>
+        <label className={e.interruptor}>
+          <span>
+            <strong>Exigir el anticipo para apartar</strong>
+            <small>
+              Encendido: la fecha se aparta al pagar. Apagado: el cliente aparta sin pagar y tiene
+              24 horas para pagar el anticipo.
+            </small>
+          </span>
+          <input
+            type="checkbox"
+            role="switch"
+            checked={s.exige}
+            onChange={(x) => cambiar({ exige: x.target.checked })}
+          />
+        </label>
+        <div className={e.reembolso}>
+          <strong>Reembolsable durante 7 días</strong>
+          <span>
+            Si el cliente cancela en los 7 días siguientes a apartar, se le devuelve el anticipo
+            completo.
+          </span>
+        </div>
+      </section>
+    </>
+  )
+}
+
+// ============================================================ Vista del cliente y lo que recibes
+export function VistaCliente({
+  s,
+  fotos,
+  conPrecio,
+}: {
+  s: ServicioEnEdicion
+  fotos: Foto[]
+  /** El precio y el anticipo se muestran hasta el paso 5. */
+  conPrecio: boolean
+}) {
+  const base = precioBase(tarifasDe(s))
+  const detalle = [
+    nombreCategoria(s.categoria),
+    s.capacidad && `hasta ${s.capacidad} personas`,
+    s.duracion && `${s.duracion} horas`,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+  return (
+    <section className={`${e.tarjeta} ${e.vista}`}>
+      {fotos[0] ? (
+        <img src={fotos[0].url} alt="" />
+      ) : (
+        <div className={e.vistaSinFoto}>Tus fotos aparecerán aquí</div>
+      )}
+      <div>
+        <small className={e.sobretitulo}>LO QUE VERÁ EL CLIENTE</small>
+        <h3>{s.nombre.trim() || 'Tu servicio'}</h3>
+        <p className={styles.atenuado}>{detalle}</p>
+        {conPrecio && base > 0 ? (
+          <>
+            <p className={e.vistaPrecio}>
+              <strong>{formatMoney(base, { cents: false })}</strong> por {porUnidad(s.unidad)}
+            </p>
+            <p className={e.aparta}>
+              Aparta hoy con{' '}
+              <strong>{formatMoney(anticipo(base, Number(s.pct) || 0), { cents: false })}</strong>
+            </p>
+          </>
+        ) : (
+          <p className={a.pendiente}>El precio y el anticipo los defines en el paso 5.</p>
+        )}
+      </div>
+    </section>
+  )
+}
+
+export function LoQueRecibes({ s }: { s: ServicioEnEdicion }) {
+  const base = precioBase(tarifasDe(s))
+  return (
+    <section className={e.tarjeta}>
+      <small className={e.sobretitulo}>LO QUE RECIBIRÁS</small>
+      <dl className={e.recibes}>
+        <div>
+          <dt>Precio del servicio</dt>
+          <dd>{formatMoney(base, { cents: false })}</dd>
+        </div>
+        <div>
+          <dt>Comisión ORGANICE (7%)</dt>
+          <dd>− {formatMoney(comision(base), { cents: false })}</dd>
+        </div>
+        <div className={e.total}>
+          <dt>Tú recibes</dt>
+          <dd>{formatMoney(base - comision(base), { cents: false })}</dd>
+        </div>
+      </dl>
+      <small className={styles.atenuado}>Se deposita 24 a 48 horas después del evento.</small>
+    </section>
+  )
+}

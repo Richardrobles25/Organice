@@ -12,7 +12,7 @@ import styles from './InicioProveedor.module.css'
 // celular, la navegación inferior. Solo para cuentas con el negocio aprobado.
 
 export type SeccionProveedor =
-  'inicio' | 'calendario' | 'reservas' | 'mensajes' | 'finanzas' | 'negocio'
+  'inicio' | 'calendario' | 'reservas' | 'mensajes' | 'finanzas' | 'servicios' | 'negocio'
 
 const SECCIONES: { id: SeccionProveedor; label: string; href: string }[] = [
   { id: 'inicio', label: 'Inicio', href: '/proveedor' },
@@ -20,6 +20,7 @@ const SECCIONES: { id: SeccionProveedor; label: string; href: string }[] = [
   { id: 'reservas', label: 'Reservas', href: '/proveedor/reservas' },
   { id: 'mensajes', label: 'Mensajes', href: '/proveedor/mensajes' },
   { id: 'finanzas', label: 'Finanzas', href: '/proveedor/finanzas' },
+  { id: 'servicios', label: 'Servicios', href: '/proveedor/servicios' },
   { id: 'negocio', label: 'Mi negocio', href: '/proveedor/negocio' },
 ]
 
@@ -31,7 +32,8 @@ const MENU_PROVEEDOR = [
   { label: 'Mensajes', href: '/proveedor/mensajes' },
   { label: 'Finanzas', href: '/proveedor/finanzas' },
   { label: 'Estadísticas', href: '/proveedor/estadisticas' },
-  { label: 'Mi negocio y precios', href: '/proveedor/negocio' },
+  { label: 'Servicios', href: '/proveedor/servicios' },
+  { label: 'Mi negocio', href: '/proveedor/negocio' },
   { label: 'Plan y suscripción', href: '/proveedor/plan' },
 ]
 
@@ -87,17 +89,18 @@ export function MarcoProveedor({
             icon: 'calendar',
             active: seccion === 'reservas',
           },
+          // En celular, "Mi negocio" va en el menú de cuenta (Figma · barra inferior del proveedor).
+          {
+            label: 'Servicios',
+            href: '/proveedor/servicios',
+            icon: 'store',
+            active: seccion === 'servicios',
+          },
           {
             label: 'Mensajes',
             href: '/proveedor/mensajes',
             icon: 'chat',
             active: seccion === 'mensajes',
-          },
-          {
-            label: 'Negocio',
-            href: '/proveedor/negocio',
-            icon: 'store',
-            active: seccion === 'negocio',
           },
         ]}
       />

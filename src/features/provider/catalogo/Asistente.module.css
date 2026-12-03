@@ -1,0 +1,626 @@
+/* Figma · D04 · fila D: asistente "Nuevo servicio" (6 pasos), sus partes y "Tus servicios".
+   Estados como palabra, sin puntos ni palomitas: solo lo que pide atención se destaca. */
+
+/* ---------- Avance del asistente: "Paso 2 de 6 · Datos" y barra segmentada */
+.avance {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.avanceTexto {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  font-size: 14px;
+}
+
+.avanceTexto strong {
+  font-weight: 600;
+}
+
+.avanceTexto span {
+  flex: 1;
+  color: var(--color-secundario);
+}
+
+.avanceTexto small {
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
+.barra {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.barra li {
+  height: 4px;
+  background: var(--color-borde);
+  border-radius: 2px;
+  transition: background-color var(--mov-medio) var(--curva-suave);
+}
+
+.barra li[data-hecho] {
+  background: var(--color-tinta);
+}
+
+/* ---------- Acciones del pie: "← Atrás" · espacio · Guardar borrador · Continuar */
+.pie {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+.pie > .espacio {
+  flex: 1;
+}
+
+.atras {
+  padding: 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-secundario);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.atras:hover {
+  color: var(--color-tinta);
+}
+
+/* ---------- Paso 1: categorías */
+.categorias {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.categoria {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 20px;
+  background: var(--color-blanco);
+  border: 1.5px solid var(--color-borde);
+  border-radius: 20px;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--mov-rapido) var(--curva-suave);
+}
+
+.categoria:hover {
+  border-color: var(--color-secundario);
+}
+
+.categoria[aria-pressed='true'] {
+  border: 2px solid var(--color-tinta);
+}
+
+.categoria strong {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 17px;
+}
+
+.categoria strong small {
+  padding: 2px 7px;
+  background: var(--color-fondo-claro);
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--color-secundario);
+}
+
+.categoria > span {
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
+.categoria > em {
+  margin-top: 4px;
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 500;
+  color: var(--color-tinta);
+}
+
+/* ---------- Opciones (principal / extra) */
+.grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.grupo legend {
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.opciones {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.opcion {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 16px;
+  border: 1.5px solid var(--color-borde);
+  border-radius: 16px;
+  cursor: pointer;
+}
+
+.opcion:has(input:checked) {
+  border: 2px solid var(--color-tinta);
+}
+
+.opcion input {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  margin: 1px 0 0;
+  accent-color: var(--color-tinta);
+}
+
+.opcion span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.opcion small {
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
+/* ---------- ¿Qué incluye? */
+.incluye {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.incluye li {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  padding: 6px 8px 6px 14px;
+  background: var(--color-fondo-claro);
+  border-radius: var(--radio-pildora);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.incluye button {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 50%;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.incluye button:hover {
+  background: var(--color-borde);
+}
+
+.sugeridos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sugeridos button {
+  padding: 6px 14px;
+  background: var(--color-blanco);
+  border: 1px dashed var(--color-borde);
+  border-radius: var(--radio-pildora);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.agregarIncluye {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: end;
+}
+
+.conteo {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-secundario);
+}
+
+.pendiente {
+  font-size: 13px;
+  color: var(--color-atenuado);
+}
+
+/* ---------- Permisos */
+.lugar {
+  max-width: 560px;
+}
+
+.requisito {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 16px;
+  align-items: start;
+  padding: 16px 0;
+  border-top: 1px solid var(--color-borde);
+}
+
+.requisitoTexto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
+.requisitoTexto p {
+  font-size: 15px;
+  color: var(--color-tinta);
+}
+
+.requisitoTexto p small {
+  margin-left: 6px;
+  font-size: 12px;
+  color: var(--color-secundario);
+}
+
+.archivo {
+  color: var(--color-atenuado);
+}
+
+.notaError {
+  font-size: 13px;
+  color: var(--color-ocupado);
+}
+
+.estado {
+  justify-self: end;
+  padding: 3px 10px;
+  background: var(--color-fondo-claro);
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.estado[data-estado='en_revision'],
+.estado[data-estado='en-revision'] {
+  background: var(--color-beige);
+}
+
+.estado[data-estado='correcciones'] {
+  background: none;
+  color: var(--color-ocupado);
+}
+
+.estado[data-estado='falta'],
+.estado[data-estado='borrador'] {
+  background: none;
+  color: var(--color-secundario);
+}
+
+.subirPermiso {
+  grid-column: 1 / -1;
+}
+
+.enlace {
+  grid-column: 1 / -1;
+  justify-self: start;
+  padding: 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* ---------- Paso 6: revisar */
+.resumen {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.resumen li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 12px;
+  align-items: center;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.resumen li > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.resumen li strong {
+  font-size: 15px;
+}
+
+.resumen li span {
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
+.resumen li a {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-tinta);
+}
+
+.marca {
+  padding: 3px 10px;
+  background: var(--color-beige);
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.confirmar {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.confirmar input {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  margin: 1px 0 0;
+  accent-color: var(--color-tinta);
+}
+
+.avisoBeige {
+  padding: 12px 14px;
+  background: var(--color-beige);
+  border-radius: 12px;
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
+/* ---------- Listo */
+.listo {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  align-items: center;
+  padding: 56px 32px;
+  background: var(--color-blanco);
+  border-radius: 24px;
+  text-align: center;
+  animation: var(--anim-subir) var(--mov-lento) var(--curva-suave) both;
+}
+
+.listo h1 {
+  font-size: 30px;
+  font-weight: 600;
+}
+
+.listo > p {
+  max-width: 620px;
+  font-size: 16px;
+  color: var(--color-secundario);
+}
+
+.siguientes {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: min(520px, 100%);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+  counter-reset: paso;
+}
+
+.siguientes li {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 12px;
+  padding: 10px 0;
+  counter-increment: paso;
+}
+
+.siguientes li::before {
+  content: counter(paso);
+  font-weight: 600;
+  color: var(--color-secundario);
+}
+
+.siguientes li[data-actual]::before {
+  color: var(--color-tinta);
+}
+
+.siguientes strong {
+  display: block;
+  font-size: 15px;
+}
+
+.siguientes small {
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
+.botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: center;
+}
+
+/* ---------- Tus servicios: buscador y filtros */
+.herramientas {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.busqueda {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 240px 230px;
+  gap: 12px;
+}
+
+.busqueda input,
+.busqueda select {
+  height: 48px;
+  padding: 0 18px;
+  background: var(--color-blanco);
+  border: 1.5px solid var(--color-borde);
+  border-radius: var(--radio-pildora);
+  font: inherit;
+  font-size: 15px;
+  color: var(--color-tinta);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chips button {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  padding: 7px 14px;
+  background: var(--color-blanco);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-pildora);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.chips button span {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--color-secundario);
+}
+
+.chips button[aria-pressed='true'] {
+  background: var(--color-tinta);
+  border-color: var(--color-tinta);
+  color: var(--color-blanco);
+}
+
+.chips button[aria-pressed='true'] span {
+  color: inherit;
+  opacity: 0.75;
+}
+
+.resultado {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
+.resultado button {
+  padding: 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--color-tinta);
+  cursor: pointer;
+}
+
+.atajos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+  width: 100%;
+  max-width: 760px;
+}
+
+.atajos a {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px;
+  border: 1.5px solid var(--color-borde);
+  border-radius: 16px;
+  color: var(--color-tinta);
+  text-align: left;
+  text-decoration: none;
+}
+
+.atajos a:hover {
+  border-color: var(--color-tinta);
+}
+
+.atajos small {
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
+@media (width < 900px) {
+  .busqueda,
+  .opciones {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .resumen li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .resumen li .marca {
+    grid-column: 1;
+    justify-self: start;
+  }
+}
+
+.titulo {
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 40px;
+}
+
+@media (width < 900px) {
+  .titulo {
+    font-size: 28px;
+    line-height: 34px;
+  }
+}
