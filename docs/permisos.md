@@ -66,6 +66,7 @@ Decididos por Nicolás el 28/11/2026; Ricardo los aprueba al revisar el pull req
 | `mis_lugares()` | Dueño del negocio | Lugares que ya usan sus servicios, para reutilizar sus permisos |
 | `guardar_permiso(servicio, requisito, ruta, nombre, tamaño)`, `quitar_permiso(servicio, requisito)` | Dueño del servicio | Registra o quita un permiso (no se quita uno aprobado); devuelve la ruta anterior para borrarla |
 | `guardar_servicio(servicio, datos)` con `publicar` | Dueño del negocio | Sin los obligatorios subidos no deja publicar; con todos aprobados publica; si falta aprobar alguno queda "en revisión" y se publica solo cuando administración lo aprueba |
+| Disparador `providers_aviso_aprobado` | Solo la base (nadie lo llama) | Cuando administración aprueba un negocio, le escribe al dueño un aviso en `notifications` (categoría `sistema`, tipo `negocio_aprobado`) que abre "¡Tu negocio fue aprobado!" (`/proveedor/bienvenida`). Cuando exista `notify` (Track B), pasa por ahí |
 
 ## Archivos (Supabase Storage)
 
