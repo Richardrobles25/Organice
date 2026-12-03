@@ -3,7 +3,7 @@ import { Navigate } from 'react-router'
 import { useAuth } from '@/features/auth'
 import { AppHeader, BottomNav } from '@/shared/components'
 import type { MiNegocio } from '../registro/api'
-import { guardarModoProveedor } from '../modo/modo'
+import { guardarModoProveedor, marcarAprobadoVisto } from '../modo/modo'
 import { useCuentaProveedor } from '../modo/useCuentaProveedor'
 import styles from './InicioProveedor.module.css'
 
@@ -48,9 +48,13 @@ export function MarcoProveedor({
   const { cargando, negocio, estado, menu } = useCuentaProveedor()
   const cuenta = session?.user.id
 
-  // Entrar a una pantalla del proveedor deja la cuenta en modo proveedor.
+  // Entrar a una pantalla del proveedor deja la cuenta en modo proveedor (y ya conoce su negocio
+  // aprobado: "Hazte proveedor" deja de salir en el modo cliente).
   useEffect(() => {
-    if (cuenta && estado === 'aprobado') guardarModoProveedor(cuenta, true)
+    if (cuenta && estado === 'aprobado') {
+      guardarModoProveedor(cuenta, true)
+      marcarAprobadoVisto(cuenta)
+    }
   }, [cuenta, estado])
 
   if (!loading && !session) return <Navigate to="/iniciar-sesion" replace />
