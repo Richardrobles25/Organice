@@ -1,9 +1,10 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
 import { describe, expect, it, vi } from 'vitest'
 import { AuthProvider } from '@/features/auth'
 import { CargaArchivos } from './CargaArchivos'
+import { imagenesArrastradas, NO_SE_PUDO_TRAER } from './arrastrarDesdeWeb'
 
 function abrir(onSubido = vi.fn()) {
   const client = {
@@ -40,5 +41,53 @@ describe('CargaArchivos', () => {
     await userEvent.upload(document.querySelector('input[type="file"]') as HTMLInputElement, pesado)
     await userEvent.click(await screen.findByRole('button', { name: 'Quitar' }))
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('una imagen arrastrada desde otra página se descarga y pasa por las mismas revisiones', async () => {
+    const { client } = abrir()
+    const pesada = new Uint8Array(11 * 1024 * 1024)
+    const descarga = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(new Response(pesada, { headers: { 'Content-Type': 'image/jpeg' } }))
+    fireEvent.drop(screen.getByText(/Arrastra el archivo/).parentElement as HTMLElement, {
+      dataTransfer: soltado({ 'text/html': '<img src="https://ejemplo.test/fotos/salon.jpg">' }),
+    })
+    expect(await screen.findByRole('alert')).toHaveTextContent('máximo es 10 MB')
+    expect(descarga).toHaveBeenCalledWith('https://ejemplo.test/fotos/salon.jpg')
+    expect(screen.getByText(/salon\.jpg/)).toBeInTheDocument()
+    expect(client.storage.from).not.toHaveBeenCalled()
+    descarga.mockRestore()
+  })
+
+  it('si la otra página no deja copiar la imagen, dice qué hacer', async () => {
+    abrir()
+    const descarga = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('CORS'))
+    fireEvent.drop(screen.getByText(/Arrastra el archivo/).parentElement as HTMLElement, {
+      dataTransfer: soltado({ 'text/uri-list': 'https://ejemplo.test/salon.png' }),
+    })
+    expect(await screen.findByRole('alert')).toHaveTextContent(NO_SE_PUDO_TRAER)
+    descarga.mockRestore()
+  })
+})
+
+function soltado(datos: Record<string, string>) {
+  return { files: [] as unknown as FileList, getData: (tipo: string) => datos[tipo] ?? '' }
+}
+
+describe('imagenesArrastradas', () => {
+  it('toma la imagen del HTML antes que el enlace a la página (Google Imágenes)', () => {
+    const datos = soltado({
+      'text/html':
+        '<a href="https://www.google.com/imgres?x"><img src="data:image/jpeg;base64,AAA"></a>',
+      'text/uri-list': 'https://www.google.com/imgres?x',
+    })
+    expect(imagenesArrastradas(datos)).toEqual(['data:image/jpeg;base64,AAA'])
+  })
+
+  it('sin HTML, solo acepta enlaces que son imágenes', () => {
+    const datos = soltado({
+      'text/uri-list': '# comentario\nhttps://ejemplo.test/pagina\nhttps://ejemplo.test/a.webp?v=2',
+    })
+    expect(imagenesArrastradas(datos)).toEqual(['https://ejemplo.test/a.webp?v=2'])
   })
 })

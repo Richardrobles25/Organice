@@ -2,6 +2,7 @@ import { useRef, useState, type DragEvent } from 'react'
 import { useAuth } from '@/features/auth'
 import { Button } from '@/shared/components'
 import { ACEPTA, subirArchivo, type Cubeta, type TipoArchivo } from '@/shared/lib/archivos'
+import { imagenesArrastradas, traerImagen } from './arrastrarDesdeWeb'
 import styles from './CargaArchivos.module.css'
 
 // Carga de archivos (compartida, `media`; Figma · D04 · paso 2 documentos): zona para arrastrar o
@@ -82,10 +83,28 @@ export function CargaArchivos({
     for (const a of archivos) void subir(a)
   }
 
+  async function desdeOtraPagina(direccion: string) {
+    try {
+      await subir(await traerImagen(direccion))
+    } catch (e) {
+      const nombre = direccion.startsWith('data:')
+        ? 'Imagen'
+        : direccion.split('/').pop() || 'Imagen'
+      setSubidas((s) => [
+        ...s,
+        { id: crypto.randomUUID(), nombre, bytes: 0, porcentaje: 0, error: (e as Error).message },
+      ])
+    }
+  }
+
   function soltar(e: DragEvent) {
     e.preventDefault()
     setEncima(false)
-    elegir(e.dataTransfer.files)
+    if (disabled) return
+    if (e.dataTransfer.files.length) return elegir(e.dataTransfer.files)
+    // Desde otra página no llega un archivo, solo la dirección de la imagen.
+    const direcciones = imagenesArrastradas(e.dataTransfer)
+    for (const d of multiple ? direcciones : direcciones.slice(0, 1)) void desdeOtraPagina(d)
   }
 
   const campoArchivo = (
@@ -137,7 +156,11 @@ export function CargaArchivos({
           >
             <path d="M12 16V4M7 9l5-5 5 5M5 20h14" />
           </svg>
-          <p>Arrastra {multiple ? 'tus archivos' : 'el archivo'} aquí o elígelo desde tu equipo</p>
+          <p>
+            {multiple
+              ? 'Arrastra tus archivos aquí o elígelos desde tu equipo. También puedes arrastrar fotos desde otra página.'
+              : 'Arrastra el archivo aquí o elígelo desde tu equipo'}
+          </p>
           <Button disabled={disabled} onClick={() => entrada.current?.click()}>
             {textoBoton}
           </Button>
@@ -152,9 +175,12 @@ export function CargaArchivos({
         <div key={s.id} className={styles.subida} data-error={s.error ? true : undefined}>
           <div className={styles.fila}>
             <span className={styles.nombre}>
-              {s.nombre} ·{' '}
+              {s.nombre}
+              {s.error && !s.bytes ? '' : ' · '}
               {s.error
-                ? peso(s.bytes)
+                ? s.bytes
+                  ? peso(s.bytes)
+                  : ''
                 : `${peso((s.bytes * s.porcentaje) / 100)} de ${peso(s.bytes)}`}
             </span>
             {s.error ? (
