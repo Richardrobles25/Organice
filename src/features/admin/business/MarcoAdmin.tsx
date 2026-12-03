@@ -1,8 +1,11 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Navigate } from 'react-router'
+import { Navigate, useNavigate } from 'react-router'
 import { useAuth } from '@/features/auth'
+import { guardarModoProveedor } from '@/features/provider/modo/modo'
+import { useCuentaProveedor } from '@/features/provider/modo/useCuentaProveedor'
 import { AppHeader } from '@/shared/components'
 import { leerPermisosPorRevisar, leerSolicitudes, soyAdmin } from './api'
+import { guardarModoAdmin } from './modoAdmin'
 import s from './Admin.module.css'
 
 // Bloque B1 · RF-085 y RF-095 · Marco del panel de administración: encabezado con
@@ -24,11 +27,19 @@ export function MarcoAdmin({
   const { client, session, loading } = useAuth()
   const [admin, setAdmin] = useState<boolean>()
   const [conteos, setConteos] = useState({ solicitudes: 0, permisos: 0 })
+  const navigate = useNavigate()
+  const { estado, cambiarModo } = useCuentaProveedor()
+  const cuenta = session?.user.id
 
   useEffect(() => {
     if (!session) return
     soyAdmin(client).then(setAdmin)
   }, [client, session])
+
+  // Entrar al panel deja la cuenta en modo administración (el Inicio vuelve a traerla aquí).
+  useEffect(() => {
+    if (admin && cuenta) guardarModoAdmin(cuenta, true)
+  }, [admin, cuenta])
 
   useEffect(() => {
     if (!admin) return
@@ -66,7 +77,29 @@ export function MarcoAdmin({
           },
           { label: 'Negocios', href: '/admin/negocios', active: seccion === 'negocios' },
         ]}
-        account={{ name: nombre, onSignOut: () => void client.auth.signOut() }}
+        account={{
+          name: nombre,
+          subtitle: 'Cuenta de administración',
+          onSignOut: () => void client.auth.signOut(),
+          // La misma cuenta puede organizar fiestas y, con su negocio aprobado, ser proveedor.
+          proveedor: {
+            activo: false,
+            onCambiar: estado === 'aprobado' ? cambiarModo : undefined,
+            otros: [
+              {
+                label: 'Modo cliente',
+                detalle: 'Organiza fiestas y aparta servicios',
+                onElegir: () => {
+                  if (cuenta) {
+                    guardarModoAdmin(cuenta, false)
+                    guardarModoProveedor(cuenta, false)
+                  }
+                  navigate('/', { viewTransition: true })
+                },
+              },
+            ],
+          },
+        }}
       />
       <main className={s.contenido}>{admin ? children : <div className={s.cargando} />}</main>
     </div>
