@@ -6,8 +6,18 @@ import styles from './AppHeader.module.css'
 
 export type NavLink = { label: string; href: string; active?: boolean; badge?: number }
 
-/** Interruptor "Modo proveedor" arriba del menú de cuenta (solo con el negocio aprobado). */
-export type MenuProveedor = { activo: boolean; onCambiar: (activo: boolean) => void }
+/** Otro modo de la misma cuenta, como el panel de administración o el modo cliente. */
+export type OtroModo = { label: string; detalle: string; onElegir: () => void }
+
+/**
+ * Arriba del menú de cuenta: el interruptor "Modo proveedor" (solo con el negocio aprobado, con
+ * `onCambiar`) y los otros modos de la cuenta (por ejemplo, administración).
+ */
+export type MenuProveedor = {
+  activo: boolean
+  onCambiar?: (activo: boolean) => void
+  otros?: OtroModo[]
+}
 
 type Props = {
   links: NavLink[]
@@ -215,7 +225,25 @@ export function AppHeader({
                       <small>{account.subtitle ?? 'Ver mi perfil'}</small>
                     </span>
                   </a>
-                  {account.proveedor && (
+                  {account.proveedor?.otros?.map((m) => (
+                    <button
+                      key={m.label}
+                      type="button"
+                      role="menuitem"
+                      className={styles.modo}
+                      onClick={() => {
+                        setCuenta(false)
+                        m.onElegir()
+                      }}
+                    >
+                      <span>
+                        <strong>{m.label}</strong>
+                        <small>{m.detalle}</small>
+                      </span>
+                      <span aria-hidden="true">›</span>
+                    </button>
+                  ))}
+                  {account.proveedor?.onCambiar && (
                     <button
                       type="button"
                       role="menuitemcheckbox"
@@ -224,7 +252,7 @@ export function AppHeader({
                       onClick={() => {
                         const p = account.proveedor
                         setCuenta(false)
-                        if (p) p.onCambiar(!p.activo)
+                        p?.onCambiar?.(!p.activo)
                       }}
                     >
                       <span>
