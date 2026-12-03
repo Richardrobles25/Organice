@@ -1,7 +1,11 @@
+import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { useAuth } from '@/features/auth'
 import { formatDate } from '@/shared/lib/formato'
+import { leerCatalogo } from '../catalogo/api'
+import { marcarRecorridoVisto, recorridoVisto } from '../modo/modo'
 import { MarcoProveedor, type SeccionProveedor } from './MarcoProveedor'
+import { Recorrido } from './Recorrido'
 import { lunesDeLaSemana, saludo } from './tiempo'
 import styles from './InicioProveedor.module.css'
 
@@ -43,6 +47,53 @@ function Vacio({ titulo, texto }: { titulo: string; texto: string }) {
   )
 }
 
+/** "Tu negocio ya está aprobado": mientras no tenga servicios publicados, invita a darlos de alta. */
+function AvisoAprobado() {
+  const { client } = useAuth()
+  const [sinServicios, setSinServicios] = useState(false)
+  useEffect(() => {
+    let vigente = true
+    leerCatalogo(client).then(
+      (s) => vigente && setSinServicios(!s.some((x) => x.estado === 'publicado')),
+      () => undefined,
+    )
+    return () => {
+      vigente = false
+    }
+  }, [client])
+  return (
+    <div className={styles.aviso} role="status">
+      <span className={styles.avisoTexto}>
+        <strong>Tu negocio ya está aprobado</strong>
+        <span>
+          {sinServicios
+            ? 'Ahora agrega tus servicios —tu salón, la comida, el mobiliario…— para aparecer en las búsquedas y recibir reservas.'
+            : 'Aquí verás cada reserva nueva en cuanto llegue, con el tiempo que tienes para cancelarla sin penalización.'}
+        </span>
+      </span>
+      {sinServicios && (
+        <Link className={styles.botonOscuro} to="/proveedor/servicios/nuevo">
+          Dar de alta tus servicios
+        </Link>
+      )}
+    </div>
+  )
+}
+
+/** El recorrido sale una sola vez por cuenta. */
+function RecorridoUnaVez({ cuenta }: { cuenta: string }) {
+  const [abierto, setAbierto] = useState(() => !recorridoVisto(cuenta))
+  if (!abierto) return null
+  return (
+    <Recorrido
+      alTerminar={() => {
+        marcarRecorridoVisto(cuenta)
+        setAbierto(false)
+      }}
+    />
+  )
+}
+
 export function InicioProveedorPage() {
   const { session } = useAuth()
   const persona = String(session?.user.user_metadata?.full_name ?? '')
@@ -74,13 +125,7 @@ export function InicioProveedorPage() {
               </div>
             </section>
 
-            <div className={styles.aviso} role="status">
-              <strong>Tu negocio ya está aprobado</strong>
-              <span>
-                Aquí verás cada reserva nueva en cuanto llegue, con el tiempo que tienes para
-                cancelarla sin penalización.
-              </span>
-            </div>
+            <AvisoAprobado />
 
             <section className={styles.cifras} aria-label="Resumen">
               <div className={styles.tarjeta}>
@@ -164,6 +209,7 @@ export function InicioProveedorPage() {
                 </div>
               </div>
             </section>
+            {session && <RecorridoUnaVez cuenta={session.user.id} />}
           </>
         )
       }}

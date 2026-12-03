@@ -87,13 +87,31 @@
 /* Aviso beige (Figma: "Nueva reserva de…"). Sin reservas, da la bienvenida. */
 .aviso {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
   padding: 16px 20px;
   background: var(--color-beige);
   border-radius: 16px;
   font-size: 14px;
   color: var(--color-secundario);
+}
+
+.avisoTexto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.aviso > a {
+  flex-shrink: 0;
+}
+
+@media (width < 700px) {
+  .aviso {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }
 
 .aviso strong {

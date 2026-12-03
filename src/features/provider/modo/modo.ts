@@ -45,3 +45,29 @@ export function guardarModoProveedor(cuenta: string, activo: boolean) {
     // Sin almacenamiento: el modo dura solo mientras la página está abierta.
   }
 }
+
+// Al aprobarse, "Hazte proveedor" aparece una última vez hasta que la persona ve "¡Tu negocio fue
+// aprobado!"; el recorrido del Inicio del proveedor sale una sola vez. Son preferencias de este
+// navegador, no permisos.
+const claveVisto = (que: string, cuenta: string) => `organice:${que}:${cuenta}`
+
+function leer(que: string, cuenta: string): boolean {
+  try {
+    return localStorage.getItem(claveVisto(que, cuenta)) === '1'
+  } catch {
+    return false
+  }
+}
+
+function marcar(que: string, cuenta: string) {
+  try {
+    localStorage.setItem(claveVisto(que, cuenta), '1')
+  } catch {
+    // Sin almacenamiento: se vuelve a mostrar la próxima vez.
+  }
+}
+
+export const aprobadoVisto = (cuenta: string) => leer('aprobado-visto', cuenta)
+export const marcarAprobadoVisto = (cuenta: string) => marcar('aprobado-visto', cuenta)
+export const recorridoVisto = (cuenta: string) => leer('recorrido-visto', cuenta)
+export const marcarRecorridoVisto = (cuenta: string) => marcar('recorrido-visto', cuenta)

@@ -120,7 +120,16 @@ describe('CaptacionPage', () => {
     expect(enlaceHazte()).toBeUndefined()
   })
 
+  it('recién aprobado, "Hazte proveedor" sale una última vez y lleva a la bienvenida', async () => {
+    localStorage.clear()
+    abrir(sesion('proveedor'), [negocio('aprobado', true)], '/')
+    await waitFor(() => expect(enlaceHazte()).toHaveAttribute('href', '/proveedor/bienvenida'))
+  })
+
   it('con el negocio aprobado, el menú trae el interruptor "Modo proveedor"', async () => {
+    // Ya vio "¡Tu negocio fue aprobado!" y el recorrido.
+    localStorage.setItem('organice:aprobado-visto:x', '1')
+    localStorage.setItem('organice:recorrido-visto:x', '1')
     const { router } = abrir(sesion('proveedor'), [negocio('aprobado', true)])
     await userEvent.click(await screen.findByRole('button', { name: 'Mi cuenta' }))
     const modo = await screen.findByRole('menuitemcheckbox', { name: /Modo proveedor/ })

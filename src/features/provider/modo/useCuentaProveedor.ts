@@ -3,7 +3,13 @@ import { useNavigate } from 'react-router'
 import { useAuth } from '@/features/auth'
 import type { MenuProveedor } from '@/shared/components'
 import { leerMiNegocio, type MiNegocio } from '../registro/api'
-import { estadoDe, guardarModoProveedor, leerModoProveedor, type EstadoNegocio } from './modo'
+import {
+  aprobadoVisto,
+  estadoDe,
+  guardarModoProveedor,
+  leerModoProveedor,
+  type EstadoNegocio,
+} from './modo'
 
 // El negocio de la cuenta se pide una vez y se comparte entre pantallas; al guardar el registro se
 // olvida para volver a leerlo.
@@ -77,14 +83,20 @@ export function useCuentaProveedor(): CuentaProveedor {
 
   // Interruptor "Modo proveedor": solo con el negocio aprobado. Muestra el entorno en que estás:
   // apagado en las pantallas de organizador (el marco del proveedor lo enciende en las suyas).
+  // Recién aprobado: "Hazte proveedor" una última vez, hasta ver "¡Tu negocio fue aprobado!".
+  const recienAprobado = !!cuenta && estado === 'aprobado' && !aprobadoVisto(cuenta)
   const menu: MenuProveedor | undefined =
-    session && estado === 'aprobado' ? { activo: false, onCambiar: cambiarModo } : undefined
+    session && estado === 'aprobado' && !recienAprobado
+      ? { activo: false, onCambiar: cambiarModo }
+      : undefined
 
   // "Hazte proveedor" en el encabezado: sin sesión o sin negocio, a la página para proveedores; con
-  // el registro empezado, siempre al punto en que va; aprobado, ya no aparece.
+  // el registro empezado, siempre al punto en que va; aprobado, una última vez (bienvenida) y luego
+  // ya no aparece.
   let hazte: string | undefined
   if (!session) hazte = '/proveedores'
-  else if (negocio === undefined || estado === 'aprobado') hazte = undefined
+  else if (negocio === undefined) hazte = undefined
+  else if (estado === 'aprobado') hazte = recienAprobado ? '/proveedor/bienvenida' : undefined
   else if (estado === 'ninguno') hazte = '/proveedores'
   else if (estado === 'revision' || estado === 'correcciones')
     hazte = '/proveedor/registro/revision'
