@@ -99,7 +99,11 @@ export const aTarifa = (x: Excepcion, unidad: Unidad): Tarifa => ({
   desde: x.desde || null,
   hasta: x.hasta || x.desde || null,
   cadaAnio: !!x.desde && x.cadaAnio,
-  dias: (DIAS.find((d) => d.id === x.dias) ?? DIAS[0]).dias,
+  // Un solo día no lleva días de la semana (si no, podría no aplicar nunca).
+  dias:
+    x.desde && x.desde === (x.hasta || x.desde)
+      ? null
+      : (DIAS.find((d) => d.id === x.dias) ?? DIAS[0]).dias,
   unidad,
   monto: Number(x.monto) || 0,
 })

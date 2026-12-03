@@ -814,6 +814,7 @@ function FilaExcepcion({
   quitar: () => void
 }) {
   const falta = faltaEnExcepcion(x)
+  const unDia = !!x.desde && x.desde === x.hasta
   return (
     <div className={e.excepcion}>
       <div className={e.excepcionTitulo}>
@@ -829,39 +830,43 @@ function FilaExcepcion({
           ×
         </button>
       </div>
-      <div className={e.excepcionFechas}>
+      {/* Si es un solo día, "Días" no aplica: se quita y queda "Cualquier día". */}
+      <div className={e.excepcionFechas} data-un-dia={unDia || undefined}>
         <TextField
           label="Del"
           type="date"
           value={x.desde}
-          onChange={(v) =>
-            cambiar({
-              desde: v.target.value,
-              // Un solo día: la fecha final sigue a la inicial hasta que se cambie.
-              hasta:
-                !x.hasta || x.hasta === x.desde || x.hasta < v.target.value
-                  ? v.target.value
-                  : x.hasta,
-            })
-          }
+          onChange={(v) => {
+            const desde = v.target.value
+            // Un solo día: la fecha final sigue a la inicial hasta que se cambie.
+            const hasta = !x.hasta || x.hasta === x.desde || x.hasta < desde ? desde : x.hasta
+            cambiar({ desde, hasta, ...(desde && desde === hasta ? { dias: 'todos' } : {}) })
+          }}
         />
         <TextField
           label="Al"
           type="date"
           value={x.hasta}
           min={x.desde || undefined}
-          onChange={(v) => cambiar({ hasta: v.target.value })}
+          onChange={(v) =>
+            cambiar({
+              hasta: v.target.value,
+              ...(x.desde && x.desde === v.target.value ? { dias: 'todos' } : {}),
+            })
+          }
         />
-        <label className={e.selector}>
-          <span>Días</span>
-          <select value={x.dias} onChange={(v) => cambiar({ dias: v.target.value })}>
-            {DIAS.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.texto}
-              </option>
-            ))}
-          </select>
-        </label>
+        {!unDia && (
+          <label className={e.selector}>
+            <span>Días</span>
+            <select value={x.dias} onChange={(v) => cambiar({ dias: v.target.value })}>
+              {DIAS.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.texto}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
       </div>
       {x.desde && (
         <label className={e.casilla}>

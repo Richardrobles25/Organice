@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  aTarifa,
   DIRECCION_VACIA,
   faltaEnDireccion,
   faltaEnExcepcion,
@@ -40,6 +41,18 @@ describe('dirección del lugar', () => {
 })
 
 describe('excepciones, sugerencias y paquetes', () => {
+  it('un solo día no lleva días de la semana', () => {
+    const x = nuevaExcepcion({
+      nombre: '14',
+      desde: '2027-02-14',
+      hasta: '2027-02-14',
+      dias: 'lun-jue',
+      monto: '9000',
+    })
+    expect(aTarifa(x, 'fijo').dias).toBeNull()
+    expect(aTarifa({ ...x, hasta: '2027-02-20' }, 'fijo').dias).toEqual([1, 2, 3, 4])
+  })
+
   it('una excepción necesita nombre', () => {
     const x = nuevaExcepcion({ desde: '2027-02-14', hasta: '2027-02-14', monto: '9000' })
     expect(faltaEnExcepcion(x)).toMatch(/Ponle un nombre/)
