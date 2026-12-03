@@ -26,7 +26,6 @@ import {
   anticipo,
   comision,
   CUOTAS_INICIALES,
-  DIAS,
   diasDe,
   esNormal,
   montoDesdePct,
@@ -48,6 +47,8 @@ import {
   sugerenciasIncluye,
   MAX_FOTOS,
   MIN_FOTOS,
+  ajustarDias,
+  diasDisponibles,
   faltaEnDireccion,
   faltaEnExcepcion,
   nombreCategoria,
@@ -814,7 +815,11 @@ function FilaExcepcion({
   quitar: () => void
 }) {
   const falta = faltaEnExcepcion(x)
-  const unDia = !!x.desde && x.desde === x.hasta
+  // "Días" se adapta a las fechas; si no queda nada más que "Cualquier día", se quita.
+  const opcionesDias = diasDisponibles(x.desde, x.hasta)
+  const sinDias = opcionesDias.length === 1
+  const cambiarFechas = (cambio: Partial<Excepcion>) =>
+    cambiar({ ...cambio, dias: ajustarDias({ ...x, ...cambio }).dias })
   return (
     <div className={e.excepcion}>
       <div className={e.excepcionTitulo}>
@@ -830,8 +835,7 @@ function FilaExcepcion({
           ×
         </button>
       </div>
-      {/* Si es un solo día, "Días" no aplica: se quita y queda "Cualquier día". */}
-      <div className={e.excepcionFechas} data-un-dia={unDia || undefined}>
+      <div className={e.excepcionFechas} data-un-dia={sinDias || undefined}>
         <TextField
           label="Del"
           type="date"
@@ -840,7 +844,7 @@ function FilaExcepcion({
             const desde = v.target.value
             // Un solo día: la fecha final sigue a la inicial hasta que se cambie.
             const hasta = !x.hasta || x.hasta === x.desde || x.hasta < desde ? desde : x.hasta
-            cambiar({ desde, hasta, ...(desde && desde === hasta ? { dias: 'todos' } : {}) })
+            cambiarFechas({ desde, hasta })
           }}
         />
         <TextField
@@ -848,18 +852,13 @@ function FilaExcepcion({
           type="date"
           value={x.hasta}
           min={x.desde || undefined}
-          onChange={(v) =>
-            cambiar({
-              hasta: v.target.value,
-              ...(x.desde && x.desde === v.target.value ? { dias: 'todos' } : {}),
-            })
-          }
+          onChange={(v) => cambiarFechas({ hasta: v.target.value })}
         />
-        {!unDia && (
+        {!sinDias && (
           <label className={e.selector}>
             <span>Días</span>
             <select value={x.dias} onChange={(v) => cambiar({ dias: v.target.value })}>
-              {DIAS.map((d) => (
+              {opcionesDias.map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.texto}
                 </option>

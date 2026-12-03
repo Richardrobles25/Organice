@@ -94,16 +94,36 @@ export const nuevaExcepcion = (parcial: Partial<Omit<Excepcion, 'clave'>> = {}):
   ...parcial,
 })
 
+/**
+ * Las opciones de "Días" que tienen sentido para las fechas elegidas: sin fechas o con 7 días o
+ * más, todas; si el rango es más corto, solo las que caen completas dentro de él (del lunes 14 al
+ * miércoles 16 no llega al jueves ni al fin de semana). "Cualquier día" siempre está.
+ */
+export function diasDisponibles(desde: string, hasta: string) {
+  if (!desde) return DIAS
+  const fin = hasta || desde
+  const largo = Math.round((Date.parse(fin) - Date.parse(desde)) / 864e5) + 1
+  if (largo >= 7) return DIAS
+  const hay = new Set(
+    Array.from(
+      { length: Math.max(1, largo) },
+      (_, i) => (new Date(`${desde}T12:00:00Z`).getUTCDay() + i) % 7,
+    ),
+  )
+  return DIAS.filter((d) => !d.dias || d.dias.every((n) => hay.has(n)))
+}
+
+/** Si las nuevas fechas ya no dejan los días elegidos, vuelve a "Cualquier día". */
+export const ajustarDias = (x: Excepcion): Excepcion =>
+  diasDisponibles(x.desde, x.hasta).some((d) => d.id === x.dias) ? x : { ...x, dias: 'todos' }
+
 export const aTarifa = (x: Excepcion, unidad: Unidad): Tarifa => ({
   temporada: x.nombre.trim() || null,
   desde: x.desde || null,
   hasta: x.hasta || x.desde || null,
   cadaAnio: !!x.desde && x.cadaAnio,
-  // Un solo día no lleva días de la semana (si no, podría no aplicar nunca).
-  dias:
-    x.desde && x.desde === (x.hasta || x.desde)
-      ? null
-      : (DIAS.find((d) => d.id === x.dias) ?? DIAS[0]).dias,
+  // Solo días que caen dentro de las fechas (si no, la excepción podría no aplicar nunca).
+  dias: (diasDisponibles(x.desde, x.hasta).find((d) => d.id === x.dias) ?? DIAS[0]).dias,
   unidad,
   monto: Number(x.monto) || 0,
 })

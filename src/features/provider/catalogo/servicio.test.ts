@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   aTarifa,
+  diasDisponibles,
   DIRECCION_VACIA,
   faltaEnDireccion,
   faltaEnExcepcion,
@@ -41,6 +42,17 @@ describe('dirección del lugar', () => {
 })
 
 describe('excepciones, sugerencias y paquetes', () => {
+  it('las opciones de días se adaptan a las fechas', () => {
+    const ids = (d: string, h: string) => diasDisponibles(d, h).map((x) => x.id)
+    // Lunes 15 al miércoles 17 de marzo de 2027: no llega al jueves ni al fin de semana.
+    expect(ids('2027-03-15', '2027-03-17')).toEqual(['todos'])
+    // Jueves 18 al domingo 21: sí caben "Vie a dom" y "Sáb y dom".
+    expect(ids('2027-03-18', '2027-03-21')).toEqual(['todos', 'vie-dom', 'sab-dom'])
+    // Una semana o más, o sin fechas: todas.
+    expect(ids('2027-03-15', '2027-03-21')).toHaveLength(4)
+    expect(ids('', '')).toHaveLength(4)
+  })
+
   it('un solo día no lleva días de la semana', () => {
     const x = nuevaExcepcion({
       nombre: '14',
