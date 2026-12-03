@@ -155,3 +155,289 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ============================================================ Revisión (RF-085) */
+.subtitulo {
+  margin-top: var(--espacio-2);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.solicitud {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: var(--espacio-4);
+  align-items: center;
+  padding: 18px 22px;
+  background: var(--color-blanco);
+  border-radius: 20px;
+}
+
+.estado[data-estado='en_revision'],
+.estado[data-estado='correcciones'] {
+  background: var(--color-beige);
+  color: var(--color-tinta);
+}
+
+.migas {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 14px;
+  color: var(--color-secundario);
+}
+
+.migas a {
+  color: var(--color-secundario);
+}
+
+.columnas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 420px;
+  gap: var(--espacio-5);
+  align-items: start;
+}
+
+.principal,
+.lateral {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-4);
+}
+
+.tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 24px;
+  background: var(--color-blanco);
+  border-radius: 22px;
+}
+
+.tarjeta h2 {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.tituloNegocio {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.tituloNegocio h1 {
+  font-size: 26px;
+  font-weight: 600;
+}
+
+.ficha {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 24px;
+  margin: 0;
+}
+
+.ficha div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ficha dt {
+  font-size: 12px;
+  color: var(--color-secundario);
+}
+
+.ficha dd {
+  margin: 0;
+  font-size: 14px;
+}
+
+.notaPrevia {
+  padding: 10px 14px;
+  background: var(--color-beige);
+  border-radius: 12px;
+  font-size: 13px;
+}
+
+.documentos {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.documentos li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 14px;
+  align-items: center;
+  padding: 12px 14px;
+  border: 1px solid var(--color-borde);
+  border-radius: 14px;
+}
+
+/* "Bien · Por corregir": dos píldoras. */
+.marca {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--color-fondo-claro);
+  border-radius: var(--radio-pildora);
+}
+
+.marca button {
+  height: 32px;
+  padding: 0 14px;
+  background: none;
+  border: 0;
+  border-radius: var(--radio-pildora);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-secundario);
+  cursor: pointer;
+}
+
+.marca button[aria-checked='true'] {
+  background: var(--color-blanco);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 10%);
+  color: var(--color-tinta);
+}
+
+.marca button[data-tipo='rechazado'][aria-checked='true'] {
+  background: rgb(217 59 59 / 10%);
+  box-shadow: none;
+  color: var(--color-ocupado);
+}
+
+.campoNota,
+.corregir label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.campoNota textarea,
+.corregir textarea {
+  padding: 12px 14px;
+  border: 1.5px solid var(--color-borde);
+  border-radius: var(--radio-campo);
+  font: inherit;
+  font-weight: 400;
+  resize: vertical;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.enlace,
+.rechazar {
+  margin-right: auto;
+  padding: 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-tinta);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.documentos .enlace {
+  margin-right: 0;
+}
+
+.rechazar {
+  color: var(--color-ocupado);
+}
+
+.servicios {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.servicios li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.servicios li > span:first-child {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
+.servicios strong {
+  font-size: 14px;
+  color: var(--color-tinta);
+}
+
+.permiso {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  background: var(--color-blanco);
+  border: 1px solid var(--color-borde);
+  border-radius: 16px;
+}
+
+.permisoCabeza {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.corregir {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.nombreEnlace {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-tinta);
+  text-decoration: none;
+}
+
+.nombreEnlace:hover {
+  text-decoration: underline;
+}
+
+@media (width < 1000px) {
+  .columnas,
+  .solicitud,
+  .ficha {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .documentos li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .marca {
+    grid-column: 1 / -1;
+  }
+}

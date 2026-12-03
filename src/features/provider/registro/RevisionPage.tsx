@@ -94,6 +94,12 @@ export function RevisionPage() {
                 ? 'Revisa los documentos marcados, súbelos de nuevo y vuelve a enviar tu solicitud.'
                 : 'Suele tardar entre 24 y 48 horas. Aquí puedes ver en qué va.'}
             </p>
+            {correcciones && negocio.nota && (
+              <div className={d.notaRevision}>
+                <strong>Nota de nuestro equipo</strong>
+                <span>{negocio.nota}</span>
+              </div>
+            )}
           </section>
 
           <section className={styles.tarjeta}>

@@ -1,5 +1,10 @@
-import { NegociosAdminPage } from '@/features/admin/business'
-import type { RouteObject } from 'react-router'
+import {
+  NegocioRevisionPage,
+  NegociosAdminPage,
+  PermisosPage,
+  SolicitudesPage,
+} from '@/features/admin/business'
+import { Navigate, type RouteObject } from 'react-router'
 import {
   CorreoConfirmadoPage,
   IniciarSesionPage,
@@ -51,7 +56,11 @@ export const routes: RouteObject[] = [
   { path: '/proveedor/registro/documentos', element: <DocumentosPage /> },
   { path: '/proveedor/registro/revision', element: <RevisionPage /> },
   // Modo proveedor: inicio y sus secciones (las que aún no existen muestran "Muy pronto").
+  { path: '/admin', element: <Navigate to="/admin/solicitudes" replace /> },
+  { path: '/admin/solicitudes', element: <SolicitudesPage /> },
+  { path: '/admin/permisos', element: <PermisosPage /> },
   { path: '/admin/negocios', element: <NegociosAdminPage /> },
+  { path: '/admin/negocios/:id', element: <NegocioRevisionPage /> },
   { path: '/proveedor', element: <InicioProveedorPage /> },
   { path: '/proveedor/bienvenida', element: <BienvenidaPage /> },
   // Bloque B1 · Catálogo y precios (RF-062, RF-063)

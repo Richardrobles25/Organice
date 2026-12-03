@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { Navigate } from 'react-router'
+import { Link } from 'react-router'
 import { useAuth } from '@/features/auth'
-import { Alert, AppHeader, Button, TextField } from '@/shared/components'
+import { Alert, Button, TextField } from '@/shared/components'
 import { formatDate } from '@/shared/lib/formato'
-import { ESTADOS, fijarComision, leerNegocios, soyAdmin, type NegocioAdmin } from './api'
+import { ESTADOS, fijarComision, leerNegocios, type NegocioAdmin } from './api'
+import { MarcoAdmin } from './MarcoAdmin'
 import s from './Admin.module.css'
 
 // Bloque B1 · RF-095 · Administración · Negocios: la comisión de cada negocio. Todos pagan la
@@ -16,32 +17,29 @@ const sinAcentos = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toL
 let avisos = 0
 
 export function NegociosAdminPage() {
-  const { client, session, loading } = useAuth()
-  const [admin, setAdmin] = useState<boolean>()
+  return (
+    <MarcoAdmin seccion="negocios">
+      <Negocios />
+    </MarcoAdmin>
+  )
+}
+
+function Negocios() {
+  const { client } = useAuth()
   const [negocios, setNegocios] = useState<NegocioAdmin[]>()
   const [buscar, setBuscar] = useState('')
   const [editando, setEditando] = useState<string | null>(null)
   const [aviso, setAviso] = useState<{ tipo: 'error' | 'success'; texto: string; clave: number }>()
 
   useEffect(() => {
-    if (!session) return
-    soyAdmin(client).then(setAdmin)
-  }, [client, session])
-
-  useEffect(() => {
-    if (!admin) return
     leerNegocios(client).then(setNegocios, () =>
       setAviso({ tipo: 'error', texto: 'No pudimos cargar los negocios.', clave: ++avisos }),
     )
-  }, [client, admin])
-
-  if (!loading && !session) return <Navigate to="/iniciar-sesion" replace />
-  if (admin === false) return <Navigate to="/" replace />
+  }, [client])
 
   const lista = (negocios ?? []).filter((n) =>
     sinAcentos(`${n.nombre} ${n.dueno} ${n.correo}`).includes(sinAcentos(buscar.trim())),
   )
-  const nombre = String(session?.user.user_metadata?.full_name ?? session?.user.email ?? '')
 
   async function guardar(n: NegocioAdmin, tasa: number | null, motivo: string) {
     try {
@@ -62,84 +60,76 @@ export function NegociosAdminPage() {
   }
 
   return (
-    <div className={s.pagina}>
-      <AppHeader
-        etiqueta="Administración"
-        logoHref="/admin/negocios"
-        links={[{ label: 'Negocios', href: '/admin/negocios', active: true }]}
-        account={{ name: nombre, onSignOut: () => void client.auth.signOut() }}
-      />
-      <main className={s.contenido}>
-        <header className={s.encabezado}>
-          <div>
-            <h1>Negocios</h1>
-            <p className={s.atenuado}>
-              Todos pagan la comisión general. A un proveedor fundador ponle una propia; el cambio
-              queda en la bitácora con su motivo.
-            </p>
-          </div>
-          <TextField
-            label="Buscar"
-            value={buscar}
-            placeholder="Negocio, dueño o correo"
-            onChange={(e) => setBuscar(e.target.value)}
-          />
-        </header>
-
-        {aviso && (
-          <Alert
-            key={aviso.clave}
-            type={aviso.tipo}
-            title={aviso.texto}
-            duracion={aviso.tipo === 'success' ? 4000 : undefined}
-          />
-        )}
-
-        {!negocios ? (
-          <div className={s.cargando} aria-busy="true" />
-        ) : lista.length === 0 ? (
-          <p className={s.vacio}>
-            {buscar ? 'Ningún negocio coincide con la búsqueda.' : 'Todavía no hay negocios.'}
+    <>
+      <header className={s.encabezado}>
+        <div>
+          <h1>Negocios</h1>
+          <p className={s.atenuado}>
+            Todos pagan la comisión general. A un proveedor fundador ponle una propia; el cambio
+            queda en la bitácora con su motivo.
           </p>
-        ) : (
-          <ul className={s.lista}>
-            {lista.map((n) => (
-              <li key={n.id} className={s.negocio}>
-                <div className={s.datos}>
-                  <strong>{n.nombre}</strong>
-                  <span>
-                    {[n.lugar, `desde ${formatDate(n.creado)}`].filter(Boolean).join(' · ')}
-                  </span>
-                  <span>
-                    {n.dueno || 'Sin nombre'} · {n.correo}
-                  </span>
-                </div>
-                <span className={s.estado} data-estado={n.status}>
-                  {ESTADOS[n.status] ?? n.status}
+        </div>
+        <TextField
+          label="Buscar"
+          value={buscar}
+          placeholder="Negocio, dueño o correo"
+          onChange={(e) => setBuscar(e.target.value)}
+        />
+      </header>
+
+      {aviso && (
+        <Alert
+          key={aviso.clave}
+          type={aviso.tipo}
+          title={aviso.texto}
+          duracion={aviso.tipo === 'success' ? 4000 : undefined}
+        />
+      )}
+
+      {!negocios ? (
+        <div className={s.cargando} aria-busy="true" />
+      ) : lista.length === 0 ? (
+        <p className={s.vacio}>
+          {buscar ? 'Ningún negocio coincide con la búsqueda.' : 'Todavía no hay negocios.'}
+        </p>
+      ) : (
+        <ul className={s.lista}>
+          {lista.map((n) => (
+            <li key={n.id} className={s.negocio}>
+              <div className={s.datos}>
+                <Link to={`/admin/negocios/${n.id}`} className={s.nombreEnlace}>
+                  {n.nombre}
+                </Link>
+                <span>
+                  {[n.lugar, `desde ${formatDate(n.creado)}`].filter(Boolean).join(' · ')}
                 </span>
-                <div className={s.comision}>
-                  <strong>{porciento(n.comision)}</strong>
-                  <span>
-                    {n.comisionPropia ? 'Fundador · comisión propia' : 'Comisión general'}
-                  </span>
-                </div>
-                {editando === n.id ? (
-                  <EditarComision
-                    negocio={n}
-                    alGuardar={(tasa, motivo) => guardar(n, tasa, motivo)}
-                    alCancelar={() => setEditando(null)}
-                  />
-                ) : (
-                  <button type="button" className={s.cambiar} onClick={() => setEditando(n.id)}>
-                    Cambiar comisión
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </main>
-    </div>
+                <span>
+                  {n.dueno || 'Sin nombre'} · {n.correo}
+                </span>
+              </div>
+              <span className={s.estado} data-estado={n.status}>
+                {ESTADOS[n.status] ?? n.status}
+              </span>
+              <div className={s.comision}>
+                <strong>{porciento(n.comision)}</strong>
+                <span>{n.comisionPropia ? 'Fundador · comisión propia' : 'Comisión general'}</span>
+              </div>
+              {editando === n.id ? (
+                <EditarComision
+                  negocio={n}
+                  alGuardar={(tasa, motivo) => guardar(n, tasa, motivo)}
+                  alCancelar={() => setEditando(null)}
+                />
+              ) : (
+                <button type="button" className={s.cambiar} onClick={() => setEditando(n.id)}>
+                  Cambiar comisión
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
   )
 }
 

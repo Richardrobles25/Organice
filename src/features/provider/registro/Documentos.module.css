@@ -513,3 +513,19 @@
     order: -1;
   }
 }
+
+/* Nota de administración al pedir correcciones (RF-085). */
+.notaRevision {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 16px;
+  background: var(--color-beige);
+  border-radius: 14px;
+  font-size: 14px;
+}
+
+.notaRevision strong {
+  font-size: 13px;
+  font-weight: 600;
+}

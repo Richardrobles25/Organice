@@ -1029,6 +1029,8 @@ Panel interno para el equipo de ORGANICE (Nicolás y colaboradores) para operar 
 - Cada decisión queda en la bitácora.
 - Envío automático de email según decisión.
 
+
+> **Programado (02/12/2026):** Administración · **Solicitudes** (por revisar y esperando correcciones), **Permisos** (por revisar) y **Negocios** (con su comisión). En cada negocio se ven sus datos, sus documentos (se abren en otra pestaña) y se marca cada uno "Bien" o "Por corregir"; la decisión es aprobar, pedir correcciones o rechazar, con una nota que ve el proveedor en su solicitud. Cada permiso se aprueba o se le pide corrección con nota; al aprobar los obligatorios, el servicio se publica solo. Cada decisión le avisa al proveedor y queda en la bitácora.
 #### RF-086 — Verificación premium
 
 *Proceso de verificación exhaustiva para el badge premium.*

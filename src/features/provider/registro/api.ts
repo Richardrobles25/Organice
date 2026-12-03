@@ -24,6 +24,8 @@ export type MiNegocio = Negocio & {
   enviado: boolean
   /** Cuándo envió la solicitud (paso 3), o `null` si sigue en borrador. */
   enviadoEl: string | null
+  /** Nota de administración al pedir correcciones o rechazar (RF-085). */
+  nota: string | null
 }
 
 type Fila = {
@@ -39,6 +41,7 @@ type Fila = {
   categorias: string[]
   whatsapp: string | null
   person_type: TipoPersona
+  review_note: string | null
 }
 
 /** El negocio de quien está dentro, o `null` si todavía no lo registra. */
@@ -50,6 +53,7 @@ export async function leerMiNegocio(client: SupabaseClient): Promise<MiNegocio |
   return {
     id: fila.id,
     tipoPersona: fila.person_type ?? 'fisica',
+    nota: fila.review_note ?? null,
     nombre: fila.name,
     categorias: fila.categorias,
     estado: fila.state ?? '',
