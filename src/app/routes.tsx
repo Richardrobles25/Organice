@@ -32,7 +32,7 @@ import {
   ServiciosPage,
   SeccionPendientePage,
 } from '@/features/provider'
-import { InicioPage, ResultadosPage } from '@/features/search'
+import { CategoriasPage, InicioPage, ResultadosPage } from '@/features/search'
 import { NoEncontrada, Sistema } from './pages'
 
 // Rutas de la app. Cada bloque agrega aquí sus pantallas.
@@ -47,8 +47,9 @@ export const routes: RouteObject[] = [
     ),
   },
   { path: '/sistema', element: <Sistema /> },
-  // Bloque A1 · Búsqueda (RF-013)
+  // Bloque A1 · Búsqueda (RF-013) y categorías (RF-014)
   { path: '/buscar', element: <ResultadosPage /> },
+  { path: '/categorias', element: <CategoriasPage /> },
   // Cimiento 1.6 · Acceso (RF-001, RF-004, RF-006, RF-007, RF-009)
   { path: '/registro', element: <RegistroPage /> },
   { path: '/iniciar-sesion', element: <IniciarSesionPage /> },

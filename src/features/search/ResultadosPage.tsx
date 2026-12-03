@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useAuth } from '@/features/auth'
-import { Alert, AppHeader, BottomNav, Button, ProviderCard } from '@/shared/components'
+import { Alert, Button, ProviderCard } from '@/shared/components'
 import { formatDate, formatDayMonth, formatMoney } from '@/shared/lib/formato'
 import { buscar, type FechaCercana, type Resultado } from './api'
 import { Buscador } from './Buscador'
@@ -13,17 +13,11 @@ import {
   sumarDias,
   type Busqueda,
 } from './busqueda'
+import { Encabezado, Pestanas } from './Marco'
 import s from './search.module.css'
 
 // RF-013 · Resultados: solo proveedores libres en la fecha y con cupo.
 // Figma: "Resultados · lista" y "Resultados · sin disponibilidad (±2 días)".
-
-const ENLACES = [
-  { label: 'Explorar', href: '/', active: true },
-  { label: 'Armar mi fiesta', href: '/armar' },
-  { label: 'Mis reservas', href: '/reservas' },
-  { label: 'Mensajes', href: '/mensajes' },
-]
 
 const UNIDAD = { fijo: 'evento', persona: 'persona', hora: 'hora', dia: 'día' } as const
 
@@ -35,11 +29,12 @@ type Estado = {
 export function ResultadosPage() {
   const [parametros] = useSearchParams()
   const busqueda = leerBusqueda(parametros)
-  const completa = Boolean(busqueda.fecha && busqueda.invitados)
+  // Sin invitados (al venir de una categoría) se enseña todo lo libre de ese día.
+  const completa = Boolean(busqueda.fecha)
 
   return (
     <div className={s.pagina}>
-      <AppHeader links={ENLACES} />
+      <Encabezado />
       <main className={s.principal}>
         <div className={s.cabecera}>
           {/* La clave reinicia el formulario cuando cambia la dirección. */}
@@ -55,14 +50,7 @@ export function ResultadosPage() {
           </p>
         )}
       </main>
-      <BottomNav
-        tabs={[
-          { label: 'Explorar', href: '/', icon: 'search', active: true },
-          { label: 'Favoritos', href: '/favoritos', icon: 'heart' },
-          { label: 'Reservas', href: '/reservas', icon: 'calendar' },
-          { label: 'Perfil', href: '/cuenta', icon: 'user' },
-        ]}
-      />
+      <Pestanas />
     </div>
   )
 }
