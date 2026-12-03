@@ -1,4 +1,4 @@
-import { Navigate, type RouteObject } from 'react-router'
+import type { RouteObject } from 'react-router'
 import {
   CorreoConfirmadoPage,
   IniciarSesionPage,
@@ -14,7 +14,9 @@ import {
   CaptacionPage,
   DocumentosPage,
   EditarServicioPage,
+  GaleriaPage,
   NuevoServicioPage,
+  PerfilNegocioPage,
   InicioProveedorPage,
   RegistroNegocioPage,
   RevisionPage,
@@ -53,8 +55,9 @@ export const routes: RouteObject[] = [
   { path: '/proveedor/servicios/nuevo', element: <NuevoServicioPage /> },
   { path: '/proveedor/servicios/:id', element: <EditarServicioPage /> },
   { path: '/proveedor/servicios/:id/listo', element: <ServicioListoPage /> },
-  // Mi negocio (perfil y galería) llega en el grupo siguiente; mientras, lleva a Servicios.
-  { path: '/proveedor/negocio', element: <Navigate to="/proveedor/servicios" replace /> },
+  // Bloque B1 · Mi negocio: la marca (RF-059, RF-060)
+  { path: '/proveedor/negocio', element: <PerfilNegocioPage /> },
+  { path: '/proveedor/negocio/galeria', element: <GaleriaPage /> },
   { path: '/proveedor/:seccion', element: <SeccionPendientePage /> },
   { path: '/privacidad', element: <PrivacidadPage /> },
   { path: '*', element: <NoEncontrada /> },

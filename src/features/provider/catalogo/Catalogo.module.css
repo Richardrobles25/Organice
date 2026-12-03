@@ -90,6 +90,7 @@
 }
 
 .pestanas [data-activa],
+.pestanas [aria-current='page'],
 .filtros button[aria-pressed='true'] {
   background: var(--color-tinta);
   color: var(--color-blanco);
