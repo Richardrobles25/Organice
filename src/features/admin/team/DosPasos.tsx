@@ -1,0 +1,143 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { useAuth } from '@/features/auth'
+import { Alert, Button, CodeInput } from '@/shared/components'
+import s from './Equipo.module.css'
+
+// Pieza 1.11 · RF-008 · Verificación en dos pasos del equipo. Sin ella no se entra al panel: la
+// primera vez se activa con una app de códigos (Google Authenticator, Authy…) y después se escribe
+// el código cada vez que se inicia sesión.
+
+type Factor = { id: string; status: string; factor_type: string }
+type Preparado = { factor: string; alta?: { qr: string; clave: string } }
+
+// Se prepara una sola vez por cliente: en desarrollo React monta los efectos dos veces y activar
+// dos veces seguidas falla (el segundo alta choca con el primero).
+const preparaciones = new Map<SupabaseClient, Promise<Preparado>>()
+
+function preparar(client: SupabaseClient): Promise<Preparado> {
+  let p = preparaciones.get(client)
+  if (!p) {
+    p = (async () => {
+      const { data, error } = await client.auth.mfa.listFactors()
+      if (error) throw error
+      const todos = ((data as { all?: Factor[] }).all ?? []).filter((f) => f.factor_type === 'totp')
+      const verificado = todos.find((f) => f.status === 'verified')
+      if (verificado) return { factor: verificado.id }
+      // Si quedó una activación a medias, se borra y se empieza de nuevo.
+      for (const f of todos) await client.auth.mfa.unenroll({ factorId: f.id })
+      const alta = await client.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'ORGANICE' })
+      if (alta.error) throw alta.error
+      return {
+        factor: alta.data.id,
+        alta: { qr: alta.data.totp.qr_code, clave: alta.data.totp.secret },
+      }
+    })()
+    preparaciones.set(client, p)
+    // Si falla, el siguiente intento empieza de cero.
+    p.catch(() => preparaciones.delete(client))
+  }
+  return p
+}
+
+export function DosPasos({ alTerminar }: { alTerminar?: () => void }) {
+  const { client } = useAuth()
+  const [factor, setFactor] = useState<string>()
+  // Al activarla: el código QR y la clave para escribirla a mano.
+  const [alta, setAlta] = useState<{ qr: string; clave: string }>()
+  const [codigo, setCodigo] = useState('')
+  const [error, setError] = useState<string>()
+  const [enviando, setEnviando] = useState(false)
+  const [intento, setIntento] = useState(0)
+
+  useEffect(() => {
+    let vigente = true
+    preparar(client).then(
+      (listo) => {
+        if (!vigente) return
+        setFactor(listo.factor)
+        setAlta(listo.alta)
+      },
+      () => vigente && setError('No pudimos preparar la verificación. Recarga la página.'),
+    )
+    return () => {
+      vigente = false
+    }
+  }, [client])
+
+  async function verificar(e: FormEvent) {
+    e.preventDefault()
+    if (!factor || codigo.length < 6) return
+    setEnviando(true)
+    setError(undefined)
+    const { error } = await client.auth.mfa.challengeAndVerify({ factorId: factor, code: codigo })
+    setEnviando(false)
+    if (error) {
+      setIntento((n) => n + 1)
+      setCodigo('')
+      setError('Ese código no es correcto o ya cambió. Escribe el que aparece ahora en tu app.')
+      return
+    }
+    // Ya verificado: la próxima vez se pide el código, no el alta.
+    preparaciones.delete(client)
+    alTerminar?.()
+  }
+
+  return (
+    <section className={s.dosPasos} aria-labelledby="dos-pasos">
+      <h1 id="dos-pasos">{alta ? 'Activa la verificación en dos pasos' : 'Escribe tu código'}</h1>
+      {alta ? (
+        <>
+          <p className={s.atenuado}>
+            Las cuentas del equipo la necesitan para entrar al panel. Escanea este código con Google
+            Authenticator, Authy u otra app de códigos y escribe el número de 6 dígitos que te
+            muestra.
+          </p>
+          <img className={s.qr} src={alta.qr} alt="Código QR para tu app de verificación" />
+          <p className={s.clave}>
+            ¿No puedes escanearlo? Escribe esta clave en tu app: <code>{alta.clave}</code>
+          </p>
+        </>
+      ) : (
+        <p className={s.atenuado}>
+          Abre tu app de verificación y escribe el código de 6 dígitos de ORGANICE.
+        </p>
+      )}
+      {error && <Alert key={intento} type="error" title={error} />}
+      <form onSubmit={verificar} className={s.formCodigo}>
+        <CodeInput value={codigo} onChange={setCodigo} disabled={!factor || enviando} />
+        <Button type="submit" loading={enviando} disabled={!factor || codigo.length < 6}>
+          {alta ? 'Activar y entrar' : 'Entrar'}
+        </Button>
+      </form>
+    </section>
+  )
+}
+
+/** Diálogo que pide volver a escribir el código antes de un cambio delicado (`useCodigoReciente`). */
+export function DialogoCodigo({
+  alListo,
+  alCancelar,
+}: {
+  alListo: () => void
+  alCancelar: () => void
+}) {
+  return (
+    <div className={s.fondo} role="presentation">
+      <div
+        className={s.dialogo}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Confirma con tu código"
+      >
+        <p className={s.dialogoTexto}>
+          Para hacer este cambio, vuelve a escribir tu código de verificación.
+        </p>
+        <DosPasos alTerminar={alListo} />
+        <button type="button" className={s.cancelar} onClick={alCancelar}>
+          Cancelar
+        </button>
+      </div>
+    </div>
+  )
+}

@@ -2,7 +2,7 @@
 
 Decididos por Nicolás el 28/11/2026; Ricardo los aprueba al revisar el pull request. Están en `supabase/migrations/20261128000001_permisos.sql` y se prueban en `supabase/tests/database/03_permisos.test.sql`.
 
-> **Roles del equipo interno (propuesta del 04/12/2026, RF-122 a RF-124; se programa en la pieza 1.11):** el rol `admin` se divide en **Dueño de ORGANICE** (Ricardo y Nicolás), **Soporte** y **Finanzas**. Esta página ya describe cómo quedará; hasta que se programe la 1.11, en la base sigue existiendo un solo `admin` que hace lo de los tres. Aquí "dueño" a secas es el dueño de un negocio; el del equipo se escribe siempre "Dueño de ORGANICE".
+> **Roles del equipo interno (decisión del 04/12/2026, RF-122 a RF-124; pieza 1.11, migración `20261204000001_equipo_interno.sql`):** el rol `admin` se dividió en **Dueño de ORGANICE** (Ricardo y Nicolás), **Soporte** y **Finanzas**. Quien tenía `admin` pasó a dueño. Aquí "dueño" a secas es el dueño de un negocio; el del equipo se escribe siempre "Dueño de ORGANICE".
 
 **Todo está cerrado por defecto**, también las tablas nuevas: cada migración que cree una tabla debe dar sus permisos y políticas.
 
@@ -90,20 +90,27 @@ El Dueño de ORGANICE ve y hace todo lo que ven Soporte y Finanzas juntos, más 
 | `guardar_servicio(servicio, datos)` con `publicar` | Dueño del negocio | Sin los obligatorios subidos no deja publicar; con todos aprobados publica; si falta aprobar alguno queda "en revisión" y se publica solo cuando administración lo aprueba |
 | Disparador `providers_aviso_aprobado` | Solo la base (nadie lo llama) | Cuando administración aprueba un negocio, le escribe al dueño un aviso en `notifications` (categoría `sistema`, tipo `negocio_aprobado`) que abre "¡Tu negocio fue aprobado!" (`/proveedor/bienvenida`). Cuando exista `notify` (Track B), pasa por ahí |
 
-## Equipo interno (pieza 1.11, por programar; RF-122 a RF-124)
+## Equipo interno (pieza 1.11; RF-122 a RF-124)
+
+Se prueba en `supabase/tests/database/20_equipo_interno.test.sql`. Los permisos de cada rol están en `role_permissions` (solo se cambian con una migración).
 
 | Función o regla | Quién | Para qué |
 |---|---|---|
-| `private.tiene_permiso(permiso)` | Solo las funciones de la base | Si la cuenta que llama tiene ese permiso por alguno de sus roles, está activa en el equipo y entró con verificación en dos pasos (`aal2`) |
+| `private.tiene_permiso(permiso)` | Solo las funciones de la base | Si la cuenta que llama tiene ese permiso por alguno de sus roles, está activa en el equipo y entró con verificación en dos pasos (`aal2`). Una cuenta "solo lectura" no tiene los permisos que cambian algo |
+| `private.exigir(permiso, reciente)` | Solo las funciones de la base | Igual, pero con error: `42501` si no es del equipo o su rol no puede; `ER2FA` si le falta escribir su código de dos pasos o, con `reciente`, si no lo escribió en los últimos 10 minutos (cambios del equipo y comisiones). La app pide el código y repite la acción |
 | `mis_permisos()` | Cualquier cuenta | Sus permisos internos (vacío si no es del equipo), para armar el panel. Reemplaza a `soy_admin()` |
-| `invitar_al_equipo(correo, roles, solo_lectura)` | Dueño de ORGANICE | Manda la invitación (vence en 72 horas). No acepta el rol de dueño |
-| `aceptar_invitacion(token)` | Quien recibió la invitación | Crea su cuenta del equipo con los roles invitados |
-| `cambiar_roles(cuenta, roles, solo_lectura)`, `suspender_del_equipo(cuenta, motivo)`, `reactivar_en_equipo(cuenta)` | Dueño de ORGANICE | Cambios al equipo; nunca sobre otra cuenta de dueño |
-| `reiniciar_verificacion(cuenta)` | Dueño de ORGANICE | Quita el factor de dos pasos de quien perdió su dispositivo |
+| `invitar_al_equipo(correo, nombre, roles, solo_lectura)` | Dueño de ORGANICE, con código reciente | Registra la invitación (vence en 24 horas, como el enlace). No acepta el rol de dueño ni un correo con cuenta personal. El correo lo manda la función de servidor `equipo` |
+| `equipo_lista()`, `equipo_invitaciones()`, `revocar_invitacion(invitación)` | Dueño de ORGANICE | Sección Equipo |
+| `aceptar_invitacion()` | Quien recibió la invitación, con su sesión y los dos pasos activos | Su cuenta pasa a ser del equipo con los roles invitados y pierde el modo cliente |
+| `cambiar_roles(cuenta, roles, solo_lectura)`, `suspender_del_equipo(cuenta, motivo)`, `reactivar_en_equipo(cuenta)` | Dueño de ORGANICE, con código reciente | Cambios al equipo; nunca sobre una cuenta de dueño. Suspendida, la cuenta pierde sus permisos al instante |
+| `reiniciar_verificacion(cuenta)` | Dueño de ORGANICE, con código reciente | Lo revisa y lo anota; la función de servidor `equipo` borra los factores de dos pasos de quien perdió su dispositivo |
+| `mis_permisos()` | Cualquier cuenta | Roles, permisos, estado y solo lectura; vacío si no es del equipo. No pide los dos pasos: la app lo usa para saber si pedir el código |
 | `bitacora(filtros)` | Dueño de ORGANICE; Finanzas solo lo de dinero | Lee `audit_logs` |
 | Rol de Dueño de ORGANICE | Nadie desde la app | Solo con SQL en la base, de acuerdo los dos |
 
-- Las cuentas del equipo no tienen los roles `usuario` ni `proveedor`: no organizan fiestas ni tienen negocio.
+- Las cuentas del equipo no tienen los roles `usuario` ni `proveedor`: no organizan fiestas ni tienen negocio (los disparadores `providers_sin_equipo` y `events_sin_equipo` lo impiden). Las funciones de reserva de Track A deben rechazarlas también con `private.es_del_equipo`.
+- Soporte no lee `bookings`, `booking_addons` ni `payments` directo (llevan montos): lo que necesite ver de una reserva llegará en B6 con una función que no devuelva cantidades.
+- Función de servidor `supabase/functions/equipo`: invita (Supabase Auth manda el correo con la plantilla `invitacion-equipo.html`) y reinicia los dos pasos. Los permisos los revisa la base con la sesión de quien llama.
 - Toda función de esta tabla y todas las del equipo anotan en `audit_logs` quién, con qué rol y qué cambió.
 
 ## Archivos (Supabase Storage)
@@ -121,7 +128,7 @@ Acordado con Nicolás el 02/12/2026. Migración `20261202000002_almacenamiento.s
 
 ## Pendiente
 
-- Verificación en dos pasos obligatoria para todo el equipo (RF-008): se adelanta del bloque B8 a la pieza 1.11.
-- Repartir el rol `admin` actual en Dueño de ORGANICE, Soporte y Finanzas (pieza 1.11). Al pasarlo a la nube, primero se crean las dos cuentas de dueño y hasta después se le quita el `admin` a `organiceadmin@gmail.com`.
+- Al pasar la 1.11 a la nube: `organiceadmin@gmail.com` queda como dueño. Primero se crean las dos cuentas de dueño (Ricardo y Nicolás, con sus correos) y hasta después se le quita a esa cuenta.
+- Cerrar la sesión del equipo tras 1 hora sin uso y limitar la suspensión de Soporte a 30 días: esperan la confirmación de Nicolás (RF-122).
 - Reportes de chat: no existe tabla; por ahora solo las disputas abren un chat al admin.
 - Que una cuenta suspendida pierda acceso (RF-084, bloque B6).

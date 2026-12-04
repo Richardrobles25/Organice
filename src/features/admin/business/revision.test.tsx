@@ -5,10 +5,12 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 import { routes } from '@/app/routes'
 import { AuthProvider } from '@/features/auth'
+import { mfaCon, PERMISOS_DUENO } from '../team/datos-de-prueba'
 
 // Bloque B1 · RF-085 · Administración revisa solicitudes de negocio y permisos.
 
 const SESION = {
+  access_token: 't',
   user: { id: 'a1', email: 'admin@ejemplo.test', user_metadata: { full_name: 'Equipo' } },
 } as unknown as Session
 
@@ -64,8 +66,8 @@ const NEGOCIO = {
 function abrir(ruta: string) {
   const rpc = vi.fn((nombre: string) =>
     Promise.resolve(
-      nombre === 'soy_admin'
-        ? { data: true, error: null }
+      nombre === 'mis_permisos'
+        ? { data: PERMISOS_DUENO, error: null }
         : nombre === 'admin_negocio'
           ? { data: NEGOCIO, error: null }
           : nombre === 'admin_solicitudes'
@@ -95,6 +97,7 @@ function abrir(ruta: string) {
       getSession: vi.fn().mockResolvedValue({ data: { session: SESION } }),
       onAuthStateChange: vi.fn(() => ({ data: { subscription: { unsubscribe: vi.fn() } } })),
       signOut: vi.fn(),
+      mfa: mfaCon('aal2'),
     },
     rpc,
     from: () => ({ select: () => ({ eq: () => Promise.resolve({ data: [], error: null }) }) }),

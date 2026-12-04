@@ -3,6 +3,9 @@ import { Link } from 'react-router'
 import { useAuth } from '@/features/auth'
 import { Alert, Button, TextField } from '@/shared/components'
 import { formatDate } from '@/shared/lib/formato'
+import { puede } from '../team/api'
+import { useCodigoReciente } from '../team/codigoReciente'
+import { usePermisosEquipo } from '../team/usePanel'
 import { ESTADOS, fijarComision, leerNegocios, type NegocioAdmin } from './api'
 import { MarcoAdmin } from './MarcoAdmin'
 import s from './Admin.module.css'
@@ -10,6 +13,9 @@ import s from './Admin.module.css'
 // Bloque B1 · RF-095 · Administración · Negocios: la comisión de cada negocio. Todos pagan la
 // general (7 %); a un proveedor fundador administración le pone una propia, con su motivo, y el
 // cambio queda en la bitácora. Por ahora no hay plan Premium.
+//
+// Pieza 1.11: Soporte ve los negocios sin su comisión; Finanzas la ve; solo un dueño la cambia, y
+// para eso vuelve a escribir su código de dos pasos.
 
 const porciento = (tasa: number) => `${Math.round(tasa * 1000) / 10} %`
 const sinAcentos = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
@@ -26,6 +32,10 @@ export function NegociosAdminPage() {
 
 function Negocios() {
   const { client } = useAuth()
+  const permisos = usePermisosEquipo()
+  const verDinero = puede(permisos, 'ver_dinero')
+  const cambia = puede(permisos, 'configurar')
+  const { conCodigo, dialogo } = useCodigoReciente()
   const [negocios, setNegocios] = useState<NegocioAdmin[]>()
   const [buscar, setBuscar] = useState('')
   const [editando, setEditando] = useState<string | null>(null)
@@ -43,7 +53,7 @@ function Negocios() {
 
   async function guardar(n: NegocioAdmin, tasa: number | null, motivo: string) {
     try {
-      await fijarComision(client, n.id, tasa, motivo)
+      await conCodigo(() => fijarComision(client, n.id, tasa, motivo))
       setNegocios(await leerNegocios(client))
       setEditando(null)
       setAviso({
@@ -55,6 +65,7 @@ function Negocios() {
         clave: ++avisos,
       })
     } catch (e) {
+      if ((e as Error).message === 'cancelado') return
       setAviso({ tipo: 'error', texto: (e as Error).message, clave: ++avisos })
     }
   }
@@ -65,8 +76,11 @@ function Negocios() {
         <div>
           <h1>Negocios</h1>
           <p className={s.atenuado}>
-            Todos pagan la comisión general. A un proveedor fundador ponle una propia; el cambio
-            queda en la bitácora con su motivo.
+            {!verDinero
+              ? 'Los negocios registrados y su estado.'
+              : cambia
+                ? 'Todos pagan la comisión general. A un proveedor fundador ponle una propia; el cambio queda en la bitácora con su motivo.'
+                : 'Todos pagan la comisión general, salvo los fundadores con una propia.'}
           </p>
         </div>
         <TextField
@@ -77,6 +91,7 @@ function Negocios() {
         />
       </header>
 
+      {dialogo}
       {aviso && (
         <Alert
           key={aviso.clave}
@@ -95,7 +110,7 @@ function Negocios() {
       ) : (
         <ul className={s.lista}>
           {lista.map((n) => (
-            <li key={n.id} className={s.negocio}>
+            <li key={n.id} className={s.negocio} data-dinero={verDinero || undefined}>
               <div className={s.datos}>
                 <Link to={`/admin/negocios/${n.id}`} className={s.nombreEnlace}>
                   {n.nombre}
@@ -110,11 +125,15 @@ function Negocios() {
               <span className={s.estado} data-estado={n.status}>
                 {ESTADOS[n.status] ?? n.status}
               </span>
-              <div className={s.comision}>
-                <strong>{porciento(n.comision)}</strong>
-                <span>{n.comisionPropia ? 'Fundador · comisión propia' : 'Comisión general'}</span>
-              </div>
-              {editando === n.id ? (
+              {n.comision !== null && (
+                <div className={s.comision}>
+                  <strong>{porciento(n.comision)}</strong>
+                  <span>
+                    {n.comisionPropia ? 'Fundador · comisión propia' : 'Comisión general'}
+                  </span>
+                </div>
+              )}
+              {!cambia ? null : editando === n.id ? (
                 <EditarComision
                   negocio={n}
                   alGuardar={(tasa, motivo) => guardar(n, tasa, motivo)}
@@ -142,7 +161,9 @@ function EditarComision({
   alGuardar: (tasa: number | null, motivo: string) => Promise<void>
   alCancelar: () => void
 }) {
-  const [pct, setPct] = useState(negocio.comisionPropia ? String(negocio.comision * 100) : '0')
+  const [pct, setPct] = useState(
+    negocio.comisionPropia && negocio.comision !== null ? String(negocio.comision * 100) : '0',
+  )
   const [motivo, setMotivo] = useState(negocio.comisionPropia ? '' : 'Proveedor fundador')
   const [guardando, setGuardando] = useState(false)
 
