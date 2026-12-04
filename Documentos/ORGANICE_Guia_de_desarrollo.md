@@ -1,6 +1,6 @@
 # ORGANICE – Guía de desarrollo del producto completo (v2)
 
-*Equipo: Ricardo y Nicolás · Referencia: Especificación Funcional (RF-001 a RF-121) · Sustituye al documento v1 (enfoque MVP)*
+*Equipo: Ricardo y Nicolás · Referencia: Especificación Funcional (RF-001 a RF-124) · Sustituye al documento v1 (enfoque MVP)*
 
 ## Índice
 
@@ -39,7 +39,7 @@ Esta guía dice qué hacer, en qué orden y quién lo hace. El trabajo se divide
 
 ## 1. Resumen y alcance
 
-ORGANICE se construirá como producto completo: los 121 requisitos de la especificación, agrupados en 5 módulos (Autenticación, Usuarios finales, Proveedores, Administración y Backend/Sistema). El desarrollo lo hace Claude Code, dirigido, revisado y probado por el equipo.
+ORGANICE se construirá como producto completo: los 124 requisitos de la especificación, agrupados en 5 módulos (Autenticación, Usuarios finales, Proveedores, Administración y Backend/Sistema). El desarrollo lo hace Claude Code, dirigido, revisado y probado por el equipo.
 
 **Recomendación:** aunque el producto salga completo, antes de abrirlo al público conviene una beta cerrada (Fase 5) con salones reales de Tepic. Es la forma más barata de encontrar errores en pagos y reservas antes de que los encuentre un cliente.
 
@@ -103,12 +103,12 @@ El reparto está pensado para que cada track tenga sus propias pantallas, carpet
 
 ### Track B — Proveedor, administración y plataforma
 
-- **Enfoque:** todo lo que ve y hace el proveedor y el administrador, más notificaciones y servicios de plataforma.
-- **Requisitos:** RF-002, 003, 005, 008, 010 a 012, RF-022 a 024, RF-044, RF-056 a 067, RF-069 a 104, RF-109, 111, 112, 114, 115, 118, 119, RF-120, RF-121.
+- **Enfoque:** todo lo que ve y hace el proveedor y el equipo interno (dueño, soporte y finanzas), más notificaciones y servicios de plataforma.
+- **Requisitos:** RF-002, 003, 005, 008, 010 a 012, RF-022 a 024, RF-044, RF-056 a 067, RF-069 a 104, RF-109, 111, 112, 114, 115, 118, 119, RF-120, RF-121. Los roles del equipo (RF-122 a 124) son compartidos: pieza 1.11.
 - **Carpetas propias:** `src/features/{provider, admin, notifications, account, media, subscriptions}`
 - **Tablas propias:** `providers, services, prices, media, availability, subscriptions, payouts, claims, notifications, coupons, categories, banners, audit_logs`
 
-**Compartido (lo hacen juntos en la Fase 1):** autenticación base (RF-001, 004, 006, 007, 009), roles, diseño visual, rutas, tipos y contratos.
+**Compartido (lo hacen juntos en la Fase 1):** autenticación base (RF-001, 004, 006, 007, 009), roles (incluidos los del equipo interno, 1.11), diseño visual, rutas, tipos y contratos.
 
 ### Reglas para no depender uno del otro
 
@@ -125,7 +125,7 @@ El reparto está pensado para que cada track tenga sus propias pantallas, carpet
 
 - **`check_availability(provider, fecha, turno)`** — dice si un servicio está libre. *Dueño:* A · *Lo usa:* A, B.
 - **`create_booking` / `confirm_booking` / `cancel_booking` / `reschedule_booking`** — cambia el estado de una reserva. *Dueño:* A · *Lo usa:* A, B (confirmar, modificar).
-- **`refund_booking(booking, monto, motivo)`** — reembolso. *Dueño:* A · *Lo usa:* B (admin, disputas).
+- **`refund_booking(booking, monto, motivo)`** — reembolso. *Dueño:* A · *Lo usa:* B (Finanzas lo ejecuta; Soporte lo solicita en disputas).
 - **`block_dates(provider, fechas, origen)`** — bloqueo manual o por sincronización de calendario. *Dueño:* B · *Lo usa:* B.
 - **`notify(usuario, tipo, datos)`** — crea una notificación; B decide el canal (email, push, SMS, WhatsApp). *Dueño:* B · *Lo usa:* A, B.
 - **`get_provider_public(provider)`** — datos públicos del proveedor para búsqueda y ficha. *Dueño:* B · *Lo usa:* A.
@@ -191,6 +191,10 @@ Fechas DD/MM/AAAA, moneda MXN, textos preparados para i18n.
 Reglas, dueños y contratos.
 *Terminado cuando:* Claude Code respeta las carpetas en una prueba.
 
+**1.11 — Roles del equipo interno** · Responsable: Ricardo (revisa Nicolás) · Agregada el 04/12/2026
+RF-122, 123, 124 y la verificación en dos pasos del equipo (RF-008). El rol `admin` se reparte en Dueño, Soporte y Finanzas con permisos que revisa la base; sección Equipo con invitaciones; las cuentas del equipo pierden los modos cliente y proveedor; el panel actual (RF-085) pasa a pedir permisos. Va antes de B6 y B7 para que nazcan con los permisos separados.
+*Terminado cuando:* un dueño invita a una cuenta de Soporte y a una de Finanzas; Soporte aprueba un negocio pero recibe error al pedir montos; Finanzas ve comisiones pero no chats ni documentos de identidad; sin verificación en dos pasos ninguna entra al panel; todo queda en la bitácora y lo ve el dueño (pruebas automáticas de la base).
+
 ### Fase 2 – Desarrollo en paralelo
 
 Bloques de ≈2 semanas cada uno (estimado; ajustar a sus horas reales). Hacerlos en el orden indicado.
@@ -252,20 +256,20 @@ Contrato digital; alta de cuenta de pago (`payment_account_id`); pagos y retiros
 *Terminado cuando:* un proveedor firma, conecta su cuenta y cambia a premium.
 
 **B6 · Admin: operación** — RF-082, 083, 084, 086, 087, 088, 089, 093, 094
-Usuarios; suspensión; verificación premium; vista global de reservas; disputas; reembolsos (usa `refund_booking`); moderación.
-*Terminado cuando:* el admin resuelve una disputa con reembolso de prueba.
+Usuarios; suspensión; verificación premium; vista global de reservas; disputas; reembolsos (usa `refund_booking`); moderación. Casi todo lo usa Soporte; el reembolso lo solicita Soporte y lo ejecuta Finanzas (RF-122).
+*Terminado cuando:* Soporte resuelve una disputa, Finanzas ejecuta el reembolso de prueba y Soporte no ve montos en ningún paso.
 
 **B7 · Admin: negocio** — RF-090, 091, 092, 095, 096, 097, 098, 099, 100
-Dashboard y reportes financieros; facturación a premium; configuración; categorías; cupones; banners; analíticas; Google Analytics.
-*Terminado cuando:* un cupón creado por admin se aplica en una reserva.
+Dashboard y reportes financieros; facturación a premium; configuración; categorías; cupones; banners; analíticas; Google Analytics. Las pantallas de dinero son de Finanzas (resumen, movimientos, reembolsos, pagos a proveedores, problemas de cobro, facturas, cupones y reportes); la configuración, solo del dueño; categorías y banners, de Soporte.
+*Terminado cuando:* un cupón creado por Finanzas se aplica en una reserva.
 
 **B8 · Media avanzada y cuenta** — RF-022, 023, 024, 002, 003, 005, 008, 010, 011, 012
-Video walkthrough; tour 360°; simulador de acomodo; login con Google y Facebook; verificación por SMS; 2FA; cambio de contraseña y email; eliminar cuenta.
+Video walkthrough; tour 360°; simulador de acomodo; login con Google y Facebook; verificación por SMS; 2FA de usuarios y proveedores (la del equipo se adelanta a la 1.11); cambio de contraseña y email; eliminar cuenta.
 *Terminado cuando:* un usuario entra con Google y activa 2FA.
 
 **B9 · Sistema** — RF-109, 111, 112, 114, 115, 118, 119
 Aviso de privacidad, cookies y derechos ARCO; respaldos; auditoría; CDN; optimización de imágenes; webhooks para proveedores; integración contable.
-*Terminado cuando:* banner de cookies funcional y bitácora de acciones de admin.
+*Terminado cuando:* banner de cookies funcional y bitácora de acciones del equipo (la pantalla de los dueños ya existe desde la 1.11).
 
 ---
 
@@ -298,6 +302,8 @@ Son los únicos momentos en que se prueban juntos. Si uno llega antes, sigue con
 - [ ] **Aviso de privacidad, términos y condiciones, política de cookies** (revisados por abogado) — LFPDPPP. *Necesario antes de:* Beta.
 - [ ] **Contrato marco para proveedores** — RF-058. *Necesario antes de:* Bloque B5.
 - [ ] **Aprobación de plantillas de WhatsApp Business por Meta** — RF-104 (tarda días). *Necesario antes de:* Bloque B4.
+- [ ] **Mover el panel del equipo a su subdominio** (`admin.` del dominio propio) con Cloudflare Access, que solo deja pasar los correos del equipo (gratis hasta 50 personas). *Necesario antes de:* dar acceso a alguien de Soporte o Finanzas que no sea de los dueños.
+- [ ] **Preguntar al contador por las retenciones de plataformas digitales** (artículos 113-A de la LISR y 18-J de la LIVA): si ORGANICE debe retener ISR e IVA a proveedores personas físicas, cambian los pagos divididos y Finanzas entrega constancias de retención. *Necesario antes de:* elegir la pasarela y la Integración I-2.
 - [ ] **Conseguir 20-30 proveedores fundadores en Tepic** — que la app no salga vacía. *Necesario antes de:* Beta.
 
 ### Fase 5 – Beta cerrada y lanzamiento
@@ -333,7 +339,7 @@ Son los únicos momentos en que se prueban juntos. Si uno llega antes, sigue con
 - [ ] Especificación en docs
 
 **Fase 1**
-- [ ] 1.1 · [ ] 1.2 · [ ] 1.3 · [ ] 1.4 · [ ] 1.5 · [ ] 1.6 · [ ] 1.7 · [ ] 1.8 · [ ] 1.9 · [ ] 1.10
+- [ ] 1.1 · [ ] 1.2 · [ ] 1.3 · [ ] 1.4 · [ ] 1.5 · [ ] 1.6 · [ ] 1.7 · [ ] 1.8 · [ ] 1.9 · [ ] 1.10 · [ ] 1.11
 
 **Track A**
 - [ ] A1 · [ ] A2 · [ ] A3 · [ ] A4 · [ ] A5 · [ ] A6 · [ ] A7 · [ ] A8
@@ -360,6 +366,8 @@ Son los únicos momentos en que se prueban juntos. Si uno llega antes, sigue con
 - [ ] Documentos legales
 - [ ] Contrato proveedores
 - [ ] Plantillas WhatsApp
+- [ ] Panel del equipo en subdominio
+- [ ] Retenciones de plataformas (contador)
 - [ ] Proveedores fundadores
 
 **Fase 5**
@@ -380,3 +388,6 @@ Son los únicos momentos en que se prueban juntos. Si uno llega antes, sigue con
 - ¿Qué pasarela gana la comparación en modo de prueba (Stripe Connect o Conekta)?
 - ¿Quién emite la factura del servicio del proveedor: el proveedor con su propio RFC o solo se factura la comisión de ORGANICE?
 - ¿Hay fecha objetivo de lanzamiento o de algún concurso?
+- Roles del equipo (RF-122), propuestas por confirmar: ¿los reembolsos los solicita Soporte y los ejecuta Finanzas? ¿El bloqueo permanente es solo del dueño? ¿La comisión de fundadores es solo del dueño? ¿Soporte ve el estado de los pagos sin montos? ¿Cuántas horas sin uso cierran la sesión del equipo?
+- ¿ORGANICE debe retener ISR e IVA a los proveedores como plataforma digital? (contador)
+- ¿El contador tendrá acceso al panel (Finanzas en solo lectura) o solo recibirá los reportes?
