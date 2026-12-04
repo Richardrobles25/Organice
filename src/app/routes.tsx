@@ -5,6 +5,7 @@ import {
   PermisosPage,
   SolicitudesPage,
 } from '@/features/admin/business'
+import { BienvenidaEquipoPage, BitacoraPage, EquipoPage } from '@/features/admin/team'
 import { Navigate, type RouteObject } from 'react-router'
 import {
   CorreoConfirmadoPage,
@@ -70,6 +71,9 @@ export const routes: RouteObject[] = [
   { path: '/admin/permisos', element: <PermisosPage /> },
   { path: '/admin/negocios', element: <NegociosAdminPage /> },
   { path: '/admin/negocios/:id', element: <NegocioRevisionPage /> },
+  { path: '/admin/equipo', element: <EquipoPage /> },
+  { path: '/admin/bitacora', element: <BitacoraPage /> },
+  { path: '/equipo/bienvenida', element: <BienvenidaEquipoPage /> },
   { path: '/proveedor', element: <InicioProveedorPage /> },
   { path: '/proveedor/bienvenida', element: <BienvenidaPage /> },
   // Bloque B1 · Catálogo y precios (RF-062, RF-063)

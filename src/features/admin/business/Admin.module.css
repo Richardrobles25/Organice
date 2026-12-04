@@ -53,12 +53,17 @@
 
 .negocio {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 170px 190px 140px;
+  /* Sin la columna de comisión (Soporte no ve dinero, pieza 1.11). */
+  grid-template-columns: minmax(0, 1fr) 170px;
   gap: var(--espacio-4);
   align-items: center;
   padding: 18px 22px;
   background: var(--color-blanco);
   border-radius: 20px;
+}
+
+.negocio[data-dinero] {
+  grid-template-columns: minmax(0, 1fr) 170px 190px 140px;
 }
 
 .datos,
@@ -151,6 +156,7 @@
 
   .encabezado,
   .negocio,
+  .negocio[data-dinero],
   .editar {
     grid-template-columns: minmax(0, 1fr);
   }
