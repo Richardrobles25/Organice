@@ -3,7 +3,7 @@ import type { Paginas } from './paginas'
 import s from './Paginacion.module.css'
 
 // Pieza 1.11 · Barra de una lista del panel: su título o filtros a la izquierda y, a la derecha,
-// "1–10 de 34" con flechas para ir a la página anterior o siguiente.
+// "1 a 10 de 34" con flechas para ir a la página anterior o siguiente.
 
 export function Paginacion<T>({
   paginas: p,
@@ -21,7 +21,7 @@ export function Paginacion<T>({
       {p.total > 0 && (
         <nav className={s.paginas} aria-label={`Páginas de ${nombre}`}>
           <span aria-live="polite">
-            {p.desde}–{p.hasta} de {p.total}
+            {p.desde} a {p.hasta} de {p.total}
           </span>
           <button
             type="button"
