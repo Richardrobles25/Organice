@@ -34,25 +34,53 @@
 }
 
 .buscar {
+  position: relative;
   display: flex;
   gap: 10px;
   align-items: center;
   width: min(520px, 100%);
-  height: 38px;
+  height: 40px;
   margin: 0 auto;
   padding: 0 8px 0 14px;
   background: var(--color-fondo-claro);
   border: 1px solid var(--color-borde);
-  border-radius: 10px;
-  font: inherit;
-  font-size: 14px;
+  border-radius: 12px;
   color: var(--color-atenuado);
-  cursor: pointer;
+}
+
+.buscar:focus-within {
+  background: var(--color-blanco);
+  border-color: var(--color-tinta);
 }
 
 .buscarTexto {
   flex: 1;
-  text-align: left;
+  min-width: 0;
+  height: 100%;
+  background: none;
+  border: 0;
+  outline: 0;
+  font: inherit;
+  font-size: 14px;
+  color: var(--color-tinta);
+}
+
+.buscarTexto::placeholder {
+  color: var(--color-atenuado);
+}
+
+/* Resultados debajo de la barra, del mismo ancho. */
+.resultados {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  left: 0;
+  z-index: 40;
+  overflow: hidden;
+  background: var(--color-blanco);
+  border: 1px solid var(--color-borde);
+  border-radius: 14px;
+  box-shadow: 0 16px 40px rgb(23 24 26 / 14%);
 }
 
 kbd {
@@ -174,14 +202,23 @@ kbd {
   flex-direction: column;
 }
 
+/* El título del grupo es una etiqueta, no un enlace: más pequeño, más claro, en mayúsculas y sin
+   fondo al pasar el cursor. Una línea separa cada grupo del anterior. */
+.grupo + .grupo {
+  padding-top: 14px;
+  border-top: 1px solid var(--color-borde);
+}
+
 .grupo h2 {
-  margin: 0 0 4px;
+  margin: 0 0 6px;
   padding-left: 12px;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 600;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--color-atenuado);
+  cursor: default;
+  user-select: none;
 }
 
 .item {
@@ -193,7 +230,8 @@ kbd {
   padding: 0 12px;
   border-radius: 10px;
   font-size: 14px;
-  color: var(--color-secundario);
+  font-weight: 500;
+  color: var(--color-tinta);
   text-decoration: none;
 }
 
@@ -202,9 +240,13 @@ kbd {
 }
 
 .item[aria-current='page'] {
-  background: var(--color-fondo-claro);
+  background: var(--color-tinta);
   font-weight: 600;
-  color: var(--color-tinta);
+  color: var(--color-blanco);
+}
+
+.item[aria-current='page'] .cuenta {
+  color: var(--color-blanco);
 }
 
 .cuenta {
@@ -251,46 +293,10 @@ kbd {
 }
 
 /* ============================================================ Búsqueda ⌘K */
-.capa {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  display: flex;
-  justify-content: center;
-  padding: 110px 16px 16px;
-  background: rgb(23 24 26 / 35%);
-}
-
-.buscador {
-  display: flex;
-  flex-direction: column;
-  width: min(640px, 100%);
-  max-height: 70vh;
-  overflow: hidden;
-  background: var(--color-blanco);
-  border-radius: 18px;
-  box-shadow: 0 24px 64px rgb(23 24 26 / 20%);
-}
-
-.buscadorEntrada {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  padding: 16px 16px 16px 20px;
-  border-bottom: 1px solid var(--color-borde);
-}
-
-.buscadorEntrada input {
-  flex: 1;
-  border: 0;
-  outline: 0;
-  font: inherit;
-  font-size: 18px;
-}
-
 .buscadorLista {
+  max-height: 360px;
   margin: 0;
-  padding: 8px 10px;
+  padding: 6px 8px;
   overflow-y: auto;
   list-style: none;
 }
@@ -353,14 +359,13 @@ kbd {
     display: block;
   }
 
-  .buscarTexto,
   .cuentaTexto {
     display: none;
   }
 
   .buscar {
+    flex: 1;
     width: auto;
-    margin: 0 0 0 auto;
   }
 
   .cuentaCaja {

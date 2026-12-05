@@ -19,6 +19,8 @@ import {
   type Rol,
 } from './api'
 import { useCodigoReciente } from './codigoReciente'
+import { Paginacion } from './Paginacion'
+import { usePaginas } from './paginas'
 import s from './Equipo.module.css'
 
 // Pieza 1.11 · RF-123 · Una persona del equipo: sus roles, su verificación en dos pasos, lo que ha
@@ -45,6 +47,7 @@ function Persona() {
   const [motivo, setMotivo] = useState('')
   const [aviso, setAviso] = useState<{ tipo: 'error' | 'success'; texto: string; clave: number }>()
   const [version, setVersion] = useState(0)
+  const paginas = usePaginas(actividad, 8)
 
   useEffect(() => {
     let vigente = true
@@ -58,7 +61,7 @@ function Persona() {
       () => vigente && setMiembro(null),
     )
     leerBitacora(client, { actor: id }).then(
-      (r) => vigente && setActividad(r.slice(0, 12)),
+      (r) => vigente && setActividad(r),
       () => vigente && setActividad([]),
     )
     return () => {
@@ -131,13 +134,13 @@ function Persona() {
       </div>
       <div className={s.dosColumnas}>
         <section className={s.tarjetaPanel} aria-label="Actividad">
-          <div className={s.tarjetaCab}>
+          <Paginacion paginas={paginas} nombre="actividad">
             <h2>Lo que ha hecho</h2>
-          </div>
+          </Paginacion>
           {(actividad ?? []).length === 0 && (
             <p className={b.atenuado}>Todavía no hay nada en la bitácora.</p>
           )}
-          {(actividad ?? []).map((r) => (
+          {paginas.visibles.map((r) => (
             <div key={r.id} className={s.renglonPanel}>
               <span>
                 <strong>{ACCIONES[r.accion] ?? r.accion}</strong>

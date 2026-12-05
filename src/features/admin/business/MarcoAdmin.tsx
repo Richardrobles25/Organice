@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, Navigate } from 'react-router'
 import { useAuth } from '@/features/auth'
 import logo from '@/shared/assets/img/logo-tinta.png'
-import { Icon } from '@/shared/components'
 import { nombreRoles, puede, type Permisos } from '../team/api'
 import { Buscador } from '../team/Buscador'
 import { DosPasos } from '../team/DosPasos'
@@ -36,7 +35,6 @@ export function MarcoAdmin({
   const { client } = useAuth()
   const { cargandoSesion, session, permisos, conDosPasos } = usePanel()
   const [conteos, setConteos] = useState({ solicitudes: 0, permisos: 0 })
-  const [buscando, setBuscando] = useState(false)
   const [menuMovil, setMenuMovil] = useState(false)
   const revisa = !!permisos && conDosPasos === true && puede(permisos, 'aprobar_negocios')
 
@@ -51,19 +49,6 @@ export function MarcoAdmin({
       () => undefined,
     )
   }, [client, revisa, version])
-
-  // ⌘K o Ctrl+K abre la búsqueda desde cualquier pantalla del panel.
-  useEffect(() => {
-    if (!conDosPasos) return
-    const alTeclear = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault()
-        setBuscando((v) => !v)
-      }
-    }
-    document.addEventListener('keydown', alTeclear)
-    return () => document.removeEventListener('keydown', alTeclear)
-  }, [conDosPasos])
 
   if (!cargandoSesion && !session) return <Navigate to="/iniciar-sesion" replace />
   if (permisos === null) return <Navigate to="/" replace />
@@ -117,13 +102,7 @@ export function MarcoAdmin({
           <img src={logo} alt="ORGANICE" width={105} height={35} />
           <span>Equipo</span>
         </Link>
-        {listo && (
-          <button type="button" className={m.buscar} onClick={() => setBuscando(true)}>
-            <Icon name="search" size={16} />
-            <span className={m.buscarTexto}>Buscar negocio, dueño o módulo</span>
-            <kbd>⌘K</kbd>
-          </button>
-        )}
+        {listo && permisos && <Buscador permisos={permisos} />}
         <Cuenta
           nombre={nombre}
           rol={permisos?.roles.length ? nombreRoles(permisos.roles) : 'Equipo'}
@@ -144,7 +123,6 @@ export function MarcoAdmin({
           {contenido}
         </main>
       </div>
-      {buscando && permisos && <Buscador permisos={permisos} alCerrar={() => setBuscando(false)} />}
     </div>
   )
 }

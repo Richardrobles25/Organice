@@ -23,6 +23,8 @@ import {
 } from './api'
 import { esDueno, PENDIENTES } from './modulos'
 import { usePermisosEquipo } from './usePanel'
+import { Paginacion } from './Paginacion'
+import { usePaginas } from './paginas'
 import s from './Equipo.module.css'
 
 // Pieza 1.11 · Donde abre cada rol (Figma · "EQUIPO INTERNO"): la Bandeja de Soporte con todo lo que
@@ -112,7 +114,8 @@ function usePendientes() {
 function Bandeja() {
   const { lista, datos } = usePendientes()
   const [filtro, setFiltro] = useState<'todo' | 'Negocio' | 'Permiso'>('todo')
-  const visibles = (lista ?? []).filter((x) => filtro === 'todo' || x.tipo === filtro)
+  const filtrados = (lista ?? []).filter((x) => filtro === 'todo' || x.tipo === filtro)
+  const paginas = usePaginas(filtrados, 10)
   const solicitudes = datos?.sol.filter((x) => x.status === 'pendiente') ?? []
   return (
     <>
@@ -139,22 +142,24 @@ function Bandeja() {
           nota="Las corrige el proveedor"
         />
       </div>
-      <div className={s.chips} role="group" aria-label="Filtrar">
-        {(
-          [
-            ['todo', `Todo · ${lista?.length ?? 0}`],
-            ['Negocio', 'Negocios'],
-            ['Permiso', 'Permisos'],
-          ] as const
-        ).map(([k, t]) => (
-          <button key={k} type="button" aria-pressed={filtro === k} onClick={() => setFiltro(k)}>
-            {t}
-          </button>
-        ))}
-      </div>
+      <Paginacion paginas={paginas} nombre="pendientes">
+        <div className={s.chips} role="group" aria-label="Filtrar">
+          {(
+            [
+              ['todo', `Todo · ${lista?.length ?? 0}`],
+              ['Negocio', 'Negocios'],
+              ['Permiso', 'Permisos'],
+            ] as const
+          ).map(([k, t]) => (
+            <button key={k} type="button" aria-pressed={filtro === k} onClick={() => setFiltro(k)}>
+              {t}
+            </button>
+          ))}
+        </div>
+      </Paginacion>
       {!lista ? (
         <div className={b.cargando} aria-busy="true" />
-      ) : visibles.length === 0 ? (
+      ) : filtrados.length === 0 ? (
         <p className={b.vacio}>No hay nada esperando revisión. Buen trabajo.</p>
       ) : (
         <div className={s.tabla} role="table" aria-label="Bandeja">
@@ -166,7 +171,7 @@ function Bandeja() {
             <span role="columnheader">Estado</span>
             <span />
           </div>
-          {visibles.map((x) => (
+          {paginas.visibles.map((x) => (
             <div key={x.id} className={s.filaBandeja} role="row">
               <span role="cell">{x.tipo}</span>
               <strong role="cell">{x.asunto}</strong>

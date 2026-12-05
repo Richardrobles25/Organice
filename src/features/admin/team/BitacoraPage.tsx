@@ -6,6 +6,8 @@ import { MarcoAdmin } from '../business/MarcoAdmin'
 import b from '../business/Admin.module.css'
 import { ACCIONES, leerBitacora, nombreRoles, puede, type Registro } from './api'
 import { usePermisosEquipo } from './usePanel'
+import { Paginacion } from './Paginacion'
+import { usePaginas } from './paginas'
 import s from './Equipo.module.css'
 
 // Pieza 1.11 · RF-124 · Bitácora: qué hizo cada persona del equipo, con qué rol y cuándo. Los dueños
@@ -26,7 +28,8 @@ function Bitacora() {
   const [accion, setAccion] = useState('')
   const [error, setError] = useState(false)
   const [elegido, setElegido] = useState<string>()
-  const sel = registros?.find((r) => r.id === elegido) ?? registros?.[0]
+  const paginas = usePaginas(registros, 10)
+  const sel = registros?.find((r) => r.id === elegido) ?? paginas.visibles[0]
 
   useEffect(() => {
     let vigente = true
@@ -69,28 +72,33 @@ function Bitacora() {
         <p className={b.vacio}>Todavía no hay nada anotado.</p>
       ) : (
         <div className={s.bitacora}>
-          <ul className={b.lista}>
-            {registros.map((r) => (
-              <li key={r.id}>
-                <button
-                  type="button"
-                  className={s.registro}
-                  aria-pressed={r.id === sel?.id}
-                  onClick={() => setElegido(r.id)}
-                >
-                  <time dateTime={r.cuando}>{formatDateTime(r.cuando)}</time>
-                  <div className={b.datos}>
-                    <strong>{ACCIONES[r.accion] ?? r.accion}</strong>
-                    <span>
-                      {r.nombre || r.correo || 'Sistema'}
-                      {r.roles.length > 0 ? ` · ${nombreRoles(r.roles)}` : ''}
-                    </span>
-                    {detalle(r) && <span>{detalle(r)}</span>}
-                  </div>
-                </button>
-              </li>
-            ))}
-          </ul>
+          <div className={s.bloque}>
+            <Paginacion paginas={paginas} nombre="registros">
+              <h2>Registros</h2>
+            </Paginacion>
+            <ul className={b.lista}>
+              {paginas.visibles.map((r) => (
+                <li key={r.id}>
+                  <button
+                    type="button"
+                    className={s.registro}
+                    aria-pressed={r.id === sel?.id}
+                    onClick={() => setElegido(r.id)}
+                  >
+                    <time dateTime={r.cuando}>{formatDateTime(r.cuando)}</time>
+                    <div className={b.datos}>
+                      <strong>{ACCIONES[r.accion] ?? r.accion}</strong>
+                      <span>
+                        {r.nombre || r.correo || 'Sistema'}
+                        {r.roles.length > 0 ? ` · ${nombreRoles(r.roles)}` : ''}
+                      </span>
+                      {detalle(r) && <span>{detalle(r)}</span>}
+                    </div>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
           {sel && <AntesDespues r={sel} />}
         </div>
       )}

@@ -13,6 +13,8 @@ import {
   type Configuracion,
 } from './api'
 import { useCodigoReciente } from './codigoReciente'
+import { Paginacion } from './Paginacion'
+import { usePaginas } from './paginas'
 import { usePermisosEquipo } from './usePanel'
 import s from './Equipo.module.css'
 
@@ -41,6 +43,7 @@ function Configuracion() {
   const [editando, setEditando] = useState<'comision' | 'tarifa' | null>(null)
   const [aviso, setAviso] = useState<{ tipo: 'error' | 'success'; texto: string; clave: number }>()
   const [version, setVersion] = useState(0)
+  const paginasF = usePaginas(fundadores, 8)
 
   useEffect(() => {
     let vigente = true
@@ -165,7 +168,9 @@ function Configuracion() {
         </div>
       )}
       <section className={s.bloque}>
-        <h2>Proveedores fundadores</h2>
+        <Paginacion paginas={paginasF} nombre="fundadores">
+          <h2>Proveedores fundadores</h2>
+        </Paginacion>
         <p className={b.atenuado}>
           Comisión propia de 0 % a la general, con su motivo. Se cambia en Negocios.
         </p>
@@ -173,7 +178,7 @@ function Configuracion() {
           <p className={b.vacio}>Todavía no hay fundadores.</p>
         ) : (
           <ul className={b.lista}>
-            {fundadores.map((n) => (
+            {paginasF.visibles.map((n) => (
               <li key={n.id} className={s.fila}>
                 <div className={b.datos}>
                   <strong>{n.nombre}</strong>

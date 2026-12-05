@@ -53,13 +53,13 @@ const PERMISO = {
   servicios: 'Renta',
 }
 
-function abrir(ruta: string, permisos: unknown) {
+function abrir(ruta: string, permisos: unknown, solicitudes: unknown[] = [SOLICITUD]) {
   const rpc = vi.fn((nombre: string) =>
     Promise.resolve(
       nombre === 'mis_permisos'
         ? { data: permisos, error: null }
         : nombre === 'admin_solicitudes'
-          ? { data: [SOLICITUD], error: null }
+          ? { data: solicitudes, error: null }
           : nombre === 'admin_permisos'
             ? { data: [PERMISO], error: null }
             : nombre === 'configuracion_general'
@@ -110,6 +110,23 @@ describe('Panel del equipo', () => {
     expect(within(menu).queryByRole('link', { name: /Movimientos/ })).toBeNull()
   })
 
+  it('las listas largas se pasan por páginas con flechas', async () => {
+    const muchas = Array.from({ length: 13 }, (_, i) => ({
+      ...SOLICITUD,
+      id: 'n' + i,
+      nombre: 'Negocio ' + i,
+    }))
+    abrir('/admin/solicitudes', PERMISOS_SOPORTE, muchas)
+    expect(await screen.findByText('1–10 de 13')).toBeInTheDocument()
+    expect(screen.getByText('Negocio 9')).toBeInTheDocument()
+    expect(screen.queryByText('Negocio 10')).toBeNull()
+    expect(screen.getAllByRole('button', { name: 'Página anterior' })[0]).toBeDisabled()
+    await userEvent.click(screen.getAllByRole('button', { name: 'Página siguiente' })[0])
+    expect(screen.getByText('11–13 de 13')).toBeInTheDocument()
+    expect(screen.getByText('Negocio 12')).toBeInTheDocument()
+    expect(screen.queryByText('Negocio 0')).toBeNull()
+  })
+
   it('Finanzas ve los módulos de dinero y no los de Soporte', async () => {
     abrir('/admin/inicio', PERMISOS_FINANZAS)
     expect(await screen.findByRole('heading', { name: 'Resumen' })).toBeInTheDocument()
@@ -127,12 +144,19 @@ describe('Panel del equipo', () => {
     expect(screen.getByText(/lo programa Nicolás/)).toBeInTheDocument()
   })
 
-  it('⌘K abre la búsqueda y lleva al módulo elegido', async () => {
+  it('⌘K pone el cursor en la búsqueda de la barra y los resultados salen ahí mismo', async () => {
     const { router } = abrir('/admin/inicio', PERMISOS_SOPORTE)
     await screen.findByRole('heading', { name: 'Bandeja' })
     await userEvent.keyboard('{Meta>}k{/Meta}')
-    const dialogo = await screen.findByRole('dialog', { name: 'Buscar' })
-    await userEvent.type(within(dialogo).getByRole('textbox', { name: 'Buscar' }), 'permis')
+    const busqueda = screen.getByRole('combobox', { name: 'Buscar' })
+    expect(busqueda).toHaveFocus()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    await userEvent.type(busqueda, 'permis')
+    expect(
+      within(screen.getByRole('listbox', { name: 'Resultados' })).getByRole('option', {
+        name: /Permisos/,
+      }),
+    ).toBeInTheDocument()
     await userEvent.keyboard('{Enter}')
     await waitFor(() => expect(router.state.location.pathname).toBe('/admin/permisos'))
   })
