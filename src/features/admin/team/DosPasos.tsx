@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { useAuth } from '@/features/auth'
@@ -59,6 +59,13 @@ export function DosPasos({
   const [error, setError] = useState<string>()
   const [enviando, setEnviando] = useState(false)
   const [intento, setIntento] = useState(0)
+  const formulario = useRef<HTMLFormElement>(null)
+
+  // El cursor queda solo en la primera casilla al abrir, y otra vez si el código no fue correcto:
+  // se escribe sin dar clic.
+  useEffect(() => {
+    if (factor && !enviando) formulario.current?.querySelector('input')?.focus()
+  }, [factor, enviando, intento])
 
   useEffect(() => {
     let vigente = true
@@ -138,7 +145,7 @@ export function DosPasos({
         </p>
       )}
       {error && <Alert key={intento} type="error" title={error} />}
-      <form onSubmit={verificar} className={s.formCodigo}>
+      <form ref={formulario} onSubmit={verificar} className={s.formCodigo}>
         <CodeInput value={codigo} onChange={setCodigo} disabled={!factor || enviando} />
         <Button type="submit" loading={enviando} disabled={!factor || codigo.length < 6}>
           {alta ? 'Activar y entrar' : confirmar ? 'Confirmar' : 'Entrar'}
