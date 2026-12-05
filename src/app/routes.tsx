@@ -5,7 +5,15 @@ import {
   PermisosPage,
   SolicitudesPage,
 } from '@/features/admin/business'
-import { BienvenidaEquipoPage, BitacoraPage, EquipoPage } from '@/features/admin/team'
+import {
+  BienvenidaEquipoPage,
+  BitacoraPage,
+  ConfiguracionPage,
+  EquipoPage,
+  InicioPanelPage,
+  PendientePage,
+  PersonaEquipoPage,
+} from '@/features/admin/team'
 import { Navigate, type RouteObject } from 'react-router'
 import {
   CorreoConfirmadoPage,
@@ -66,12 +74,16 @@ export const routes: RouteObject[] = [
   { path: '/proveedor/registro/documentos', element: <DocumentosPage /> },
   { path: '/proveedor/registro/revision', element: <RevisionPage /> },
   // Modo proveedor: inicio y sus secciones (las que aún no existen muestran "Muy pronto").
-  { path: '/admin', element: <Navigate to="/admin/solicitudes" replace /> },
+  { path: '/admin', element: <Navigate to="/admin/inicio" replace /> },
+  { path: '/admin/inicio', element: <InicioPanelPage /> },
+  { path: '/admin/pendiente/:modulo', element: <PendientePage /> },
+  { path: '/admin/configuracion', element: <ConfiguracionPage /> },
   { path: '/admin/solicitudes', element: <SolicitudesPage /> },
   { path: '/admin/permisos', element: <PermisosPage /> },
   { path: '/admin/negocios', element: <NegociosAdminPage /> },
   { path: '/admin/negocios/:id', element: <NegocioRevisionPage /> },
   { path: '/admin/equipo', element: <EquipoPage /> },
+  { path: '/admin/equipo/:id', element: <PersonaEquipoPage /> },
   { path: '/admin/bitacora', element: <BitacoraPage /> },
   { path: '/equipo/bienvenida', element: <BienvenidaEquipoPage /> },
   { path: '/proveedor', element: <InicioProveedorPage /> },

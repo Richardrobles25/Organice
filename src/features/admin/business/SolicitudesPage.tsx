@@ -5,6 +5,8 @@ import { formatDate } from '@/shared/lib/formato'
 import { nombreCategoria } from '@/features/provider/catalogo/servicio'
 import { leerSolicitudes, type Solicitud } from './api'
 import { MarcoAdmin } from './MarcoAdmin'
+import { Paginacion } from '../team/Paginacion'
+import { usePaginas } from '../team/paginas'
 import s from './Admin.module.css'
 
 // Bloque B1 · RF-085 · Solicitudes de negocio: las que esperan revisión primero y, abajo, las que
@@ -48,17 +50,9 @@ function Solicitudes() {
         <div className={s.cargando} aria-busy="true" />
       ) : (
         <>
-          <h2 className={s.subtitulo}>Por revisar · {porRevisar.length}</h2>
-          {porRevisar.length === 0 ? (
-            <p className={s.vacio}>No hay solicitudes por revisar.</p>
-          ) : (
-            <Lista items={porRevisar} />
-          )}
+          <Lista titulo={`Por revisar · ${porRevisar.length}`} items={porRevisar} />
           {esperando.length > 0 && (
-            <>
-              <h2 className={s.subtitulo}>Esperando correcciones · {esperando.length}</h2>
-              <Lista items={esperando} />
-            </>
+            <Lista titulo={`Esperando correcciones · ${esperando.length}`} items={esperando} />
           )}
         </>
       )}
@@ -66,35 +60,45 @@ function Solicitudes() {
   )
 }
 
-function Lista({ items }: { items: Solicitud[] }) {
+function Lista({ titulo, items }: { titulo: string; items: Solicitud[] }) {
+  const paginas = usePaginas(items)
   return (
-    <ul className={s.lista}>
-      {items.map((x) => (
-        <li key={x.id} className={s.solicitud}>
-          <div className={s.datos}>
-            <strong>{x.nombre}</strong>
-            <span>
-              {[
-                x.tipoPersona === 'moral' ? 'Empresa' : 'Persona física',
-                x.categorias.map(nombreCategoria).join(', '),
-                x.lugar,
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-            </span>
-            <span>
-              {x.dueno || 'Sin nombre'} · {x.correo} · enviada el {formatDate(x.enviado)} ·{' '}
-              {x.documentos} documentos
-            </span>
-          </div>
-          <span className={s.estado} data-estado={x.status}>
-            {x.status === 'pendiente' ? 'Por revisar' : 'Esperando correcciones'}
-          </span>
-          <Link className={s.cambiar} to={`/admin/negocios/${x.id}`}>
-            Revisar
-          </Link>
-        </li>
-      ))}
-    </ul>
+    <>
+      <Paginacion paginas={paginas} nombre="solicitudes">
+        <h2>{titulo}</h2>
+      </Paginacion>
+      {items.length === 0 ? (
+        <p className={s.vacio}>No hay solicitudes por revisar.</p>
+      ) : (
+        <ul className={s.lista}>
+          {paginas.visibles.map((x) => (
+            <li key={x.id} className={s.solicitud}>
+              <div className={s.datos}>
+                <strong>{x.nombre}</strong>
+                <span>
+                  {[
+                    x.tipoPersona === 'moral' ? 'Empresa' : 'Persona física',
+                    x.categorias.map(nombreCategoria).join(', '),
+                    x.lugar,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </span>
+                <span>
+                  {x.dueno || 'Sin nombre'} · {x.correo} · enviada el {formatDate(x.enviado)} ·{' '}
+                  {x.documentos} documentos
+                </span>
+              </div>
+              <span className={s.estado} data-estado={x.status}>
+                {x.status === 'pendiente' ? 'Por revisar' : 'Esperando correcciones'}
+              </span>
+              <Link className={s.cambiar} to={`/admin/negocios/${x.id}`}>
+                Revisar
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
   )
 }

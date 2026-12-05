@@ -148,10 +148,12 @@ select lives_ok(format($$ select public.reactivar_en_equipo(%L) $$, (select sopo
 select ok((select count(*) from public.equipo_lista()) >= 5, 'dueño: ve a todo el equipo');
 
 -- ============================================================ Bitácora
-select ok((select count(*) from public.bitacora(p_accion => 'suspender_del_equipo')) = 1,
+select ok((select count(*) from public.bitacora(p_accion => 'suspender_del_equipo')
+           where entidad_id = (select soporte from c)) = 1,
   'dueño: ve en la bitácora la suspensión');
 select pg_temp.como((select finanzas from c));
-select is((select count(*)::int from public.bitacora() where accion <> 'fijar_comision'), 0,
+select is((select count(*)::int from public.bitacora()
+            where accion in ('invitar_al_equipo', 'suspender_del_equipo', 'cambiar_roles', 'revisar_negocio')), 0,
   'finanzas: en la bitácora solo ve lo de dinero');
 
 select * from finish();

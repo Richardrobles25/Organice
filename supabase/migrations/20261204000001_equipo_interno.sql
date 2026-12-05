@@ -693,7 +693,7 @@ begin
       and (p_accion is null or a.action = p_accion)
       and (todo or a.action = 'fijar_comision' or a.action like 'reembols%' or a.action like 'multa%'
            or a.action like 'cupon%' or a.entity in ('payments', 'payouts', 'invoices', 'coupons',
-                                                      'provider_penalties'))
+                                                      'provider_penalties', 'app_settings'))
     order by a.created_at desc
     limit least(greatest(coalesce(p_limite, 200), 1), 1000);
 end;
@@ -711,3 +711,61 @@ grant execute on function public.mis_permisos(), public.equipo_lista(), public.e
   public.suspender_del_equipo(uuid, text), public.reactivar_en_equipo(uuid),
   public.reiniciar_verificacion(uuid), public.bitacora(timestamptz, timestamptz, uuid, text, int)
   to authenticated;
+
+-- Configuración general (RF-095): la ven Finanzas y los dueños; solo un dueño la cambia, con su código
+-- reciente, y cada cambio queda en la bitácora con su motivo.
+create function public.configuracion_general()
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not private.tiene_permiso('ver_dinero') then
+    perform private.exigir('configurar');
+  end if;
+  return jsonb_build_object(
+    'comision_general', (select (value #>> '{}')::numeric from public.app_settings where key = 'comision_gratuito'),
+    'tarifa_servicio', (select value from public.app_settings where key = 'tarifa_servicio'));
+end;
+$$;
+
+create function public.cambiar_comision_general(p_tasa numeric, p_motivo text)
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  antes numeric := (select (value #>> '{}')::numeric from public.app_settings where key = 'comision_gratuito');
+  motivo text := nullif(btrim(coalesce(p_motivo, '')), '');
+begin
+  perform private.exigir('configurar', true);
+  if p_tasa is null or p_tasa < 0 or p_tasa > 0.3 then
+    raise exception 'La comisión general va de 0 %% a 30 %%' using errcode = '22023';
+  end if;
+  if motivo is null or length(motivo) < 5 then
+    raise exception 'Escribe el motivo del cambio' using errcode = '22023';
+  end if;
+  update public.app_settings set value = to_jsonb(p_tasa) where key = 'comision_gratuito';
+  insert into public.audit_logs (actor_id, action, entity, before, after)
+  values (auth.uid(), 'cambiar_comision_general', 'app_settings',
+          jsonb_build_object('comision', antes), jsonb_build_object('comision', p_tasa, 'motivo', motivo));
+end;
+$$;
+
+create function public.cambiar_tarifa_servicio(p_activa boolean, p_motivo text)
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  antes jsonb := (select value from public.app_settings where key = 'tarifa_servicio');
+  motivo text := nullif(btrim(coalesce(p_motivo, '')), '');
+begin
+  perform private.exigir('configurar', true);
+  if motivo is null or length(motivo) < 5 then
+    raise exception 'Escribe el motivo del cambio' using errcode = '22023';
+  end if;
+  update public.app_settings set value = jsonb_set(value, '{activa}', to_jsonb(coalesce(p_activa, false)))
+  where key = 'tarifa_servicio';
+  insert into public.audit_logs (actor_id, action, entity, before, after)
+  values (auth.uid(), 'cambiar_tarifa_servicio', 'app_settings',
+          jsonb_build_object('activa', antes -> 'activa'),
+          jsonb_build_object('activa', coalesce(p_activa, false), 'motivo', motivo));
+end;
+$$;
+
+revoke execute on function public.configuracion_general(), public.cambiar_comision_general(numeric, text),
+  public.cambiar_tarifa_servicio(boolean, text) from public, anon;
+grant execute on function public.configuracion_general(), public.cambiar_comision_general(numeric, text),
+  public.cambiar_tarifa_servicio(boolean, text) to authenticated;

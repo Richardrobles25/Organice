@@ -1,0 +1,397 @@
+/* Pieza 1.11 · Marco del panel del equipo: barra superior delgada y menú lateral de módulos
+   (Figma · "EQUIPO INTERNO"). */
+.panel {
+  display: grid;
+  grid-template-rows: 60px minmax(0, 1fr);
+  height: 100svh;
+  background: var(--color-fondo-claro);
+}
+
+.barra {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding: 0 24px 0 20px;
+  background: var(--color-blanco);
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.logo {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex: 0 0 auto;
+  text-decoration: none;
+}
+
+.logo span {
+  padding: 3px 10px;
+  border-radius: var(--radio-pildora);
+  background: var(--color-tinta);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-blanco);
+}
+
+.buscar {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  width: min(520px, 100%);
+  height: 40px;
+  margin: 0 auto;
+  padding: 0 8px 0 14px;
+  background: var(--color-fondo-claro);
+  border: 1px solid var(--color-borde);
+  border-radius: 12px;
+  color: var(--color-atenuado);
+}
+
+.buscar:focus-within {
+  background: var(--color-blanco);
+  border-color: var(--color-tinta);
+}
+
+.buscarTexto {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  background: none;
+  border: 0;
+  outline: 0;
+  font: inherit;
+  font-size: 14px;
+  color: var(--color-tinta);
+}
+
+.buscarTexto::placeholder {
+  color: var(--color-atenuado);
+}
+
+/* Resultados debajo de la barra, del mismo ancho. */
+.resultados {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  left: 0;
+  z-index: 40;
+  overflow: hidden;
+  background: var(--color-blanco);
+  border: 1px solid var(--color-borde);
+  border-radius: 14px;
+  box-shadow: 0 16px 40px rgb(23 24 26 / 14%);
+}
+
+kbd {
+  padding: 1px 6px;
+  border: 1px solid var(--color-borde);
+  border-radius: 6px;
+  background: var(--color-fondo-claro);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-secundario);
+}
+
+.botonMenu {
+  display: none;
+  padding: 6px;
+  background: none;
+  border: 0;
+  color: var(--color-tinta);
+  cursor: pointer;
+}
+
+.cuentaCaja {
+  position: relative;
+  margin-left: auto;
+}
+
+.cuentaBoton {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 4px 6px;
+  background: none;
+  border: 0;
+  border-radius: 10px;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radio-pildora);
+  background: var(--color-beige);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.cuentaTexto {
+  display: flex;
+  flex-direction: column;
+  font-size: 13px;
+}
+
+.cuentaTexto small {
+  font-size: 12px;
+  color: var(--color-atenuado);
+}
+
+.cuentaMenu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  min-width: 180px;
+  padding: 6px;
+  background: var(--color-blanco);
+  border: 1px solid var(--color-borde);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgb(23 24 26 / 12%);
+}
+
+.cuentaMenu a,
+.cuentaMenu button {
+  padding: 10px 12px;
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--color-tinta);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.cuentaMenu a:hover,
+.cuentaMenu button:hover {
+  background: var(--color-fondo-claro);
+}
+
+.cuerpo {
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  min-height: 0;
+}
+
+.cuerpo[data-sin-menu] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.lateral {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 16px 16px;
+  overflow-y: auto;
+  background: var(--color-blanco);
+  border-right: 1px solid var(--color-borde);
+}
+
+.grupo {
+  display: flex;
+  flex-direction: column;
+}
+
+/* El título del grupo es una etiqueta, no un enlace: más pequeño, más claro, en mayúsculas y sin
+   fondo al pasar el cursor. Una línea separa cada grupo del anterior. */
+.grupo + .grupo {
+  padding-top: 14px;
+  border-top: 1px solid var(--color-borde);
+}
+
+.grupo h2 {
+  margin: 0 0 6px;
+  padding-left: 12px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-atenuado);
+  cursor: default;
+  user-select: none;
+}
+
+.item {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-tinta);
+  text-decoration: none;
+}
+
+.item:hover {
+  background: var(--color-fondo-claro);
+}
+
+.item[aria-current='page'] {
+  background: var(--color-tinta);
+  font-weight: 600;
+  color: var(--color-blanco);
+}
+
+.item[aria-current='page'] .cuenta {
+  color: var(--color-blanco);
+}
+
+.cuenta {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-atenuado);
+}
+
+.pieLateral {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: auto;
+  padding: 12px 12px 0;
+  border-top: 1px solid var(--color-borde);
+  font-size: 11px;
+  color: var(--color-atenuado);
+}
+
+.pieLateral strong {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-secundario);
+}
+
+.contenido {
+  min-width: 0;
+  overflow-y: auto;
+}
+
+.contenido > * {
+  max-width: 1180px;
+}
+
+.contenido:not([data-ancho='completo']) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-4);
+  padding: 28px 32px 48px;
+}
+
+.contenido[data-ancho='completo'] > * {
+  max-width: none;
+}
+
+/* ============================================================ Búsqueda ⌘K */
+.buscadorLista {
+  max-height: 360px;
+  margin: 0;
+  padding: 6px 8px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.buscadorGrupo {
+  display: block;
+  padding: 10px 10px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--color-atenuado);
+}
+
+.buscadorOpcion {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 9px 10px;
+  background: none;
+  border: 0;
+  border-radius: 10px;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.buscadorOpcion[aria-selected='true'] {
+  background: var(--color-fondo-claro);
+}
+
+.buscadorOpcion strong {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.buscadorOpcion span {
+  font-size: 12px;
+  color: var(--color-atenuado);
+}
+
+.buscadorVacio {
+  padding: 24px 20px;
+  font-size: 14px;
+  color: var(--color-secundario);
+}
+
+.buscadorPie {
+  display: flex;
+  gap: 16px;
+  padding: 12px 20px;
+  background: var(--color-fondo-claro);
+  border-top: 1px solid var(--color-borde);
+  font-size: 12px;
+  color: var(--color-atenuado);
+}
+
+@media (width < 900px) {
+  .botonMenu {
+    display: block;
+  }
+
+  .cuentaTexto {
+    display: none;
+  }
+
+  .buscar {
+    flex: 1;
+    width: auto;
+  }
+
+  .cuentaCaja {
+    margin-left: 0;
+  }
+
+  .cuerpo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lateral {
+    position: fixed;
+    top: 60px;
+    bottom: 0;
+    left: 0;
+    z-index: 30;
+    width: 260px;
+    transform: translateX(-100%);
+    transition: transform var(--mov-medio) var(--curva-suave);
+  }
+
+  .lateral[data-abierto] {
+    transform: none;
+  }
+
+  .contenido:not([data-ancho='completo']) {
+    padding: 20px 16px 40px;
+  }
+}

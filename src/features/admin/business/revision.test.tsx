@@ -113,9 +113,9 @@ function abrir(ruta: string) {
 }
 
 describe('Administración · revisión', () => {
-  it('una cuenta de administración que abre el Inicio llega a Solicitudes', async () => {
+  it('una cuenta del equipo que abre el Inicio llega a su panel', async () => {
     const { router } = abrir('/')
-    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/solicitudes'))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/inicio'))
   })
 
   it('las solicitudes por revisar aparecen con su dueño y un enlace para revisarlas', async () => {

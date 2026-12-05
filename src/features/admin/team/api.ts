@@ -80,14 +80,6 @@ export async function esDelEquipo(client: SupabaseClient): Promise<boolean> {
   }
 }
 
-/** La primera sección del panel que su rol puede abrir. */
-export function inicioDelPanel(p: Permisos): string {
-  if (puede(p, 'aprobar_negocios')) return '/admin/solicitudes'
-  if (puede(p, 'ver_dinero')) return '/admin/negocios'
-  if (puede(p, 'gestionar_equipo')) return '/admin/equipo'
-  return '/admin/bitacora'
-}
-
 // ============================================================ Equipo (RF-123)
 export type Miembro = {
   id: string
@@ -248,9 +240,12 @@ export type Registro = {
 
 export async function leerBitacora(
   client: SupabaseClient,
-  filtros: { accion?: string } = {},
+  filtros: { accion?: string; actor?: string } = {},
 ): Promise<Registro[]> {
-  const { data, error } = await client.rpc('bitacora', { p_accion: filtros.accion ?? null })
+  const { data, error } = await client.rpc('bitacora', {
+    p_accion: filtros.accion ?? null,
+    p_actor: filtros.actor ?? null,
+  })
   revisar(error)
   return (
     (data ?? []) as {
@@ -290,4 +285,45 @@ export const ACCIONES: Record<string, string> = {
   suspender_del_equipo: 'Suspendió a alguien del equipo',
   reactivar_en_equipo: 'Reactivó a alguien del equipo',
   reiniciar_verificacion: 'Reinició la verificación en dos pasos',
+  cambiar_comision_general: 'Cambió la comisión general',
+  cambiar_tarifa_servicio: 'Encendió o apagó la tarifa de servicio',
+}
+
+// ============================================================ Configuración general (RF-095)
+export type Configuracion = {
+  comisionGeneral: number
+  tarifa: { activa: boolean; porcentaje: number }
+}
+
+export async function leerConfiguracion(client: SupabaseClient): Promise<Configuracion> {
+  const { data, error } = await client.rpc('configuracion_general')
+  revisar(error)
+  const d = data as {
+    comision_general: number
+    tarifa_servicio: { activa: boolean; porcentaje: number }
+  }
+  return {
+    comisionGeneral: Number(d.comision_general),
+    tarifa: {
+      activa: !!d.tarifa_servicio?.activa,
+      porcentaje: Number(d.tarifa_servicio?.porcentaje ?? 0.03),
+    },
+  }
+}
+
+export async function cambiarComisionGeneral(client: SupabaseClient, tasa: number, motivo: string) {
+  const { error } = await client.rpc('cambiar_comision_general', { p_tasa: tasa, p_motivo: motivo })
+  revisar(error)
+}
+
+export async function cambiarTarifaServicio(
+  client: SupabaseClient,
+  activa: boolean,
+  motivo: string,
+) {
+  const { error } = await client.rpc('cambiar_tarifa_servicio', {
+    p_activa: activa,
+    p_motivo: motivo,
+  })
+  revisar(error)
 }
