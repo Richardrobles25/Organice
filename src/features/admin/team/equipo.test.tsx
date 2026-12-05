@@ -138,7 +138,7 @@ describe('Equipo interno', () => {
 
     const dialogo = await screen.findByRole('dialog', { name: 'Confirma con tu código' })
     await userEvent.type(within(dialogo).getAllByRole('textbox')[0], '123456')
-    await userEvent.click(within(dialogo).getByRole('button', { name: 'Entrar' }))
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Confirmar' }))
     await waitFor(() => expect(invoke).toHaveBeenCalledTimes(2))
     expect(client.auth.mfa.challengeAndVerify).toHaveBeenCalledWith({
       factorId: 'f1',

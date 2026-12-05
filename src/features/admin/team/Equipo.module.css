@@ -50,35 +50,36 @@
 .fondo {
   position: fixed;
   inset: 0;
-  z-index: 50;
+  z-index: 1000;
   display: grid;
   place-items: center;
   padding: var(--espacio-4);
   background: rgb(23 24 26 / 45%);
+  animation: var(--anim-aparecer) var(--mov-medio) var(--curva-suave);
 }
 
 .dialogo {
+  width: min(100%, 420px);
+  padding: var(--espacio-6);
+  background: var(--color-blanco);
+  border-radius: var(--radio-tarjeta);
+  box-shadow: var(--sombra-flotante);
+  animation: var(--anim-subir) var(--mov-medio) var(--curva-suave);
+}
+
+.dosPasosDialogo {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  width: min(100%, 480px);
-  padding: var(--espacio-4);
-  background: var(--color-fondo-claro);
-  border-radius: var(--radio-tarjeta);
+  gap: var(--espacio-4);
 }
 
-.dialogo .dosPasos {
-  margin: 0;
-}
-
-.dialogoTexto {
-  padding: var(--espacio-2) var(--espacio-4) 0;
-  font-size: 14px;
-  color: var(--color-secundario);
+.dosPasosDialogo h1 {
+  font-size: 22px;
+  font-weight: 600;
 }
 
 .cancelar {
-  margin: var(--espacio-3) 0 var(--espacio-2);
+  align-self: center;
   padding: 0;
   background: none;
   border: 0;
