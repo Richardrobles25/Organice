@@ -8,6 +8,7 @@
 }
 
 .barra {
+  position: relative;
   display: flex;
   gap: 16px;
   align-items: center;
@@ -34,13 +35,17 @@
 }
 
 .buscar {
-  position: relative;
+  /* Centrado en la pantalla, no entre el logo y la cuenta (que miden distinto). */
+  position: absolute;
+  top: 10px;
+  left: 50%;
   display: flex;
   gap: 10px;
   align-items: center;
-  width: min(520px, 100%);
+  width: min(520px, calc(100% - 600px));
   height: 40px;
-  margin: 0 auto;
+  z-index: 40;
+  transform: translateX(-50%);
   padding: 0 8px 0 14px;
   background: var(--color-fondo-claro);
   border: 1px solid var(--color-borde);
@@ -364,8 +369,12 @@ kbd {
   }
 
   .buscar {
+    position: relative;
+    top: auto;
+    left: auto;
     flex: 1;
     width: auto;
+    transform: none;
   }
 
   .cuentaCaja {
