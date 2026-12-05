@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, Navigate } from 'react-router'
 import { useAuth } from '@/features/auth'
 import logo from '@/shared/assets/img/logo-tinta.png'
@@ -129,6 +129,26 @@ export function MarcoAdmin({
   )
 }
 
+// Dónde quedó el menú lateral: en memoria mientras se navega y en la pestaña por si se recarga.
+let posicionMenu: number | undefined
+const CLAVE_MENU = 'organice.equipo.menu'
+function leerPosicionMenu(): number {
+  if (posicionMenu !== undefined) return posicionMenu
+  try {
+    return Number(sessionStorage.getItem(CLAVE_MENU)) || 0
+  } catch {
+    return 0
+  }
+}
+function guardarPosicionMenu(y: number) {
+  posicionMenu = y
+  try {
+    sessionStorage.setItem(CLAVE_MENU, String(Math.round(y)))
+  } catch {
+    // Sin almacenamiento: basta con la memoria.
+  }
+}
+
 function MenuLateral({
   permisos,
   seccion,
@@ -142,8 +162,29 @@ function MenuLateral({
   abierto: boolean
   alElegir: () => void
 }) {
+  const nav = useRef<HTMLElement>(null)
+  // Cada pantalla monta su propio marco; el menú vuelve a donde estaba antes de pintarse, para que
+  // elegir un módulo de abajo no lo regrese hasta arriba. Si el módulo elegido no se ve, se acerca.
+  useLayoutEffect(() => {
+    const el = nav.current
+    if (!el) return
+    el.scrollTop = leerPosicionMenu()
+    const activo = el.querySelector<HTMLElement>('[aria-current="page"]')
+    if (activo && typeof activo.scrollIntoView === 'function') {
+      const caja = el.getBoundingClientRect()
+      const item = activo.getBoundingClientRect()
+      if (item.top < caja.top || item.bottom > caja.bottom)
+        activo.scrollIntoView({ block: 'nearest' })
+    }
+  }, [])
   return (
-    <nav className={m.lateral} aria-label="Módulos" data-abierto={abierto || undefined}>
+    <nav
+      ref={nav}
+      className={m.lateral}
+      aria-label="Módulos"
+      data-abierto={abierto || undefined}
+      onScroll={(e) => guardarPosicionMenu(e.currentTarget.scrollTop)}
+    >
       {menuDe(permisos).map((g) => (
         <div key={g.grupo} className={m.grupo}>
           <h2>{g.grupo}</h2>
