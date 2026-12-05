@@ -514,3 +514,103 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Configuración: ajustes en renglones (nombre y explicación a la izquierda; valor y acción a la derecha). */
+.ajustes {
+  background: var(--color-blanco);
+  border: 1px solid var(--color-borde);
+  border-radius: 16px;
+}
+
+.ajustesCab {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.ajustes .ajustesCab h2 {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.ajuste {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 72px;
+  gap: 8px 24px;
+  align-items: center;
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.ajuste:last-child {
+  border-bottom: 0;
+}
+
+.ajuste > button,
+.ajuste > a {
+  justify-self: end;
+}
+
+.ajusteTexto {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.ajusteTexto strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.ajusteTexto span {
+  max-width: 60ch;
+  font-size: 13px;
+  color: var(--color-atenuado);
+}
+
+.ajusteValor {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.ajusteValor strong {
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.ajusteVacio {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 20px;
+  font-size: 14px;
+  color: var(--color-secundario);
+}
+
+@media (width < 640px) {
+  .ajuste {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .ajusteTexto {
+    grid-column: 1 / -1;
+  }
+
+  .ajusteValor {
+    justify-content: flex-start;
+  }
+}
+
+.ajuste > form > * {
+  max-width: 520px;
+}
+
+.ajuste > form {
+  padding-top: 4px;
+  border-top: 0;
+}

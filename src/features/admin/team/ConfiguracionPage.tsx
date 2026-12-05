@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { Link } from 'react-router'
 import { useAuth } from '@/features/auth'
 import { Alert, Button, TextField } from '@/shared/components'
 import { formatDate } from '@/shared/lib/formato'
@@ -80,7 +81,10 @@ function Configuracion() {
         <div>
           <h1>Configuración</h1>
           <p className={b.atenuado}>
-            Lo que cambies aquí afecta a todos los cobros desde ese momento.
+            Lo que cambies aquí afecta a todos los cobros desde ese momento.{' '}
+            {cambia
+              ? 'Cada cambio pide de nuevo tu código y queda en la bitácora con su motivo.'
+              : 'Solo un dueño la cambia.'}
           </p>
         </div>
       </header>
@@ -93,26 +97,31 @@ function Configuracion() {
           duracion={aviso.tipo === 'success' ? 4000 : undefined}
         />
       )}
-      <p className={s.avisoPanel}>
-        {cambia
-          ? 'Cada cambio te pide de nuevo tu código de dos pasos y queda en la bitácora con su motivo.'
-          : 'Puedes ver la configuración, pero solo un dueño la cambia.'}
-      </p>
-      {!config ? (
-        <div className={b.cargando} aria-busy="true" />
-      ) : (
-        <div className={s.dosColumnas}>
-          <section className={s.tarjetaPanel} aria-label="Comisión general">
-            <span className={s.etiquetaPanel}>Comisión general</span>
-            <strong className={s.valorPanel}>{porciento(config.comisionGeneral)}</strong>
-            <p className={b.atenuado}>
-              Se cobra al proveedor en cada reserva. No hay plan Premium por ahora.
-            </p>
-            {cambia &&
-              (editando === 'comision' ? (
+      <section className={s.ajustes} aria-labelledby="cobros">
+        <header className={s.ajustesCab}>
+          <h2 id="cobros">Cobros</h2>
+        </header>
+        {!config ? (
+          <div className={b.cargando} aria-busy="true" />
+        ) : (
+          <>
+            <section className={s.ajuste} aria-label="Comisión general">
+              <div className={s.ajusteTexto}>
+                <strong>Comisión general</strong>
+                <span>Se cobra al proveedor en cada reserva. No hay plan Premium por ahora.</span>
+              </div>
+              <div className={s.ajusteValor}>
+                <strong>{porciento(config.comisionGeneral)}</strong>
+              </div>
+              {cambia && editando !== 'comision' && (
+                <button type="button" className={b.cambiar} onClick={() => setEditando('comision')}>
+                  Cambiar
+                </button>
+              )}
+              {cambia && editando === 'comision' && (
                 <Cambio
                   etiqueta="Nueva comisión"
-                  inicial={String(config.comisionGeneral * 100)}
+                  inicial={String(Math.round(config.comisionGeneral * 1000) / 10)}
                   sufijo="%"
                   alGuardar={(v, motivo) =>
                     guardar(
@@ -122,29 +131,29 @@ function Configuracion() {
                   }
                   alCancelar={() => setEditando(null)}
                 />
-              ) : (
-                <div>
-                  <Button variant="secondary" onClick={() => setEditando('comision')}>
-                    Cambiar
-                  </Button>
-                </div>
-              ))}
-          </section>
-          <section className={s.tarjetaPanel} aria-label="Tarifa de servicio">
-            <span className={s.etiquetaPanel}>Tarifa de servicio al cliente</span>
-            <strong className={s.valorPanel}>
-              {porciento(config.tarifa.porcentaje)} ·{' '}
-              {config.tarifa.activa ? 'encendida' : 'apagada'}
-            </strong>
-            <p className={b.atenuado}>
-              Se muestra como “Tarifa de servicio ORGANICE” en el pago. Apagada durante la beta
-              cerrada.
-            </p>
-            {!config.tarifa.activa && (
-              <p className={s.avisoPanel}>Recuerda encenderla en el lanzamiento público.</p>
-            )}
-            {cambia &&
-              (editando === 'tarifa' ? (
+              )}
+            </section>
+            <section className={s.ajuste} aria-label="Tarifa de servicio">
+              <div className={s.ajusteTexto}>
+                <strong>Tarifa de servicio al cliente</strong>
+                <span>
+                  Se muestra como “Tarifa de servicio ORGANICE” en el pago.
+                  {!config.tarifa.activa &&
+                    ' Apagada durante la beta cerrada; recuerda encenderla en el lanzamiento público.'}
+                </span>
+              </div>
+              <div className={s.ajusteValor}>
+                <strong>{porciento(config.tarifa.porcentaje)}</strong>
+                <span className={b.estado} data-estado={config.tarifa.activa ? '' : 'pendiente'}>
+                  {config.tarifa.activa ? 'Encendida' : 'Apagada'}
+                </span>
+              </div>
+              {cambia && editando !== 'tarifa' && (
+                <button type="button" className={b.cambiar} onClick={() => setEditando('tarifa')}>
+                  {config.tarifa.activa ? 'Apagar' : 'Encender'}
+                </button>
+              )}
+              {cambia && editando === 'tarifa' && (
                 <Cambio
                   etiqueta={config.tarifa.activa ? 'Apagar la tarifa' : 'Encender la tarifa'}
                   alGuardar={(_, motivo) =>
@@ -157,39 +166,46 @@ function Configuracion() {
                   }
                   alCancelar={() => setEditando(null)}
                 />
-              ) : (
-                <div>
-                  <Button variant="secondary" onClick={() => setEditando('tarifa')}>
-                    {config.tarifa.activa ? 'Apagar' : 'Encender'}
-                  </Button>
-                </div>
-              ))}
-          </section>
-        </div>
-      )}
-      <section className={s.bloque}>
-        <Paginacion paginas={paginasF} nombre="fundadores">
-          <h2>Proveedores fundadores</h2>
-        </Paginacion>
-        <p className={b.atenuado}>
-          Comisión propia de 0 % a la general, con su motivo. Se cambia en Negocios.
-        </p>
-        {!fundadores ? null : fundadores.length === 0 ? (
-          <p className={b.vacio}>Todavía no hay fundadores.</p>
+              )}
+            </section>
+          </>
+        )}
+      </section>
+      <section className={s.ajustes} aria-labelledby="fundadores">
+        <header className={s.ajustesCab}>
+          <Paginacion paginas={paginasF} nombre="fundadores">
+            <div className={s.ajusteTexto}>
+              <h2 id="fundadores">Proveedores fundadores</h2>
+              <span>Comisión propia de 0 % a la general, con su motivo.</span>
+            </div>
+          </Paginacion>
+        </header>
+        {!fundadores ? (
+          <div className={b.cargando} aria-busy="true" />
+        ) : fundadores.length === 0 ? (
+          <div className={s.ajusteVacio}>
+            <span>Todavía no hay fundadores. Se marcan desde la ficha de cada negocio.</span>
+            <Link to="/admin/negocios" className={b.cambiar}>
+              Ir a Negocios
+            </Link>
+          </div>
         ) : (
-          <ul className={b.lista}>
-            {paginasF.visibles.map((n) => (
-              <li key={n.id} className={s.fila}>
-                <div className={b.datos}>
-                  <strong>{n.nombre}</strong>
-                  <span>
-                    {n.dueno || n.correo} · desde {formatDate(n.creado)}
-                  </span>
-                </div>
-                <span className={b.estado}>{porciento(n.comision ?? 0)}</span>
-              </li>
-            ))}
-          </ul>
+          paginasF.visibles.map((n) => (
+            <div key={n.id} className={s.ajuste}>
+              <div className={s.ajusteTexto}>
+                <strong>{n.nombre}</strong>
+                <span>
+                  {n.dueno || n.correo} · desde {formatDate(n.creado)}
+                </span>
+              </div>
+              <div className={s.ajusteValor}>
+                <strong>{porciento(n.comision ?? 0)}</strong>
+              </div>
+              <Link to={`/admin/negocios/${n.id}`} className={b.cambiar}>
+                Ver
+              </Link>
+            </div>
+          ))
         )}
       </section>
     </>
