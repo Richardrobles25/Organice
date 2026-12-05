@@ -1233,7 +1233,7 @@ Panel interno para el equipo de ORGANICE para operar y supervisar la plataforma.
 - Finanzas puede darse en **solo lectura**, por ejemplo para el contador: ve todo lo de dinero pero no ejecuta reembolsos, multas ni cupones.
 - Nadie se da un rol a sí mismo. El rol de dueño no se da ni se quita desde la app: solo directo en la base, de acuerdo los dos dueños.
 - Las cuentas del equipo no tienen modo cliente ni modo proveedor; para eso cada persona usa su cuenta personal.
-- La sesión del equipo dura menos que la de los clientes: se cierra sola tras unas horas sin uso. *Propuesta, por confirmar el tiempo.*
+- La sesión del equipo dura menos que la de los clientes: se cierra sola tras 1 hora sin uso (en cualquier pestaña del panel) y la pantalla de entrada dice por qué. Decisión de Ricardo del 05/12/2026.
 - Más adelante el panel se mueve a su propio subdominio (`admin.` del dominio propio), con un acceso previo de Cloudflare que solo deja pasar los correos del equipo. Mientras no exista el dominio, vive en `/admin`.
 
 **Qué hace cada rol** (*propuesta, por confirmar*):
@@ -1243,7 +1243,7 @@ Panel interno para el equipo de ORGANICE para operar y supervisar la plataforma.
 | Crear, cambiar de rol y suspender cuentas del equipo | Sí | No | No |
 | Aprobar negocios y permisos (RF-085) | Sí | Sí | No |
 | Ver documentos del proveedor | Sí | Sí | Solo la constancia fiscal |
-| Suspender usuarios por un tiempo (RF-084) | Sí | Sí | No |
+| Suspender usuarios por un tiempo (RF-084; Soporte, hasta 30 días) | Sí | Sí | No |
 | Bloquear para siempre (RF-084) | Sí | No | No |
 | Leer chats con disputa y resolverla (RF-088) | Sí | Sí | No |
 | Solicitar un reembolso (RF-089) | Sí | Sí | No |

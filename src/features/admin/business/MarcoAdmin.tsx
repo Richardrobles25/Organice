@@ -5,6 +5,7 @@ import logo from '@/shared/assets/img/logo-tinta.png'
 import { nombreRoles, puede, type Permisos } from '../team/api'
 import { Buscador } from '../team/Buscador'
 import { DosPasos } from '../team/DosPasos'
+import { useCierrePorInactividad } from '../team/inactividad'
 import { MODULOS, menuDe } from '../team/modulos'
 import { PermisosEquipo, usePanel } from '../team/usePanel'
 import { leerPermisosPorRevisar, leerSolicitudes } from './api'
@@ -37,6 +38,7 @@ export function MarcoAdmin({
   const [conteos, setConteos] = useState({ solicitudes: 0, permisos: 0 })
   const [menuMovil, setMenuMovil] = useState(false)
   const revisa = !!permisos && conDosPasos === true && puede(permisos, 'aprobar_negocios')
+  useCierrePorInactividad(client, session, !!permisos)
 
   useEffect(() => {
     if (!revisa) return

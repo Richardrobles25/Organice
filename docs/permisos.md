@@ -103,6 +103,7 @@ Se prueba en `supabase/tests/database/20_equipo_interno.test.sql`. Los permisos 
 | `equipo_lista()`, `equipo_invitaciones()`, `revocar_invitacion(invitación)` | Dueño de ORGANICE | Sección Equipo |
 | `aceptar_invitacion()` | Quien recibió la invitación, con su sesión y los dos pasos activos | Su cuenta pasa a ser del equipo con los roles invitados y pierde el modo cliente |
 | `cambiar_roles(cuenta, roles, solo_lectura)`, `suspender_del_equipo(cuenta, motivo)`, `reactivar_en_equipo(cuenta)` | Dueño de ORGANICE, con código reciente | Cambios al equipo; nunca sobre una cuenta de dueño. Suspendida, la cuenta pierde sus permisos al instante |
+| Sanciones a usuarios (`user_sanctions`, RF-084) | Soporte y dueño | Soporte suspende con fecha de fin, como mucho 30 días, y nunca bloquea ni quita un bloqueo; un dueño sí. Lo revisa un disparador en la base (`private.limite_sancion`, migración `20261205000001`) y la sanción siempre queda a nombre de quien la puso |
 | `reiniciar_verificacion(cuenta)` | Dueño de ORGANICE, con código reciente | Lo revisa y lo anota; la función de servidor `equipo` borra los factores de dos pasos de quien perdió su dispositivo |
 | `mis_permisos()` | Cualquier cuenta | Roles, permisos, estado y solo lectura; vacío si no es del equipo. No pide los dos pasos: la app lo usa para saber si pedir el código |
 | `bitacora(filtros)` | Dueño de ORGANICE; Finanzas solo lo de dinero | Lee `audit_logs` |
@@ -131,6 +132,5 @@ Acordado con Nicolás el 02/12/2026. Migración `20261202000002_almacenamiento.s
 ## Pendiente
 
 - Al pasar la 1.11 a la nube: `organiceadmin@gmail.com` queda como dueño. Primero se crean las dos cuentas de dueño (Ricardo y Nicolás, con sus correos) y hasta después se le quita a esa cuenta.
-- Cerrar la sesión del equipo tras 1 hora sin uso y limitar la suspensión de Soporte a 30 días: esperan la confirmación de Nicolás (RF-122).
 - Reportes de chat: no existe tabla; por ahora solo las disputas abren un chat al admin.
 - Que una cuenta suspendida pierda acceso (RF-084, bloque B6).
