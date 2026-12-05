@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { Link } from 'react-router'
 import { useAuth } from '@/features/auth'
 import { Alert, Button, Checkbox, TextField } from '@/shared/components'
 import { formatDate, formatDateTime } from '@/shared/lib/formato'
@@ -270,7 +271,9 @@ function FilaMiembro({
   return (
     <li className={s.fila}>
       <div className={b.datos}>
-        <strong>{nombre}</strong>
+        <Link to={`/admin/equipo/${m.id}`} className={b.nombreEnlace}>
+          {nombre}
+        </Link>
         <span>
           {m.correo} · {nombreRoles(m.roles)}
           {m.soloLectura ? ' (solo lectura)' : ''}

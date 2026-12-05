@@ -106,6 +106,8 @@ Se prueba en `supabase/tests/database/20_equipo_interno.test.sql`. Los permisos 
 | `reiniciar_verificacion(cuenta)` | Dueño de ORGANICE, con código reciente | Lo revisa y lo anota; la función de servidor `equipo` borra los factores de dos pasos de quien perdió su dispositivo |
 | `mis_permisos()` | Cualquier cuenta | Roles, permisos, estado y solo lectura; vacío si no es del equipo. No pide los dos pasos: la app lo usa para saber si pedir el código |
 | `bitacora(filtros)` | Dueño de ORGANICE; Finanzas solo lo de dinero | Lee `audit_logs` |
+| `configuracion_general()` | Finanzas y Dueño de ORGANICE | Comisión general y tarifa de servicio (RF-095) |
+| `cambiar_comision_general(tasa, motivo)`, `cambiar_tarifa_servicio(activa, motivo)` | Dueño de ORGANICE, con código reciente | Cambian `app_settings`; quedan en la bitácora con el antes, el después y el motivo |
 | Rol de Dueño de ORGANICE | Nadie desde la app | Solo con SQL en la base, de acuerdo los dos |
 
 - Las cuentas del equipo no tienen los roles `usuario` ni `proveedor`: no organizan fiestas ni tienen negocio (los disparadores `providers_sin_equipo` y `events_sin_equipo` lo impiden). Las funciones de reserva de Track A deben rechazarlas también con `private.es_del_equipo`.

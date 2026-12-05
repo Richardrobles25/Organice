@@ -25,6 +25,8 @@ function Bitacora() {
   const [registros, setRegistros] = useState<Registro[]>()
   const [accion, setAccion] = useState('')
   const [error, setError] = useState(false)
+  const [elegido, setElegido] = useState<string>()
+  const sel = registros?.find((r) => r.id === elegido) ?? registros?.[0]
 
   useEffect(() => {
     let vigente = true
@@ -66,23 +68,68 @@ function Bitacora() {
       ) : registros.length === 0 ? (
         <p className={b.vacio}>Todavía no hay nada anotado.</p>
       ) : (
-        <ul className={b.lista}>
-          {registros.map((r) => (
-            <li key={r.id} className={s.registro}>
-              <time dateTime={r.cuando}>{formatDateTime(r.cuando)}</time>
-              <div className={b.datos}>
-                <strong>{ACCIONES[r.accion] ?? r.accion}</strong>
-                <span>
-                  {r.nombre || r.correo || 'Sistema'}
-                  {r.roles.length > 0 ? ` · ${nombreRoles(r.roles)}` : ''}
-                </span>
-                {detalle(r) && <span>{detalle(r)}</span>}
-              </div>
-            </li>
-          ))}
-        </ul>
+        <div className={s.bitacora}>
+          <ul className={b.lista}>
+            {registros.map((r) => (
+              <li key={r.id}>
+                <button
+                  type="button"
+                  className={s.registro}
+                  aria-pressed={r.id === sel?.id}
+                  onClick={() => setElegido(r.id)}
+                >
+                  <time dateTime={r.cuando}>{formatDateTime(r.cuando)}</time>
+                  <div className={b.datos}>
+                    <strong>{ACCIONES[r.accion] ?? r.accion}</strong>
+                    <span>
+                      {r.nombre || r.correo || 'Sistema'}
+                      {r.roles.length > 0 ? ` · ${nombreRoles(r.roles)}` : ''}
+                    </span>
+                    {detalle(r) && <span>{detalle(r)}</span>}
+                  </div>
+                </button>
+              </li>
+            ))}
+          </ul>
+          {sel && <AntesDespues r={sel} />}
+        </div>
       )}
     </>
+  )
+}
+
+/** El registro elegido con el antes y el después de cada campo que cambió. */
+function AntesDespues({ r }: { r: Registro }) {
+  const campos = [...new Set([...Object.keys(r.antes ?? {}), ...Object.keys(r.despues ?? {})])]
+  const texto = (v: unknown) =>
+    v === null || v === undefined ? '·' : typeof v === 'object' ? JSON.stringify(v) : String(v)
+  return (
+    <aside className={s.tarjetaPanel} aria-label="Antes y después">
+      <h2 className={s.etiquetaPanel}>{ACCIONES[r.accion] ?? r.accion}</h2>
+      <p className={b.atenuado}>
+        {r.nombre || r.correo || 'Sistema'}
+        {r.roles.length ? ` · ${nombreRoles(r.roles)}` : ''} · {formatDateTime(r.cuando)}
+      </p>
+      {campos.length === 0 ? (
+        <p className={b.atenuado}>Este registro no guarda cambios de campos.</p>
+      ) : (
+        <>
+          <div className={s.cambio}>
+            <strong>Campo</strong>
+            <strong>Antes</strong>
+            <strong>Después</strong>
+          </div>
+          {campos.map((c) => (
+            <div key={c} className={s.cambio}>
+              <span>{c}</span>
+              <span>{texto(r.antes?.[c])}</span>
+              <span>{texto(r.despues?.[c])}</span>
+            </div>
+          ))}
+        </>
+      )}
+      <p className={b.atenuado}>Nadie puede editar ni borrar este registro.</p>
+    </aside>
   )
 }
 
