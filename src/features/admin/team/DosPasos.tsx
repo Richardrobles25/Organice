@@ -75,6 +75,22 @@ export function DosPasos({ alTerminar }: { alTerminar?: () => void }) {
     if (error) {
       setIntento((n) => n + 1)
       setCodigo('')
+      // El factor ya no existe (por ejemplo, se abrió el alta en otra pestaña): se prepara uno nuevo y
+      // hay que volver a escanear.
+      if ((error as { code?: string }).code === 'mfa_factor_not_found') {
+        preparaciones.delete(client)
+        try {
+          const listo = await preparar(client)
+          setFactor(listo.factor)
+          setAlta(listo.alta)
+          setError(
+            'El código QR cambió. Borra ORGANICE de tu app de verificación y escanea el código nuevo.',
+          )
+        } catch {
+          setError('No pudimos preparar la verificación. Recarga la página.')
+        }
+        return
+      }
       setError('Ese código no es correcto o ya cambió. Escribe el que aparece ahora en tu app.')
       return
     }
