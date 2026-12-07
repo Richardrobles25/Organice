@@ -154,7 +154,7 @@ erDiagram
 |---|---|---|---|---|
 | `resources` | B | Lo que se puede ocupar: un salón, un jardín, un equipo de catering. Si un proveedor puede atender 2 eventos a la vez, tiene 2 recursos. | provider_id, name, active | 64, 68 |
 | `service_resources` | B | Qué recursos sirven para cada servicio. | service_id, resource_id | 62, 64 |
-| `shifts` | B | Turnos que define cada proveedor. | provider_id, name, start_time, end_time | 21, 67 |
+| `shifts` | B | Turnos que define cada proveedor. Al aprobarse el negocio nace con dos: matutino (10:00-15:00) y vespertino (18:00-01:00). | provider_id, name, start_time, end_time | 21, 67 |
 | `availability` | B | Bloqueos recurrentes y cierres (p. ej. cerrado los lunes). | resource_id, weekday, shift_id, from_date, to_date | 64 |
 | `resource_slots` | Compartida | Cada rango de tiempo ocupado. Solo se escribe por funciones (RPC). | resource_id, during (tstzrange)<br>kind (reserva, apartado_temporal, bloqueo, externo)<br>booking_id, expires_at | 13, 21, 31, 32, 64, 68, 70 |
 | `calendar_connections` | B | Google Calendar e iCal. Los tokens van cifrados. | provider_id, type, tokens_enc, ical_url, sync_minutes, last_sync_at | 65, 66 |
