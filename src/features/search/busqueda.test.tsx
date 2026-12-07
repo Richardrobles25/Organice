@@ -22,6 +22,22 @@ const salon = {
 }
 
 let rpc: ReturnType<typeof vi.fn>
+let fotos: { provider_id: string; url: string }[]
+let filtros: unknown[][]
+
+/** La consulta de fotos: encadena filtros y al esperarla devuelve `fotos`. */
+function consultaFotos() {
+  const consulta: Record<string, unknown> = {
+    then: (listo: (r: unknown) => unknown) => listo({ data: fotos, error: null }),
+  }
+  for (const metodo of ['select', 'eq', 'in', 'order']) {
+    consulta[metodo] = (...args: unknown[]) => {
+      if (metodo === 'eq') filtros.push(args)
+      return consulta
+    }
+  }
+  return consulta
+}
 
 function responder(proveedores: unknown[]) {
   rpc.mockImplementation((nombre: string) => {
@@ -62,6 +78,7 @@ function responder(proveedores: unknown[]) {
 function abrir(ruta: string) {
   const client = {
     rpc,
+    from: vi.fn(consultaFotos),
     auth: {
       getSession: vi.fn().mockResolvedValue({ data: { session: null } }),
       onAuthStateChange: vi.fn(() => ({ data: { subscription: { unsubscribe: vi.fn() } } })),
@@ -78,6 +95,8 @@ function abrir(ruta: string) {
 
 beforeEach(() => {
   rpc = vi.fn()
+  fotos = []
+  filtros = []
   sessionStorage.clear()
 })
 
@@ -121,6 +140,19 @@ describe('RF-013 · resultados', () => {
     expect(screen.getByText('$18,000')).toBeInTheDocument()
     // La búsqueda queda guardada para volver a ella.
     expect(ultimaBusqueda()).toEqual({ categoria: 'salones', fecha: DIA, invitados: 150 })
+  })
+
+  it('pone en la tarjeta la foto principal aprobada', async () => {
+    responder([salon])
+    fotos = [
+      { provider_id: '1', url: 'https://fotos.test/principal.jpg' },
+      { provider_id: '1', url: 'https://fotos.test/otra.jpg' },
+    ]
+    abrir(`/buscar?categoria=salones&fecha=${DIA}&invitados=150`)
+    const tarjeta = (await screen.findByRole('link', { name: 'Salón Uno' })).closest('article')!
+    expect(tarjeta.querySelector('img')).toHaveAttribute('src', 'https://fotos.test/principal.jpg')
+    expect(filtros).toContainEqual(['moderation_status', 'aprobado'])
+    expect(filtros).toContainEqual(['services.categories.slug', 'salones'])
   })
 
   it('sin disponibilidad ofrece las fechas cercanas', async () => {

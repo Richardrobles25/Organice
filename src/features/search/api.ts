@@ -12,9 +12,44 @@ export type Resultado = {
   capacity_max: number | null
   price_from: number | string | null
   price_unit: 'fijo' | 'persona' | 'hora' | 'dia' | null
+  /** Foto principal de un servicio suyo de la categoría; la agrega `conFotos`. */
+  photo?: string
 }
 
 export type FechaCercana = { day: string; free_count: number }
+
+/**
+ * Pone a cada proveedor su foto: la principal de un servicio publicado de esa categoría.
+ * Solo las aprobadas (el dueño y administración también leen las pendientes, así que se filtra).
+ * Si las fotos fallan, los resultados se enseñan igual.
+ */
+async function conFotos(client: SupabaseClient, categoria: string, proveedores: Resultado[]) {
+  if (!proveedores.length) return proveedores
+  try {
+    const { data, error } = await client
+      .from('media')
+      .select('provider_id, url, services!inner(active, categories!inner(slug))')
+      .eq('type', 'foto')
+      .eq('moderation_status', 'aprobado')
+      .eq('services.active', true)
+      .eq('services.categories.slug', categoria)
+      .in(
+        'provider_id',
+        proveedores.map((p) => p.provider_id),
+      )
+      .order('is_main', { ascending: false })
+      .order('position')
+      .order('created_at')
+    if (error) throw error
+    const fotos = new Map<string, string>()
+    for (const f of (data ?? []) as { provider_id: string; url: string }[]) {
+      if (!fotos.has(f.provider_id)) fotos.set(f.provider_id, f.url)
+    }
+    return proveedores.map((p) => ({ ...p, photo: fotos.get(p.provider_id) }))
+  } catch {
+    return proveedores
+  }
+}
 
 export async function buscar(client: SupabaseClient, busqueda: Busqueda) {
   const parametros = {
@@ -29,7 +64,11 @@ export async function buscar(client: SupabaseClient, busqueda: Busqueda) {
   const error = proveedores.error ?? cercanas.error
   if (error) throw error
   return {
-    proveedores: (proveedores.data ?? []) as Resultado[],
+    proveedores: await conFotos(
+      client,
+      busqueda.categoria,
+      (proveedores.data ?? []) as Resultado[],
+    ),
     cercanas: (cercanas.data ?? []) as FechaCercana[],
   }
 }
@@ -58,5 +97,5 @@ export async function libresDeCategoria(client: SupabaseClient, categoria: strin
     p_category: categoria,
   })
   if (error) throw error
-  return (data ?? []) as Resultado[]
+  return conFotos(client, categoria, (data ?? []) as Resultado[])
 }
