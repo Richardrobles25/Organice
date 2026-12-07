@@ -274,6 +274,13 @@ export async function leerBitacora(
 
 /** Cada acción de la bitácora en palabras. */
 export const ACCIONES: Record<string, string> = {
+  privacidad_en_proceso: 'Tomó una solicitud de privacidad',
+  privacidad_exportar: 'Descargó los datos de alguien (Acceso)',
+  privacidad_corregir: 'Corrigió los datos de alguien',
+  privacidad_sin_promociones: 'Apagó las promociones de alguien',
+  privacidad_borrar: 'Borró los datos de alguien',
+  privacidad_resolver: 'Resolvió una solicitud de privacidad',
+  privacidad_rechazar: 'Rechazó una solicitud de privacidad',
   revisar_negocio: 'Revisó un negocio',
   revisar_permiso: 'Revisó un permiso',
   fijar_comision: 'Cambió una comisión',

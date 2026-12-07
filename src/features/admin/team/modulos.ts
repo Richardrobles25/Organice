@@ -77,6 +77,14 @@ export const MODULOS: Modulo[] = [
     ver: p('atender_clientes'),
   },
   {
+    id: 'privacidad',
+    label: 'Privacidad',
+    href: '/admin/privacidad',
+    grupo: 'Clientes',
+    ver: p('atender_privacidad'),
+  },
+
+  {
     id: 'reservas',
     label: 'Reservas',
     href: pendiente('reservas'),
