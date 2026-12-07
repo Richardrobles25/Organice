@@ -274,6 +274,7 @@ export async function leerBitacora(
 
 /** Cada acción de la bitácora en palabras. */
 export const ACCIONES: Record<string, string> = {
+  agregar_nota: 'Escribió una nota interna',
   privacidad_en_proceso: 'Tomó una solicitud de privacidad',
   privacidad_exportar: 'Descargó los datos de alguien (Acceso)',
   privacidad_corregir: 'Corrigió los datos de alguien',
