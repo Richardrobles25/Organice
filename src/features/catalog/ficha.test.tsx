@@ -126,6 +126,19 @@ describe('RF-020 · ficha', () => {
     expect(screen.getByRole('link', { name: /10\/03\/2031 · vespertino/ })).toBeInTheDocument()
   })
 
+  it('en la app publicada no enseña datos inventados', async () => {
+    vi.stubEnv('DEV', false)
+    try {
+      abrir('/negocio/salon-uno', { providers: negocio })
+      expect(await screen.findByText('Todavía no hay reseñas.')).toBeInTheDocument()
+      expect(screen.queryByText('Ejemplo')).not.toBeInTheDocument()
+      expect(screen.queryByText(/58 eventos/)).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Tour virtual 360°' })).not.toBeInTheDocument()
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
   it('abre las fotos en grande', async () => {
     abrir('/negocio/salon-uno', { providers: negocio })
     await userEvent.click(await screen.findByRole('button', { name: 'Ver foto 1 de 1' }))

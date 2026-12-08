@@ -1,8 +1,10 @@
 // Partes de la ficha que ya están en el Figma pero todavía no funcionan: se ven, no hacen nada.
-// Los datos inventados llevan la etiqueta "Ejemplo". Cada bloque que llegue reemplaza la suya.
+// Los datos inventados llevan la etiqueta "Ejemplo" y solo salen en local (ver ejemplos.ts).
+// Cada bloque que llegue reemplaza la suya.
 import { useState } from 'react'
 import { Button, Checkbox, Icon } from '@/shared/components'
 import type { Foto } from './api'
+import { verEjemplos } from './ejemplos'
 import s from './ficha.module.css'
 
 export function Ejemplo() {
@@ -144,9 +146,11 @@ export function Organizador({ nombre }: { nombre: string }) {
       <section className={`${s.caja} ${s.organizador}`}>
         <span className={s.sobre}>Organizado por</span>
         <h2>{nombre}</h2>
-        <p>
-          58 eventos realizados · responde en menos de 1 hora. <Ejemplo />
-        </p>
+        {verEjemplos() && (
+          <p>
+            58 eventos realizados · responde en menos de 1 hora. <Ejemplo />
+          </p>
+        )}
         <Button fullWidth>Enviar mensaje por el chat</Button>
       </section>
       <section className={s.caja}>

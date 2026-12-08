@@ -13,6 +13,7 @@ import { Alert, Button, Icon } from '@/shared/components'
 import { formatDate, formatMoney, todayIn } from '@/shared/lib/formato'
 import { cargarFicha, type Ficha, type Servicio, type TurnoDia, type Unidad } from './api'
 import { Disponibilidad } from './Disponibilidad'
+import { verEjemplos } from './ejemplos'
 import {
   AccionesTitulo,
   ConoceElLugar,
@@ -152,10 +153,12 @@ function Contenido({ ficha }: { ficha: Ficha }) {
               <img src={f.url} alt="" loading={i ? 'lazy' : 'eager'} />
             </button>
           ))}
-          <div className={s.pastillas}>
-            <button type="button">Ver video del lugar</button>
-            <button type="button">Tour virtual 360°</button>
-          </div>
+          {verEjemplos() && (
+            <div className={s.pastillas}>
+              <button type="button">Ver video del lugar</button>
+              <button type="button">Tour virtual 360°</button>
+            </div>
+          )}
           <button type="button" className={s.verTodas} onClick={() => setVisor(0)}>
             {fotos.length === 1 ? 'Ver la foto' : `Ver las ${fotos.length} fotos`}
           </button>
@@ -230,9 +233,19 @@ function Contenido({ ficha }: { ficha: Ficha }) {
             </section>
           )}
 
-          <ConoceElLugar fotos={fotos} />
-          <ServiciosExtra />
-          <Resenas />
+          {verEjemplos() ? (
+            <>
+              <ConoceElLugar fotos={fotos} />
+              <ServiciosExtra />
+              <Resenas />
+            </>
+          ) : (
+            <section className={s.caja}>
+              <h2>Reseñas</h2>
+              <p>Solo opinan clientes que apartaron por ORGANICE.</p>
+              <p>Todavía no hay reseñas.</p>
+            </section>
+          )}
         </div>
 
         <aside className={s.derecha}>
@@ -266,7 +279,7 @@ function Contenido({ ficha }: { ficha: Ficha }) {
           </section>
           <DondeQueda colonia={ficha.colonia} />
           <QuePreguntar />
-          <Frecuentes />
+          {verEjemplos() && <Frecuentes />}
         </aside>
       </div>
 
