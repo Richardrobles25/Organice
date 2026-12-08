@@ -1,0 +1,372 @@
+/* RF-016 y RF-017 · Barra de filtros y orden (Figma, "Resultados · lista"). */
+.barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--espacio-3);
+  margin-bottom: var(--espacio-5);
+}
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.orden {
+  margin-left: auto;
+}
+
+.desplegable {
+  position: relative;
+}
+
+.pastilla {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-2);
+  min-height: 42px;
+  padding: 0 18px;
+  background: var(--color-blanco);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-pildora);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 6%);
+  color: var(--color-tinta);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background var(--mov-rapido),
+    border-color var(--mov-rapido);
+}
+
+.pastilla:hover,
+.pastilla[aria-expanded='true'] {
+  border-color: var(--color-tinta);
+}
+
+.pastilla[data-activo] {
+  background: var(--color-tinta);
+  border-color: var(--color-tinta);
+  color: var(--color-blanco);
+}
+
+.pastilla strong {
+  font-weight: 600;
+}
+
+.tenue {
+  color: var(--color-atenuado);
+}
+
+.quitar,
+.limpiar {
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--color-tinta);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.quitar {
+  min-height: 42px;
+  padding-inline: var(--espacio-2);
+}
+
+.velo {
+  display: none;
+}
+
+.cuadro {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 0;
+  z-index: 25;
+  width: 360px;
+  max-width: calc(100vw - 32px);
+  padding: var(--espacio-5);
+  background: var(--color-blanco);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-tarjeta);
+  box-shadow: var(--sombra-flotante);
+  animation: var(--anim-aparecer) var(--mov-rapido) var(--curva-suave);
+}
+
+.cuadro[data-derecha] {
+  right: 0;
+  left: auto;
+  width: 300px;
+  padding: var(--espacio-2);
+}
+
+.tituloCuadro {
+  margin-bottom: var(--espacio-3);
+  font-family: var(--fuente-texto);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.tituloCuadro[data-oculto] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.nota {
+  margin-bottom: var(--espacio-4);
+  color: var(--color-secundario);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.casillas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-3);
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.opciones {
+  display: flex;
+  flex-direction: column;
+}
+
+.opcion {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-3);
+  min-height: 44px;
+  padding: 0 var(--espacio-3);
+  border-radius: 10px;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.opcion:hover,
+.opcion:has(input:checked) {
+  background: var(--color-fondo-claro);
+}
+
+.opcion:has(input:checked) {
+  font-weight: 600;
+}
+
+.opcion input {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  border: 1.5px solid var(--color-no-disponible);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.opcion input:checked {
+  border: 2px solid var(--color-tinta);
+  background: radial-gradient(var(--color-tinta) 0 4px, transparent 4.5px);
+}
+
+.opcion input:focus-visible {
+  outline: 2px solid var(--color-tinta);
+  outline-offset: 2px;
+}
+
+.pie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-3);
+  margin-top: var(--espacio-4);
+  padding-top: var(--espacio-4);
+  border-top: 1px solid var(--color-borde);
+}
+
+/* Dos perillas sobre la misma barra: cada una es un control deslizante encimado. */
+.rango {
+  position: relative;
+  height: 24px;
+  margin: var(--espacio-2) 0 var(--espacio-5);
+}
+
+.rango::before,
+.rango::after {
+  content: '';
+  position: absolute;
+  top: 9px;
+  height: 6px;
+  border-radius: 3px;
+}
+
+.rango::before {
+  inset-inline: 0;
+  background: var(--color-borde);
+}
+
+.rango::after {
+  left: var(--desde);
+  right: calc(100% - var(--hasta));
+  background: var(--color-tinta);
+}
+
+.rango input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 24px;
+  margin: 0;
+  background: none;
+  appearance: none;
+  -webkit-appearance: none;
+  pointer-events: none;
+}
+
+.rango input::-webkit-slider-runnable-track {
+  background: none;
+}
+
+.rango input::-moz-range-track {
+  background: none;
+}
+
+.rango input::-webkit-slider-thumb {
+  width: 24px;
+  height: 24px;
+  background: var(--color-blanco);
+  border: 3px solid var(--color-tinta);
+  border-radius: 50%;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: grab;
+  pointer-events: auto;
+}
+
+.rango input::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  background: var(--color-blanco);
+  border: 3px solid var(--color-tinta);
+  border-radius: 50%;
+  cursor: grab;
+  pointer-events: auto;
+}
+
+.rango input:focus-visible {
+  outline: none;
+}
+
+.rango input:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid var(--color-tinta);
+  outline-offset: 2px;
+}
+
+.cuadros {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--espacio-3);
+}
+
+.cuadroPrecio {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 14px;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-campo);
+}
+
+.cuadroPrecio:focus-within {
+  border-color: var(--color-tinta);
+}
+
+.cuadroPrecio span {
+  color: var(--color-atenuado);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.cuadroPrecio input {
+  width: 100%;
+  padding: 0;
+  background: none;
+  border: 0;
+  outline: none;
+  color: var(--color-tinta);
+  font: inherit;
+  font-size: 16px;
+}
+
+.aviso {
+  margin-bottom: var(--espacio-4);
+}
+
+@media (max-width: 899px) {
+  /* En celular la barra se desliza de lado y los cuadros suben desde abajo. */
+  .barra {
+    flex-wrap: nowrap;
+    margin-inline: calc(var(--espacio-4) * -1);
+    padding: 2px var(--espacio-4);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .barra::-webkit-scrollbar {
+    display: none;
+  }
+
+  .filtros {
+    flex-wrap: nowrap;
+  }
+
+  .desplegable {
+    position: static;
+  }
+
+  .velo {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    background: rgb(0 0 0 / 40%);
+  }
+
+  .cuadro,
+  .cuadro[data-derecha] {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 100;
+    width: auto;
+    max-width: none;
+    max-height: 80svh;
+    padding: var(--espacio-5) var(--espacio-4) calc(var(--espacio-5) + env(safe-area-inset-bottom));
+    overflow-y: auto;
+    border: 0;
+    border-radius: var(--radio-tarjeta) var(--radio-tarjeta) 0 0;
+    animation-name: var(--anim-subir);
+    animation-duration: var(--mov-medio);
+  }
+
+  .tituloCuadro[data-oculto] {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    padding-inline: var(--espacio-3);
+  }
+}
