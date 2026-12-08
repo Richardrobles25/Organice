@@ -31,6 +31,7 @@ import {
 import { EventoPage, MisEventosPage } from '@/features/events'
 import { Navigate, type RouteObject } from 'react-router'
 import { FichaPage } from '@/features/catalog'
+import { CompartidosPage, FavoritosPage } from '@/features/favorites'
 import {
   CorreoConfirmadoPage,
   IniciarSesionPage,
@@ -78,6 +79,9 @@ export const routes: RouteObject[] = [
   { path: '/categorias', element: <CategoriasPage /> },
   // Bloque A1 · Ficha del proveedor y su calendario (RF-020, RF-021)
   { path: '/negocio/:slug', element: <FichaPage /> },
+  // Bloque A1 · Favoritos (RF-026)
+  { path: '/favoritos', element: <FavoritosPage /> },
+  { path: '/favoritos/compartidos/:codigo', element: <CompartidosPage /> },
   // Cimiento 1.6 · Acceso (RF-001, RF-004, RF-006, RF-007, RF-009)
   { path: '/registro', element: <RegistroPage /> },
   { path: '/iniciar-sesion', element: <IniciarSesionPage /> },

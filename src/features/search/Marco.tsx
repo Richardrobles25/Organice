@@ -1,6 +1,7 @@
 // Encabezado y pestañas que comparten las pantallas de búsqueda (RF-013 y RF-014).
 import { useCallback, useState } from 'react'
 import { useAuth } from '@/features/auth'
+import { AvisosFavoritos } from '@/features/favorites'
 import { useCuentaProveedor } from '@/features/provider'
 import { AppHeader, BottomNav } from '@/shared/components'
 import { PanelBusqueda } from './PanelBusqueda'
@@ -43,19 +44,19 @@ export function Encabezado() {
         }
       />
       {buscando && <PanelBusqueda onCerrar={cerrar} />}
+      <AvisosFavoritos />
     </>
   )
 }
 
-export function Pestanas() {
-  return (
-    <BottomNav
-      tabs={[
-        { label: 'Explorar', href: '/', icon: 'search', active: true },
-        { label: 'Favoritos', href: '/favoritos', icon: 'heart' },
-        { label: 'Reservas', href: '/reservas', icon: 'calendar' },
-        { label: 'Perfil', href: '/cuenta', icon: 'user' },
-      ]}
-    />
-  )
+const PESTANAS = [
+  { label: 'Explorar', href: '/', icon: 'search' },
+  { label: 'Favoritos', href: '/favoritos', icon: 'heart' },
+  { label: 'Reservas', href: '/reservas', icon: 'calendar' },
+  { label: 'Perfil', href: '/cuenta', icon: 'user' },
+] as const
+
+/** Pestañas de abajo en celular; `activa` es la dirección de la que está marcada. */
+export function Pestanas({ activa = '/' }: { activa?: (typeof PESTANAS)[number]['href'] }) {
+  return <BottomNav tabs={PESTANAS.map((p) => ({ ...p, active: p.href === activa }))} />
 }

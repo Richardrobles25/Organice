@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '@/features/auth'
+import { useFavoritos } from '@/features/favorites'
 import { Alert, Button, ProviderCard } from '@/shared/components'
 import { formatMoney } from '@/shared/lib/formato'
 import { aFicha, ultimaBusqueda } from './busqueda'
@@ -16,6 +17,7 @@ type Estado = { clave: string; hallazgos?: Hallazgo[]; total?: number }
 
 export function ResultadosTexto({ texto }: { texto: string }) {
   const { client } = useAuth()
+  const { esFavorito, alternar } = useFavoritos()
   const [intento, setIntento] = useState(0)
   const [estado, setEstado] = useState<Estado>()
   const [ultima] = useState(ultimaBusqueda)
@@ -93,6 +95,10 @@ export function ResultadosTexto({ texto }: { texto: string }) {
                 rating={h.rating_avg === null ? undefined : Number(h.rating_avg)}
                 premium={h.premium}
                 photo={h.photo ?? undefined}
+                favorite={esFavorito(h.provider_id)}
+                onToggleFavorite={() =>
+                  alternar({ id: h.provider_id, name: h.name, photo: h.photo })
+                }
               />
             </li>
           ))}
