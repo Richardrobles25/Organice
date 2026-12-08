@@ -223,3 +223,14 @@
     display: none;
   }
 }
+
+/* Botón a la derecha del encabezado (Nuevo aviso, Nuevo caso), sin estirarse. */
+.botonCab {
+  justify-self: end;
+}
+
+/* Tarjetas de datos con texto (no números grandes), como las de un caso. */
+.kpisTexto strong {
+  font-size: 17px;
+  line-height: 1.3;
+}

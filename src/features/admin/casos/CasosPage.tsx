@@ -76,7 +76,9 @@ function Casos() {
             responsable y plazo de respuesta.
           </p>
         </div>
-        <Button onClick={() => setNuevo(true)}>Nuevo caso</Button>
+        <Button className={t.botonCab} onClick={() => setNuevo(true)}>
+          Nuevo caso
+        </Button>
       </header>
       {error && <Alert type="error" title="No pudimos cargar los casos." />}
       {nuevo && <NuevoCaso alCancelar={() => setNuevo(false)} />}

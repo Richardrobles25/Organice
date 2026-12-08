@@ -136,7 +136,12 @@ function Reportes() {
                   {ESTADO[r.estado]}
                 </span>
               </span>
-              <button type="button" className={t.ver} onClick={() => setElegido(r.id)}>
+              <button
+                type="button"
+                className={t.ver}
+                aria-label={`Ver el reporte de ${r.nombre ?? 'sin nombre'}`}
+                onClick={() => setElegido(r.id)}
+              >
                 Ver
               </button>
             </div>

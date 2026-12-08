@@ -69,7 +69,9 @@ function Avisos() {
             notificaciones y cada uno queda en la bitácora.
           </p>
         </div>
-        <Button onClick={() => navigate('/admin/avisos/nuevo')}>Nuevo aviso</Button>
+        <Button className={t.botonCab} onClick={() => navigate('/admin/avisos/nuevo')}>
+          Nuevo aviso
+        </Button>
       </header>
       {mandado !== undefined && (
         <Alert type="success" title={`Mandaste el aviso a ${personas(mandado)}.`} duracion={4000} />

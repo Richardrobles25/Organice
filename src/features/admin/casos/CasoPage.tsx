@@ -144,7 +144,7 @@ function UnCaso() {
         </span>
       </header>
 
-      <div className={e.kpis}>
+      <div className={`${e.kpis} ${t.kpisTexto}`}>
         <div className={e.kpi}>
           <span>Persona</span>
           <strong>{persona}</strong>

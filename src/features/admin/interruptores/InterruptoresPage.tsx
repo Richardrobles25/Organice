@@ -172,6 +172,7 @@ function Interruptores() {
                 <button
                   type="button"
                   className={t.ver}
+                  aria-label={`${f.encendido ? 'Apagar' : 'Encender'} ${QUE[f.clave].nombre}`}
                   onClick={() => {
                     setEditando(f)
                     setMotivo('')

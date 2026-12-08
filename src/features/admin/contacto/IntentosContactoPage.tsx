@@ -195,7 +195,12 @@ function Intentos() {
                 </span>
               </span>
               {p.sin_revisar > 0 ? (
-                <button type="button" className={t.ver} onClick={() => setElegida(p.persona)}>
+                <button
+                  type="button"
+                  className={t.ver}
+                  aria-label={`Revisar a ${p.nombre ?? 'esta persona'}`}
+                  onClick={() => setElegida(p.persona)}
+                >
                   Revisar
                 </button>
               ) : (
