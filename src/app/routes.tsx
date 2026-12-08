@@ -19,6 +19,7 @@ import { AvisosPage, NuevoAvisoPage } from '@/features/admin/avisos'
 import { InterruptoresPage } from '@/features/admin/interruptores'
 import { ReportesUsuariosPage } from '@/features/admin/reportes'
 import { CasoPage, CasosPage } from '@/features/admin/casos'
+import { IntentosContactoPage } from '@/features/admin/contacto'
 import { NotificacionesPage } from '@/features/notifications'
 import { Navigate, type RouteObject } from 'react-router'
 import {
@@ -26,6 +27,7 @@ import {
   IniciarSesionPage,
   NuevaContrasenaPage,
   PerfilPage,
+  PrivacidadCuentaPage,
   PrivacidadPage,
   RecuperarPage,
   RegistroPage,
@@ -73,6 +75,7 @@ export const routes: RouteObject[] = [
   { path: '/recuperar', element: <RecuperarPage /> },
   { path: '/recuperar/nueva', element: <NuevaContrasenaPage /> },
   { path: '/cuenta', element: <PerfilPage /> },
+  { path: '/cuenta/privacidad', element: <PrivacidadCuentaPage /> },
   { path: '/terminos', element: <TerminosPage /> },
   { path: '/notificaciones', element: <NotificacionesPage /> },
   // Bloque B1 · Página para proveedores y registro de su negocio (RF-056)
@@ -99,6 +102,7 @@ export const routes: RouteObject[] = [
   { path: '/admin/interruptores', element: <InterruptoresPage /> },
   { path: '/admin/reportes-usuarios', element: <ReportesUsuariosPage /> },
   { path: '/admin/casos', element: <CasosPage /> },
+  { path: '/admin/intentos-de-contacto', element: <IntentosContactoPage /> },
   { path: '/admin/casos/:id', element: <CasoPage /> },
   { path: '/equipo/bienvenida', element: <BienvenidaEquipoPage /> },
   { path: '/proveedor', element: <InicioProveedorPage /> },

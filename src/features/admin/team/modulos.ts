@@ -113,6 +113,13 @@ export const MODULOS: Modulo[] = [
     ver: p('moderar'),
   },
   {
+    id: 'contacto',
+    label: 'Intentos de contacto',
+    href: '/admin/intentos-de-contacto',
+    grupo: 'Contenido',
+    ver: p('moderar'),
+  },
+  {
     id: 'denuncias',
     label: 'Reportes de usuarios',
     href: '/admin/reportes-usuarios',

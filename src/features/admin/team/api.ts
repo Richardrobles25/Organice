@@ -281,6 +281,7 @@ export const ACCIONES: Record<string, string> = {
   cambiar_interruptor: 'Encendió o apagó una función',
   resolver_reporte: 'Revisó un reporte de usuario',
   crear_caso: 'Abrió un caso de soporte',
+  revisar_intentos_contacto: 'Revisó intentos de contacto en el chat',
   privacidad_exportar: 'Descargó los datos de alguien (Acceso)',
   privacidad_corregir: 'Corrigió los datos de alguien',
   privacidad_sin_promociones: 'Apagó las promociones de alguien',
