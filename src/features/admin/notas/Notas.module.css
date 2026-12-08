@@ -1,0 +1,85 @@
+/* Pieza 1.11 · Notas internas (Figma · "Dueño · Ficha de un negocio · notas y salud"). */
+.nueva {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.nueva textarea {
+  min-height: 76px;
+  padding: 12px 14px;
+  background: var(--color-blanco);
+  border: 1px solid var(--color-borde);
+  border-radius: 10px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--color-tinta);
+  resize: vertical;
+}
+
+.nueva textarea:focus {
+  border-color: var(--color-tinta);
+  outline: none;
+}
+
+.pie {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
+.error {
+  font-size: 13px;
+  color: var(--color-ocupado);
+}
+
+.vacia {
+  font-size: 14px;
+  color: var(--color-secundario);
+}
+
+.lista {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.nota {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border: 1px solid var(--color-borde);
+  border-radius: 14px;
+}
+
+.cab {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.cab strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.cab small {
+  font-size: 12px;
+  color: var(--color-atenuado);
+}
+
+.nota p {
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
