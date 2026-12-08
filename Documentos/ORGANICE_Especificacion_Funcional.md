@@ -3,7 +3,9 @@
 *Documento de referencia para desarrollo del sistema*
 **Marketplace de servicios para eventos y fiestas**
 
-Autor: Nicolás · Tepic, Nayarit · Abril 2026 · *Versión 1.4 (actualizada el 02/12/2026)*
+Autor: Nicolás · Tepic, Nayarit · Abril 2026 · *Versión 1.5 (actualizada el 04/12/2026)*
+
+> **Cambios de la versión 1.5:** roles del equipo interno (decisión de Ricardo y Nicolás del 04/12/2026). El rol único de administrador se divide en **Dueño** (solo Ricardo y Nicolás), **Soporte** (atiende clientes y proveedores, sin ver dinero) y **Finanzas** (cobros, reembolsos, pagos a proveedores, facturas y reportes). Las cuentas del equipo van aparte de las personales, se crean solo por invitación de un dueño y usan verificación en dos pasos obligatoria (RF-008). Cada requisito de administración dice qué rol lo hace (RF-082 a RF-100) y hay tres nuevos: roles y permisos internos (RF-122), equipo (RF-123) y bitácora para los dueños (RF-124). Se quitó el 4 % del plan Premium de RF-095. Lo marcado **propuesta, por confirmar** espera la revisión de los dos.
 
 > **Cambios de la versión 1.4:** alta del proveedor en dos niveles (decisión de Ricardo, pendiente de confirmar con Nicolás y con un abogado y un contador). El **negocio** es la marca: su perfil de proveedor, que puede ser una sola persona con un solo servicio; al registrarlo se elige persona física o moral y se piden solo documentos de identidad y fiscales (RF-056, RF-057). Los **permisos** dependen de la categoría de cada **servicio** y se piden al publicarlo; el servicio no se publica hasta que administración los aprueba (RF-062, RF-085). La CLABE se pide al conectar la pasarela, no en el registro. Tras la aprobación: aviso, confeti y recorrido guiado (RF-056).
 
@@ -21,7 +23,7 @@ Autor: Nicolás · Tepic, Nayarit · Abril 2026 · *Versión 1.4 (actualizada el
 2. [Módulo de Autenticación y Cuentas](#2-módulo-de-autenticación-y-cuentas) — RF-001 a RF-012
 3. [Módulo de Usuarios Finales (Organizadores)](#3-módulo-de-usuarios-finales-organizadores) — RF-013 a RF-055
 4. [Módulo de Proveedores](#4-módulo-de-proveedores) — RF-056 a RF-081, RF-120 y RF-121
-5. [Módulo de Administración (Backoffice)](#5-módulo-de-administración-backoffice) — RF-082 a RF-100
+5. [Módulo de Administración (Backoffice)](#5-módulo-de-administración-backoffice) — RF-082 a RF-100 y RF-122 a RF-124
 6. [Funcionalidades del Sistema (Backend)](#6-funcionalidades-del-sistema-backend) — RF-101 a RF-119
 7. [Requerimientos No Funcionales](#7-requerimientos-no-funcionales)
 8. [Organización del Desarrollo por Módulos](#8-organización-del-desarrollo-por-módulos)
@@ -41,12 +43,17 @@ ORGANICE es un marketplace digital que conecta a personas que organizan eventos 
 
 ### 1.3 Tipos de usuarios del sistema
 
-El sistema atiende a cuatro tipos de usuarios con permisos y funcionalidades diferentes:
+El sistema atiende a tres tipos de usuarios externos y a un equipo interno, con permisos y funcionalidades diferentes:
 
-- **Usuario Final** (Organizador de eventos): busca, compara y reserva servicios.
-- **Proveedor**: publica sus servicios, gestiona disponibilidad y responde a reservas.
-- **Administrador** (Nicolás y equipo): supervisa la plataforma, resuelve disputas.
 - **Visitante** (no registrado): navega el catálogo pero no puede reservar hasta registrarse.
+- **Usuario Final** (Organizador de eventos): busca, compara y reserva servicios.
+- **Proveedor**: publica sus servicios, gestiona disponibilidad y responde a reservas. Es la misma cuenta del usuario en "modo proveedor" (RF-056).
+- **Equipo interno** (administración), con tres roles (RF-122):
+  - **Dueño** (Ricardo y Nicolás): todo lo de administración, más el equipo (RF-123), la configuración general (RF-095) y la bitácora completa (RF-124).
+  - **Soporte**: atiende a clientes y proveedores (aprobaciones, disputas, suspensiones, moderación, categorías y banners). Nunca ve montos, comisiones ni datos de pago.
+  - **Finanzas**: cobros, reembolsos, pagos a proveedores, multas, facturas de ORGANICE, cupones y reportes. No lee chats ni aprueba o modera.
+
+Las cuentas del equipo interno son solo para trabajar: van aparte de las personales, no organizan fiestas ni tienen negocio, y se crean solo por invitación de un dueño. Las dos cuentas de dueño se crean una sola vez directo en la base, nunca desde la app. En este documento, "administración" es el equipo interno; cada requisito de la sección 5 dice qué rol lo hace.
 
 ### 1.4 Identificación de funcionalidades
 
@@ -139,7 +146,8 @@ Todas las funcionalidades relacionadas con el registro, inicio de sesión y gest
 
 *Capa adicional de seguridad para cuentas sensibles.*
 
-- Opcional para usuarios, obligatorio para proveedores y administradores.
+- Opcional para usuarios, obligatorio para proveedores y para todo el equipo interno (dueño, soporte y finanzas, RF-122). Una cuenta del equipo no entra al panel sin haberla activado.
+- Si alguien del equipo pierde su dispositivo, un dueño le reinicia la verificación y queda en la bitácora (RF-124).
 - Soporte para apps como Google Authenticator, Authy.
 - Códigos de respaldo (10) para uso en caso de perder el dispositivo.
 - Configuración desde ajustes de cuenta.
@@ -882,7 +890,7 @@ Todas las funcionalidades diseñadas para los negocios que ofrecen servicios en 
 - Después de las 24 horas: multa y baja de visibilidad en la búsqueda. **Monto de la multa: por definir** (propuesta: 10% del precio de la reserva, descontado de su siguiente pago).
 - Se calcula la tasa de cancelación de cada proveedor (todas las cancelaciones, incluso las gratuitas). Si supera un umbral configurable (por definir), baja su posición en el ranking.
 - La tasa de cancelación se usa internamente para el ranking, nunca como etiqueta pública (mismo criterio que la tasa de cierre).
-- Cancelaciones repetidas pueden llevar a advertencia o suspensión, decididas por administración.
+- Cancelaciones repetidas pueden llevar a advertencia o suspensión, decididas por Soporte. La multa la aplica Finanzas (RF-122).
 - Toda cancelación del proveedor genera reembolso del 100% al usuario y queda en el registro de auditoría.
 
 ### 4.5 Ingresos y pagos al proveedor
@@ -921,7 +929,7 @@ Todas las funcionalidades diseñadas para los negocios que ofrecen servicios en 
 *Reportar problemas con pagos pendientes.*
 
 - Formulario para reclamar pagos no recibidos.
-- Notificación al equipo ORGANICE.
+- Notificación al equipo ORGANICE; las atiende Finanzas (RF-122).
 - SLA de respuesta: 24 horas hábiles.
 
 ### 4.6 Analíticas del proveedor
@@ -983,13 +991,15 @@ Todas las funcionalidades diseñadas para los negocios que ofrecen servicios en 
 
 ## 5. Módulo de Administración (Backoffice)
 
-Panel interno para el equipo de ORGANICE (Nicolás y colaboradores) para operar y supervisar la plataforma.
+Panel interno para el equipo de ORGANICE para operar y supervisar la plataforma. Cada requisito dice qué rol lo hace (**Rol:**); el permiso se revisa en la base de datos, no solo en la pantalla (RF-122). El dueño puede hacer todo lo de esta sección.
 
 ### 5.1 Gestión de usuarios
 
 #### RF-082 — Listado y búsqueda de usuarios
 
 *Ver, filtrar y buscar todos los usuarios de la plataforma.*
+
+**Rol:** Soporte. Finanzas ve la lista con nombre, correo y RFC, sin teléfono.
 
 - Tabla con filtros: rol (usuario/proveedor), estado (activo/suspendido), fecha de registro.
 - Búsqueda por nombre, email, teléfono.
@@ -998,6 +1008,8 @@ Panel interno para el equipo de ORGANICE (Nicolás y colaboradores) para operar 
 #### RF-083 — Ver detalle de usuario
 
 *Perfil completo de cualquier usuario para el admin.*
+
+**Rol:** Soporte, sin montos: del historial de pagos ve solo el estado (pagado, pendiente, reembolsado). Los montos los ven Finanzas y el dueño. *Propuesta, por confirmar.*
 
 - Datos personales.
 - Historial de reservas.
@@ -1008,6 +1020,8 @@ Panel interno para el equipo de ORGANICE (Nicolás y colaboradores) para operar 
 #### RF-084 — Suspender / bloquear usuario
 
 *Deshabilitar acceso de un usuario problemático.*
+
+**Rol:** Soporte suspende por un tiempo; el bloqueo permanente es solo del dueño. *Propuesta, por confirmar.*
 
 - Suspensión temporal (con fecha de fin).
 - Bloqueo permanente.
@@ -1020,6 +1034,8 @@ Panel interno para el equipo de ORGANICE (Nicolás y colaboradores) para operar 
 #### RF-085 — Aprobación de proveedores nuevos
 
 *Revisar y aprobar solicitudes de registro de proveedores.*
+
+**Rol:** Soporte. Abre los documentos de identidad, fiscales y permisos. Finanzas solo ve la constancia de situación fiscal.
 
 - Dos colas: **solicitudes de negocio** (documentos del nivel 1) y **permisos de servicios** (nivel 2, por servicio o lugar).
 - Vista de documentos subidos (solo administración y el dueño los abren).
@@ -1035,6 +1051,8 @@ Panel interno para el equipo de ORGANICE (Nicolás y colaboradores) para operar 
 
 *Proceso de verificación exhaustiva para el badge premium.*
 
+**Rol:** Soporte (pospuesto junto con el plan Premium).
+
 - Checklist de requisitos: documentos, visita física, referencias.
 - Historial de reseñas.
 - Aprobación del badge.
@@ -1045,6 +1063,8 @@ Panel interno para el equipo de ORGANICE (Nicolás y colaboradores) para operar 
 
 *Todas las reservas de la plataforma en un solo lugar.*
 
+**Rol:** Soporte ve todas las reservas sin montos; Finanzas ve sus montos, comisiones y estado de pago.
+
 - Filtros por: estado, fecha, categoría, proveedor, cliente.
 - Estadísticas: reservas del día, semana, mes.
 - Alertas de reservas en disputa.
@@ -1052,6 +1072,8 @@ Panel interno para el equipo de ORGANICE (Nicolás y colaboradores) para operar 
 #### RF-088 — Resolución de disputas
 
 *Sistema para arbitrar problemas entre usuario y proveedor.*
+
+**Rol:** Soporte arbitra y lee los chats de la disputa. Si la decisión lleva dinero, la pasa a Finanzas para el reembolso (RF-089). Finanzas no lee chats. *Propuesta, por confirmar.*
 
 - Formulario para reportar disputa (ambas partes).
 - Panel del admin con evidencias (chats, fotos, documentos).
@@ -1061,6 +1083,8 @@ Panel interno para el equipo de ORGANICE (Nicolás y colaboradores) para operar 
 #### RF-089 — Reembolsos manuales
 
 *Procesar reembolsos por casos especiales.*
+
+**Rol:** Soporte lo solicita con monto y motivo; Finanzas lo ejecuta en la pasarela. El dueño puede hacer los dos pasos. *Propuesta, por confirmar.*
 
 - Botón "Reembolso manual" en cada reserva.
 - Monto configurable.
@@ -1073,6 +1097,8 @@ Panel interno para el equipo de ORGANICE (Nicolás y colaboradores) para operar 
 
 *Vista de ingresos totales, comisiones, pagos a proveedores.*
 
+**Rol:** Finanzas.
+
 - GMV total (Gross Merchandise Value).
 - Comisiones cobradas.
 - Costo pasarela.
@@ -1082,6 +1108,8 @@ Panel interno para el equipo de ORGANICE (Nicolás y colaboradores) para operar 
 #### RF-091 — Reportes financieros
 
 *Generación de reportes exportables.*
+
+**Rol:** Finanzas. El contador externo no necesita cuenta: recibe estos reportes (RF-119). Si se le da acceso, es Finanzas en solo lectura (RF-122).
 
 - Reporte mensual de ingresos.
 - Reporte de pagos a proveedores.
@@ -1093,6 +1121,8 @@ Panel interno para el equipo de ORGANICE (Nicolás y colaboradores) para operar 
 
 *Cobro automático mensual del Plan Premium.*
 
+**Rol:** Finanzas (pospuesto junto con el plan Premium).
+
 - Cargo recurrente a la tarjeta guardada del proveedor.
 - Emisión de CFDI automática.
 - Manejo de fallas de cobro (3 intentos + suspensión).
@@ -1103,6 +1133,8 @@ Panel interno para el equipo de ORGANICE (Nicolás y colaboradores) para operar 
 
 *Revisar y aprobar reseñas reportadas.*
 
+**Rol:** Soporte.
+
 - Cola de reseñas reportadas, incluidas las calificaciones de proveedores a clientes (RF-120).
 - Ver contexto: reserva, comunicación previa, historial del usuario.
 - Acciones: mantener, editar, eliminar.
@@ -1110,6 +1142,8 @@ Panel interno para el equipo de ORGANICE (Nicolás y colaboradores) para operar 
 #### RF-094 — Moderación de contenido de proveedores
 
 *Revisar fotos y descripciones de proveedores.*
+
+**Rol:** Soporte.
 
 - Detección automática de contenido inapropiado.
 - Cola de revisión manual.
@@ -1121,7 +1155,9 @@ Panel interno para el equipo de ORGANICE (Nicolás y colaboradores) para operar 
 
 *Ajustes globales del sistema.*
 
-- Comisión por defecto: 7% al proveedor del plan gratuito y 4% al del plan Premium.
+**Rol:** solo el dueño, incluida la comisión de fundadores. *Propuesta, por confirmar.*
+
+- Comisión por defecto: 7 % al proveedor (no hay plan Premium por ahora).
 - Tarifa de servicio al usuario (activable): 3%. Arranca en 0% durante la beta cerrada y se activa en el lanzamiento público. Se muestra como "Tarifa de servicio ORGANICE" en el resumen de pago.
 - Comisión general (7 %) y **comisión propia por negocio** para proveedores fundadores: se pone a mano en Administración · Negocios (de 0 % a la general), con motivo, y queda en la bitácora.
 - Precio del Plan Premium (pospuesto).
@@ -1132,6 +1168,8 @@ Panel interno para el equipo de ORGANICE (Nicolás y colaboradores) para operar 
 
 *Añadir, editar o eliminar categorías y sub-categorías.*
 
+**Rol:** Soporte.
+
 - Estructura jerárquica.
 - Iconos y colores por categoría.
 - Reasignación de proveedores existentes.
@@ -1139,6 +1177,8 @@ Panel interno para el equipo de ORGANICE (Nicolás y colaboradores) para operar 
 #### RF-097 — Cupones y promociones
 
 *Crear códigos de descuento para usuarios.*
+
+**Rol:** Finanzas crea y desactiva cupones; Soporte y el dueño ven los activos.
 
 - Descuento fijo o porcentual.
 - Validez limitada (fechas, número de usos).
@@ -1148,6 +1188,8 @@ Panel interno para el equipo de ORGANICE (Nicolás y colaboradores) para operar 
 #### RF-098 — Gestión de banners y contenido de homepage
 
 *Editar el contenido destacado en la página principal.*
+
+**Rol:** Soporte.
 
 - Banners promocionales.
 - Proveedores destacados.
@@ -1160,6 +1202,8 @@ Panel interno para el equipo de ORGANICE (Nicolás y colaboradores) para operar 
 
 *Métricas clave del negocio.*
 
+**Rol:** las métricas de uso las ve todo el equipo; las de dinero (ticket promedio, ingresos) solo Finanzas y el dueño.
+
 - Usuarios registrados totales / activos.
 - Proveedores totales / activos.
 - Reservas por período.
@@ -1171,9 +1215,68 @@ Panel interno para el equipo de ORGANICE (Nicolás y colaboradores) para operar 
 
 *Tracking del comportamiento del usuario.*
 
+**Rol:** el dueño la configura; todo el equipo ve los informes.
+
 - Eventos personalizados.
 - Embudos de conversión.
 - Origen del tráfico.
+
+### 5.8 Equipo interno
+
+#### RF-122 — Roles y permisos internos
+
+*Qué puede hacer cada persona del equipo de ORGANICE.*
+
+- Tres roles: **Dueño**, **Soporte** y **Finanzas** (ver 1.3). Reemplazan al rol único de administrador.
+- Cada rol es una lista de permisos (por ejemplo `ver_dinero`, `reembolsar`, `aprobar_negocios`, `leer_disputas`, `gestionar_equipo`). Las funciones de la base revisan el permiso y, sin él, responden error: esconder el botón no basta.
+- Una persona puede tener más de un rol (por ejemplo Soporte y Finanzas) solo si un dueño se los da.
+- Finanzas puede darse en **solo lectura**, por ejemplo para el contador: ve todo lo de dinero pero no ejecuta reembolsos, multas ni cupones.
+- Nadie se da un rol a sí mismo. El rol de dueño no se da ni se quita desde la app: solo directo en la base, de acuerdo los dos dueños.
+- Las cuentas del equipo no tienen modo cliente ni modo proveedor; para eso cada persona usa su cuenta personal.
+- La sesión del equipo dura menos que la de los clientes: se cierra sola tras 1 hora sin uso (en cualquier pestaña del panel) y la pantalla de entrada dice por qué. Decisión de Ricardo del 05/12/2026.
+- Más adelante el panel se mueve a su propio subdominio (`admin.` del dominio propio), con un acceso previo de Cloudflare que solo deja pasar los correos del equipo. Mientras no exista el dominio, vive en `/admin`.
+
+**Qué hace cada rol** (*propuesta, por confirmar*):
+
+| Acción | Dueño | Soporte | Finanzas |
+|---|---|---|---|
+| Crear, cambiar de rol y suspender cuentas del equipo | Sí | No | No |
+| Aprobar negocios y permisos (RF-085) | Sí | Sí | No |
+| Ver documentos del proveedor | Sí | Sí | Solo la constancia fiscal |
+| Suspender usuarios por un tiempo (RF-084; Soporte, hasta 30 días) | Sí | Sí | No |
+| Bloquear para siempre (RF-084) | Sí | No | No |
+| Leer chats con disputa y resolverla (RF-088) | Sí | Sí | No |
+| Solicitar un reembolso (RF-089) | Sí | Sí | No |
+| Ejecutar un reembolso (RF-089) | Sí | No | Sí |
+| Aplicar multas a proveedores (RF-121) | Sí | No | Sí |
+| Ver montos, comisiones, pagos y facturas | Sí | No | Sí |
+| Reclamaciones de pagos (RF-076) | Sí | No | Sí |
+| Cupones (RF-097) | Sí | Ver | Sí |
+| Moderar reseñas y contenido (RF-093, RF-094) | Sí | Sí | No |
+| Categorías, banners y requisitos de permisos (RF-096, RF-098, RF-062) | Sí | Sí | No |
+| Comisión general, de fundadores y tarifa de servicio (RF-095) | Sí | No | No |
+| Teléfono y correo de clientes | Sí | Sí | Solo nombre, correo y RFC |
+| Bitácora (RF-124) | Toda | No | Solo la de dinero |
+
+#### RF-123 — Equipo
+
+*Los dueños invitan y administran las cuentas del equipo.*
+
+- Sección **Equipo** en el panel, solo para dueños: lista con nombre, correo, rol, estado y último acceso.
+- **Invitar:** el dueño escribe un correo y elige el rol. La persona recibe un enlace que vence, pone su propia contraseña y activa la verificación en dos pasos antes de entrar. Nadie escribe contraseñas por otro.
+- **Cambiar de rol** y **suspender** al instante; la sesión abierta de esa persona deja de servir.
+- Quien sale del equipo se suspende, no se borra, para que la bitácora siga diciendo quién hizo qué.
+- Reiniciar la verificación en dos pasos de alguien que perdió su dispositivo (RF-008).
+- Cada acción queda en la bitácora.
+
+#### RF-124 — Bitácora del equipo
+
+*Los dueños ven qué hizo cada persona del equipo.*
+
+- Lista de acciones del equipo (RF-112): quién, con qué rol, qué hizo, sobre qué y cuándo, con el antes y el después cuando aplica (por ejemplo, una comisión).
+- Filtros por persona, rol, tipo de acción y fechas.
+- Los dueños la ven completa; Finanzas solo las acciones de dinero.
+- Nadie la edita ni la borra, ni los dueños.
 
 ---
 
@@ -1296,6 +1399,7 @@ Capacidades técnicas del sistema que no son visibles al usuario pero son críti
 - Log de operaciones financieras.
 - Retención mínima: 12 meses.
 - Búsqueda y filtrado de logs.
+- Toda acción del equipo interno queda anotada con quién, qué rol tenía y cuándo. La leen los dueños (RF-124).
 
 ### 6.4 Performance y escalabilidad
 
@@ -1420,7 +1524,7 @@ El sistema se construirá de forma completa, cubriendo todos los módulos descri
 - **Módulo 1: Autenticación y Cuentas** (RF-001 a RF-012) — Registro, login, verificación, recuperación de contraseña, 2FA y gestión de perfil.
 - **Módulo 2: Usuarios Finales** (RF-013 a RF-055) — Búsqueda, ficha de proveedor, Armador de Fiesta Completa, reservas y pagos, chat, reseñas, historial e invitaciones digitales.
 - **Módulo 3: Proveedores** (RF-056 a RF-081, RF-120 y RF-121) — Registro, perfil de negocio, calendario, gestión de reservas, calificación de clientes, ingresos, analíticas y planes de suscripción.
-- **Módulo 4: Administración (Backoffice)** (RF-082 a RF-100) — Gestión de usuarios, proveedores, reservas, finanzas, moderación de contenido, configuración y reportes.
+- **Módulo 4: Administración (Backoffice)** (RF-082 a RF-100 y RF-122 a RF-124) — Gestión de usuarios, proveedores, reservas, finanzas, moderación de contenido, configuración, reportes y el equipo interno con sus roles.
 - **Módulo 5: Backend y Sistema** (RF-101 a RF-119) — Notificaciones, pagos, seguridad, performance, escalabilidad e integraciones.
 
 > 💡 **Sugerencia de trabajo:** aunque el sistema se construye completo, sigue siendo más manejable avanzar módulo por módulo en el orden aquí presentado, ya que cada uno depende parcialmente del anterior (por ejemplo, las reservas requieren autenticación funcionando primero). Usa los RF-XXX para trackear avance en tu herramienta de gestión de tareas.
@@ -1440,10 +1544,11 @@ Definiciones de términos técnicos y de negocio usados en este documento.
 - **OAuth** — Estándar abierto para autorización delegada (login con Google, Facebook).
 - **Webhook** — Notificación HTTP automática que un sistema envía a otro cuando ocurre un evento.
 - **Rate limiting** — Limitación de la cantidad de peticiones por unidad de tiempo.
+- **Equipo interno** — Las personas de ORGANICE que operan el panel, con rol de dueño, soporte o finanzas (RF-122).
 - **Churn rate** — Tasa de abandono. % de proveedores/usuarios que dejan la plataforma en un período.
 
 ---
 
 *— Fin del documento —*
 
-**Total: 121 funcionalidades documentadas**
+**Total: 124 funcionalidades documentadas**

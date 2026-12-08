@@ -2,7 +2,7 @@
 
 **Estado: aprobado por Nicolás y Ricardo (PR #3).** Las migraciones están en `supabase/migrations/` y ya están aplicadas en el proyecto de Supabase en la nube (OrganiceBD).
 
-76 tablas que cubren los 121 requisitos, más 2 propuestas del 02/12/2026 (`permit_requirements` y `provider_permits`, decisión 7). Dueño **A** = Track A, **B** = Track B, **Compartida** = cambios solo con PR de ambos.
+76 tablas que cubren los 124 requisitos, más 2 propuestas del 02/12/2026 (`permit_requirements` y `provider_permits`, decisión 7) y 3 del 04/12/2026 para el equipo interno (`role_permissions`, `staff_members` y `staff_invitations`, decisión 8). Dueño **A** = Track A, **B** = Track B, **Compartida** = cambios solo con PR de ambos.
 
 ## Decisiones
 
@@ -17,6 +17,8 @@ Tomadas por Nicolás y aprobadas por Ricardo (26/11/2026):
 6. **Estado `esperando_pago`:** con proveedores que exigen anticipo, dura 15 minutos con tarjeta o hasta 24 h con OXXO o SPEI, y pasa a `anticipo_pagado` o a `expirada`. La ventana de 24 h del proveedor empieza al recibir el pago.
 
 7. **Alta del proveedor en dos niveles** (propuesta de Ricardo del 02/12/2026, programada en las migraciones 20261203000004 y 20261203000005; falta confirmarla con Nicolás): el negocio (`providers`) es la marca y lleva solo documentos de identidad y fiscales según su tipo de persona (`person_type`); los permisos van por categoría de servicio en `permit_requirements` (editable por administración) y `provider_permits` (lo que sube cada proveedor, por negocio o por lugar, `services.place`). Un servicio con permisos obligatorios se publica solo cuando están aprobados.
+
+8. **Roles del equipo interno** (decisión de Ricardo y Nicolás del 04/12/2026; programadas en la pieza 1.11, migración `20261204000001_equipo_interno.sql`): el rol `admin` de `user_roles` se reemplaza por `dueno`, `soporte` y `finanzas`. Cada rol tiene permisos en `role_permissions`, que es lo que revisan las funciones. Las cuentas del equipo van aparte de las personales y llegan solo por invitación (`staff_invitations`); `staff_members` guarda si están activas o suspendidas.
 
 Siguen por definir en las reglas de negocio (el modelo ya deja el espacio): política de cancelación, monto de la multa, proveedores fundadores y pasarela.
 
@@ -70,12 +72,18 @@ erDiagram
   profiles ||--o{ consents : ""
   profiles ||--o{ privacy_requests : ""
   profiles ||--o{ user_sanctions : ""
+  profiles ||--o| staff_members : ""
+  user_roles }o--o{ role_permissions : ""
+  profiles ||--o{ staff_invitations : invita
 ```
 
 | Tabla | Dueño | Para qué | Columnas principales | RF |
 |---|---|---|---|---|
 | `profiles` | Compartida | Datos de la persona. Al eliminar la cuenta se anonimiza, no se borra. | id = auth.users.id<br>full_name, last_name, phone, phone_verified_at<br>avatar_url, birth_date, favorite_event_type<br>status (activa, suspendida, bloqueada, eliminada) | 1-4, 6-12, 82, 83 |
-| `user_roles` | Compartida | Roles (usuario, proveedor, admin). Aparte de `profiles` para que nadie se lo cambie solo. | profile_id, role | 8, 82 |
+| `user_roles` | Compartida | Roles (usuario, proveedor; del equipo: dueno, soporte, finanzas. `admin` se retira en la 1.11). Aparte de `profiles` para que nadie se lo cambie solo. | profile_id, role | 8, 82, 122 |
+| `role_permissions` | Compartida | Permisos de cada rol del equipo (por ejemplo `ver_dinero`, `reembolsar`, `aprobar_negocios`, `leer_disputas`, `gestionar_equipo`). Solo se cambia por migración. | role, permission, escritura | 122 |
+| `staff_members` | Compartida | Quién es del equipo y en qué estado. | profile_id, status (activo, suspendido), read_only, invited_by, joined_at, suspended_at, suspended_reason | 122, 123 |
+| `staff_invitations` | Compartida | Invitaciones al equipo; el enlace lo manda Supabase Auth y vence en 24 horas. | email, full_name, roles, read_only, invited_by, expires_at, accepted_at, accepted_by, revoked_at | 123 |
 | `consents` | Compartida | Aceptación de términos y aviso de privacidad. | profile_id, document, version, accepted_at, ip | 1, 109 |
 | `privacy_requests` | B | Solicitudes ARCO y portabilidad. | profile_id, type, status, resolved_at | 12, 109 |
 | `user_sanctions` | B | Suspensiones, bloqueos y advertencias. | profile_id, type, reason, ends_at, admin_id | 84, 120, 121 |
@@ -343,7 +351,7 @@ erDiagram
 | `coupon_redemptions` | B | Uso de cupones. | coupon_id, booking_id, user_id | 97 |
 | `banners` | B | Contenido de la página de inicio. | title, image_path, link, provider_id, category_id, starts_at, ends_at | 98 |
 | `app_settings` | B | Comisiones, tarifa de servicio, precio Premium, multa y políticas. | key, value, updated_by | 80, 95, 121 |
-| `audit_logs` | B | Quién hizo qué. Solo se agrega, no se edita. | actor_id, action, entity, entity_id, before, after, ip, created_at | 72, 84, 112, 121 |
+| `audit_logs` | B | Quién hizo qué. Solo se agrega, no se edita. | actor_id, actor_roles, action, entity, entity_id, before, after, ip, created_at<br>actor_roles: roles del equipo que tenía al hacerlo (lo llena la base, 1.11) | 72, 84, 112, 121, 124 |
 | `api_keys` | B | Llaves de la API pública (se guarda el hash). | provider_id, key_hash, scopes, revoked_at | 117 |
 | `webhooks` | B | URLs que configura el proveedor. | provider_id, url, secret_enc, events | 118 |
 | `webhook_deliveries` | B | Envíos y reintentos. | webhook_id, event, status, attempts | 118 |

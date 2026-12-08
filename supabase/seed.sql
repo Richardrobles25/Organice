@@ -5,7 +5,10 @@
 -- Cuentas para iniciar sesión en local (contraseña de todas: Organice-Local1):
 --   usuario01@ejemplo.test … usuario20@ejemplo.test      organizadores
 --   proveedor01@ejemplo.test … proveedor30@ejemplo.test  dueños de proveedores
---   admin@ejemplo.test                                    administración
+--   admin@ejemplo.test                                    equipo: dueño
+--   soporte@ejemplo.test                                  equipo: soporte
+--   finanzas@ejemplo.test                                 equipo: finanzas
+-- Las cuentas del equipo piden activar la verificación en dos pasos al entrar al panel (1.11).
 
 create schema seed;
 
@@ -37,9 +40,12 @@ begin
   update public.profiles
     set phone = '311555' || lpad((abs(hashtext(mail)) % 10000)::text, 4, '0')
     where id = account_id;
-  -- El registro nunca da 'admin': la cuenta de administración se cambia aquí.
-  if rol = 'admin' then
-    update public.user_roles set role = 'admin' where profile_id = account_id;
+  -- El registro nunca da un rol del equipo: las cuentas del equipo se arman aquí (1.11), solo
+  -- para trabajar (sin modo cliente).
+  if rol in ('dueno', 'soporte', 'finanzas') then
+    delete from public.user_roles where profile_id = account_id;
+    insert into public.user_roles (profile_id, role) values (account_id, rol);
+    insert into public.staff_members (profile_id) values (account_id);
   end if;
 end $$;
 
@@ -59,7 +65,9 @@ begin
     perform seed.account(seed.id(2, n), 'proveedor' || lpad(n::text, 2, '0') || '@ejemplo.test',
       nombres[(n * 3) % 20 + 1], apellidos[(n * 7) % 10 + 1], 'proveedor');
   end loop;
-  perform seed.account(seed.id(1, 99), 'admin@ejemplo.test', 'Equipo', 'ORGANICE', 'admin');
+  perform seed.account(seed.id(1, 99), 'admin@ejemplo.test', 'Equipo', 'ORGANICE', 'dueno');
+  perform seed.account(seed.id(1, 98), 'soporte@ejemplo.test', 'Soporte', 'ORGANICE', 'soporte');
+  perform seed.account(seed.id(1, 97), 'finanzas@ejemplo.test', 'Finanzas', 'ORGANICE', 'finanzas');
 end $$;
 
 -- ---------------------------------------------------------------- Proveedores y catálogo

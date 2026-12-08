@@ -300,6 +300,11 @@
           "subject": "Crea una contraseña nueva",
           "content_path": "./supabase/templates/recuperar.html",
         },
+        // Pieza 1.11 (RF-123): invitación al equipo interno.
+        "invite": {
+          "subject": "Te invitaron al equipo de ORGANICE",
+          "content_path": "./supabase/templates/invitacion-equipo.html",
+        },
       },
 
       "notification": {
@@ -366,8 +371,9 @@
 
       // Control MFA via App Authenticator (TOTP)
       "totp": {
-        "enroll_enabled": false,
-        "verify_enabled": false
+        // Pieza 1.11 (RF-008): obligatoria para el equipo interno. En la nube ya viene encendida.
+        "enroll_enabled": true,
+        "verify_enabled": true
       },
 
       // Configure MFA via Phone Messaging

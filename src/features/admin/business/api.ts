@@ -1,6 +1,7 @@
 // Bloque B1 · RF-095 · Administración de negocios: la comisión propia de cada negocio (proveedores
 // fundadores). Todo pasa por funciones de la base que revisan que la cuenta sea de administración.
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { ErrorEquipo } from '../team/api'
 
 export type NegocioAdmin = {
   id: string
@@ -10,19 +11,10 @@ export type NegocioAdmin = {
   dueno: string
   correo: string
   fundador: boolean
-  /** Comisión que paga (0 a 1): la propia o la general. */
-  comision: number
+  /** Comisión que paga (0 a 1): la propia o la general. `null` si el rol no ve dinero (Soporte). */
+  comision: number | null
   comisionPropia: boolean
   creado: string
-}
-
-export async function soyAdmin(client: SupabaseClient): Promise<boolean> {
-  try {
-    const { data, error } = await client.rpc('soy_admin')
-    return !error && data === true
-  } catch {
-    return false
-  }
 }
 
 type Fila = {
@@ -33,9 +25,9 @@ type Fila = {
   status: string
   dueno: string | null
   correo: string | null
-  fundador: boolean
-  comision: number | string
-  comision_propia: boolean
+  fundador: boolean | null
+  comision: number | string | null
+  comision_propia: boolean | null
   creado: string
 }
 
@@ -49,9 +41,9 @@ export async function leerNegocios(client: SupabaseClient): Promise<NegocioAdmin
     status: f.status,
     dueno: f.dueno?.trim() ?? '',
     correo: f.correo ?? '',
-    fundador: f.fundador,
-    comision: Number(f.comision),
-    comisionPropia: f.comision_propia,
+    fundador: !!f.fundador,
+    comision: f.comision === null ? null : Number(f.comision),
+    comisionPropia: !!f.comision_propia,
     creado: f.creado,
   }))
 }
@@ -68,7 +60,7 @@ export async function fijarComision(
     p_tasa: tasa,
     p_motivo: motivo,
   })
-  if (error) throw new Error(error.message)
+  if (error) throw new ErrorEquipo(error.message, error.code)
 }
 
 /** Estado del negocio en palabras. */
@@ -224,7 +216,7 @@ export async function revisarNegocio(
     p_nota: nota,
     p_documentos: documentos,
   })
-  if (error) throw new Error(error.message)
+  if (error) throw new ErrorEquipo(error.message, error.code)
 }
 
 export async function leerPermisosPorRevisar(client: SupabaseClient): Promise<PermisoAdmin[]> {
@@ -246,7 +238,7 @@ export async function revisarPermiso(
     p_decision: decision,
     p_nota: nota,
   })
-  if (error) throw new Error(error.message)
+  if (error) throw new ErrorEquipo(error.message, error.code)
 }
 
 /** Enlace de 5 minutos para abrir un documento del cubo privado (solo administración lo lee). */

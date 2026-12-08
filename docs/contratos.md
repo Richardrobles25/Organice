@@ -11,10 +11,10 @@ Aprobados por Nicolás el 28/11/2026 y por Ricardo al revisar el pull request. C
 | `checkAvailability` | A | Cualquiera | proveedor, fecha, turno opcional | libre, parcial u ocupado, por servicio y turno |
 | `createBooking` | A | Usuario | servicio, fechas, turno, invitados, notas, evento opcional, extras, forma de pago | evento, una reserva por día, total y anticipo |
 | `confirmBooking` | A | Servidor | reservas, referencia del pago | reservas con anticipo pagado |
-| `cancelBooking` | A | Usuario, proveedor o admin | reserva, motivo | quién canceló, reembolso y si hay multa |
+| `cancelBooking` | A | Usuario, proveedor o Soporte | reserva, motivo | quién canceló, reembolso y si hay multa |
 | `rescheduleBooking` | A | Usuario | reserva, fecha y turno nuevos | solicitud pendiente |
 | `answerReschedule` | A | Proveedor | solicitud, aceptar o rechazar | reserva |
-| `refundBooking` | A | Servidor o admin | reserva, monto, motivo | reembolso |
+| `refundBooking` | A | Servidor o Finanzas (Soporte lo solicita, RF-089) | reserva, monto, motivo | reembolso |
 | `blockDates` | B | Proveedor (manual) o servidor (calendarios) | proveedor, fechas, origen, turno | bloqueadas y en conflicto |
 | `unblockDates` | B | Proveedor o servidor | bloqueo | — |
 | `notify` | B | Servidor | persona, tipo, datos | aviso |

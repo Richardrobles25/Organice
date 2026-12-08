@@ -13,11 +13,14 @@ create function pg_temp.cuenta(n int) returns uuid language sql as $$
 $$;
 
 create function pg_temp.como(quien uuid) returns void language sql as $$
-  select set_config('request.jwt.claims', json_build_object('sub', quien, 'role', 'authenticated')::text, true)
+  select set_config('request.jwt.claims', json_build_object('sub', quien, 'role', 'authenticated', 'aal', 'aal2',
+    'amr', json_build_array(json_build_object('method', 'totp', 'timestamp', extract(epoch from now())::bigint)))::text, true)
 $$;
 
 create temp table c as select pg_temp.cuenta(1) as dueno, pg_temp.cuenta(2) as otro, pg_temp.cuenta(3) as admin;
-update public.user_roles set role = 'admin' where profile_id = (select admin from c);
+-- Cuenta del equipo con rol de dueño (1.11); las sesiones de prueba entran con dos pasos.
+update public.user_roles set role = 'dueno' where profile_id = (select admin from c);
+insert into public.staff_members (profile_id) select admin from c;
 create temp table n (id uuid);
 grant select on c, n to authenticated, anon;
 grant insert on n to authenticated;

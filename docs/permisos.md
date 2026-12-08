@@ -2,32 +2,43 @@
 
 Decididos por Nicolás el 28/11/2026; Ricardo los aprueba al revisar el pull request. Están en `supabase/migrations/20261128000001_permisos.sql` y se prueban en `supabase/tests/database/03_permisos.test.sql`.
 
+> **Roles del equipo interno (decisión del 04/12/2026, RF-122 a RF-124; pieza 1.11, migración `20261204000001_equipo_interno.sql`):** el rol `admin` se dividió en **Dueño de ORGANICE** (Ricardo y Nicolás), **Soporte** y **Finanzas**. Quien tenía `admin` pasó a dueño. Aquí "dueño" a secas es el dueño de un negocio; el del equipo se escribe siempre "Dueño de ORGANICE".
+
 **Todo está cerrado por defecto**, también las tablas nuevas: cada migración que cree una tabla debe dar sus permisos y políticas.
 
-| Información | Visitante | Usuario | Proveedor | Admin |
-|---|---|---|---|---|
-| Proveedores aprobados, servicios, precios, fotos aprobadas | Ver | Ver | Ver; edita lo suyo | Ver |
-| Proveedores sin aprobar | — | — | Solo el suyo | Ver |
-| Teléfono y WhatsApp del proveedor | — | Con anticipo pagado | El suyo | Ver |
-| Teléfono y correo del cliente | — | — | Con anticipo pagado | Ver |
-| Ocupado o libre (sin decir quién) | Ver | Ver | Ver | Ver |
-| RFC, CLABE y documentos | — | — | Los suyos | Ver |
-| Perfil | — | El suyo | El suyo | Ver |
-| Eventos, favoritos, invitados | — | Los suyos | Los suyos como usuario | Ver (favoritos no) |
-| Reservas y pagos | — | Los suyos | Los de su negocio | Ver |
-| Chat | — | Los suyos | Los suyos | Solo con disputa, queda en bitácora |
-| Reseñas publicadas | Ver | Ver; escribe las suyas | Ver; responde | Ver |
-| Calificación de clientes | — | Solo su promedio | De quien le pagó anticipo, y las que él escribió | Ver |
-| Tasa de cancelación, comisiones, multas | — | — | Las suyas | Ver |
-| Categorías, banners, plantillas | Ver | Ver | Ver | Editar |
-| Cupones, configuración, bitácora | — | — | — | Todo (la bitácora no se borra) |
+El Dueño de ORGANICE ve y hace todo lo que ven Soporte y Finanzas juntos, más el equipo y la configuración.
+
+| Información | Visitante | Usuario | Proveedor | Soporte | Finanzas |
+|---|---|---|---|---|---|
+| Proveedores aprobados, servicios, precios, fotos aprobadas | Ver | Ver | Ver; edita lo suyo | Ver | Ver |
+| Proveedores sin aprobar | — | — | Solo el suyo | Ver y aprobar | Ver |
+| Teléfono y WhatsApp del proveedor | — | Con anticipo pagado | El suyo | Ver | Ver |
+| Teléfono y correo del cliente | — | — | Con anticipo pagado | Ver | Solo el correo |
+| Ocupado o libre (sin decir quién) | Ver | Ver | Ver | Ver | Ver |
+| Documentos de identidad y permisos | — | — | Los suyos | Ver | — |
+| RFC y constancia fiscal | — | — | Los suyos | Ver | Ver |
+| CLABE y cuenta de pago | — | — | Los suyos | — | Ver |
+| Perfil | — | El suyo | El suyo | Ver | Nombre y correo |
+| Eventos, favoritos, invitados | — | Los suyos | Los suyos como usuario | Ver (favoritos no) | — |
+| Reservas | — | Las suyas | Las de su negocio | Ver, sin montos | Ver |
+| Pagos, reembolsos, multas, comisiones, facturas | — | Los suyos | Los de su negocio | Solo el estado (pagado, pendiente, reembolsado) | Ver; reembolsa y multa |
+| Chat | — | Los suyos | Los suyos | Solo con disputa, queda en bitácora | — |
+| Reseñas publicadas | Ver | Ver; escribe las suyas | Ver; responde | Ver y modera | Ver |
+| Calificación de clientes | — | Solo su promedio | De quien le pagó anticipo, y las que él escribió | Ver y modera | — |
+| Tasa de cancelación y de cierre | — | — | Las suyas | Ver | Ver |
+| Categorías, banners, plantillas, requisitos de permisos | Ver | Ver | Ver | Editar | Ver |
+| Cupones | — | — | — | Ver | Editar |
+| Configuración (comisiones, tarifa de servicio) | — | — | — | — | Ver |
+| Equipo | — | — | — | — | — |
+| Bitácora (no se borra) | — | — | — | — | Solo la de dinero |
 
 ## Importante al programar
 
 - **No usar `select('*')`** en `providers`, `bookings`, `payments`, `resource_slots`, `provider_billing`, `billing_profiles`, `calendar_connections`, `api_keys` ni `webhooks`: hay columnas ocultas y la consulta fallaría. Pedir las columnas por nombre.
 - **No hay escritura directa** en reservas, pagos, reembolsos ni horarios. Llegan como funciones (contratos 1.5 y sus bloques).
-- **Cambios delicados del admin** (aprobar proveedores, moderar, reembolsar, suspender reseñas) también serán funciones que anoten en la bitácora, en los bloques B6 y B7.
-- Al registrarse una persona, el trigger `on_auth_user_created` (1.6) crea su perfil, su rol (`usuario` o `proveedor`, nunca `admin`) y sus consentimientos con los datos que manda `signUp`. Ver `supabase/migrations/20261128000002_registro.sql`.
+- **Cambios delicados del equipo** (aprobar proveedores, moderar, reembolsar, suspender reseñas) también serán funciones que anoten en la bitácora, en los bloques B6 y B7.
+- **Cada función del equipo revisa un permiso, no un rol** (desde la 1.11): `private.tiene_permiso('ver_dinero')`, `('reembolsar')`, etc. Así un rol nuevo o una persona con dos roles no obliga a reescribir funciones. Una función que devuelva montos a quien no tiene `ver_dinero` es un error de seguridad, aunque la pantalla no los muestre.
+- Al registrarse una persona, el trigger `on_auth_user_created` (1.6) crea su perfil, su rol (`usuario` o `proveedor`, nunca uno del equipo) y sus consentimientos con los datos que manda `signUp`. Ver `supabase/migrations/20261128000002_registro.sql`.
 - **Iniciar sesión pasa por la función de borde `iniciar-sesion`** (RF-006), no directo a Supabase Auth: cuenta los intentos fallidos y bloquea el correo 15 minutos tras 5 seguidos. Los intentos viven en `private.login_attempts`, que solo usa el servidor. Límite: quien llame a la API de Auth sin la app se salta el conteo (le aplican los límites por IP de Supabase); cerrarlo del todo requiere el hook de verificación de contraseña, que no está en el plan gratuito.
 - **Si cambia `profiles.phone`, la base borra `phone_verified_at`** (trigger `profiles_telefono_cambiado`): un teléfono nuevo siempre se vuelve a verificar (RF-005).
 - **Cambiar la contraseña** solo se hace con la sesión que abre el enlace de recuperar (la app lo revisa) y, en Supabase, `secure_password_change` pide volver a identificarse a las sesiones viejas.
@@ -50,16 +61,16 @@ Decididos por Nicolás el 28/11/2026; Ricardo los aprueba al revisar el pull req
 | `mi_catalogo()` | Dueño del negocio | Todos sus servicios, publicados y borradores, con tarifas, foto principal, precio "desde" y el anticipo que aplica |
 | `precio_de_fecha(servicio, fecha)` | Todos (con los permisos de lectura de `prices`) | Precio que se cobra ese día: la tarifa más específica que aplique (RF-062). Track A la usa al calcular el total de una reserva |
 | `mis_cuotas()` | Dueño de un negocio | Su comisión (la propia que le fijó administración o la general, 7 %) y la tarifa de servicio al cliente (3 %, activa o no), para mostrarle cuánto le queda. `app_settings` y `providers.commission_rate` siguen siendo solo de administración |
-| `soy_admin()` | Cualquier cuenta | Si es de administración, para mostrarle su panel (cada función revisa el permiso de nuevo) |
-| `admin_negocios()` | Administración | Negocios con dueño, correo, estado y comisión (Administración · Negocios). Otra cuenta recibe error |
-| `admin_solicitudes()`, `admin_negocio(negocio)`, `admin_permisos(estado)` | Administración | Revisión (RF-085): solicitudes enviadas (por revisar y esperando correcciones), el detalle de un negocio con sus documentos, servicios y permisos, y los permisos por revisar. Los documentos se abren con enlaces firmados de 5 minutos del cubo privado |
-| `admin_revisar_negocio(negocio, decisión, nota, documentos)` | Administración | Aprueba (todos sus documentos quedan aprobados), pide correcciones (marca qué documentos y deja una nota que ve el dueño en `mi_negocio().review_note`) o rechaza. Avisa al dueño y queda en `audit_logs` |
-| `admin_revisar_permiso(permiso, decisión, nota)` | Administración | Aprueba o pide corrección (con nota) de un permiso de servicio; al aprobar el último obligatorio, el servicio se publica solo. Avisa al dueño y queda en `audit_logs` |
-| `fijar_comision(negocio, tasa, motivo)` | Administración | Pone la comisión propia de un negocio (de 0 a la general) o la quita (`tasa` vacía); lo marca como fundador y guarda en `audit_logs` el antes, el después y el motivo. Track A cobra con `private.comision_de(negocio)` |
+| `soy_admin()` | Cualquier cuenta | Si es de administración, para mostrarle su panel (cada función revisa el permiso de nuevo). En la 1.11 se reemplaza por `mis_permisos()` |
+| `admin_negocios()` | Soporte y Finanzas | Negocios con dueño, correo y estado (Administración · Negocios); la comisión solo con `ver_dinero`. Otra cuenta recibe error |
+| `admin_solicitudes()`, `admin_negocio(negocio)`, `admin_permisos(estado)` | Soporte | Revisión (RF-085): solicitudes enviadas (por revisar y esperando correcciones), el detalle de un negocio con sus documentos, servicios y permisos, y los permisos por revisar. Los documentos se abren con enlaces firmados de 5 minutos del cubo privado |
+| `admin_revisar_negocio(negocio, decisión, nota, documentos)` | Soporte | Aprueba (todos sus documentos quedan aprobados), pide correcciones (marca qué documentos y deja una nota que ve el dueño en `mi_negocio().review_note`) o rechaza. Avisa al dueño y queda en `audit_logs` |
+| `admin_revisar_permiso(permiso, decisión, nota)` | Soporte | Aprueba o pide corrección (con nota) de un permiso de servicio; al aprobar el último obligatorio, el servicio se publica solo. Avisa al dueño y queda en `audit_logs` |
+| `fijar_comision(negocio, tasa, motivo)` | Dueño de ORGANICE | Pone la comisión propia de un negocio (de 0 a la general) o la quita (`tasa` vacía); lo marca como fundador y guarda en `audit_logs` el antes, el después y el motivo. Track A cobra con `private.comision_de(negocio)` |
 | `testimonios(límite)` | Todos, incluso sin cuenta | Testimonios del registro (RF-001, RF-043): reseñas publicadas de 4 o 5 estrellas, máximo 12; de quien la escribió solo el nombre, la inicial del apellido y su foto de perfil, sin proveedor ni reserva |
 | `my_client_rating()` | Usuario | Su promedio como cliente |
 | `get_invitation(token)`, `rsvp_invitation(token, respuesta, acompañantes, notas)` | Invitado sin cuenta | Ver y confirmar |
-| `admin_read_conversation(conversación)` | Admin, solo con disputa | Leer el chat; queda en la bitácora |
+| `admin_read_conversation(conversación)` | Soporte, solo con disputa | Leer el chat; queda en la bitácora |
 | `search_providers(fecha, invitados, categoría)`, `search_nearby_dates(fecha, invitados, categoría)` | Todos, incluso sin cuenta | Búsqueda por fecha (RF-013): solo proveedores aprobados con algún turno libre y cupo; no muestran qué ocupa cada horario |
 | `login_bloqueado_hasta(correo)`, `registrar_intento_login(correo, éxito)` | Solo el servidor (función `iniciar-sesion`) | Bloqueo de 15 minutos tras 5 intentos fallidos (RF-006) |
 
@@ -67,8 +78,8 @@ Decididos por Nicolás el 28/11/2026; Ricardo los aprueba al revisar el pull req
 
 | Tabla o función | Quién | Para qué |
 |---|---|---|
-| `permit_requirements` | Todos leen los activos; solo admin crea y edita | Documentos legales por categoría: obligatorio u opcional, pregunta de sí o no que lo activa, si va por lugar, estado o municipio |
-| `provider_permits` | El dueño los ve; se escriben con `guardar_permiso` y `quitar_permiso`; admin los revisa (estado, nota) | Permisos de cada negocio, uno por requisito y lugar; el archivo va a `privado/proveedores/<negocio>/documentos/permisos/` |
+| `permit_requirements` | Todos leen los activos; solo Soporte crea y edita | Documentos legales por categoría: obligatorio u opcional, pregunta de sí o no que lo activa, si va por lugar, estado o municipio |
+| `provider_permits` | El dueño los ve; se escriben con `guardar_permiso` y `quitar_permiso`; Soporte los revisa (estado, nota) | Permisos de cada negocio, uno por requisito y lugar; el archivo va a `privado/proveedores/<negocio>/documentos/permisos/` |
 | `requisitos_servicio(servicio)` | Dueño del servicio | Lo que pide ese servicio según su categoría, respuestas y lugar, con lo ya subido |
 | `preguntas_categoria(categoría)` | Todos | Las preguntas de sí o no de una categoría |
 | `mis_lugares()` | Dueño del negocio | Lugares que ya usan sus servicios (texto). La app usa ahora `mis_direcciones()` |
@@ -79,6 +90,36 @@ Decididos por Nicolás el 28/11/2026; Ricardo los aprueba al revisar el pull req
 | `guardar_servicio(servicio, datos)` con `publicar` | Dueño del negocio | Sin los obligatorios subidos no deja publicar; con todos aprobados publica; si falta aprobar alguno queda "en revisión" y se publica solo cuando administración lo aprueba |
 | Disparador `providers_aviso_aprobado` | Solo la base (nadie lo llama) | Cuando administración aprueba un negocio, le escribe al dueño un aviso en `notifications` (categoría `sistema`, tipo `negocio_aprobado`) que abre "¡Tu negocio fue aprobado!" (`/proveedor/bienvenida`). Cuando exista `notify` (Track B), pasa por ahí |
 
+## Equipo interno (pieza 1.11; RF-122 a RF-124)
+
+Se prueba en `supabase/tests/database/20_equipo_interno.test.sql`. Los permisos de cada rol están en `role_permissions` (solo se cambian con una migración).
+
+| Función o regla | Quién | Para qué |
+|---|---|---|
+| `private.tiene_permiso(permiso)` | Solo las funciones de la base | Si la cuenta que llama tiene ese permiso por alguno de sus roles, está activa en el equipo y entró con verificación en dos pasos (`aal2`). Una cuenta "solo lectura" no tiene los permisos que cambian algo |
+| `private.exigir(permiso, reciente)` | Solo las funciones de la base | Igual, pero con error: `42501` si no es del equipo o su rol no puede; `ER2FA` si le falta escribir su código de dos pasos o, con `reciente`, si no lo escribió en los últimos 10 minutos (cambios del equipo y comisiones). La app pide el código y repite la acción |
+| `mis_permisos()` | Cualquier cuenta | Sus permisos internos (vacío si no es del equipo), para armar el panel. Reemplaza a `soy_admin()` |
+| `invitar_al_equipo(correo, nombre, roles, solo_lectura)` | Dueño de ORGANICE, con código reciente | Registra la invitación (vence en 24 horas, como el enlace). No acepta el rol de dueño ni un correo con cuenta personal. El correo lo manda la función de servidor `equipo` |
+| `equipo_lista()`, `equipo_invitaciones()`, `revocar_invitacion(invitación)` | Dueño de ORGANICE | Sección Equipo |
+| `aceptar_invitacion()` | Quien recibió la invitación, con su sesión y los dos pasos activos | Su cuenta pasa a ser del equipo con los roles invitados y pierde el modo cliente |
+| `cambiar_roles(cuenta, roles, solo_lectura)`, `suspender_del_equipo(cuenta, motivo)`, `reactivar_en_equipo(cuenta)` | Dueño de ORGANICE, con código reciente | Cambios al equipo; nunca sobre una cuenta de dueño. Suspendida, la cuenta pierde sus permisos al instante |
+| `privacidad_lista()`, `privacidad_datos(solicitud, completo)`, `privacidad_en_proceso`, `privacidad_corregir`, `privacidad_sin_promociones`, `privacidad_borrar`, `privacidad_cerrar` (RF-109) | Soporte y dueño (permiso `atender_privacidad`); lo que cambia datos pide código reciente | Solicitudes de privacidad (derechos ARCO) con plazo de 20 días hábiles. Borrar no se puede si es cuenta del equipo, dueña de un negocio o tiene reservas por venir; borra sus datos personales, conserva reservas y pagos sin nombre y cierra la cuenta. Migración `20261207000004` |
+| `notas_internas(entidad, id)`, `agregar_nota(entidad, id, texto)` | Negocios: Soporte, Finanzas y dueño (`aprobar_negocios` o `ver_dinero`); personas: `atender_clientes` o `ver_dinero` | Notas del equipo sobre un negocio o una persona (tabla `internal_notes`, sin acceso directo). No se editan ni se borran y quedan en la bitácora. Migración `20261207000002` |
+| `negocio_salud(negocio)` | Soporte, Finanzas y dueño | Tasa de cancelación, tiempo de respuesta, calificación, quejas y multas de un negocio, con los límites de `app_settings.limites`. Nunca se publica |
+| `cambiar_limite(clave, valor, motivo)` (RF-095) | Solo dueño, con código reciente (Finanzas los ve en `configuracion_general`) | Límites de `app_settings.limites`: reembolso y multa que necesitan a un dueño, tasa de cancelación y horas de respuesta del proveedor. `private.necesita_dueno(clave, monto)` queda para Reembolsos y Multas (B6 y B3). Migración `20261207000003` |
+| Sanciones a usuarios (`user_sanctions`, RF-084) | Soporte y dueño | Soporte suspende con fecha de fin, como mucho 30 días, y nunca bloquea ni quita un bloqueo; un dueño sí. Lo revisa un disparador en la base (`private.limite_sancion`, migración `20261205000001`) y la sanción siempre queda a nombre de quien la puso |
+| `reiniciar_verificacion(cuenta)` | Dueño de ORGANICE, con código reciente | Lo revisa y lo anota; la función de servidor `equipo` borra los factores de dos pasos de quien perdió su dispositivo |
+| `mis_permisos()` | Cualquier cuenta | Roles, permisos, estado y solo lectura; vacío si no es del equipo. No pide los dos pasos: la app lo usa para saber si pedir el código |
+| `bitacora(filtros)` | Dueño de ORGANICE; Finanzas solo lo de dinero | Lee `audit_logs` |
+| `configuracion_general()` | Finanzas y Dueño de ORGANICE | Comisión general y tarifa de servicio (RF-095) |
+| `cambiar_comision_general(tasa, motivo)`, `cambiar_tarifa_servicio(activa, motivo)` | Dueño de ORGANICE, con código reciente | Cambian `app_settings`; quedan en la bitácora con el antes, el después y el motivo |
+| Rol de Dueño de ORGANICE | Nadie desde la app | Solo con SQL en la base, de acuerdo los dos |
+
+- Las cuentas del equipo no tienen los roles `usuario` ni `proveedor`: no organizan fiestas ni tienen negocio (los disparadores `providers_sin_equipo` y `events_sin_equipo` lo impiden). Las funciones de reserva de Track A deben rechazarlas también con `private.es_del_equipo`.
+- Soporte no lee `bookings`, `booking_addons` ni `payments` directo (llevan montos): lo que necesite ver de una reserva llegará en B6 con una función que no devuelva cantidades.
+- Función de servidor `supabase/functions/equipo`: invita (Supabase Auth manda el correo con la plantilla `invitacion-equipo.html`) y reinicia los dos pasos. Los permisos los revisa la base con la sesión de quien llama.
+- Toda función de esta tabla y todas las del equipo anotan en `audit_logs` quién, con qué rol y qué cambió.
+
 ## Archivos (Supabase Storage)
 
 Acordado con Nicolás el 02/12/2026. Migración `20261202000002_almacenamiento.sql`; para subir se usa `subirArchivo` (`src/shared/lib/archivos.ts`) o el componente `CargaArchivos` (`src/features/media`), que revisan tipo y tamaño, achican las fotos (lado máximo 2000 px, WebP) y muestran el avance.
@@ -87,13 +128,13 @@ Acordado con Nicolás el 02/12/2026. Migración `20261202000002_almacenamiento.s
 |---|---|---|---|
 | `publico` (fotos JPG, PNG, WebP; máximo 10 MB) | Cualquiera, con el enlace | `proveedores/<negocio>/…` | El dueño del negocio |
 | | | `usuarios/<cuenta>/…` (foto de perfil) | Esa misma cuenta |
-| `privado` (fotos y PDF; máximo 10 MB) | El dueño y administración | `proveedores/<negocio>/documentos/…` | El dueño del negocio |
+| `privado` (fotos y PDF; máximo 10 MB) | El dueño y Soporte (Finanzas solo la constancia fiscal) | `proveedores/<negocio>/documentos/…` | El dueño del negocio |
 
 - Una foto en `publico` todavía no aparece en la app: se muestra cuando su fila de `media` está aprobada. El nombre del archivo es un uuid, así que su enlace no se adivina.
 - Para agregar carpetas (adjuntos del chat, invitaciones) se suma una política con el mismo patrón: una función `private.carpeta_de_…` que revise que la carpeta es de quien sube.
 
 ## Pendiente
 
-- Verificación en dos pasos obligatoria para el admin (RF-008, bloque B8).
+- Al pasar la 1.11 a la nube: `organiceadmin@gmail.com` queda como dueño. Primero se crean las dos cuentas de dueño (Ricardo y Nicolás, con sus correos) y hasta después se le quita a esa cuenta.
 - Reportes de chat: no existe tabla; por ahora solo las disputas abren un chat al admin.
 - Que una cuenta suspendida pierda acceso (RF-084, bloque B6).

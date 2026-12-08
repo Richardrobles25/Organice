@@ -31,7 +31,8 @@ where b15.id = '70000000-0000-4000-8000-000000000015'
 grant select on t to anon, authenticated;
 
 create function pg_temp.soy(quien uuid) returns void language sql as $$
-  select set_config('request.jwt.claims', json_build_object('sub', quien, 'role', 'authenticated')::text, true)
+  select set_config('request.jwt.claims', json_build_object('sub', quien, 'role', 'authenticated', 'aal', 'aal2',
+    'amr', json_build_array(json_build_object('method', 'totp', 'timestamp', extract(epoch from now())::bigint)))::text, true)
 $$;
 
 -- ---------- Estructura
@@ -69,8 +70,8 @@ select is((select count(*)::int from public.bookings where user_id <> (select aj
   'usuario: no ve reservas de otros');
 select is((select count(*)::int from public.provider_contacts where provider_id = (select proveedor from t)), 0,
   'usuario sin pago: no ve el teléfono del proveedor');
-select throws_ok($$ insert into public.user_roles values ((select ajeno from t), 'admin') $$,
-  '42501', null, 'usuario: no puede hacerse administrador');
+select throws_ok($$ insert into public.user_roles values ((select ajeno from t), 'dueno') $$,
+  '42501', null, 'usuario: no puede hacerse dueño');
 select throws_ok($$ update public.profiles set status = 'activa' $$, '42501', null,
   'usuario: no puede cambiar el estado de su cuenta');
 select throws_ok($$ update public.bookings set total = 1 $$, '42501', null,
