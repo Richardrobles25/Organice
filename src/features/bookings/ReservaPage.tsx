@@ -48,7 +48,11 @@ function pasosDe(r: Reserva): Paso[] {
       titulo: pagada
         ? `Saldo pagado · ${dinero(r.total - r.anticipo)}`
         : `Pago del saldo · ${dinero(porPagar(r) - (pagoAnticipo ? 0 : r.anticipo))}`,
-      detalle: 'Desde aquí, antes de tu evento',
+      detalle: pagada
+        ? 'Ya no debes nada'
+        : r.saldo_vence
+          ? `Antes del ${formatDateTime(r.saldo_vence, z)} (${r.saldo_dias} ${r.saldo_dias === 1 ? 'día' : 'días'} antes del evento, lo fijó el proveedor)`
+          : 'Antes de tu evento',
       estado: pagada
         ? 'hecho'
         : pagoAnticipo && ventana !== null && ventana < Date.now()
@@ -226,8 +230,8 @@ function Detalle() {
             )}
             <p className={s.nota}>
               {sinAnticipo
-                ? `Primero el anticipo de ${dinero(r.anticipo)}${r.anticipo_vence ? `, antes del ${formatDateTime(r.anticipo_vence, { timeZone: r.zona })}` : ''}. Después, el saldo de ${dinero(r.total - r.anticipo)} antes de tu evento.`
-                : `Pagado ${dinero(r.pagado)} de ${dinero(r.total)}.`}
+                ? `Primero el anticipo de ${dinero(r.anticipo)}${r.anticipo_vence ? `, antes del ${formatDateTime(r.anticipo_vence, { timeZone: r.zona })}` : ''}. Después, el saldo de ${dinero(r.total - r.anticipo)}${r.saldo_vence ? ` antes del ${formatDateTime(r.saldo_vence, { timeZone: r.zona })}` : ' antes de tu evento'}.`
+                : `Pagado ${dinero(r.pagado)} de ${dinero(r.total)}.${deuda > 0 && r.saldo_vence ? ` El saldo se paga antes del ${formatDateTime(r.saldo_vence, { timeZone: r.zona })}.` : ''}`}
             </p>
             {viva && (
               <div className={s.botones}>

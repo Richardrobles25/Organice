@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  aDatos,
   aTarifa,
   diasDisponibles,
   DIRECCION_VACIA,
@@ -7,6 +8,7 @@ import {
   faltaEnExcepcion,
   faltaEnTarifas,
   nuevaExcepcion,
+  saldoValido,
   servicioNuevo,
   sugerenciasIncluye,
   textoDireccion,
@@ -84,5 +86,25 @@ describe('excepciones, sugerencias y paquetes', () => {
     expect(faltaEnTarifas({ ...s, paquetes: [{ servicio: 'b', descuento: '40' }] })).toMatch(
       /1 % a 30 %/,
     )
+  })
+})
+
+describe('plazo del saldo (regla P05)', () => {
+  it('un servicio nuevo pide el saldo 3 días antes y lo manda al guardar', () => {
+    const s = servicioNuevo('salones', { pct: 30, exige: true })
+    expect(s.saldoDias).toBe('3')
+    expect(aDatos({ ...s, saldoDias: '10' }, false).saldoDias).toBe(10)
+  })
+
+  it('acepta de 1 a 30 días; fuera de rango vuelve a 3', () => {
+    expect(saldoValido('1')).toBe(true)
+    expect(saldoValido('30')).toBe(true)
+    expect(saldoValido('0')).toBe(false)
+    expect(saldoValido('31')).toBe(false)
+    expect(saldoValido('')).toBe(false)
+    expect(
+      aDatos({ ...servicioNuevo('salones', { pct: 30, exige: true }), saldoDias: '45' }, false)
+        .saldoDias,
+    ).toBe(3)
   })
 })

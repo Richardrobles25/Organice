@@ -302,8 +302,11 @@ function Apartar() {
                   <dd>{dinero(total - anticipo!)}</dd>
                 </div>
                 <div>
-                  <dt>Se paga</dt>
-                  <dd>Por la app, antes del evento</dd>
+                  <dt>El saldo se paga</dt>
+                  <dd>
+                    Por la app, hasta {datos.saldoDias} {datos.saldoDias === 1 ? 'día' : 'días'}{' '}
+                    antes del evento
+                  </dd>
                 </div>
               </dl>
             )}

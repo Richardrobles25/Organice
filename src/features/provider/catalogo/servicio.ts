@@ -32,6 +32,8 @@ export type ServicioEnEdicion = {
   /** Porcentaje del anticipo como texto (lo que se escribe en el campo). */
   pct: string
   exige: boolean
+  /** Regla P05 · Días antes del evento en que vence el saldo (1 a 30), como texto del campo. */
+  saldoDias: string
   lugar: string
   direccion: Direccion
   paquetes: Paquete[]
@@ -189,6 +191,7 @@ export function servicioNuevo(
     excepciones: [],
     pct: String(anticipo.pct),
     exige: anticipo.exige,
+    saldoDias: '3',
     lugar: '',
     direccion: DIRECCION_VACIA,
     paquetes: [],
@@ -222,6 +225,7 @@ export function desdeServicio(s: Servicio): ServicioEnEdicion {
       ),
     pct: String(s.anticipoPctEfectivo),
     exige: s.exigeAnticipoEfectivo,
+    saldoDias: String(s.saldoDias ?? 3),
     lugar: s.lugar,
     direccion: s.direccion ?? DIRECCION_VACIA,
     paquetes: s.paquetes.map((p) => ({ servicio: p.servicio, descuento: String(p.descuento) })),
@@ -248,6 +252,10 @@ export function textoHoras(s: Pick<ServicioEnEdicion, 'duracion' | 'unidad'>): s
   return s.unidad === 'hora' ? `mínimo ${horas}` : horas
 }
 
+/** El saldo vence entre 1 y 30 días antes del evento (regla P05). */
+export const saldoValido = (dias: string) =>
+  /^\d+$/.test(dias) && Number(dias) >= 1 && Number(dias) <= 30
+
 /** Para `guardar_servicio`: solo las tarifas con precio. */
 export function aDatos(s: ServicioEnEdicion, publicar: boolean): DatosServicio {
   return {
@@ -260,6 +268,7 @@ export function aDatos(s: ServicioEnEdicion, publicar: boolean): DatosServicio {
     incluye: s.incluye,
     anticipoPct: Math.round(Number(s.pct)),
     exigeAnticipo: s.exige,
+    saldoDias: saldoValido(s.saldoDias) ? Number(s.saldoDias) : 3,
     tarifas: tarifasDe(s).filter((t) => t.monto > 0),
     respuestas: s.respuestas,
     // Con la dirección completa, el lugar sale de ella; si no, se conserva el que había.
