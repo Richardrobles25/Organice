@@ -67,6 +67,12 @@ function abrir(ruta: string, permisos: unknown, solicitudes: unknown[] = [SOLICI
                   data: {
                     comision_general: 0.07,
                     tarifa_servicio: { activa: false, porcentaje: 0.03 },
+                    limites: {
+                      reembolso_dueno: 5000,
+                      multa_dueno: 3000,
+                      cancelacion_proveedor: 0.1,
+                      respuesta_horas: 24,
+                    },
                   },
                   error: null,
                 }
@@ -173,5 +179,32 @@ describe('Panel del equipo', () => {
     expect(within(tarifa).getByText('3 %')).toBeInTheDocument()
     expect(within(tarifa).getByText('Apagada')).toBeInTheDocument()
     expect(within(tarifa).getByRole('button', { name: 'Encender' })).toBeInTheDocument()
+  })
+
+  it('el dueño cambia un límite con su motivo', async () => {
+    const { rpc } = abrir('/admin/configuracion', PERMISOS_DUENO)
+    const tasa = await screen.findByRole('region', { name: 'Tasa de cancelación del proveedor' })
+    expect(within(tasa).getByText('10 %')).toBeInTheDocument()
+    expect(
+      within(
+        await screen.findByRole('region', { name: 'Reembolso que necesita a un dueño' }),
+      ).getByText('$5,000.00'),
+    ).toBeInTheDocument()
+    await userEvent.click(within(tasa).getByRole('button', { name: 'Cambiar' }))
+    const campo = within(tasa).getByRole('textbox', { name: 'Tasa de cancelación del proveedor' })
+    await userEvent.clear(campo)
+    await userEvent.type(campo, '15')
+    await userEvent.type(
+      within(tasa).getByRole('textbox', { name: /Motivo/ }),
+      'Más margen al arrancar',
+    )
+    await userEvent.click(within(tasa).getByRole('button', { name: 'Guardar' }))
+    await waitFor(() =>
+      expect(rpc).toHaveBeenCalledWith('cambiar_limite', {
+        p_clave: 'cancelacion_proveedor',
+        p_valor: 0.15,
+        p_motivo: 'Más margen al arrancar',
+      }),
+    )
   })
 })

@@ -62,7 +62,8 @@ select pg_temp.como((select ana from c));
 select throws_ok($$ select * from public.privacidad_lista() $$, '42501', 'Solo el equipo de ORGANICE',
   'Un cliente no ve las solicitudes de otros');
 select pg_temp.como((select soporte from c));
-select is((select count(*)::int from public.privacidad_lista()), 3, 'Soporte ve las solicitudes');
+select is((select count(*)::int from public.privacidad_lista() where id in (select id from s)), 3,
+  'Soporte ve las solicitudes');
 select is((select nombre from public.privacidad_lista() where id = (select id from s where nombre = 'borrar')),
   'Ana López', 'Con el nombre de la persona');
 
