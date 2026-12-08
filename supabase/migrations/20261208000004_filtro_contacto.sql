@@ -20,7 +20,7 @@ $$;
 create function private.tipos_de_contacto(p_texto text) returns text[]
 language plpgsql immutable set search_path = '' as $$
 declare
-  tipos text[] := '{}';
+  tipos text[] := array[]::text[];
   sin_correos text;
 begin
   if p_texto is null then
