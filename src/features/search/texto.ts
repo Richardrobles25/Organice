@@ -1,5 +1,5 @@
 // RF-015 · Buscar negocios por nombre o palabra clave (función `search_text`, migración
-// 20261208000007_busqueda_texto.sql) y las búsquedas recientes, que se guardan en el navegador.
+// 20261209000002_busqueda_texto.sql) y las búsquedas recientes, que se guardan en el navegador.
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Categoria } from './busqueda'
 
