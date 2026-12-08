@@ -166,6 +166,67 @@ span.fecha:not([aria-current]) {
   font-weight: 700;
 }
 
+.rejilla,
+.vacio,
+.titulo p {
+  transition: opacity var(--mov-medio) var(--curva-suave);
+}
+
+/* Mientras llega la lista de otra fecha, la anterior se atenúa en vez de desaparecer. */
+.resultados[aria-busy='true'] :is(.rejilla, .vacio, .titulo p) {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.fecha {
+  transition:
+    background var(--mov-medio) var(--curva-suave),
+    border-color var(--mov-medio) var(--curva-suave),
+    color var(--mov-medio) var(--curva-suave);
+}
+
+.fechas ul {
+  scroll-behavior: smooth;
+}
+
+/* La pastilla elegida se "llena" de negro al tocarla. */
+.fecha[aria-current='date'] {
+  animation: fecha-elegida var(--mov-medio) var(--curva-suave);
+}
+
+@keyframes fecha-elegida {
+  from {
+    background: var(--color-blanco);
+    border-color: var(--color-borde);
+    color: var(--color-tinta);
+    transform: scale(0.94);
+  }
+}
+
+/* Las tarjetas de una lista nueva entran una tras otra. */
+.rejilla > li {
+  animation: var(--anim-subir) 420ms var(--curva-suave) both;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rejilla,
+  .vacio,
+  .titulo p,
+  .fecha {
+    transition: none;
+  }
+
+  .rejilla > li,
+  .fecha[aria-current='date'] {
+    animation: none;
+  }
+
+  .fechas ul {
+    scroll-behavior: auto;
+  }
+}
+
 .rejilla {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));

@@ -12,6 +12,11 @@ export type Resultado = {
   capacity_max: number | null
   price_from: number | string | null
   price_unit: 'fijo' | 'persona' | 'hora' | 'dia' | null
+  /** RF-016/017 · Para filtrar y ordenar (migración 20261208000006). */
+  included_items?: string[] | null
+  bookings_count?: number | null
+  lat?: number | null
+  lng?: number | null
   /** Foto principal de un servicio suyo de la categoría; la agrega `conFotos`. */
   photo?: string
 }
