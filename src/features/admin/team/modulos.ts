@@ -190,6 +190,13 @@ export const MODULOS: Modulo[] = [
     ver: alguno('configurar', 'ver_dinero'),
   },
   {
+    id: 'avisos',
+    label: 'Avisos',
+    href: '/admin/avisos',
+    grupo: 'Plataforma',
+    ver: p('mandar_avisos'),
+  },
+  {
     id: 'equipo',
     label: 'Equipo',
     href: '/admin/equipo',

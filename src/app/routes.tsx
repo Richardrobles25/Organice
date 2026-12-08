@@ -15,6 +15,8 @@ import {
   PersonaEquipoPage,
 } from '@/features/admin/team'
 import { PrivacidadAdminPage, SolicitudPrivacidadPage } from '@/features/admin/privacidad'
+import { AvisosPage, NuevoAvisoPage } from '@/features/admin/avisos'
+import { NotificacionesPage } from '@/features/notifications'
 import { Navigate, type RouteObject } from 'react-router'
 import {
   CorreoConfirmadoPage,
@@ -69,6 +71,7 @@ export const routes: RouteObject[] = [
   { path: '/recuperar/nueva', element: <NuevaContrasenaPage /> },
   { path: '/cuenta', element: <PerfilPage /> },
   { path: '/terminos', element: <TerminosPage /> },
+  { path: '/notificaciones', element: <NotificacionesPage /> },
   // Bloque B1 · Página para proveedores y registro de su negocio (RF-056)
   { path: '/proveedores', element: <CaptacionPage /> },
   { path: '/proveedor/registro', element: <RegistroNegocioPage /> },
@@ -88,6 +91,8 @@ export const routes: RouteObject[] = [
   { path: '/admin/bitacora', element: <BitacoraPage /> },
   { path: '/admin/privacidad', element: <PrivacidadAdminPage /> },
   { path: '/admin/privacidad/:id', element: <SolicitudPrivacidadPage /> },
+  { path: '/admin/avisos', element: <AvisosPage /> },
+  { path: '/admin/avisos/nuevo', element: <NuevoAvisoPage /> },
   { path: '/equipo/bienvenida', element: <BienvenidaEquipoPage /> },
   { path: '/proveedor', element: <InicioProveedorPage /> },
   { path: '/proveedor/bienvenida', element: <BienvenidaPage /> },

@@ -1,0 +1,83 @@
+/* Notificaciones de la cuenta (avisos de ORGANICE y, cuando existan, los de reservas y mensajes). */
+.pagina {
+  min-height: 100svh;
+  background: var(--color-blanco);
+}
+
+.cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: min(720px, 100%);
+  padding: 44px 16px 80px;
+  margin: 0 auto;
+}
+
+.cuerpo h1 {
+  font-size: 28px;
+  font-weight: 600;
+}
+
+.atenuado {
+  font-size: 14px;
+  color: var(--color-atenuado);
+}
+
+.lista {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 18px;
+  border: 1px solid var(--color-borde);
+  border-radius: 14px;
+}
+
+.item[data-nueva='true'] {
+  border-color: var(--color-tinta);
+}
+
+.cab {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.cab strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.cab small {
+  font-size: 12px;
+  color: var(--color-atenuado);
+}
+
+.item p {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--color-secundario);
+  white-space: pre-wrap;
+}
+
+.item a {
+  align-self: flex-start;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-tinta);
+}
+
+.nueva {
+  font-size: 12px;
+  font-weight: 600;
+}
