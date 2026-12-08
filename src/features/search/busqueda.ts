@@ -57,6 +57,11 @@ export function aDireccion(busqueda: Busqueda): string {
   return `/buscar?${p}`
 }
 
+/** RF-020 · Dirección de la ficha de un negocio, conservando lo que se buscaba. */
+export function aFicha(slug: string, busqueda: Busqueda): string {
+  return `/negocio/${slug}?${aDireccion(busqueda).split('?')[1]}`
+}
+
 /** La última búsqueda se recuerda mientras la pestaña siga abierta (RF-013: búsqueda persistente). */
 export function recordarBusqueda(busqueda: Busqueda) {
   try {

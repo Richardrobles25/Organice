@@ -22,6 +22,7 @@ import { CasoPage, CasosPage } from '@/features/admin/casos'
 import { IntentosContactoPage } from '@/features/admin/contacto'
 import { NotificacionesPage } from '@/features/notifications'
 import { Navigate, type RouteObject } from 'react-router'
+import { FichaPage } from '@/features/catalog'
 import {
   CorreoConfirmadoPage,
   IniciarSesionPage,
@@ -67,6 +68,8 @@ export const routes: RouteObject[] = [
   // Bloque A1 · Búsqueda (RF-013) y categorías (RF-014)
   { path: '/buscar', element: <ResultadosPage /> },
   { path: '/categorias', element: <CategoriasPage /> },
+  // Bloque A1 · Ficha del proveedor y su calendario (RF-020, RF-021)
+  { path: '/negocio/:slug', element: <FichaPage /> },
   // Cimiento 1.6 · Acceso (RF-001, RF-004, RF-006, RF-007, RF-009)
   { path: '/registro', element: <RegistroPage /> },
   { path: '/iniciar-sesion', element: <IniciarSesionPage /> },

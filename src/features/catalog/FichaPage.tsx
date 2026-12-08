@@ -1,0 +1,409 @@
+import { useEffect, useState } from 'react'
+import { Link, useParams, useSearchParams } from 'react-router'
+import { useAuth } from '@/features/auth'
+import { VisorFotos } from '@/features/media'
+import {
+  CATEGORIAS,
+  Encabezado,
+  leerBusqueda,
+  PieDePagina,
+  type Categoria,
+} from '@/features/search'
+import { Alert, Button, Icon } from '@/shared/components'
+import { formatDate, formatMoney, todayIn } from '@/shared/lib/formato'
+import { cargarFicha, type Ficha, type Servicio, type TurnoDia, type Unidad } from './api'
+import { Disponibilidad } from './Disponibilidad'
+import { verEjemplos } from './ejemplos'
+import {
+  AccionesTitulo,
+  ConoceElLugar,
+  DondeQueda,
+  Frecuentes,
+  Organizador,
+  QuePreguntar,
+  Resenas,
+  ServiciosExtra,
+} from './Maqueta'
+import { Sugeridos } from './Sugeridos'
+import s from './ficha.module.css'
+
+// RF-020 · Ficha del proveedor. Figma: "Ficha del salón" (escritorio y celular).
+// Lo que aún no funciona (apartar, chat, favoritos, reseñas, video…) está en Maqueta.tsx.
+
+const UNIDAD: Record<Unidad, string> = {
+  fijo: 'evento',
+  persona: 'persona',
+  hora: 'hora',
+  dia: 'día',
+}
+/** El anticipo nunca baja de $500 (regla de negocio). */
+const ANTICIPO_MINIMO = 500
+
+const dinero = (n: number) => formatMoney(n, { cents: false })
+const nombreCategoria = (slug: string) => CATEGORIAS.find((c) => c.slug === slug)?.nombre ?? ''
+
+type Carga = { slug: string; ficha?: Ficha | null }
+
+export function FichaPage() {
+  const { slug = '' } = useParams()
+  const { client } = useAuth()
+  const [carga, setCarga] = useState<Carga>()
+
+  useEffect(() => {
+    let activo = true
+    cargarFicha(client, slug).then(
+      (ficha) => activo && setCarga({ slug, ficha }),
+      () => activo && setCarga({ slug }),
+    )
+    return () => {
+      activo = false
+    }
+  }, [client, slug])
+
+  const actual = carga?.slug === slug ? carga : undefined
+
+  return (
+    <div className={s.pagina}>
+      <Encabezado />
+      <main className={s.principal}>
+        {!actual ? (
+          <p role="status">Cargando…</p>
+        ) : actual.ficha === undefined ? (
+          <Alert type="error" title="No pudimos cargar este negocio">
+            Revisa tu internet y recarga la página.
+          </Alert>
+        ) : actual.ficha === null ? (
+          <div className={s.nada}>
+            <h1>Este negocio no está disponible</h1>
+            <Link to="/">Ir al inicio</Link>
+          </div>
+        ) : (
+          <Contenido key={slug} ficha={actual.ficha} />
+        )}
+      </main>
+      <PieDePagina />
+    </div>
+  )
+}
+
+function Contenido({ ficha }: { ficha: Ficha }) {
+  const [parametros] = useSearchParams()
+  // Si se llega desde una búsqueda, se conserva el servicio de esa categoría y la fecha.
+  const [busqueda] = useState(() => leerBusqueda(parametros))
+  const [elegido, setElegido] = useState(
+    () =>
+      (
+        ficha.servicios.find((x) => x.categoria === parametros.get('categoria')) ??
+        ficha.servicios[0]
+      )?.id,
+  )
+  const [fecha, setFecha] = useState(busqueda.fecha)
+  const [turno, setTurno] = useState<TurnoDia>()
+  const [visor, setVisor] = useState<number>()
+  const servicio = ficha.servicios.find((x) => x.id === elegido)
+  // Primero las fotos del servicio elegido.
+  const fotos = [...ficha.fotos].sort(
+    (a, b) => Number(b.serviceId === elegido) - Number(a.serviceId === elegido),
+  )
+
+  return (
+    <>
+      <nav className={s.ruta} aria-label="Ruta">
+        <Link to="/">Inicio</Link>
+        {servicio && (
+          <>
+            <span aria-hidden="true">/</span>
+            <Link to="/categorias">{nombreCategoria(servicio.categoria)}</Link>
+          </>
+        )}
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">{ficha.name}</span>
+      </nav>
+
+      <header className={s.titulo}>
+        <AccionesTitulo />
+        <h1>{ficha.name}</h1>
+        <p>
+          {ficha.rating !== null && (
+            <span className={s.dato}>
+              <Icon name="star" size={14} />
+              <span className="solo-lectores">Calificación</span>
+              {ficha.rating.toFixed(1)}
+            </span>
+          )}
+          {ficha.colonia && <span>{ficha.colonia}</span>}
+          {ficha.premium && (
+            <span className={s.dato}>
+              <Icon name="shield" size={14} />
+              Verificado Premium
+            </span>
+          )}
+        </p>
+      </header>
+
+      {fotos.length > 0 && (
+        <div className={s.galeria} data-cuantas={Math.min(fotos.length, 5)}>
+          {fotos.slice(0, 5).map((f, i) => (
+            <button
+              key={f.id}
+              type="button"
+              aria-label={`Ver foto ${i + 1} de ${fotos.length}`}
+              onClick={() => setVisor(i)}
+            >
+              <img src={f.url} alt="" loading={i ? 'lazy' : 'eager'} />
+            </button>
+          ))}
+          {verEjemplos() && (
+            <div className={s.pastillas}>
+              <button type="button">Ver video del lugar</button>
+              <button type="button">Tour virtual 360°</button>
+            </div>
+          )}
+          <button type="button" className={s.verTodas} onClick={() => setVisor(0)}>
+            {fotos.length === 1 ? 'Ver la foto' : `Ver las ${fotos.length} fotos`}
+          </button>
+        </div>
+      )}
+      {visor !== undefined && (
+        <VisorFotos fotos={fotos} inicio={visor} alCerrar={() => setVisor(undefined)} />
+      )}
+
+      <div className={s.columnas}>
+        <div className={s.izquierda}>
+          {ficha.description && (
+            <section className={s.caja}>
+              <h2>Sobre este negocio</h2>
+              <p>{ficha.description}</p>
+            </section>
+          )}
+
+          {servicio && servicio.incluye.length > 0 && (
+            <section className={s.caja}>
+              <h2>Qué incluye</h2>
+              <ul className={s.incluye}>
+                {servicio.incluye.map((x) => (
+                  <li key={x}>
+                    <span aria-hidden="true">✓</span>
+                    {x}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {ficha.servicios.length > 0 && (
+            <section className={s.caja}>
+              <h2>Servicios</h2>
+              <ul className={s.servicios}>
+                {ficha.servicios.map((x) => (
+                  <li key={x.id}>
+                    <button
+                      type="button"
+                      aria-pressed={x.id === elegido}
+                      onClick={() => {
+                        setElegido(x.id)
+                        setTurno(undefined)
+                      }}
+                    >
+                      <strong>{x.name}</strong>
+                      <span>{x.precio ? dinero(x.precio.amount) : 'Consultar'}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {servicio && <Detalle servicio={servicio} />}
+            </section>
+          )}
+
+          {servicio && (
+            <section className={s.caja} id="disponibilidad">
+              <h2>Disponibilidad</h2>
+              <p>Elige la fecha de tu fiesta para ver los turnos libres.</p>
+              <Disponibilidad
+                key={servicio.id}
+                servicio={servicio.id}
+                fecha={fecha}
+                turno={turno?.shift_id ?? ''}
+                onFecha={(f) => {
+                  setFecha(f)
+                  setTurno(undefined)
+                }}
+                onTurno={setTurno}
+              />
+            </section>
+          )}
+
+          {verEjemplos() ? (
+            <>
+              <ConoceElLugar fotos={fotos} />
+              <ServiciosExtra />
+              <Resenas />
+            </>
+          ) : (
+            <section className={s.caja}>
+              <h2>Reseñas</h2>
+              <p>Solo opinan clientes que apartaron por ORGANICE.</p>
+              <p>Todavía no hay reseñas.</p>
+            </section>
+          )}
+        </div>
+
+        <aside className={s.derecha}>
+          {servicio && <Resumen servicio={servicio} fecha={fecha} turno={turno} />}
+          <Organizador nombre={ficha.name} />
+          <section className={s.caja}>
+            <h2>Políticas</h2>
+            <p>Lo que debes saber antes de apartar.</p>
+            {servicio && (
+              <div className={s.politica}>
+                <h3>Reserva y anticipo</h3>
+                <p>
+                  {servicio.pideAnticipo
+                    ? `Se aparta con un anticipo del ${servicio.anticipoPct}% (mínimo ${dinero(ANTICIPO_MINIMO)}).`
+                    : `Puedes apartar sin pagar y cubrir el anticipo del ${servicio.anticipoPct}% en las siguientes 24 horas.`}{' '}
+                  El anticipo se reembolsa completo durante 7 días.
+                </p>
+              </div>
+            )}
+            <div className={s.politica}>
+              <h3>Cancelación</h3>
+              <p>
+                {ficha.politicaCancelacion ??
+                  'Si el proveedor cancela, recibes el 100% de lo que pagaste.'}
+              </p>
+            </div>
+            <div className={s.politica}>
+              <h3>Reprogramación</h3>
+              <p>Puedes pedir otra fecha. Depende de que esté libre y de que la acepten.</p>
+            </div>
+          </section>
+          <DondeQueda colonia={ficha.colonia} />
+          <QuePreguntar />
+          {verEjemplos() && <Frecuentes />}
+        </aside>
+      </div>
+
+      {servicio && (
+        <Sugeridos
+          categoria={servicio.categoria as Categoria}
+          fecha={fecha || todayIn()}
+          excepto={ficha.id}
+        />
+      )}
+      {servicio && (
+        <div className={s.barraFija}>
+          <p>
+            <strong>{servicio.precio ? dinero(servicio.precio.amount) : 'Consultar'}</strong>
+            <span>{fecha ? formatDate(fecha) : 'Elige tu fecha'}</span>
+          </p>
+          <a className={s.ir} href="#disponibilidad">
+            Apartar fecha
+          </a>
+        </div>
+      )}
+    </>
+  )
+}
+
+function Detalle({ servicio }: { servicio: Servicio }) {
+  const datos = [
+    servicio.capacityMax && `Hasta ${servicio.capacityMax} invitados`,
+    servicio.durationMin && `${Math.round((servicio.durationMin / 60) * 10) / 10} horas`,
+  ].filter(Boolean)
+  return (
+    <div className={s.detalle}>
+      {datos.length > 0 && <p>{datos.join(' · ')}</p>}
+      {servicio.description && <p>{servicio.description}</p>}
+      {servicio.adicionales.length > 0 && (
+        <>
+          <h3>Adicionales</h3>
+          <ul>
+            {servicio.adicionales.map((a) => (
+              <li key={a.name}>
+                {a.name}: {dinero(a.price)}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </div>
+  )
+}
+
+type PropsResumen = { servicio: Servicio; fecha: string; turno?: TurnoDia }
+
+function Resumen({ servicio, fecha, turno }: PropsResumen) {
+  const [invitados, setInvitados] = useState(150)
+  const precio = servicio.precio
+  const total = precio ? precio.amount * (precio.unit === 'persona' ? invitados : 1) : null
+  const anticipo =
+    total === null
+      ? null
+      : Math.min(total, Math.max(ANTICIPO_MINIMO, (total * servicio.anticipoPct) / 100))
+  const maximo = servicio.capacityMax ?? 5000
+
+  return (
+    <section className={`${s.caja} ${s.resumen}`} aria-label="Tu fecha">
+      <p className={s.precio}>
+        {precio ? (
+          <>
+            Desde <strong>{dinero(precio.amount)}</strong> / {UNIDAD[precio.unit]}
+          </>
+        ) : (
+          <strong>Precio a consultar</strong>
+        )}
+      </p>
+      {servicio.variasTarifas && <p className={s.nota}>El precio cambia según la fecha.</p>}
+      <div className={s.campos}>
+        <a href="#disponibilidad">
+          <span>Fecha del evento</span>
+          {fecha
+            ? `${formatDate(fecha)}${turno ? ` · ${turno.shift_name.toLowerCase()}` : ' · elige un turno'}`
+            : 'Elige tu fecha en el calendario'}
+        </a>
+        <div>
+          <p>
+            <span>Invitados</span>
+            {invitados} personas
+          </p>
+          <button
+            type="button"
+            aria-label="Menos invitados"
+            onClick={() => setInvitados((n) => Math.max(10, n - 10))}
+          >
+            −
+          </button>
+          <button
+            type="button"
+            aria-label="Más invitados"
+            onClick={() => setInvitados((n) => Math.min(maximo, n + 10))}
+          >
+            +
+          </button>
+        </div>
+      </div>
+      {total !== null && anticipo !== null && (
+        <dl className={s.cuentas}>
+          <div>
+            <dt>{servicio.name}</dt>
+            <dd>{dinero(total)}</dd>
+          </div>
+          <div>
+            <dt>Anticipo para apartar</dt>
+            <dd>{dinero(anticipo)}</dd>
+          </div>
+          <div>
+            <dt>Saldo que pagas después</dt>
+            <dd>{dinero(total - anticipo)}</dd>
+          </div>
+        </dl>
+      )}
+      {/* Apartar llega con el bloque A2: por ahora el botón no hace nada. */}
+      <Button fullWidth>Apartar fecha</Button>
+      <Button variant="secondary" fullWidth>
+        Agendar una visita
+      </Button>
+      <p className={s.nota}>Apartar en línea llega muy pronto.</p>
+    </section>
+  )
+}

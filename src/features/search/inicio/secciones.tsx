@@ -4,7 +4,14 @@ import { ProviderCard } from '@/shared/components'
 import { formatDayMonth, formatMoney } from '@/shared/lib/formato'
 import type { Resultado, ResumenCategoria } from '../api'
 import { Buscador } from '../Buscador'
-import { aDireccion, CATEGORIAS, categoriaDe, type Busqueda, type Categoria } from '../busqueda'
+import {
+  aDireccion,
+  aFicha,
+  CATEGORIAS,
+  categoriaDe,
+  type Busqueda,
+  type Categoria,
+} from '../busqueda'
 import logo from '@/shared/assets/img/logo-tinta.png'
 import guirnalda from './assets/guirnalda.png'
 import { Flecha, IconoCategoria } from './iconos'
@@ -161,7 +168,7 @@ export function Carrusel({ categoria, fecha, busqueda, proveedores, error }: Pro
                 detail={[p.capacity_max && `Hasta ${p.capacity_max} invitados`, p.colonia]
                   .filter(Boolean)
                   .join(' · ')}
-                href={`/proveedor/${p.slug}`}
+                href={aFicha(p.slug, { categoria, fecha, invitados: null })}
                 price={
                   p.price_from === null ? 'consultar' : formatMoney(p.price_from, { cents: false })
                 }
