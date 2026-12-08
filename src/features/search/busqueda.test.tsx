@@ -125,7 +125,7 @@ describe('RF-013 · resultados', () => {
 
     expect(await screen.findByRole('link', { name: 'Salón Uno' })).toHaveAttribute(
       'href',
-      '/proveedor/salon-uno',
+      `/negocio/salon-uno?categoria=salones&fecha=${DIA}&invitados=150`,
     )
     expect(rpc).toHaveBeenCalledWith('search_providers', {
       p_date: DIA,

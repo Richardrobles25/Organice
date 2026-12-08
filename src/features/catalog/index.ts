@@ -1,0 +1,1 @@
+export { FichaPage } from './FichaPage'

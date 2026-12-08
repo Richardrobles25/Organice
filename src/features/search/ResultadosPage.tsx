@@ -7,6 +7,7 @@ import { buscar, type FechaCercana, type Resultado } from './api'
 import { Buscador } from './Buscador'
 import {
   aDireccion,
+  aFicha,
   categoriaDe,
   leerBusqueda,
   recordarBusqueda,
@@ -125,7 +126,7 @@ function Resultados({ busqueda }: { busqueda: Busqueda }) {
                   detail={[p.capacity_max && `Hasta ${p.capacity_max} invitados`, p.colonia]
                     .filter(Boolean)
                     .join(' · ')}
-                  href={`/proveedor/${p.slug}`}
+                  href={aFicha(p.slug, busqueda)}
                   price={
                     p.price_from === null
                       ? 'consultar'

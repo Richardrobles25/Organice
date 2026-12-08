@@ -1,0 +1,149 @@
+// RF-020 y RF-021 · Lo que se ve de un proveedor y su calendario. Los permisos de la base (RLS)
+// ya limitan a negocios aprobados; nunca se pide teléfono, correo ni WhatsApp (anti-fuga).
+import type { SupabaseClient } from '@supabase/supabase-js'
+
+export type Unidad = 'fijo' | 'persona' | 'hora' | 'dia'
+
+export type Servicio = {
+  id: string
+  name: string
+  description: string | null
+  kind: 'principal' | 'extra'
+  categoria: string
+  capacityMax: number | null
+  durationMin: number | null
+  incluye: string[]
+  adicionales: { name: string; price: number }[]
+  /** El más bajo de sus precios; `null` si no tiene. */
+  precio: { amount: number; unit: Unidad } | null
+  /** Verdadero si hay más de una tarifa (el precio depende de la fecha). */
+  variasTarifas: boolean
+  anticipoPct: number
+  pideAnticipo: boolean
+}
+
+export type Foto = { id: string; url: string; serviceId: string | null }
+
+export type Ficha = {
+  id: string
+  name: string
+  description: string | null
+  colonia: string | null
+  timeZone: string
+  rating: number | null
+  premium: boolean
+  politicaCancelacion: string | null
+  servicios: Servicio[]
+  fotos: Foto[]
+}
+
+type FilaServicio = {
+  id: string
+  name: string
+  description: string | null
+  kind: 'principal' | 'extra'
+  capacity_max: number | null
+  duration_min: number | null
+  included_items: string[] | null
+  deposit_pct: number | null
+  requires_deposit: boolean | null
+  categories: { slug: string } | null
+  prices: { amount: number | string; unit: Unidad }[]
+  service_addons: { name: string; price: number | string }[]
+}
+
+/** `null` si el negocio no existe o no está publicado. */
+export async function cargarFicha(client: SupabaseClient, slug: string): Promise<Ficha | null> {
+  const negocio = await client
+    .from('providers')
+    .select(
+      'id, name, description, colonia, time_zone, rating_avg, premium_badge, deposit_pct, requires_deposit_to_book, cancellation_policy',
+    )
+    .eq('slug', slug)
+    .eq('status', 'aprobado')
+    .maybeSingle()
+  if (negocio.error) throw negocio.error
+  const p = negocio.data
+  if (!p) return null
+
+  const [servicios, fotos] = await Promise.all([
+    client
+      .from('services')
+      .select(
+        'id, name, description, kind, capacity_max, duration_min, included_items, deposit_pct, requires_deposit, categories(slug), prices(amount, unit), service_addons(name, price)',
+      )
+      .eq('provider_id', p.id)
+      .eq('active', true)
+      .order('created_at'),
+    client
+      .from('media')
+      .select('id, url, service_id')
+      .eq('provider_id', p.id)
+      .eq('type', 'foto')
+      .eq('moderation_status', 'aprobado')
+      .order('is_main', { ascending: false })
+      .order('position')
+      .order('created_at'),
+  ])
+  if (servicios.error) throw servicios.error
+
+  return {
+    id: p.id,
+    name: p.name,
+    description: p.description,
+    colonia: p.colonia,
+    timeZone: p.time_zone,
+    rating: p.rating_avg === null ? null : Number(p.rating_avg),
+    premium: p.premium_badge,
+    politicaCancelacion: p.cancellation_policy,
+    servicios: ((servicios.data ?? []) as unknown as FilaServicio[])
+      .map((s): Servicio => {
+        const precios = [...(s.prices ?? [])].sort((a, b) => Number(a.amount) - Number(b.amount))
+        return {
+          id: s.id,
+          name: s.name,
+          description: s.description,
+          kind: s.kind,
+          categoria: s.categories?.slug ?? '',
+          capacityMax: s.capacity_max,
+          durationMin: s.duration_min,
+          incluye: s.included_items ?? [],
+          adicionales: (s.service_addons ?? []).map((a) => ({
+            name: a.name,
+            price: Number(a.price),
+          })),
+          precio: precios[0] ? { amount: Number(precios[0].amount), unit: precios[0].unit } : null,
+          variasTarifas: precios.length > 1,
+          anticipoPct: s.deposit_pct ?? p.deposit_pct,
+          pideAnticipo: s.requires_deposit ?? p.requires_deposit_to_book,
+        }
+      })
+      .sort((a, b) => Number(a.kind === 'extra') - Number(b.kind === 'extra')),
+    // Si las fotos fallan, la ficha se ve igual.
+    fotos: (fotos.data ?? []).map((f) => ({ id: f.id, url: f.url, serviceId: f.service_id })),
+  }
+}
+
+export type TurnoDia = {
+  day: string
+  shift_id: string
+  shift_name: string
+  start_time: string
+  end_time: string
+  state: 'libre' | 'ocupado' | 'cerrado' | 'pasado'
+}
+
+export async function calendario(
+  client: SupabaseClient,
+  servicio: string,
+  desde: string,
+  hasta: string,
+) {
+  const { data, error } = await client.rpc('service_calendar', {
+    p_service: servicio,
+    p_from: desde,
+    p_to: hasta,
+  })
+  if (error) throw error
+  return (data ?? []) as TurnoDia[]
+}
