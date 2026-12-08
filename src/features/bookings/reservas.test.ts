@@ -1,0 +1,60 @@
+import { describe, expect, it } from 'vitest'
+import { ContractError } from '@/shared/contracts'
+import {
+  aError,
+  anticipoDe,
+  diasHasta,
+  estadoReserva,
+  faltaAnticipo,
+  faltan,
+  porPagar,
+  type Reserva,
+} from './api'
+
+const base = {
+  status: 'confirmada',
+  total: 10000,
+  anticipo: 2000,
+  pagado: 0,
+  anticipo_pagado_el: null,
+} as unknown as Reserva
+
+const con = (x: Partial<Reserva>) => ({ ...base, ...x }) as Reserva
+
+describe('motor de reservas en la app', () => {
+  it('el anticipo va de 20 a 50 %, con mínimo de $500 y nunca más que el total', () => {
+    expect(anticipoDe(18000, 30)).toBe(5400)
+    expect(anticipoDe(1000, 20)).toBe(500)
+    expect(anticipoDe(300, 20)).toBe(300)
+  })
+
+  it('lo que falta pagar depende de lo ya pagado', () => {
+    expect(porPagar(base)).toBe(10000)
+    expect(porPagar(con({ status: 'anticipo_pagado', pagado: 2000 }))).toBe(8000)
+    expect(porPagar(con({ status: 'pagada', pagado: 10000 }))).toBe(0)
+    expect(porPagar(con({ status: 'cancelada' }))).toBe(0)
+  })
+
+  it('los estados se dicen con una palabra; beige si espera algo, rojo si se detuvo', () => {
+    expect(estadoReserva(base)).toEqual({ texto: 'Falta el anticipo', tono: 'pendiente' })
+    expect(estadoReserva(con({ status: 'esperando_pago' })).tono).toBe('pendiente')
+    expect(estadoReserva(con({ status: 'anticipo_pagado' })).texto).toBe('Anticipo pagado')
+    expect(estadoReserva(con({ status: 'expirada' })).tono).toBe('parado')
+    expect(faltaAnticipo(con({ status: 'confirmada', anticipo_pagado_el: '2026-12-01' }))).toBe(
+      false,
+    )
+  })
+
+  it('los errores de la base se vuelven errores del contrato', () => {
+    const e = aError({ message: 'El 14/02/2027 ya está ocupado en ese turno', code: 'ORTKN' })
+    expect(e).toBeInstanceOf(ContractError)
+    expect(e.code).toBe('date_taken')
+    expect(aError({ message: 'x', code: '42501' }).code).toBe('forbidden')
+  })
+
+  it('cuenta los días que faltan', () => {
+    expect(diasHasta('2027-02-14', '2026-12-08')).toBe(68)
+    expect(faltan(68)).toBe('Faltan 68 días')
+    expect(faltan(0)).toBe('Es hoy')
+  })
+})

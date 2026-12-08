@@ -1,0 +1,352 @@
+// Bloque A2 · Motor de reservas: llamadas a las funciones reales de la base (docs/contratos.md).
+// La base decide todo (disponibilidad, montos, estados y quién puede qué); aquí solo se piden los
+// datos y se traducen los errores a `ContractError`.
+import type { SupabaseClient } from '@supabase/supabase-js'
+import {
+  ContractError,
+  type BookingStatus,
+  type Cancellation,
+  type ContractErrorCode,
+  type CreatedBookings,
+  type PaymentMethod,
+  type RescheduleRequest,
+} from '@/shared/contracts'
+
+const CODIGOS: Record<string, ContractErrorCode> = {
+  ORTKN: 'date_taken',
+  ORNFD: 'not_found',
+  ORFBD: 'forbidden',
+  ORINV: 'invalid',
+  ORNAL: 'not_allowed',
+  '42501': 'forbidden',
+}
+
+export function aError(error: { message: string; code?: string }) {
+  return new ContractError(CODIGOS[error.code ?? ''] ?? 'invalid', error.message)
+}
+
+async function rpc<T>(client: SupabaseClient, nombre: string, args?: Record<string, unknown>) {
+  const { data, error } = await client.rpc(nombre, args)
+  if (error) throw aError(error)
+  return data as T
+}
+
+// ------------------------------------------------------------ Reservas
+export type Reserva = {
+  id: string
+  folio: string
+  status: BookingStatus
+  evento_id: string
+  evento: string | null
+  evento_fecha: string | null
+  evento_invitados: number | null
+  /** Zona del lugar del evento: todas las horas se muestran en ella. */
+  zona: string
+  proveedor_id: string
+  proveedor: string
+  proveedor_slug: string
+  servicio_id: string
+  servicio: string
+  foto: string | null
+  /** AAAA-MM-DD en la hora del negocio. */
+  dia: string
+  turno: string | null
+  inicio: string
+  fin: string
+  invitados: number | null
+  notas: string | null
+  total: number
+  anticipo: number
+  pagado: number
+  anticipo_vence: string | null
+  anticipo_pagado_el: string | null
+  proveedor_cancela_hasta: string | null
+  exige_anticipo: boolean
+  creada: string
+  cancelada_el: string | null
+  cancelo: 'usuario' | 'proveedor' | 'admin' | 'sistema' | null
+  motivo_cancelacion: string | null
+  cambio_pendiente: { id: string; fecha: string; turno: string | null } | null
+  telefono: string | null
+  correo: string | null
+}
+
+const num = (x: unknown) => Number(x ?? 0)
+
+export async function leerReservas(client: SupabaseClient): Promise<Reserva[]> {
+  const filas = await rpc<Reserva[]>(client, 'mis_reservas')
+  return (filas ?? []).map((r) => ({
+    ...r,
+    total: num(r.total),
+    anticipo: num(r.anticipo),
+    pagado: num(r.pagado),
+  }))
+}
+
+export const ACTIVAS: BookingStatus[] = [
+  'esperando_pago',
+  'confirmada',
+  'anticipo_pagado',
+  'pagada',
+]
+export const activa = (r: Reserva) => ACTIVAS.includes(r.status)
+export const porPagar = (r: Reserva) => (activa(r) ? Math.max(0, r.total - r.pagado) : 0)
+/** Falta el anticipo (con o sin anticipo exigido). */
+export const faltaAnticipo = (r: Reserva) =>
+  r.status === 'esperando_pago' || (r.status === 'confirmada' && !r.anticipo_pagado_el)
+
+/** Cómo se llama cada estado para la persona. */
+export function estadoReserva(r: Reserva): { texto: string; tono?: 'pendiente' | 'parado' } {
+  switch (r.status) {
+    case 'esperando_pago':
+      return { texto: 'Esperando pago', tono: 'pendiente' }
+    case 'confirmada':
+      return faltaAnticipo(r)
+        ? { texto: 'Falta el anticipo', tono: 'pendiente' }
+        : { texto: 'Confirmada' }
+    case 'anticipo_pagado':
+      return { texto: 'Anticipo pagado' }
+    case 'pagada':
+      return { texto: 'Pagada' }
+    case 'completada':
+      return { texto: 'Completada' }
+    case 'expirada':
+      return { texto: 'Expirada', tono: 'parado' }
+    case 'cancelada':
+      return { texto: 'Cancelada', tono: 'parado' }
+  }
+}
+
+export async function cancelarReserva(client: SupabaseClient, id: string, motivo?: string) {
+  return rpc<Cancellation>(client, 'cancel_booking', { p_booking: id, p_reason: motivo ?? null })
+}
+
+export async function pedirCambio(
+  client: SupabaseClient,
+  id: string,
+  dia: string,
+  turno: string,
+  motivo?: string,
+) {
+  return rpc<RescheduleRequest>(client, 'reschedule_booking', {
+    p_booking: id,
+    p_date: dia,
+    p_shift: turno,
+    p_reason: motivo ?? null,
+  })
+}
+
+export async function apartar(
+  client: SupabaseClient,
+  datos: {
+    servicio: string
+    dias: string[]
+    turno: string
+    invitados: number
+    notas?: string
+    evento?: string
+    nombreEvento?: string
+    formaDePago?: PaymentMethod
+  },
+) {
+  return rpc<CreatedBookings>(client, 'create_booking', {
+    p_service: datos.servicio,
+    p_dates: datos.dias,
+    p_shift: datos.turno,
+    p_guests: datos.invitados,
+    p_notes: datos.notas ?? null,
+    p_event: datos.evento ?? null,
+    p_event_time_zone: null,
+    p_payment_method: datos.formaDePago ?? null,
+    p_event_name: datos.nombreEvento ?? null,
+  })
+}
+
+// ------------------------------------------------------------ Calendario de un servicio
+export type TurnoDia = {
+  day: string
+  shift_id: string
+  shift_name: string
+  start_time: string
+  end_time: string
+  state: 'libre' | 'ocupado' | 'cerrado' | 'pasado'
+}
+
+export async function calendarioServicio(
+  client: SupabaseClient,
+  servicio: string,
+  desde: string,
+  hasta: string,
+) {
+  return (
+    (await rpc<TurnoDia[]>(client, 'service_calendar', {
+      p_service: servicio,
+      p_from: desde,
+      p_to: hasta,
+    })) ?? []
+  )
+}
+
+// ------------------------------------------------------------ Lo que se aparta (resumen)
+export type Apartado = {
+  servicio: { id: string; nombre: string; capacidad: number | null; categoria: string | null }
+  proveedor: { id: string; nombre: string; slug: string; zona: string }
+  turno: { id: string; nombre: string; inicio: string; fin: string }
+  foto: string | null
+  /** Total por día; `null` si no tiene precio esa fecha. */
+  totalPorDia: number | null
+  anticipoPct: number
+  exigeAnticipo: boolean
+}
+
+export async function leerApartado(
+  client: SupabaseClient,
+  servicio: string,
+  turno: string,
+  dia: string,
+  invitados: number,
+): Promise<Apartado | null> {
+  const [s, t, precio, foto] = await Promise.all([
+    client
+      .from('services')
+      .select(
+        'id, name, capacity_max, deposit_pct, requires_deposit, categories(name), providers(id, name, slug, time_zone, deposit_pct, requires_deposit_to_book)',
+      )
+      .eq('id', servicio)
+      .maybeSingle(),
+    client.from('shifts').select('id, name, start_time, end_time').eq('id', turno).maybeSingle(),
+    client.rpc('precio_de_fecha', { p_servicio: servicio, p_fecha: dia }),
+    client
+      .from('media')
+      .select('url')
+      .eq('service_id', servicio)
+      .order('is_main', { ascending: false })
+      .limit(1),
+  ])
+  if (s.error || t.error) throw aError((s.error ?? t.error)!)
+  if (!s.data || !t.data) return null
+  type Fila = {
+    id: string
+    name: string
+    capacity_max: number | null
+    deposit_pct: number | null
+    requires_deposit: boolean | null
+    categories: { name: string } | null
+    providers: {
+      id: string
+      name: string
+      slug: string
+      time_zone: string
+      deposit_pct: number
+      requires_deposit_to_book: boolean
+    } | null
+  }
+  const fila = s.data as unknown as Fila
+  if (!fila.providers) return null
+  const p = ((precio.data ?? []) as { monto: number; unidad: string }[])[0]
+  let total: number | null = null
+  if (p) {
+    const monto = Number(p.monto)
+    if (p.unidad === 'persona') total = monto * invitados
+    else if (p.unidad === 'hora') {
+      const [hi, mi] = t.data.start_time.split(':').map(Number)
+      const [hf, mf] = t.data.end_time.split(':').map(Number)
+      let minutos = hf * 60 + mf - (hi * 60 + mi)
+      if (minutos <= 0) minutos += 24 * 60
+      total = (monto * minutos) / 60
+    } else total = monto
+  }
+  return {
+    servicio: {
+      id: fila.id,
+      nombre: fila.name,
+      capacidad: fila.capacity_max,
+      categoria: fila.categories?.name ?? null,
+    },
+    proveedor: {
+      id: fila.providers.id,
+      nombre: fila.providers.name,
+      slug: fila.providers.slug,
+      zona: fila.providers.time_zone,
+    },
+    turno: {
+      id: t.data.id,
+      nombre: t.data.name,
+      inicio: t.data.start_time.slice(0, 5),
+      fin: t.data.end_time.slice(0, 5),
+    },
+    foto: (foto.data ?? [])[0]?.url ?? null,
+    totalPorDia: total,
+    anticipoPct: fila.deposit_pct ?? fila.providers.deposit_pct,
+    exigeAnticipo: fila.requires_deposit ?? fila.providers.requires_deposit_to_book,
+  }
+}
+
+/** Mismo cálculo que la base: entre 20 y 50 %, mínimo $500 y nunca más que el total. */
+export function anticipoDe(total: number, pct: number) {
+  return Math.min(total, Math.max(500, Math.round(total * pct) / 100))
+}
+
+// ------------------------------------------------------------ Eventos
+export type Evento = {
+  id: string
+  nombre: string | null
+  tipo: string | null
+  fecha: string | null
+  invitados: number | null
+  presupuesto: number | null
+  estado: 'borrador' | 'activo' | 'pasado' | 'cancelado'
+  zona: string
+  reservas: number
+  reservado: number
+  por_pagar: number
+  tareas: number
+  tareas_listas: number
+  categorias: string[]
+}
+
+export async function leerEventos(client: SupabaseClient): Promise<Evento[]> {
+  const filas = await rpc<Evento[]>(client, 'mis_eventos')
+  return (filas ?? []).map((e) => ({
+    ...e,
+    presupuesto: e.presupuesto === null ? null : num(e.presupuesto),
+    reservado: num(e.reservado),
+    por_pagar: num(e.por_pagar),
+  }))
+}
+
+export type Tarea = { id: string; title: string; essential: boolean; done_at: string | null }
+
+export async function leerTareas(client: SupabaseClient, evento: string): Promise<Tarea[]> {
+  const { data, error } = await client
+    .from('event_tasks')
+    .select('id, title, essential, done_at')
+    .eq('event_id', evento)
+    .order('essential', { ascending: false })
+    .order('created_at')
+  if (error) throw aError(error)
+  return (data ?? []) as Tarea[]
+}
+
+export async function marcarTarea(client: SupabaseClient, id: string, lista: boolean) {
+  const { error } = await client
+    .from('event_tasks')
+    .update({ done_at: lista ? new Date().toISOString() : null })
+    .eq('id', id)
+  if (error) throw aError(error)
+}
+
+export async function agregarTarea(client: SupabaseClient, evento: string, titulo: string) {
+  const { error } = await client.from('event_tasks').insert({ event_id: evento, title: titulo })
+  if (error) throw aError(error)
+}
+
+/** Días que faltan para una fecha AAAA-MM-DD (contando desde hoy en la zona dada). */
+export function diasHasta(dia: string, hoy: string) {
+  const [a, m, d] = dia.split('-').map(Number)
+  const [ha, hm, hd] = hoy.split('-').map(Number)
+  return Math.round((Date.UTC(a, m - 1, d) - Date.UTC(ha, hm - 1, hd)) / 86_400_000)
+}
+
+export const faltan = (n: number) =>
+  n > 1 ? `Faltan ${n} días` : n === 1 ? 'Es mañana' : n === 0 ? 'Es hoy' : 'Ya pasó'

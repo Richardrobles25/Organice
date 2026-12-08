@@ -1,0 +1,5 @@
+export { ApartarPage } from './ApartarPage'
+export { CancelarReservaPage } from './CancelarReservaPage'
+export { MisReservasPage } from './MisReservasPage'
+export { ReprogramarPage } from './ReprogramarPage'
+export { ReservaPage } from './ReservaPage'
