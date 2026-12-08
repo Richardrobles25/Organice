@@ -279,6 +279,8 @@ export const ACCIONES: Record<string, string> = {
   privacidad_en_proceso: 'Tomó una solicitud de privacidad',
   mandar_aviso: 'Mandó un aviso masivo',
   cambiar_interruptor: 'Encendió o apagó una función',
+  resolver_reporte: 'Revisó un reporte de usuario',
+  crear_caso: 'Abrió un caso de soporte',
   privacidad_exportar: 'Descargó los datos de alguien (Acceso)',
   privacidad_corregir: 'Corrigió los datos de alguien',
   privacidad_sin_promociones: 'Apagó las promociones de alguien',

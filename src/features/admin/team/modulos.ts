@@ -77,6 +77,13 @@ export const MODULOS: Modulo[] = [
     ver: p('atender_clientes'),
   },
   {
+    id: 'casos',
+    label: 'Casos',
+    href: '/admin/casos',
+    grupo: 'Clientes',
+    ver: p('atender_casos'),
+  },
+  {
     id: 'privacidad',
     label: 'Privacidad',
     href: '/admin/privacidad',
@@ -102,6 +109,13 @@ export const MODULOS: Modulo[] = [
     id: 'resenas',
     label: 'Reseñas reportadas',
     href: pendiente('resenas'),
+    grupo: 'Contenido',
+    ver: p('moderar'),
+  },
+  {
+    id: 'denuncias',
+    label: 'Reportes de usuarios',
+    href: '/admin/reportes-usuarios',
     grupo: 'Contenido',
     ver: p('moderar'),
   },
