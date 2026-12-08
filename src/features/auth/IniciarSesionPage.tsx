@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
-import { soyAdmin } from '@/features/admin/business/api'
+import { esDelEquipo } from '@/features/admin/team/api'
 import { Alert, Button, Checkbox, PasswordField, TextField } from '@/shared/components'
 import google from '@/shared/assets/icons/google.svg'
 import { fotoLogin as foto } from './assets/fotos'
@@ -45,7 +45,10 @@ export function IniciarSesionPage() {
   const [contrasena, setContrasena] = useState('')
   const [recordar, setRecordar] = useState(true)
   const [errores, setErrores] = useState<{ correo?: string; contrasena?: string }>({})
-  const [aviso, setAviso] = useState<Aviso>()
+  // Una pantalla puede mandar un aviso al traer aquí (p. ej. el panel al cerrar por inactividad).
+  const [aviso, setAviso] = useState<Aviso | undefined>(
+    () => (location.state as { aviso?: Aviso } | null)?.aviso,
+  )
   const [enviando, setEnviando] = useState(false)
   const [bloqueadoHasta, setBloqueadoHasta] = useState<Date>()
   // Cada intento monta el aviso de nuevo para que vuelva a sacudirse.
@@ -79,12 +82,12 @@ export function IniciarSesionPage() {
 
     if (resultado.ok) {
       recordarSesion(recordar)
-      // Administración entra siempre a su panel (Solicitudes), salvo que viniera de otra pantalla
-      // del panel. Los demás van al Inicio de ORGANICE (también los proveedores: su negocio se abre
-      // con "Hazte proveedor" o el interruptor "Modo proveedor"), o a la pantalla de la que venían.
-      const esAdmin = await soyAdmin(client)
-      if (esAdmin) {
-        navigate(desde?.startsWith('/admin') ? desde : '/admin/solicitudes', { replace: true })
+      // El equipo interno entra siempre a su panel (ahí escribe su código de dos pasos), salvo que
+      // viniera de otra pantalla del panel. Los demás van al Inicio de ORGANICE (también los
+      // proveedores: su negocio se abre con "Hazte proveedor" o el interruptor "Modo proveedor"), o a
+      // la pantalla de la que venían.
+      if (await esDelEquipo(client)) {
+        navigate(desde?.startsWith('/admin') ? desde : '/admin', { replace: true })
         return
       }
       navigate(desde ?? '/', { replace: true })

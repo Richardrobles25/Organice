@@ -6,11 +6,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { routes } from '@/app/routes'
 import { AuthProvider } from '@/features/auth'
 import { olvidarMiNegocio } from '@/features/provider/modo/useCuentaProveedor'
+import { olvidarPermisos } from '../team/api'
+import { mfaCon, PERMISOS_DUENO } from '../team/datos-de-prueba'
 
-// Bloque B1 · RF-056 y RF-085 · Una cuenta, varios modos: el proveedor vuelve al modo cliente y la
-// cuenta de administración pasa a cliente o a proveedor, y regresa a su panel.
+// Bloque B1 · RF-056 y pieza 1.11 · Una cuenta, dos modos: el proveedor vuelve al modo cliente. Las
+// cuentas del equipo son solo para trabajar: no tienen modo cliente ni proveedor.
 
 const SESION = {
+  access_token: 't',
   user: { id: 'x', email: 'equipo@ejemplo.test', user_metadata: { full_name: 'Ricardo' } },
 } as unknown as Session
 
@@ -46,10 +49,18 @@ function abrir(ruta: string, admin: boolean) {
       getSession: vi.fn().mockResolvedValue({ data: { session: SESION } }),
       onAuthStateChange: vi.fn(() => ({ data: { subscription: { unsubscribe: vi.fn() } } })),
       signOut: vi.fn(),
+      mfa: mfaCon('aal2'),
     },
     rpc: vi.fn((nombre: string) =>
       Promise.resolve({
-        data: nombre === 'mi_negocio' ? [negocio] : nombre === 'soy_admin' ? admin : [],
+        data:
+          nombre === 'mi_negocio'
+            ? [negocio]
+            : nombre === 'mis_permisos'
+              ? admin
+                ? PERMISOS_DUENO
+                : null
+              : [],
         error: null,
       }),
     ),
@@ -70,6 +81,7 @@ const abrirMenu = async () =>
 describe('Cambiar de modo', () => {
   beforeEach(() => {
     olvidarMiNegocio()
+    olvidarPermisos()
     localStorage.clear()
     localStorage.setItem('organice:recorrido-visto:x', '1')
   })
@@ -91,42 +103,17 @@ describe('Cambiar de modo', () => {
     expect(screen.getByRole('menu', { name: 'Mi cuenta' })).toBeInTheDocument()
   })
 
-  it('administración pasa al modo cliente, se queda ahí y regresa a su panel', async () => {
-    const router = abrir('/admin/solicitudes', true)
+  it('una cuenta del equipo no cambia a modo cliente ni a modo proveedor', async () => {
+    abrir('/admin/solicitudes', true)
     await abrirMenu()
-    // Con su negocio aprobado, también tiene el interruptor del modo proveedor.
-    expect(await screen.findByRole('menuitemcheckbox', { name: /Modo proveedor/ })).toHaveAttribute(
-      'aria-checked',
-      'false',
-    )
-    await userEvent.click(screen.getByRole('menuitem', { name: /Modo cliente/ }))
-    await waitFor(() => expect(router.state.location.pathname).toBe('/'))
-    // El Inicio ya no la manda a su panel.
-    await new Promise((r) => setTimeout(r, 50))
-    expect(router.state.location.pathname).toBe('/')
-
-    // El menú sigue abierto: desde ahí regresa a su panel.
-    await userEvent.click(await screen.findByRole('menuitem', { name: /Administración/ }))
-    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/solicitudes'))
+    await screen.findByRole('menu', { name: 'Mi cuenta' })
+    expect(screen.queryByRole('menuitemcheckbox', { name: /Modo proveedor/ })).toBeNull()
+    expect(screen.queryByRole('menuitem', { name: /Modo cliente/ })).toBeNull()
+    expect(screen.queryByRole('menuitem', { name: 'Mis eventos' })).toBeNull()
   })
 
-  it('administración pasa al modo proveedor', async () => {
-    const router = abrir('/admin/solicitudes', true)
-    await abrirMenu()
-    await userEvent.click(await screen.findByRole('menuitemcheckbox', { name: /Modo proveedor/ }))
-    await waitFor(() => expect(router.state.location.pathname).toBe('/proveedor'))
-    await waitFor(() =>
-      expect(screen.getByRole('menuitemcheckbox', { name: /Modo proveedor/ })).toHaveAttribute(
-        'aria-checked',
-        'true',
-      ),
-    )
-    await new Promise((r) => setTimeout(r, 50))
-    expect(router.state.location.pathname).toBe('/proveedor')
-  })
-
-  it('sin elegir otro modo, la cuenta de administración entra a su panel', async () => {
+  it('una cuenta del equipo que abre el Inicio entra a su panel', async () => {
     const router = abrir('/', true)
-    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/solicitudes'))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/inicio'))
   })
 })
