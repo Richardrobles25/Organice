@@ -15,12 +15,19 @@ import {
   PersonaEquipoPage,
 } from '@/features/admin/team'
 import { PrivacidadAdminPage, SolicitudPrivacidadPage } from '@/features/admin/privacidad'
+import { AvisosPage, NuevoAvisoPage } from '@/features/admin/avisos'
+import { InterruptoresPage } from '@/features/admin/interruptores'
+import { ReportesUsuariosPage } from '@/features/admin/reportes'
+import { CasoPage, CasosPage } from '@/features/admin/casos'
+import { IntentosContactoPage } from '@/features/admin/contacto'
+import { NotificacionesPage } from '@/features/notifications'
 import { Navigate, type RouteObject } from 'react-router'
 import {
   CorreoConfirmadoPage,
   IniciarSesionPage,
   NuevaContrasenaPage,
   PerfilPage,
+  PrivacidadCuentaPage,
   PrivacidadPage,
   RecuperarPage,
   RegistroPage,
@@ -68,7 +75,9 @@ export const routes: RouteObject[] = [
   { path: '/recuperar', element: <RecuperarPage /> },
   { path: '/recuperar/nueva', element: <NuevaContrasenaPage /> },
   { path: '/cuenta', element: <PerfilPage /> },
+  { path: '/cuenta/privacidad', element: <PrivacidadCuentaPage /> },
   { path: '/terminos', element: <TerminosPage /> },
+  { path: '/notificaciones', element: <NotificacionesPage /> },
   // Bloque B1 · Página para proveedores y registro de su negocio (RF-056)
   { path: '/proveedores', element: <CaptacionPage /> },
   { path: '/proveedor/registro', element: <RegistroNegocioPage /> },
@@ -88,6 +97,13 @@ export const routes: RouteObject[] = [
   { path: '/admin/bitacora', element: <BitacoraPage /> },
   { path: '/admin/privacidad', element: <PrivacidadAdminPage /> },
   { path: '/admin/privacidad/:id', element: <SolicitudPrivacidadPage /> },
+  { path: '/admin/avisos', element: <AvisosPage /> },
+  { path: '/admin/avisos/nuevo', element: <NuevoAvisoPage /> },
+  { path: '/admin/interruptores', element: <InterruptoresPage /> },
+  { path: '/admin/reportes-usuarios', element: <ReportesUsuariosPage /> },
+  { path: '/admin/casos', element: <CasosPage /> },
+  { path: '/admin/intentos-de-contacto', element: <IntentosContactoPage /> },
+  { path: '/admin/casos/:id', element: <CasoPage /> },
   { path: '/equipo/bienvenida', element: <BienvenidaEquipoPage /> },
   { path: '/proveedor', element: <InicioProveedorPage /> },
   { path: '/proveedor/bienvenida', element: <BienvenidaPage /> },

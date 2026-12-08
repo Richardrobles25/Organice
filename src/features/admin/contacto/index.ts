@@ -1,0 +1,1 @@
+export { IntentosContactoPage } from './IntentosContactoPage'

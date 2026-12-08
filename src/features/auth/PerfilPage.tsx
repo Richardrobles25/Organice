@@ -8,6 +8,7 @@ import { mensajeGeneral } from './errores'
 import { CargaArchivos } from '@/features/media'
 import { urlPublica } from '@/shared/lib/archivos'
 import { aInternacional, leerTelefono, numeroCompleto } from '@/shared/lib/telefono'
+import { MENU_CUENTA, NAVEGACION } from './menuCuenta'
 import styles from './Perfil.module.css'
 
 // RF-009 · Ver y editar el perfil personal: nombre, apellidos, teléfono, fecha de nacimiento,
@@ -16,25 +17,6 @@ import styles from './Perfil.module.css'
 
 /** Mismos nombres que usa `events.type`. */
 const TIPOS_DE_EVENTO = ['XV años', 'Boda', 'Cumpleaños', 'Bautizo', 'Otro']
-
-const MENU_CUENTA = [
-  { etiqueta: 'Mi perfil', a: '/cuenta' },
-  { etiqueta: 'Mis eventos', a: '/cuenta/eventos' },
-  { etiqueta: 'Mis reservas', a: '/reservas' },
-  { etiqueta: 'Favoritos', a: '/favoritos' },
-  { etiqueta: 'Mensajes', a: '/mensajes' },
-  { etiqueta: 'Mis facturas', a: '/cuenta/facturas' },
-  { etiqueta: 'Seguridad', a: '/cuenta/seguridad' },
-  { etiqueta: 'Notificaciones', a: '/cuenta/notificaciones' },
-  { etiqueta: 'Privacidad', a: '/cuenta/privacidad' },
-]
-
-const NAVEGACION = [
-  { label: 'Explorar', href: '/' },
-  { label: 'Armar mi fiesta', href: '/armar' },
-  { label: 'Mis reservas', href: '/reservas' },
-  { label: 'Mensajes', href: '/mensajes' },
-]
 
 /** Canales de avisos que elige la persona (tabla `notification_preferences`). */
 const CANALES = [
