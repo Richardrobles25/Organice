@@ -21,6 +21,14 @@ import { ReportesUsuariosPage } from '@/features/admin/reportes'
 import { CasoPage, CasosPage } from '@/features/admin/casos'
 import { IntentosContactoPage } from '@/features/admin/contacto'
 import { NotificacionesPage } from '@/features/notifications'
+import {
+  ApartarPage,
+  CancelarReservaPage,
+  MisReservasPage,
+  ReprogramarPage,
+  ReservaPage,
+} from '@/features/bookings'
+import { EventoPage, MisEventosPage } from '@/features/events'
 import { Navigate, type RouteObject } from 'react-router'
 import { FichaPage } from '@/features/catalog'
 import {
@@ -81,6 +89,13 @@ export const routes: RouteObject[] = [
   { path: '/cuenta/privacidad', element: <PrivacidadCuentaPage /> },
   { path: '/terminos', element: <TerminosPage /> },
   { path: '/notificaciones', element: <NotificacionesPage /> },
+  { path: '/reservar', element: <ApartarPage /> },
+  { path: '/reservas', element: <MisReservasPage /> },
+  { path: '/reservas/:id', element: <ReservaPage /> },
+  { path: '/reservas/:id/cancelar', element: <CancelarReservaPage /> },
+  { path: '/reservas/:id/reprogramar', element: <ReprogramarPage /> },
+  { path: '/cuenta/eventos', element: <MisEventosPage /> },
+  { path: '/eventos/:id', element: <EventoPage /> },
   // Bloque B1 · Página para proveedores y registro de su negocio (RF-056)
   { path: '/proveedores', element: <CaptacionPage /> },
   { path: '/proveedor/registro', element: <RegistroNegocioPage /> },
