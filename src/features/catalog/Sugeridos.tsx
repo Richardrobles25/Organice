@@ -1,6 +1,7 @@
 // Figma: "Salones similares libres" y "Completa tu fiesta". Salen de la búsqueda real.
 import { useEffect, useState } from 'react'
 import { useAuth } from '@/features/auth'
+import { useFavoritos } from '@/features/favorites'
 import {
   aFicha,
   CATEGORIAS,
@@ -26,6 +27,7 @@ export function Sugeridos({
   excepto: string
 }) {
   const { client } = useAuth()
+  const { esFavorito, alternar } = useFavoritos()
   const [filas, setFilas] = useState<{ similares: Tarjeta[]; otros: Tarjeta[] }>()
 
   useEffect(() => {
@@ -83,6 +85,10 @@ export function Sugeridos({
                       rating={p.rating_avg === null ? undefined : Number(p.rating_avg)}
                       photo={p.photo}
                       premium={p.premium}
+                      favorite={esFavorito(p.provider_id)}
+                      onToggleFavorite={() =>
+                        alternar({ id: p.provider_id, name: p.name, photo: p.photo })
+                      }
                     />
                   </li>
                 ))}

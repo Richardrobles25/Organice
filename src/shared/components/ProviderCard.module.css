@@ -40,6 +40,26 @@
   font-weight: 600;
 }
 
+/* Etiqueta sobre la foto ("Libre el 14/02") y tarjeta apagada ("Ocupado"). */
+.status {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  padding: 5px 11px;
+  background: rgb(23 24 26 / 88%);
+  border-radius: var(--radio-pildora);
+  color: var(--color-blanco);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.card[data-muted] > :not(.photo),
+.card[data-muted] .photo img,
+.card[data-muted] .badge,
+.card[data-muted] .status {
+  opacity: 0.5;
+}
+
 .favorite {
   position: absolute;
   top: 6px;
@@ -68,10 +88,6 @@
   transition: fill var(--mov-rapido) var(--curva-suave);
 }
 
-.favorite[aria-pressed='true'] svg {
-  animation: var(--anim-crecer) var(--mov-medio) var(--curva-rebote);
-}
-
 .favorite path {
   fill: rgb(0 0 0 / 28%);
   stroke: var(--color-blanco);
@@ -79,8 +95,133 @@
   stroke-linejoin: round;
 }
 
+/* Guardado: corazón negro sobre un círculo blanco chico, para que se note en cualquier foto. */
+.favorite[aria-pressed='true'] {
+  top: 12px;
+  right: 12px;
+  width: 28px;
+  height: 28px;
+  background: var(--color-blanco);
+  border-radius: 50%;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 18%);
+}
+
+.favorite[aria-pressed='true'] svg {
+  width: 16px;
+  height: 16px;
+}
+
 .favorite[aria-pressed='true'] path {
   fill: var(--color-tinta);
+  stroke: var(--color-tinta);
+}
+
+/* Al tocarlo: el círculo brinca, el corazón late, sale una onda y unas chispas. */
+.favorite[data-tocado][aria-pressed='true'] {
+  animation: fav-circulo 460ms var(--curva-rebote);
+}
+
+.favorite[data-tocado][aria-pressed='true'] svg {
+  animation: fav-latido 620ms var(--curva-suave);
+}
+
+.favorite[data-tocado][aria-pressed='true']::before,
+.favorite[data-tocado][aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.favorite[data-tocado][aria-pressed='true']::before {
+  width: 28px;
+  height: 28px;
+  margin: -14px 0 0 -14px;
+  border: 2px solid var(--color-blanco);
+  animation: fav-onda 560ms var(--curva-suave) both;
+}
+
+.favorite[data-tocado][aria-pressed='true']::after {
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
+  box-shadow:
+    0 -21px var(--color-blanco),
+    18px -10px var(--color-blanco),
+    18px 10px var(--color-blanco),
+    0 21px var(--color-blanco),
+    -18px 10px var(--color-blanco),
+    -18px -10px var(--color-blanco);
+  animation: fav-chispas 620ms var(--curva-suave) 60ms both;
+}
+
+/* Al quitarlo, el corazón se encoge un instante. */
+.favorite[data-tocado][aria-pressed='false'] svg {
+  animation: fav-soltar 300ms var(--curva-suave);
+}
+
+@keyframes fav-circulo {
+  0% {
+    transform: scale(0.3);
+  }
+
+  60% {
+    transform: scale(1.18);
+  }
+}
+
+@keyframes fav-latido {
+  0% {
+    transform: scale(0);
+  }
+
+  35% {
+    transform: scale(1.35);
+  }
+
+  55% {
+    transform: scale(0.9);
+  }
+
+  75% {
+    transform: scale(1.12);
+  }
+}
+
+@keyframes fav-onda {
+  from {
+    opacity: 0.9;
+    transform: scale(0.6);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(1.8);
+  }
+}
+
+@keyframes fav-chispas {
+  0% {
+    opacity: 0;
+    transform: scale(0.3) rotate(-20deg);
+  }
+
+  30% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.15) rotate(15deg);
+  }
+}
+
+@keyframes fav-soltar {
+  40% {
+    transform: scale(0.7);
+  }
 }
 
 .name,

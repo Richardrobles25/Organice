@@ -121,7 +121,7 @@ function Contenido({ ficha }: { ficha: Ficha }) {
       </nav>
 
       <header className={s.titulo}>
-        <AccionesTitulo />
+        <AccionesTitulo negocio={{ id: ficha.id, name: ficha.name, photo: ficha.fotos[0]?.url }} />
         <h1>{ficha.name}</h1>
         <p>
           {ficha.rating !== null && (

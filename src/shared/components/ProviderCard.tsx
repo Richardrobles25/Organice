@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Icon } from './Icon'
 import styles from './ProviderCard.module.css'
 
@@ -14,6 +15,8 @@ type Props = {
   premium?: boolean
   favorite?: boolean
   onToggleFavorite?: () => void
+  /** Etiqueta sobre la foto, ej. "Libre el 14/02". Con `muted` la tarjeta se ve apagada. */
+  status?: { label: string; muted?: boolean }
 }
 
 export function ProviderCard({
@@ -27,9 +30,12 @@ export function ProviderCard({
   premium,
   favorite = false,
   onToggleFavorite,
+  status,
 }: Props) {
+  // La animación del corazón solo corre cuando la persona lo toca, no al cargar la página.
+  const [tocado, setTocado] = useState(false)
   return (
-    <article className={styles.card}>
+    <article className={styles.card} data-muted={status?.muted || undefined}>
       <div className={styles.photo}>
         {photo && <img src={photo} alt="" loading="lazy" />}
         {premium && (
@@ -38,13 +44,18 @@ export function ProviderCard({
             Verificado Premium
           </span>
         )}
+        {status && <span className={styles.status}>{status.label}</span>}
         {onToggleFavorite && (
           <button
             type="button"
             className={styles.favorite}
             aria-pressed={favorite}
             aria-label={`Guardar ${name} en favoritos`}
-            onClick={onToggleFavorite}
+            data-tocado={tocado || undefined}
+            onClick={() => {
+              setTocado(true)
+              onToggleFavorite()
+            }}
           >
             <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
