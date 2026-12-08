@@ -274,6 +274,15 @@ export async function leerBitacora(
 
 /** Cada acción de la bitácora en palabras. */
 export const ACCIONES: Record<string, string> = {
+  agregar_nota: 'Escribió una nota interna',
+  cambiar_limite: 'Cambió un límite',
+  privacidad_en_proceso: 'Tomó una solicitud de privacidad',
+  privacidad_exportar: 'Descargó los datos de alguien (Acceso)',
+  privacidad_corregir: 'Corrigió los datos de alguien',
+  privacidad_sin_promociones: 'Apagó las promociones de alguien',
+  privacidad_borrar: 'Borró los datos de alguien',
+  privacidad_resolver: 'Resolvió una solicitud de privacidad',
+  privacidad_rechazar: 'Rechazó una solicitud de privacidad',
   revisar_negocio: 'Revisó un negocio',
   revisar_permiso: 'Revisó un permiso',
   fijar_comision: 'Cambió una comisión',
@@ -290,9 +299,17 @@ export const ACCIONES: Record<string, string> = {
 }
 
 // ============================================================ Configuración general (RF-095)
+export type Limites = {
+  reembolso_dueno: number
+  multa_dueno: number
+  cancelacion_proveedor: number
+  respuesta_horas: number
+}
+
 export type Configuracion = {
   comisionGeneral: number
   tarifa: { activa: boolean; porcentaje: number }
+  limites: Limites
 }
 
 export async function leerConfiguracion(client: SupabaseClient): Promise<Configuracion> {
@@ -301,14 +318,35 @@ export async function leerConfiguracion(client: SupabaseClient): Promise<Configu
   const d = data as {
     comision_general: number
     tarifa_servicio: { activa: boolean; porcentaje: number }
+    limites?: Partial<Limites>
   }
   return {
+    limites: {
+      reembolso_dueno: Number(d.limites?.reembolso_dueno ?? 5000),
+      multa_dueno: Number(d.limites?.multa_dueno ?? 3000),
+      cancelacion_proveedor: Number(d.limites?.cancelacion_proveedor ?? 0.1),
+      respuesta_horas: Number(d.limites?.respuesta_horas ?? 24),
+    },
     comisionGeneral: Number(d.comision_general),
     tarifa: {
       activa: !!d.tarifa_servicio?.activa,
       porcentaje: Number(d.tarifa_servicio?.porcentaje ?? 0.03),
     },
   }
+}
+
+export async function cambiarLimite(
+  client: SupabaseClient,
+  clave: keyof Limites,
+  valor: number,
+  motivo: string,
+) {
+  const { error } = await client.rpc('cambiar_limite', {
+    p_clave: clave,
+    p_valor: valor,
+    p_motivo: motivo,
+  })
+  revisar(error)
 }
 
 export async function cambiarComisionGeneral(client: SupabaseClient, tasa: number, motivo: string) {

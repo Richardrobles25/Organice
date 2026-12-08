@@ -1,0 +1,162 @@
+/* Pieza 1.11 · RF-109 · Solicitudes de privacidad (Figma · "Dueño · Solicitudes de privacidad"). */
+.tabla {
+  overflow: hidden;
+  background: var(--color-blanco);
+  border: 1px solid var(--color-borde);
+  border-radius: 16px;
+}
+
+.fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) 120px 100px 100px minmax(0, 1fr) 110px 40px;
+  gap: 12px;
+  align-items: center;
+  min-height: 52px;
+  padding: 0 20px;
+  border-top: 1px solid var(--color-borde);
+  font-size: 14px;
+  color: var(--color-secundario);
+}
+
+.fila:first-child {
+  border-top: 0;
+}
+
+.cab {
+  min-height: 40px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.persona {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.persona strong {
+  overflow: hidden;
+  font-weight: 500;
+  color: var(--color-tinta);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.persona small {
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--color-atenuado);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ver {
+  font-weight: 600;
+  color: var(--color-tinta);
+}
+
+/* Detalle de una solicitud */
+.cita {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--color-secundario);
+}
+
+.columnas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 24px;
+  margin-top: 8px;
+}
+
+.columnas ul {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0;
+  margin: 8px 0 0;
+  font-size: 14px;
+  list-style: none;
+}
+
+.columnas h3 {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-secundario);
+}
+
+.aviso {
+  padding: 10px 14px;
+  margin-top: 14px;
+  background: var(--color-beige);
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.aviso p + p {
+  margin-top: 4px;
+}
+
+.acciones {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.acciones > button {
+  width: 100%;
+}
+
+.campoTexto {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-secundario);
+}
+
+.campoTexto textarea {
+  min-height: 110px;
+  padding: 12px 14px;
+  background: var(--color-blanco);
+  border: 1px solid var(--color-borde);
+  border-radius: 10px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--color-tinta);
+  resize: vertical;
+}
+
+.campoTexto textarea:focus {
+  border-color: var(--color-tinta);
+  outline: none;
+}
+
+.respuesta {
+  white-space: pre-wrap;
+}
+
+/* Botón rojo solo para la acción que no se deshace. */
+.acciones .peligro {
+  background: var(--color-ocupado);
+  border-color: var(--color-ocupado);
+  color: var(--color-blanco);
+}
+
+@media (width < 900px) {
+  .cab {
+    display: none;
+  }
+
+  .fila {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 12px 16px;
+  }
+
+  .fila > :not(.persona, .estadoCelda) {
+    display: none;
+  }
+}

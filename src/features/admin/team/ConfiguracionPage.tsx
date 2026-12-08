@@ -2,16 +2,18 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '@/features/auth'
 import { Alert, Button, TextField } from '@/shared/components'
-import { formatDate } from '@/shared/lib/formato'
+import { formatDate, formatMoney } from '@/shared/lib/formato'
 import { MarcoAdmin } from '../business/MarcoAdmin'
 import { leerNegocios, type NegocioAdmin } from '../business/api'
 import b from '../business/Admin.module.css'
 import {
   cambiarComisionGeneral,
+  cambiarLimite,
   cambiarTarifaServicio,
   leerConfiguracion,
   puede,
   type Configuracion,
+  type Limites,
 } from './api'
 import { useCodigoReciente } from './codigoReciente'
 import { Paginacion } from './Paginacion'
@@ -21,9 +23,59 @@ import s from './Equipo.module.css'
 
 // Pieza 1.11 · RF-095 · Configuración general: comisión general, tarifa de servicio al cliente y
 // proveedores fundadores. Finanzas la ve; solo un dueño la cambia, con su código reciente y un motivo.
-// Las comisiones de cada fundador se cambian en Negocios.
+// Las comisiones de cada fundador se cambian en Negocios. Límites: montos que necesitan a un dueño
+// y los de los proveedores (cancelación y respuesta) que bajan su lugar en la búsqueda.
 
 const porciento = (x: number) => `${Math.round(x * 1000) / 10} %`
+
+/** Los límites: cómo se muestran y cómo se escriben (los % se guardan como fracción). */
+const LIMITES: {
+  clave: keyof Limites
+  titulo: string
+  ayuda: string
+  ver: (v: number) => string
+  editar: (v: number) => string
+  guardar: (texto: string) => number
+  sufijo: string
+}[] = [
+  {
+    clave: 'reembolso_dueno',
+    titulo: 'Reembolso que necesita a un dueño',
+    ayuda:
+      'Finanzas ejecuta sola los reembolsos menores; arriba de este monto, un dueño lo aprueba con su código.',
+    ver: (v) => formatMoney(v),
+    editar: String,
+    guardar: Number,
+    sufijo: 'MXN',
+  },
+  {
+    clave: 'multa_dueno',
+    titulo: 'Multa que necesita a un dueño',
+    ayuda: 'Las multas a proveedores arriba de este monto las aprueba un dueño.',
+    ver: (v) => formatMoney(v),
+    editar: String,
+    guardar: Number,
+    sufijo: 'MXN',
+  },
+  {
+    clave: 'cancelacion_proveedor',
+    titulo: 'Tasa de cancelación del proveedor',
+    ayuda: 'Arriba de esta tasa, el negocio sale en beige en su ficha y baja en la búsqueda.',
+    ver: porciento,
+    editar: (v) => String(Math.round(v * 1000) / 10),
+    guardar: (t) => Number(t) / 100,
+    sufijo: '%',
+  },
+  {
+    clave: 'respuesta_horas',
+    titulo: 'Tiempo de respuesta del proveedor',
+    ayuda: 'Si tarda más en contestar los mensajes, también baja en la búsqueda.',
+    ver: (v) => `${v} h`,
+    editar: String,
+    guardar: Number,
+    sufijo: 'h',
+  },
+]
 let avisos = 0
 
 export function ConfiguracionPage() {
@@ -41,7 +93,7 @@ function Configuracion() {
   const { conCodigo, dialogo } = useCodigoReciente()
   const [config, setConfig] = useState<Configuracion>()
   const [fundadores, setFundadores] = useState<NegocioAdmin[]>()
-  const [editando, setEditando] = useState<'comision' | 'tarifa' | null>(null)
+  const [editando, setEditando] = useState<'comision' | 'tarifa' | keyof Limites | null>(null)
   const [aviso, setAviso] = useState<{ tipo: 'error' | 'success'; texto: string; clave: number }>()
   const [version, setVersion] = useState(0)
   const paginasF = usePaginas(fundadores, 8)
@@ -169,6 +221,51 @@ function Configuracion() {
               )}
             </section>
           </>
+        )}
+      </section>
+      <section className={s.ajustes} aria-labelledby="limites">
+        <header className={s.ajustesCab}>
+          <div className={s.ajusteTexto}>
+            <h2 id="limites">Límites</h2>
+            <span>
+              Arriba de estos montos, un dueño aprueba. Los de los proveedores bajan su lugar en la
+              búsqueda.
+            </span>
+          </div>
+        </header>
+        {!config ? (
+          <div className={b.cargando} aria-busy="true" />
+        ) : (
+          LIMITES.map((l) => (
+            <section key={l.clave} className={s.ajuste} aria-label={l.titulo}>
+              <div className={s.ajusteTexto}>
+                <strong>{l.titulo}</strong>
+                <span>{l.ayuda}</span>
+              </div>
+              <div className={s.ajusteValor}>
+                <strong>{l.ver(config.limites[l.clave])}</strong>
+              </div>
+              {cambia && editando !== l.clave && (
+                <button type="button" className={b.cambiar} onClick={() => setEditando(l.clave)}>
+                  Cambiar
+                </button>
+              )}
+              {cambia && editando === l.clave && (
+                <Cambio
+                  etiqueta={l.titulo}
+                  inicial={l.editar(config.limites[l.clave])}
+                  sufijo={l.sufijo}
+                  alGuardar={(v, motivo) =>
+                    guardar(
+                      () => cambiarLimite(client, l.clave, l.guardar(v), motivo),
+                      `${l.titulo}: ahora ${l.ver(l.guardar(v))}.`,
+                    )
+                  }
+                  alCancelar={() => setEditando(null)}
+                />
+              )}
+            </section>
+          ))
         )}
       </section>
       <section className={s.ajustes} aria-labelledby="fundadores">
