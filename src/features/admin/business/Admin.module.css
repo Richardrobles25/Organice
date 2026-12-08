@@ -225,6 +225,42 @@
   font-weight: 600;
 }
 
+/* Pieza 1.11 · Salud del negocio */
+.salud {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+}
+
+.salud div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.salud dt {
+  font-size: 12px;
+  color: var(--color-secundario);
+}
+
+.salud dd {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.avisoSalud {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  background: var(--color-beige);
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
 .tituloNegocio {
   display: flex;
   gap: 12px;

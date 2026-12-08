@@ -45,7 +45,10 @@ export function IniciarSesionPage() {
   const [contrasena, setContrasena] = useState('')
   const [recordar, setRecordar] = useState(true)
   const [errores, setErrores] = useState<{ correo?: string; contrasena?: string }>({})
-  const [aviso, setAviso] = useState<Aviso>()
+  // Una pantalla puede mandar un aviso al traer aquí (p. ej. el panel al cerrar por inactividad).
+  const [aviso, setAviso] = useState<Aviso | undefined>(
+    () => (location.state as { aviso?: Aviso } | null)?.aviso,
+  )
   const [enviando, setEnviando] = useState(false)
   const [bloqueadoHasta, setBloqueadoHasta] = useState<Date>()
   // Cada intento monta el aviso de nuevo para que vuelva a sacudirse.

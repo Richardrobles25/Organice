@@ -15,11 +15,15 @@ import {
 } from './api'
 import { MarcoAdmin } from './MarcoAdmin'
 import { PermisoFila } from './PermisoFila'
+import { SaludNegocio } from './SaludNegocio'
+import { NotasInternas } from '../notas/NotasInternas'
 import s from './Admin.module.css'
 
 // Bloque B1 · RF-085 · Revisar un negocio: sus datos, sus documentos (cada uno se puede marcar
 // "Bien" o "Por corregir") y la decisión: aprobar, pedir correcciones o rechazar, con una nota que
 // ve el proveedor. A la derecha, sus servicios y los permisos que subió.
+//
+// Pieza 1.11: abajo, las notas del equipo; a la derecha, la salud del negocio (no se publica).
 
 let avisos = 0
 
@@ -259,9 +263,11 @@ function Revision({ alCambiar }: { alCambiar: () => void }) {
               </div>
             </section>
           )}
+          <NotasInternas entidad="provider" id={id} className={s.tarjeta} />
         </div>
 
         <aside className={s.lateral}>
+          <SaludNegocio negocio={id} />
           <section className={s.tarjeta}>
             <h2>Servicios</h2>
             {n.servicios.length === 0 ? (

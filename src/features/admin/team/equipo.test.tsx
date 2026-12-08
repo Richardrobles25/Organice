@@ -87,7 +87,7 @@ describe('Equipo interno', () => {
     const fila = (await screen.findByText('Salón Fundador')).closest('li')!
     expect(within(fila).queryByText(/%/)).toBeNull()
     expect(within(fila).queryByRole('button', { name: 'Cambiar comisión' })).toBeNull()
-    const menu = screen.getByRole('navigation', { name: 'Principal' })
+    const menu = screen.getByRole('navigation', { name: 'Módulos' })
     expect(within(menu).getByRole('link', { name: 'Solicitudes' })).toBeInTheDocument()
     expect(within(menu).queryByRole('link', { name: 'Equipo' })).toBeNull()
     expect(within(menu).queryByRole('link', { name: 'Bitácora' })).toBeNull()
@@ -95,7 +95,7 @@ describe('Equipo interno', () => {
 
   it('Soporte no abre la sección Equipo: vuelve a su panel', async () => {
     const { router } = abrir('/admin/equipo', { permisos: PERMISOS_SOPORTE })
-    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/solicitudes'))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/inicio'))
   })
 
   it('un dueño invita a Finanzas en solo lectura', async () => {
@@ -138,7 +138,7 @@ describe('Equipo interno', () => {
 
     const dialogo = await screen.findByRole('dialog', { name: 'Confirma con tu código' })
     await userEvent.type(within(dialogo).getAllByRole('textbox')[0], '123456')
-    await userEvent.click(within(dialogo).getByRole('button', { name: 'Entrar' }))
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Confirmar' }))
     await waitFor(() => expect(invoke).toHaveBeenCalledTimes(2))
     expect(client.auth.mfa.challengeAndVerify).toHaveBeenCalledWith({
       factorId: 'f1',

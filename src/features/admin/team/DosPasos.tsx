@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { createPortal } from 'react-dom'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { useAuth } from '@/features/auth'
 import { Alert, Button, CodeInput } from '@/shared/components'
@@ -40,7 +41,16 @@ function preparar(client: SupabaseClient): Promise<Preparado> {
   return p
 }
 
-export function DosPasos({ alTerminar }: { alTerminar?: () => void }) {
+export function DosPasos({
+  alTerminar,
+  alCancelar,
+  confirmar = false,
+}: {
+  alTerminar?: () => void
+  alCancelar?: () => void
+  /** Dentro del diálogo de un cambio delicado: sin tarjeta propia y con "Confirmar". */
+  confirmar?: boolean
+}) {
   const { client } = useAuth()
   const [factor, setFactor] = useState<string>()
   // Al activarla: el código QR y la clave para escribirla a mano.
@@ -49,6 +59,13 @@ export function DosPasos({ alTerminar }: { alTerminar?: () => void }) {
   const [error, setError] = useState<string>()
   const [enviando, setEnviando] = useState(false)
   const [intento, setIntento] = useState(0)
+  const formulario = useRef<HTMLFormElement>(null)
+
+  // El cursor queda solo en la primera casilla al abrir, y otra vez si el código no fue correcto:
+  // se escribe sin dar clic.
+  useEffect(() => {
+    if (factor && !enviando) formulario.current?.querySelector('input')?.focus()
+  }, [factor, enviando, intento])
 
   useEffect(() => {
     let vigente = true
@@ -75,6 +92,22 @@ export function DosPasos({ alTerminar }: { alTerminar?: () => void }) {
     if (error) {
       setIntento((n) => n + 1)
       setCodigo('')
+      // El factor ya no existe (por ejemplo, se abrió el alta en otra pestaña): se prepara uno nuevo y
+      // hay que volver a escanear.
+      if ((error as { code?: string }).code === 'mfa_factor_not_found') {
+        preparaciones.delete(client)
+        try {
+          const listo = await preparar(client)
+          setFactor(listo.factor)
+          setAlta(listo.alta)
+          setError(
+            'El código QR cambió. Borra ORGANICE de tu app de verificación y escanea el código nuevo.',
+          )
+        } catch {
+          setError('No pudimos preparar la verificación. Recarga la página.')
+        }
+        return
+      }
       setError('Ese código no es correcto o ya cambió. Escribe el que aparece ahora en tu app.')
       return
     }
@@ -84,8 +117,14 @@ export function DosPasos({ alTerminar }: { alTerminar?: () => void }) {
   }
 
   return (
-    <section className={s.dosPasos} aria-labelledby="dos-pasos">
-      <h1 id="dos-pasos">{alta ? 'Activa la verificación en dos pasos' : 'Escribe tu código'}</h1>
+    <section className={confirmar ? s.dosPasosDialogo : s.dosPasos} aria-labelledby="dos-pasos">
+      <h1 id="dos-pasos">
+        {alta
+          ? 'Activa la verificación en dos pasos'
+          : confirmar
+            ? 'Confirma con tu código'
+            : 'Escribe tu código'}
+      </h1>
       {alta ? (
         <>
           <p className={s.atenuado}>
@@ -100,21 +139,29 @@ export function DosPasos({ alTerminar }: { alTerminar?: () => void }) {
         </>
       ) : (
         <p className={s.atenuado}>
-          Abre tu app de verificación y escribe el código de 6 dígitos de ORGANICE.
+          {confirmar
+            ? 'Para hacer este cambio, escribe el código de 6 dígitos que ves ahora en tu app de verificación.'
+            : 'Abre tu app de verificación y escribe el código de 6 dígitos de ORGANICE.'}
         </p>
       )}
       {error && <Alert key={intento} type="error" title={error} />}
-      <form onSubmit={verificar} className={s.formCodigo}>
+      <form ref={formulario} onSubmit={verificar} className={s.formCodigo}>
         <CodeInput value={codigo} onChange={setCodigo} disabled={!factor || enviando} />
         <Button type="submit" loading={enviando} disabled={!factor || codigo.length < 6}>
-          {alta ? 'Activar y entrar' : 'Entrar'}
+          {alta ? 'Activar y entrar' : confirmar ? 'Confirmar' : 'Entrar'}
         </Button>
+        {alCancelar && (
+          <button type="button" className={s.cancelar} onClick={alCancelar}>
+            Cancelar
+          </button>
+        )}
       </form>
     </section>
   )
 }
 
-/** Diálogo que pide volver a escribir el código antes de un cambio delicado (`useCodigoReciente`). */
+/** Diálogo que pide volver a escribir el código antes de un cambio delicado (`useCodigoReciente`).
+ * Va directo en `body`: así cubre toda la pantalla aunque la página tenga animaciones. */
 export function DialogoCodigo({
   alListo,
   alCancelar,
@@ -122,22 +169,17 @@ export function DialogoCodigo({
   alListo: () => void
   alCancelar: () => void
 }) {
-  return (
+  useEffect(() => {
+    const alTeclear = (e: KeyboardEvent) => e.key === 'Escape' && alCancelar()
+    document.addEventListener('keydown', alTeclear)
+    return () => document.removeEventListener('keydown', alTeclear)
+  }, [alCancelar])
+  return createPortal(
     <div className={s.fondo} role="presentation">
-      <div
-        className={s.dialogo}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Confirma con tu código"
-      >
-        <p className={s.dialogoTexto}>
-          Para hacer este cambio, vuelve a escribir tu código de verificación.
-        </p>
-        <DosPasos alTerminar={alListo} />
-        <button type="button" className={s.cancelar} onClick={alCancelar}>
-          Cancelar
-        </button>
+      <div className={s.dialogo} role="dialog" aria-modal="true" aria-labelledby="dos-pasos">
+        <DosPasos alTerminar={alListo} alCancelar={alCancelar} confirmar />
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

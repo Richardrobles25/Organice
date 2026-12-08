@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { Link } from 'react-router'
 import { useAuth } from '@/features/auth'
 import { Alert, Button, Checkbox, TextField } from '@/shared/components'
 import { formatDate, formatDateTime } from '@/shared/lib/formato'
@@ -19,6 +20,8 @@ import {
   type Rol,
 } from './api'
 import { useCodigoReciente } from './codigoReciente'
+import { Paginacion } from './Paginacion'
+import { usePaginas } from './paginas'
 import s from './Equipo.module.css'
 
 // Pieza 1.11 · RF-123 · Equipo: los dueños invitan a Soporte y Finanzas, les cambian el rol, los
@@ -45,6 +48,8 @@ function Equipo() {
   const [aviso, setAviso] = useState<Aviso>()
   // Cambia después de cada cambio para volver a leer la lista.
   const [version, setVersion] = useState(0)
+  const pagMiembros = usePaginas(miembros, 8)
+  const pagInv = usePaginas(invitaciones, 5)
 
   useEffect(() => {
     let vigente = true
@@ -106,9 +111,11 @@ function Equipo() {
 
       {invitaciones.length > 0 && (
         <section className={s.bloque} aria-labelledby="pendientes">
-          <h2 id="pendientes">Invitaciones pendientes</h2>
+          <Paginacion paginas={pagInv} nombre="invitaciones">
+            <h2 id="pendientes">Invitaciones pendientes</h2>
+          </Paginacion>
           <ul className={b.lista}>
-            {invitaciones.map((i) => (
+            {pagInv.visibles.map((i) => (
               <li key={i.id} className={s.fila}>
                 <div className={b.datos}>
                   <strong>{i.nombre || i.correo}</strong>
@@ -134,12 +141,14 @@ function Equipo() {
       )}
 
       <section className={s.bloque} aria-labelledby="miembros">
-        <h2 id="miembros">Quién está en el equipo</h2>
+        <Paginacion paginas={pagMiembros} nombre="personas del equipo">
+          <h2 id="miembros">Quién está en el equipo</h2>
+        </Paginacion>
         {!miembros ? (
           <div className={b.cargando} aria-busy="true" />
         ) : (
           <ul className={b.lista}>
-            {miembros.map((m) => (
+            {pagMiembros.visibles.map((m) => (
               <FilaMiembro key={m.id} miembro={m} hacer={hacer} />
             ))}
           </ul>
@@ -270,7 +279,9 @@ function FilaMiembro({
   return (
     <li className={s.fila}>
       <div className={b.datos}>
-        <strong>{nombre}</strong>
+        <Link to={`/admin/equipo/${m.id}`} className={b.nombreEnlace}>
+          {nombre}
+        </Link>
         <span>
           {m.correo} · {nombreRoles(m.roles)}
           {m.soloLectura ? ' (solo lectura)' : ''}

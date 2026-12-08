@@ -114,6 +114,6 @@ describe('Cambiar de modo', () => {
 
   it('una cuenta del equipo que abre el Inicio entra a su panel', async () => {
     const router = abrir('/', true)
-    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/solicitudes'))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/inicio'))
   })
 })

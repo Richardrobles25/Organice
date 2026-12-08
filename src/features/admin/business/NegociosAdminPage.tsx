@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '@/features/auth'
 import { Alert, Button, TextField } from '@/shared/components'
+import { Paginacion } from '../team/Paginacion'
+import { usePaginas } from '../team/paginas'
+import e from '../team/Equipo.module.css'
 import { formatDate } from '@/shared/lib/formato'
 import { puede } from '../team/api'
 import { useCodigoReciente } from '../team/codigoReciente'
@@ -18,9 +21,16 @@ import s from './Admin.module.css'
 // para eso vuelve a escribir su código de dos pasos.
 
 const porciento = (tasa: number) => `${Math.round(tasa * 1000) / 10} %`
-const sinAcentos = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
 let avisos = 0
+
+type Filtro = 'todos' | 'aprobado' | 'revision' | 'suspendido'
+function coincide(n: NegocioAdmin, f: Filtro) {
+  if (f === 'aprobado') return n.status === 'aprobado'
+  if (f === 'revision') return n.status === 'pendiente' || n.status === 'falta_info'
+  if (f === 'suspendido') return n.status === 'suspendido' || n.status === 'rechazado'
+  return true
+}
 
 export function NegociosAdminPage() {
   return (
@@ -37,7 +47,8 @@ function Negocios() {
   const cambia = puede(permisos, 'configurar')
   const { conCodigo, dialogo } = useCodigoReciente()
   const [negocios, setNegocios] = useState<NegocioAdmin[]>()
-  const [buscar, setBuscar] = useState('')
+  // Filtro por estado; para buscar un negocio está la búsqueda de la barra superior.
+  const [filtro, setFiltro] = useState<Filtro>('todos')
   const [editando, setEditando] = useState<string | null>(null)
   const [aviso, setAviso] = useState<{ tipo: 'error' | 'success'; texto: string; clave: number }>()
 
@@ -47,9 +58,9 @@ function Negocios() {
     )
   }, [client])
 
-  const lista = (negocios ?? []).filter((n) =>
-    sinAcentos(`${n.nombre} ${n.dueno} ${n.correo}`).includes(sinAcentos(buscar.trim())),
-  )
+  const lista = (negocios ?? []).filter((n) => coincide(n, filtro))
+  const paginas = usePaginas(lista)
+  const cuantos = (f: Filtro) => (negocios ?? []).filter((n) => coincide(n, f)).length
 
   async function guardar(n: NegocioAdmin, tasa: number | null, motivo: string) {
     try {
@@ -83,12 +94,6 @@ function Negocios() {
                 : 'Todos pagan la comisión general, salvo los fundadores con una propia.'}
           </p>
         </div>
-        <TextField
-          label="Buscar"
-          value={buscar}
-          placeholder="Negocio, dueño o correo"
-          onChange={(e) => setBuscar(e.target.value)}
-        />
       </header>
 
       {dialogo}
@@ -101,15 +106,32 @@ function Negocios() {
         />
       )}
 
+      <Paginacion paginas={paginas} nombre="negocios">
+        <div className={e.chips} role="group" aria-label="Filtrar por estado">
+          {(
+            [
+              ['todos', 'Todos'],
+              ['aprobado', 'Aprobados'],
+              ['revision', 'En revisión'],
+              ['suspendido', 'Suspendidos o rechazados'],
+            ] as const
+          ).map(([k, tx]) => (
+            <button key={k} type="button" aria-pressed={filtro === k} onClick={() => setFiltro(k)}>
+              {tx} · {cuantos(k)}
+            </button>
+          ))}
+        </div>
+      </Paginacion>
+
       {!negocios ? (
         <div className={s.cargando} aria-busy="true" />
       ) : lista.length === 0 ? (
         <p className={s.vacio}>
-          {buscar ? 'Ningún negocio coincide con la búsqueda.' : 'Todavía no hay negocios.'}
+          {filtro !== 'todos' ? 'No hay negocios con ese estado.' : 'Todavía no hay negocios.'}
         </p>
       ) : (
         <ul className={s.lista}>
-          {lista.map((n) => (
+          {paginas.visibles.map((n) => (
             <li key={n.id} className={s.negocio} data-dinero={verDinero || undefined}>
               <div className={s.datos}>
                 <Link to={`/admin/negocios/${n.id}`} className={s.nombreEnlace}>

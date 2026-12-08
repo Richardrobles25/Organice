@@ -1,0 +1,57 @@
+/* Pieza 1.11 · Barra de una lista: título o filtros a la izquierda, páginas con flechas a la derecha. */
+.barra {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 36px;
+}
+
+.izquierda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.izquierda h2 {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.paginas {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
+.paginas span {
+  margin-right: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.paginas button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  background: var(--color-blanco);
+  border: 1px solid var(--color-borde);
+  border-radius: 10px;
+  color: var(--color-tinta);
+  cursor: pointer;
+}
+
+.paginas button:hover:not(:disabled) {
+  border-color: var(--color-tinta);
+}
+
+.paginas button:disabled {
+  color: var(--color-no-disponible);
+  cursor: default;
+}

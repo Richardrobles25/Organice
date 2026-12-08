@@ -103,9 +103,16 @@ Se prueba en `supabase/tests/database/20_equipo_interno.test.sql`. Los permisos 
 | `equipo_lista()`, `equipo_invitaciones()`, `revocar_invitacion(invitación)` | Dueño de ORGANICE | Sección Equipo |
 | `aceptar_invitacion()` | Quien recibió la invitación, con su sesión y los dos pasos activos | Su cuenta pasa a ser del equipo con los roles invitados y pierde el modo cliente |
 | `cambiar_roles(cuenta, roles, solo_lectura)`, `suspender_del_equipo(cuenta, motivo)`, `reactivar_en_equipo(cuenta)` | Dueño de ORGANICE, con código reciente | Cambios al equipo; nunca sobre una cuenta de dueño. Suspendida, la cuenta pierde sus permisos al instante |
+| `privacidad_lista()`, `privacidad_datos(solicitud, completo)`, `privacidad_en_proceso`, `privacidad_corregir`, `privacidad_sin_promociones`, `privacidad_borrar`, `privacidad_cerrar` (RF-109) | Soporte y dueño (permiso `atender_privacidad`); lo que cambia datos pide código reciente | Solicitudes de privacidad (derechos ARCO) con plazo de 20 días hábiles. Borrar no se puede si es cuenta del equipo, dueña de un negocio o tiene reservas por venir; borra sus datos personales, conserva reservas y pagos sin nombre y cierra la cuenta. Migración `20261207000001` |
+| `notas_internas(entidad, id)`, `agregar_nota(entidad, id, texto)` | Negocios: Soporte, Finanzas y dueño (`aprobar_negocios` o `ver_dinero`); personas: `atender_clientes` o `ver_dinero` | Notas del equipo sobre un negocio o una persona (tabla `internal_notes`, sin acceso directo). No se editan ni se borran y quedan en la bitácora. Migración `20261207000002` |
+| `negocio_salud(negocio)` | Soporte, Finanzas y dueño | Tasa de cancelación, tiempo de respuesta, calificación, quejas y multas de un negocio, con los límites de `app_settings.limites`. Nunca se publica |
+| `cambiar_limite(clave, valor, motivo)` (RF-095) | Solo dueño, con código reciente (Finanzas los ve en `configuracion_general`) | Límites de `app_settings.limites`: reembolso y multa que necesitan a un dueño, tasa de cancelación y horas de respuesta del proveedor. `private.necesita_dueno(clave, monto)` queda para Reembolsos y Multas (B6 y B3). Migración `20261207000003` |
+| Sanciones a usuarios (`user_sanctions`, RF-084) | Soporte y dueño | Soporte suspende con fecha de fin, como mucho 30 días, y nunca bloquea ni quita un bloqueo; un dueño sí. Lo revisa un disparador en la base (`private.limite_sancion`, migración `20261205000001`) y la sanción siempre queda a nombre de quien la puso |
 | `reiniciar_verificacion(cuenta)` | Dueño de ORGANICE, con código reciente | Lo revisa y lo anota; la función de servidor `equipo` borra los factores de dos pasos de quien perdió su dispositivo |
 | `mis_permisos()` | Cualquier cuenta | Roles, permisos, estado y solo lectura; vacío si no es del equipo. No pide los dos pasos: la app lo usa para saber si pedir el código |
 | `bitacora(filtros)` | Dueño de ORGANICE; Finanzas solo lo de dinero | Lee `audit_logs` |
+| `configuracion_general()` | Finanzas y Dueño de ORGANICE | Comisión general y tarifa de servicio (RF-095) |
+| `cambiar_comision_general(tasa, motivo)`, `cambiar_tarifa_servicio(activa, motivo)` | Dueño de ORGANICE, con código reciente | Cambian `app_settings`; quedan en la bitácora con el antes, el después y el motivo |
 | Rol de Dueño de ORGANICE | Nadie desde la app | Solo con SQL en la base, de acuerdo los dos |
 
 - Las cuentas del equipo no tienen los roles `usuario` ni `proveedor`: no organizan fiestas ni tienen negocio (los disparadores `providers_sin_equipo` y `events_sin_equipo` lo impiden). Las funciones de reserva de Track A deben rechazarlas también con `private.es_del_equipo`.
@@ -129,6 +136,5 @@ Acordado con Nicolás el 02/12/2026. Migración `20261202000002_almacenamiento.s
 ## Pendiente
 
 - Al pasar la 1.11 a la nube: `organiceadmin@gmail.com` queda como dueño. Primero se crean las dos cuentas de dueño (Ricardo y Nicolás, con sus correos) y hasta después se le quita a esa cuenta.
-- Cerrar la sesión del equipo tras 1 hora sin uso y limitar la suspensión de Soporte a 30 días: esperan la confirmación de Nicolás (RF-122).
 - Reportes de chat: no existe tabla; por ahora solo las disputas abren un chat al admin.
 - Que una cuenta suspendida pierda acceso (RF-084, bloque B6).

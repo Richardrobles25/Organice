@@ -4,6 +4,8 @@ import { Alert } from '@/shared/components'
 import { leerPermisosPorRevisar, type PermisoAdmin } from './api'
 import { MarcoAdmin } from './MarcoAdmin'
 import { PermisoFila } from './PermisoFila'
+import { Paginacion } from '../team/Paginacion'
+import { usePaginas } from '../team/paginas'
 import s from './Admin.module.css'
 
 // Bloque B1 · RF-085 · Permisos de servicios por revisar (licencias, Protección Civil, aviso
@@ -24,6 +26,7 @@ function Permisos({ alCambiar }: { alCambiar: () => void }) {
   const { client } = useAuth()
   const [lista, setLista] = useState<PermisoAdmin[]>()
   const [aviso, setAviso] = useState<{ tipo: 'success' | 'error'; texto: string; clave: number }>()
+  const paginas = usePaginas(lista, 8)
 
   const cargar = useCallback(
     () => leerPermisosPorRevisar(client).then(setLista, () => setLista([])),
@@ -52,13 +55,16 @@ function Permisos({ alCambiar }: { alCambiar: () => void }) {
           duracion={aviso.tipo === 'success' ? 4000 : undefined}
         />
       )}
+      <Paginacion paginas={paginas} nombre="permisos">
+        <h2>Por revisar · {lista?.length ?? 0}</h2>
+      </Paginacion>
       {!lista ? (
         <div className={s.cargando} aria-busy="true" />
       ) : lista.length === 0 ? (
         <p className={s.vacio}>No hay permisos por revisar.</p>
       ) : (
         <ul className={s.lista}>
-          {lista.map((p) => (
+          {paginas.visibles.map((p) => (
             <PermisoFila
               key={p.id}
               p={p}
