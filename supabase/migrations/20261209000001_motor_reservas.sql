@@ -523,14 +523,14 @@ create function public.mis_reservas()
 returns table (
   id uuid, folio text, status public.booking_status, evento_id uuid, evento text,
   evento_fecha date, evento_invitados int, zona text, proveedor_id uuid, proveedor text,
-  proveedor_slug text, servicio text, foto text, dia date, turno text, inicio timestamptz,
+  proveedor_slug text, servicio_id uuid, servicio text, foto text, dia date, turno text, inicio timestamptz,
   fin timestamptz, invitados int, notas text, total numeric, anticipo numeric, pagado numeric,
   anticipo_vence timestamptz, anticipo_pagado_el timestamptz, proveedor_cancela_hasta timestamptz,
   exige_anticipo boolean, creada timestamptz, cancelada_el timestamptz, cancelo text,
   motivo_cancelacion text, cambio_pendiente jsonb, telefono text, correo text)
 language sql stable security definer set search_path = '' as $$
   select b.id, b.folio, b.status, e.id, e.name, e.date, e.guest_count, e.time_zone, p.id, p.name,
-    p.slug, s.name,
+    p.slug, s.id, s.name,
     (select m.url from public.media m where m.provider_id = p.id and (m.service_id = s.id or m.service_id is null)
      order by m.is_main desc, (m.service_id = s.id) desc nulls last, m.position limit 1),
     (lower(b.during) at time zone p.time_zone)::date, sh.name, lower(b.during), upper(b.during),

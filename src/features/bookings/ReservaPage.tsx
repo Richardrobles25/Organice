@@ -1,0 +1,310 @@
+import { useEffect, useState } from 'react'
+import { Link, useLocation, useParams } from 'react-router'
+import { useAuth } from '@/features/auth'
+import { Alert, Button } from '@/shared/components'
+import { formatDate, formatDateLong, formatDateTime, formatMoney } from '@/shared/lib/formato'
+import { activa, estadoReserva, faltaAnticipo, leerReservas, porPagar, type Reserva } from './api'
+import { Marco } from './Marco'
+import s from './Reservas.module.css'
+
+// Bloque A2 · Detalle de una reserva (Figma · "2 · Detalle de reserva" y "2b"). Un solo diseño para
+// todos los estados: arriba a la derecha siempre se ve lo que falta pagar y los botones cambian
+// según el estado. El contacto del proveedor solo aparece con el anticipo pagado (anti-fuga).
+
+const dinero = (n: number) => formatMoney(n, { cents: false })
+
+type Paso = { titulo: string; detalle: string; estado: 'hecho' | 'actual' | 'pendiente' }
+
+function pasosDe(r: Reserva): Paso[] {
+  const z = { timeZone: r.zona }
+  const pagoAnticipo = !!r.anticipo_pagado_el
+  const pagada = r.status === 'pagada' || r.status === 'completada'
+  const ventana = r.proveedor_cancela_hasta ? new Date(r.proveedor_cancela_hasta).getTime() : null
+  const pasos: Paso[] = [
+    {
+      titulo: 'Apartaste la fecha',
+      detalle: `${formatDateTime(r.creada, z)} · quedó confirmada al instante`,
+      estado: 'hecho',
+    },
+    {
+      titulo: pagoAnticipo
+        ? `Anticipo pagado · ${dinero(r.anticipo)}`
+        : `Pagas el anticipo · ${dinero(r.anticipo)}`,
+      detalle: pagoAnticipo
+        ? formatDateTime(r.anticipo_pagado_el!, z)
+        : r.anticipo_vence
+          ? `Antes del ${formatDateTime(r.anticipo_vence, z)} o la fecha se libera`
+          : 'Antes de tu evento',
+      estado: pagoAnticipo ? 'hecho' : 'actual',
+    },
+    {
+      titulo: 'El proveedor puede cancelar sin costo',
+      detalle: ventana
+        ? `Hasta el ${formatDateTime(r.proveedor_cancela_hasta!, z)}. Si cancela, te devolvemos todo.`
+        : 'Durante las 24 horas siguientes a tu pago',
+      estado: ventana && ventana < Date.now() ? 'hecho' : pagoAnticipo ? 'actual' : 'pendiente',
+    },
+    {
+      titulo: pagada
+        ? `Saldo pagado · ${dinero(r.total - r.anticipo)}`
+        : `Pago del saldo · ${dinero(porPagar(r) - (pagoAnticipo ? 0 : r.anticipo))}`,
+      detalle: 'Desde aquí, antes de tu evento',
+      estado: pagada
+        ? 'hecho'
+        : pagoAnticipo && ventana !== null && ventana < Date.now()
+          ? 'actual'
+          : 'pendiente',
+    },
+    {
+      titulo: 'Tu evento',
+      detalle: `${formatDateLong(r.dia)}${r.turno ? ` · ${r.turno.toLowerCase()}` : ''}`,
+      estado: r.status === 'completada' ? 'hecho' : 'pendiente',
+    },
+  ]
+  return pasos
+}
+
+export function ReservaPage() {
+  return (
+    <Marco activo="/reservas">
+      <Detalle />
+    </Marco>
+  )
+}
+
+function Detalle() {
+  const { id = '' } = useParams()
+  const { client } = useAuth()
+  const aviso = (useLocation().state as { aviso?: string } | null)?.aviso
+  const [r, setR] = useState<Reserva | null>()
+  const [ahora] = useState(() => Date.now())
+
+  useEffect(() => {
+    let vigente = true
+    leerReservas(client).then(
+      (l) => vigente && setR(l.find((x) => x.id === id) ?? null),
+      () => vigente && setR(null),
+    )
+    return () => {
+      vigente = false
+    }
+  }, [client, id])
+
+  if (r === undefined) return <div className={s.cargando} aria-busy="true" />
+  if (r === null) return <p className={s.vacio}>No encontramos esa reserva.</p>
+
+  const est = estadoReserva(r)
+  const viva = activa(r)
+  const sinAnticipo = viva && faltaAnticipo(r)
+  const deuda = porPagar(r)
+  const reembolsoHasta = r.anticipo_pagado_el
+    ? new Date(new Date(r.anticipo_pagado_el).getTime() + 7 * 86_400_000)
+    : null
+  const puedeReprogramar =
+    ['confirmada', 'anticipo_pagado', 'pagada'].includes(r.status) && !r.cambio_pendiente
+
+  return (
+    <>
+      <p className={s.migas}>
+        <Link to="/reservas">Mis reservas</Link> / {r.evento ?? 'Mi evento'} / {r.proveedor}
+      </p>
+      <header className={s.encabezado}>
+        <div>
+          <h1>Detalle de reserva</h1>
+          <p className={s.atenuado}>
+            {r.proveedor} · {r.evento ?? 'Mi evento'}
+          </p>
+        </div>
+        <Link to="/reservas" className={s.boton}>
+          Ver todas mis reservas
+        </Link>
+      </header>
+      {aviso && <Alert type="success" title={aviso} duracion={6000} />}
+
+      <div className={s.dos}>
+        <div className={s.columna}>
+          <section className={s.tarjeta}>
+            <div className={s.ficha}>
+              {r.foto ? <img src={r.foto} alt="" /> : null}
+              <div>
+                <span className={s.titulo}>
+                  <h2>{r.proveedor}</h2>
+                  <span className={s.estado} data-tono={est.tono}>
+                    {est.texto}
+                  </span>
+                </span>
+                <p className={s.atenuado}>{r.servicio}</p>
+                <dl className={s.datos}>
+                  <div>
+                    <dt>Fecha</dt>
+                    <dd>{formatDate(r.dia)}</dd>
+                  </div>
+                  <div>
+                    <dt>Turno</dt>
+                    <dd>{r.turno ?? 'Sin turno'}</dd>
+                  </div>
+                  <div>
+                    <dt>Invitados</dt>
+                    <dd>{r.invitados ?? 0} personas</dd>
+                  </div>
+                  <div>
+                    <dt>Folio</dt>
+                    <dd>{r.folio}</dd>
+                  </div>
+                </dl>
+              </div>
+            </div>
+          </section>
+
+          {r.status === 'cancelada' || r.status === 'expirada' ? (
+            <section className={s.tarjeta}>
+              <h2>{r.status === 'expirada' ? 'La reserva expiró' : 'La reserva se canceló'}</h2>
+              <p className={s.nota}>
+                {r.status === 'expirada'
+                  ? 'No se recibió el anticipo a tiempo y la fecha se liberó. No se te cobró nada.'
+                  : `La canceló ${r.cancelo === 'proveedor' ? 'el proveedor' : 'tú'}${r.cancelada_el ? ` el ${formatDateTime(r.cancelada_el, { timeZone: r.zona })}` : ''}.${r.motivo_cancelacion ? ` Motivo: ${r.motivo_cancelacion}` : ''}`}
+              </p>
+            </section>
+          ) : (
+            <section className={s.tarjeta} aria-labelledby="seguimiento">
+              <h2 id="seguimiento">Seguimiento</h2>
+              <ol className={s.pasos}>
+                {pasosDe(r).map((p) => (
+                  <li key={p.titulo} className={s.paso} data-estado={p.estado}>
+                    <span className={s.circulo}>
+                      {p.estado === 'hecho' && (
+                        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+                          <path
+                            d="M2.5 6.2l2.3 2.3L9.5 3.8"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.8"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
+                      )}
+                    </span>
+                    <div>
+                      <strong>{p.titulo}</strong>
+                      <span>{p.detalle}</span>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
+          {r.notas && (
+            <section className={s.tarjeta}>
+              <h2>Tus notas para el proveedor</h2>
+              <p className={s.nota}>{r.notas}</p>
+            </section>
+          )}
+        </div>
+
+        <aside className={s.columna}>
+          <section className={s.tarjeta} aria-labelledby="montos">
+            <h2 id="montos">Montos</h2>
+            <dl className={s.filas}>
+              <div>
+                <dt>Servicio</dt>
+                <dd>{dinero(r.total)}</dd>
+              </div>
+              <div>
+                <dt>{r.anticipo_pagado_el ? 'Anticipo pagado' : 'Anticipo'}</dt>
+                <dd>{r.anticipo_pagado_el ? `−${dinero(r.anticipo)}` : dinero(r.anticipo)}</dd>
+              </div>
+            </dl>
+            <div className={s.total}>
+              <span>Por pagar</span>
+              <strong>{dinero(deuda)}</strong>
+            </div>
+            {r.total > 0 && (
+              <div className={s.barra} aria-hidden="true">
+                <span style={{ width: `${Math.round((r.pagado / r.total) * 100)}%` }} />
+              </div>
+            )}
+            <p className={s.nota}>
+              {sinAnticipo
+                ? `Primero el anticipo de ${dinero(r.anticipo)}${r.anticipo_vence ? `, antes del ${formatDateTime(r.anticipo_vence, { timeZone: r.zona })}` : ''}. Después, el saldo de ${dinero(r.total - r.anticipo)} antes de tu evento.`
+                : `Pagado ${dinero(r.pagado)} de ${dinero(r.total)}.`}
+            </p>
+            {viva && (
+              <div className={s.botones}>
+                {deuda > 0 && (
+                  <Button disabled title="El pago en línea llega con la pasarela de pagos">
+                    {sinAnticipo ? 'Pagar anticipo' : 'Pagar saldo'}
+                  </Button>
+                )}
+                {puedeReprogramar && (
+                  <Link to={`/reservas/${r.id}/reprogramar`} className={s.boton}>
+                    Reprogramar fecha
+                  </Link>
+                )}
+                <Link to={`/reservas/${r.id}/cancelar`} className={`${s.boton} ${s.peligro}`}>
+                  Cancelar reserva
+                </Link>
+              </div>
+            )}
+            {viva && deuda > 0 && (
+              <p className={s.nota}>
+                El pago con tarjeta, OXXO o SPEI se activa con la pasarela de pagos.
+              </p>
+            )}
+          </section>
+
+          <section className={s.tarjeta} aria-labelledby="contacto">
+            <h2 id="contacto">Contacto del proveedor</h2>
+            {r.telefono || r.correo ? (
+              <dl className={s.filas}>
+                {r.telefono && (
+                  <div>
+                    <dt>Teléfono</dt>
+                    <dd>{r.telefono}</dd>
+                  </div>
+                )}
+                {r.correo && (
+                  <div>
+                    <dt>Correo</dt>
+                    <dd>{r.correo}</dd>
+                  </div>
+                )}
+              </dl>
+            ) : (
+              <p className={s.nota}>El teléfono se muestra cuando pagas el anticipo.</p>
+            )}
+            <Link to="/mensajes" className={s.boton}>
+              Escribir por el chat
+            </Link>
+          </section>
+
+          {r.cambio_pendiente ? (
+            <div className={s.aviso}>
+              <strong>Pediste cambiar la fecha</strong>
+              <span>
+                Al {formatDate(r.cambio_pendiente.fecha)}
+                {r.cambio_pendiente.turno
+                  ? `, turno ${r.cambio_pendiente.turno.toLowerCase()}`
+                  : ''}
+                . Mientras el proveedor responde, tu fecha actual sigue apartada.
+              </span>
+            </div>
+          ) : sinAnticipo ? (
+            <div className={s.aviso}>
+              <strong>Si no pagas a tiempo</strong>
+              <span>La reserva pasa a Expirada, la fecha se libera y no se te cobra nada.</span>
+            </div>
+          ) : reembolsoHasta && reembolsoHasta.getTime() > ahora && viva ? (
+            <div className={s.aviso}>
+              <strong>Cancelación con reembolso</strong>
+              <span>
+                Si cancelas antes del {formatDate(reembolsoHasta, { timeZone: r.zona })} te
+                devolvemos el anticipo completo.
+              </span>
+            </div>
+          ) : null}
+        </aside>
+      </div>
+    </>
+  )
+}

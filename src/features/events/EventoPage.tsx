@@ -1,0 +1,254 @@
+import { useEffect, useState } from 'react'
+import { Link, useParams } from 'react-router'
+import { useAuth } from '@/features/auth'
+import {
+  activa,
+  agregarTarea,
+  diasHasta,
+  estadoReserva,
+  faltan,
+  leerEventos,
+  leerReservas,
+  leerTareas,
+  marcarTarea,
+  porPagar,
+  type Evento,
+  type Reserva,
+  type Tarea,
+} from '@/features/bookings/api'
+import { Marco } from '@/features/bookings/Marco'
+import s from '@/features/bookings/Reservas.module.css'
+import { Alert, Button } from '@/shared/components'
+import { formatDate, formatMoney, todayIn } from '@/shared/lib/formato'
+
+// Bloque A2 · RF-047 · Un evento (Figma · "12 · Un evento" y "13 · Checklist"): sus reservas, cuánto
+// falta, lo reservado contra el presupuesto, el checklist y el chat del evento.
+
+const dinero = (n: number) => formatMoney(n, { cents: false })
+
+export function EventoPage() {
+  return (
+    <Marco>
+      <UnEvento />
+    </Marco>
+  )
+}
+
+function UnEvento() {
+  const { id = '' } = useParams()
+  const { client } = useAuth()
+  const [evento, setEvento] = useState<Evento | null>()
+  const [reservas, setReservas] = useState<Reserva[]>([])
+  const [tareas, setTareas] = useState<Tarea[]>([])
+  const [nueva, setNueva] = useState('')
+  const [error, setError] = useState<string>()
+  const [version, setVersion] = useState(0)
+
+  useEffect(() => {
+    let vigente = true
+    Promise.all([leerEventos(client), leerReservas(client), leerTareas(client, id)]).then(
+      ([es, rs, ts]) => {
+        if (!vigente) return
+        setEvento(es.find((e) => e.id === id) ?? null)
+        setReservas(rs.filter((r) => r.evento_id === id))
+        setTareas(ts)
+      },
+      () => vigente && setEvento(null),
+    )
+    return () => {
+      vigente = false
+    }
+  }, [client, id, version])
+
+  if (evento === undefined) return <div className={s.cargando} aria-busy="true" />
+  if (evento === null) return <p className={s.vacio}>No encontramos ese evento.</p>
+
+  const vivas = reservas.filter(activa)
+  const dias = evento.fecha ? diasHasta(evento.fecha, todayIn({ timeZone: evento.zona })) : null
+  const faltantes = [
+    'Salones',
+    'Catering',
+    'Espectáculos',
+    'Mobiliario',
+    'Decoración',
+    'Fotografía',
+    'Pastelería',
+  ].filter((c) => !evento.categorias.includes(c))
+
+  async function hacer(accion: () => Promise<void>) {
+    setError(undefined)
+    try {
+      await accion()
+      setVersion((v) => v + 1)
+    } catch (e) {
+      setError((e as Error).message)
+    }
+  }
+
+  return (
+    <>
+      <p className={s.migas}>
+        <Link to="/cuenta/eventos">Mis eventos</Link> / {evento.nombre ?? 'Mi evento'}
+      </p>
+      <header className={s.encabezado}>
+        <div>
+          <h1>{evento.nombre ?? 'Mi evento'}</h1>
+          <p className={s.atenuado}>
+            {evento.fecha ? formatDate(evento.fecha) : 'Sin fecha'}
+            {evento.invitados ? ` · ${evento.invitados} invitados` : ''} · horas del lugar del
+            evento
+          </p>
+        </div>
+        <Link to="/buscar" className={s.boton}>
+          Agregar servicio
+        </Link>
+      </header>
+      {error && <Alert type="error" title={error} />}
+
+      <div className={s.dos}>
+        <div className={s.columna}>
+          <section className={s.evento} aria-labelledby="servicios-reservados">
+            <div className={s.eventoCab}>
+              <div>
+                <h2 id="servicios-reservados">Servicios reservados</h2>
+                <p>
+                  {evento.categorias.length} de 7 categorías
+                  {faltantes.length ? ` · faltan ${faltantes.join(', ').toLowerCase()}` : ''}
+                </p>
+              </div>
+            </div>
+            {reservas.length === 0 ? (
+              <p className={s.nota} style={{ marginTop: 12 }}>
+                Este evento todavía no tiene reservas.
+              </p>
+            ) : (
+              <ul className={s.reservas}>
+                {reservas.map((r) => {
+                  const est = estadoReserva(r)
+                  return (
+                    <li key={r.id} className={s.reserva}>
+                      {r.foto ? (
+                        <img className={s.foto} src={r.foto} alt="" />
+                      ) : (
+                        <span className={s.foto} />
+                      )}
+                      <div className={s.reservaTexto}>
+                        <span className={s.titulo}>
+                          <strong>{r.proveedor}</strong>
+                          <span className={s.estado} data-tono={est.tono}>
+                            {est.texto}
+                          </span>
+                        </span>
+                        <span>
+                          {r.servicio} · {formatDate(r.dia)}
+                          {r.turno ? ` · ${r.turno.toLowerCase()}` : ''}
+                        </span>
+                        <b>
+                          {dinero(r.total)}
+                          {porPagar(r) > 0 ? ` · por pagar ${dinero(porPagar(r))}` : ''}
+                        </b>
+                      </div>
+                      <Link to={`/reservas/${r.id}`} className={s.boton}>
+                        Ver detalle
+                      </Link>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </section>
+
+          <section className={s.tarjeta} aria-labelledby="checklist">
+            <h2 id="checklist">
+              Checklist · {tareas.filter((t) => t.done_at).length} de {tareas.length} listas
+            </h2>
+            {tareas.length > 0 && (
+              <ul className={s.tareas}>
+                {tareas.map((t) => (
+                  <li key={t.id} data-lista={!!t.done_at}>
+                    <input
+                      type="checkbox"
+                      checked={!!t.done_at}
+                      aria-label={t.title}
+                      onChange={(e) =>
+                        void hacer(() => marcarTarea(client, t.id, e.target.checked))
+                      }
+                    />
+                    <span>{t.title}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <form
+              className={s.nueva}
+              onSubmit={(e) => {
+                e.preventDefault()
+                if (nueva.trim().length < 3) return
+                void hacer(async () => {
+                  await agregarTarea(client, id, nueva.trim())
+                  setNueva('')
+                })
+              }}
+            >
+              <input
+                value={nueva}
+                maxLength={120}
+                placeholder="Nueva tarea, como “Elegir el pastel”"
+                aria-label="Nueva tarea"
+                onChange={(e) => setNueva(e.target.value)}
+              />
+              <Button type="submit" variant="secondary" disabled={nueva.trim().length < 3}>
+                Agregar
+              </Button>
+            </form>
+          </section>
+        </div>
+
+        <aside className={s.columna}>
+          {dias !== null && dias >= 0 && (
+            <section className={s.tarjeta} aria-label="Cuánto falta">
+              <span className={s.etiqueta}>FALTAN</span>
+              <strong className={s.grande}>
+                {dias === 0 ? 'Hoy' : faltan(dias).replace('Faltan ', '')}
+              </strong>
+              <p className={s.nota}>
+                {formatDate(evento.fecha!)}, hora del lugar del evento.
+                {faltantes.length ? ` Te faltan ${faltantes.join(', ').toLowerCase()}.` : ''}
+              </p>
+            </section>
+          )}
+          <section className={s.tarjeta} aria-labelledby="presupuesto">
+            <h2 id="presupuesto">Presupuesto</h2>
+            <dl className={s.filas}>
+              {vivas.map((r) => (
+                <div key={r.id}>
+                  <dt>{r.proveedor}</dt>
+                  <dd>{dinero(r.total)}</dd>
+                </div>
+              ))}
+            </dl>
+            <div className={s.total}>
+              <span>
+                {evento.presupuesto ? `Reservado de ${dinero(evento.presupuesto)}` : 'Reservado'}
+              </span>
+              <strong>{dinero(evento.reservado)}</strong>
+            </div>
+            <p className={s.nota}>
+              {evento.presupuesto
+                ? `Te quedan ${dinero(Math.max(0, evento.presupuesto - evento.reservado))} de tu presupuesto. `
+                : ''}
+              Por pagar: {dinero(evento.por_pagar)}.
+            </p>
+          </section>
+          <div className={s.aviso}>
+            <strong>Chat del evento</strong>
+            <span>
+              Tus conversaciones con los proveedores de este evento, en un solo lugar. El teléfono
+              de cada uno se ve al pagar su anticipo. <Link to="/mensajes">Ir a mensajes</Link>
+            </span>
+          </div>
+        </aside>
+      </div>
+    </>
+  )
+}
