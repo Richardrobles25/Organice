@@ -142,6 +142,63 @@ input {
   }
 }
 
+/* Entre pantallas y dentro de una pantalla nada cambia de golpe:
+   - cada pantalla nueva aparece con un fundido corto (src/app/Pantalla.tsx),
+   - los enlaces a otra parte de la misma página (#seccion) se recorren suavemente. */
+html {
+  scroll-behavior: smooth;
+}
+
+:target {
+  scroll-margin-top: var(--espacio-4);
+}
+
+.org-pantalla {
+  animation: org-pantalla 380ms var(--curva-suave);
+}
+
+@keyframes org-pantalla {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Entrada de los elementos: cada bloque de la pantalla (título, galería, secciones…) sube y
+   aparece uno tras otro. También vale para lo que llega después, al terminar de cargar.
+   `:where()` deja la regla sin peso: si un bloque ya trae su propia animación, gana la suya.
+   Al terminar no queda ningún `transform`, así que lo fijo a la ventana no se descoloca. */
+:where(.org-pantalla main) > * {
+  animation: org-entrada 520ms var(--curva-suave) backwards;
+  animation-delay: calc(var(--mov-escalon) * var(--turno, 5));
+}
+
+:where(.org-pantalla main) > :nth-child(1) {
+  --turno: 0;
+}
+
+:where(.org-pantalla main) > :nth-child(2) {
+  --turno: 1;
+}
+
+:where(.org-pantalla main) > :nth-child(3) {
+  --turno: 2;
+}
+
+:where(.org-pantalla main) > :nth-child(4) {
+  --turno: 3;
+}
+
+:where(.org-pantalla main) > :nth-child(5) {
+  --turno: 4;
+}
+
+@keyframes org-entrada {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+
 /* Quien pidió "Reducir movimiento" en su sistema no ve animaciones ni transiciones. */
 @media (prefers-reduced-motion: reduce) {
   *,

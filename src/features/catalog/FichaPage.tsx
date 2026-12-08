@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useAuth } from '@/features/auth'
 import { VisorFotos } from '@/features/media'
 import {
@@ -99,6 +99,7 @@ function Contenido({ ficha }: { ficha: Ficha }) {
   )
   const [fecha, setFecha] = useState(busqueda.fecha)
   const [turno, setTurno] = useState<TurnoDia>()
+  const [invitados, setInvitados] = useState(busqueda.invitados ?? 150)
   const [visor, setVisor] = useState<number>()
   const servicio = ficha.servicios.find((x) => x.id === elegido)
   // Primero las fotos del servicio elegido.
@@ -249,7 +250,15 @@ function Contenido({ ficha }: { ficha: Ficha }) {
         </div>
 
         <aside className={s.derecha}>
-          {servicio && <Resumen servicio={servicio} fecha={fecha} turno={turno} />}
+          {servicio && (
+            <Resumen
+              servicio={servicio}
+              fecha={fecha}
+              turno={turno}
+              invitados={Math.min(invitados, servicio.capacityMax ?? 5000)}
+              onInvitados={setInvitados}
+            />
+          )}
           <Organizador nombre={ficha.name} />
           <section className={s.caja}>
             <h2>Políticas</h2>
@@ -296,7 +305,21 @@ function Contenido({ ficha }: { ficha: Ficha }) {
             <strong>{servicio.precio ? dinero(servicio.precio.amount) : 'Consultar'}</strong>
             <span>{fecha ? formatDate(fecha) : 'Elige tu fecha'}</span>
           </p>
-          <a className={s.ir} href="#disponibilidad">
+          {/* Con fecha y turno elegidos lleva a apartar; si no, baja al calendario. */}
+          <a
+            className={s.ir}
+            href={
+              (fecha &&
+                turno &&
+                aApartar(
+                  servicio.id,
+                  turno.shift_id,
+                  fecha,
+                  Math.min(invitados, servicio.capacityMax ?? 5000),
+                )) ||
+              '#disponibilidad'
+            }
+          >
             Apartar fecha
           </a>
         </div>
@@ -330,10 +353,24 @@ function Detalle({ servicio }: { servicio: Servicio }) {
   )
 }
 
-type PropsResumen = { servicio: Servicio; fecha: string; turno?: TurnoDia }
+/** RF-031 · Dirección de la pantalla de apartar (bloque A2), con lo elegido en la ficha. */
+function aApartar(servicio: string, turno: string, fecha: string, invitados: number) {
+  return `/reservar?${new URLSearchParams({ servicio, turno, fecha, invitados: String(invitados) })}`
+}
 
-function Resumen({ servicio, fecha, turno }: PropsResumen) {
-  const [invitados, setInvitados] = useState(150)
+type PropsResumen = {
+  servicio: Servicio
+  fecha: string
+  turno?: TurnoDia
+  invitados: number
+  onInvitados: (invitados: number) => void
+}
+
+function Resumen({ servicio, fecha, turno, invitados, onInvitados }: PropsResumen) {
+  const navegar = useNavigate()
+  // Si se toca "Apartar" sin fecha o turno, se dice qué falta.
+  const [falta, setFalta] = useState(false)
+  const listo = Boolean(fecha && turno)
   const precio = servicio.precio
   const total = precio ? precio.amount * (precio.unit === 'persona' ? invitados : 1) : null
   const anticipo =
@@ -369,14 +406,14 @@ function Resumen({ servicio, fecha, turno }: PropsResumen) {
           <button
             type="button"
             aria-label="Menos invitados"
-            onClick={() => setInvitados((n) => Math.max(10, n - 10))}
+            onClick={() => onInvitados(Math.max(10, invitados - 10))}
           >
             −
           </button>
           <button
             type="button"
             aria-label="Más invitados"
-            onClick={() => setInvitados((n) => Math.min(maximo, n + 10))}
+            onClick={() => onInvitados(Math.min(maximo, invitados + 10))}
           >
             +
           </button>
@@ -398,12 +435,29 @@ function Resumen({ servicio, fecha, turno }: PropsResumen) {
           </div>
         </dl>
       )}
-      {/* Apartar llega con el bloque A2: por ahora el botón no hace nada. */}
-      <Button fullWidth>Apartar fecha</Button>
+      <Button
+        fullWidth
+        onClick={() => {
+          if (fecha && turno) {
+            void navegar(aApartar(servicio.id, turno.shift_id, fecha, invitados))
+            return
+          }
+          setFalta(true)
+          document.getElementById('disponibilidad')?.scrollIntoView?.({ behavior: 'smooth' })
+        }}
+      >
+        Apartar fecha
+      </Button>
       <Button variant="secondary" fullWidth>
         Agendar una visita
       </Button>
-      <p className={s.nota}>Apartar en línea llega muy pronto.</p>
+      {falta && !listo ? (
+        <p className={s.nota} role="alert">
+          {fecha ? 'Elige un turno' : 'Elige la fecha y el turno'} en el calendario para apartar.
+        </p>
+      ) : (
+        <p className={s.nota}>Todavía no se cobra nada: en el siguiente paso confirmas.</p>
+      )}
     </section>
   )
 }

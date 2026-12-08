@@ -126,6 +126,27 @@ describe('RF-020 · ficha', () => {
     expect(screen.getByRole('link', { name: /10\/03\/2031 · vespertino/ })).toBeInTheDocument()
   })
 
+  it('RF-031 · "Apartar fecha" lleva a apartar con el servicio, turno, fecha e invitados', async () => {
+    abrir(`/negocio/salon-uno?categoria=salones&fecha=${DIA}&invitados=120`, { providers: negocio })
+    const enlace = () => screen.getByRole('link', { name: 'Apartar fecha' })
+
+    // Sin turno todavía: avisa qué falta y no sale de la ficha.
+    await userEvent.click(await screen.findByRole('button', { name: 'Apartar fecha' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Elige un turno en el calendario')
+    expect(enlace()).toHaveAttribute('href', '#disponibilidad')
+
+    await userEvent.click(await screen.findByRole('button', { name: /Vespertino.*Libre/ }))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(enlace()).toHaveAttribute(
+      'href',
+      `/reservar?servicio=s1&turno=v&fecha=${DIA}&invitados=120`,
+    )
+
+    // El botón va a la misma dirección; sin sesión, reservas manda a iniciar sesión.
+    await userEvent.click(screen.getByRole('button', { name: 'Apartar fecha' }))
+    expect(await screen.findByRole('heading', { name: 'Inicia sesión' })).toBeInTheDocument()
+  })
+
   it('en la app publicada no enseña datos inventados', async () => {
     vi.stubEnv('DEV', false)
     try {
