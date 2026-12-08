@@ -23,6 +23,8 @@ type Props = {
   links: NavLink[]
   notifications?: number
   searchHref?: string
+  /** Si se da, la lupa abre el buscador en la misma página en vez de ir a `searchHref`. */
+  onSearch?: () => void
   notificationsHref?: string
   accountHref?: string
   /** Inicio al que lleva el logo ("/" o, en modo proveedor, "/proveedor"). */
@@ -71,6 +73,7 @@ export function AppHeader({
   links,
   notifications = 0,
   searchHref = '/buscar',
+  onSearch,
   notificationsHref = '/notificaciones',
   accountHref = '/cuenta',
   logoHref = '/',
@@ -141,7 +144,18 @@ export function AppHeader({
               Hazte proveedor
             </a>
           )}
-          <a className={styles.round} href={searchHref} aria-label="Buscar">
+          <a
+            className={styles.round}
+            href={searchHref}
+            aria-label="Buscar"
+            onClick={
+              onSearch &&
+              ((e) => {
+                e.preventDefault()
+                onSearch()
+              })
+            }
+          >
             <Icon name="search" />
           </a>
           <a className={`${styles.pill} ${styles.soloAncho}`} href="/iniciar-sesion">
@@ -208,7 +222,18 @@ export function AppHeader({
               </span>
             )}
           </a>
-          <a className={styles.round} href={searchHref} aria-label="Buscar">
+          <a
+            className={styles.round}
+            href={searchHref}
+            aria-label="Buscar"
+            onClick={
+              onSearch &&
+              ((e) => {
+                e.preventDefault()
+                onSearch()
+              })
+            }
+          >
             <Icon name="search" />
           </a>
           {account ? (

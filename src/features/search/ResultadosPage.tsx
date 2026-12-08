@@ -26,6 +26,7 @@ import {
 } from './filtros'
 import estilosFiltros from './filtros.module.css'
 import { Encabezado, Pestanas } from './Marco'
+import { ResultadosTexto } from './ResultadosTexto'
 import s from './search.module.css'
 
 // RF-013 · Resultados: solo proveedores libres en la fecha y con cupo.
@@ -45,6 +46,19 @@ export function ResultadosPage() {
   const busqueda = leerBusqueda(parametros)
   // Sin invitados (al venir de una categoría) se enseña todo lo libre de ese día.
   const completa = Boolean(busqueda.fecha)
+  // RF-015 · Con `q` en la dirección se busca por nombre o palabra, sin fecha.
+  const texto = parametros.get('q')?.trim().replace(/\s+/g, ' ')
+  if (texto !== undefined) {
+    return (
+      <div className={s.pagina}>
+        <Encabezado />
+        <main className={s.principal}>
+          <ResultadosTexto texto={texto} />
+        </main>
+        <Pestanas />
+      </div>
+    )
+  }
 
   return (
     <div className={s.pagina}>
