@@ -40,7 +40,9 @@ describe('motor de reservas en la app', () => {
     expect(estadoReserva(con({ status: 'esperando_pago' })).tono).toBe('pendiente')
     expect(estadoReserva(con({ status: 'anticipo_pagado' })).texto).toBe('Anticipo pagado')
     expect(estadoReserva(con({ status: 'expirada' })).tono).toBe('parado')
-    expect(faltaAnticipo(con({ status: 'confirmada', anticipo_pagado_el: '2026-12-01' }))).toBe(false)
+    expect(faltaAnticipo(con({ status: 'confirmada', anticipo_pagado_el: '2026-12-01' }))).toBe(
+      false,
+    )
   })
 
   it('los errores de la base se vuelven errores del contrato', () => {
