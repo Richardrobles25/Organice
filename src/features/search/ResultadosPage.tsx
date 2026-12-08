@@ -134,6 +134,7 @@ function Resultados({ busqueda }: { busqueda: Busqueda }) {
                   unit={UNIDAD[p.price_unit ?? 'fijo']}
                   rating={p.rating_avg === null ? undefined : Number(p.rating_avg)}
                   premium={p.premium}
+                  photo={p.photo}
                 />
               </li>
             ))}
