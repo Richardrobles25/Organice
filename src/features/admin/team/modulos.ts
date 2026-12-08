@@ -190,6 +190,13 @@ export const MODULOS: Modulo[] = [
     ver: alguno('configurar', 'ver_dinero'),
   },
   {
+    id: 'interruptores',
+    label: 'Interruptores',
+    href: '/admin/interruptores',
+    grupo: 'Plataforma',
+    ver: p('configurar'),
+  },
+  {
     id: 'avisos',
     label: 'Avisos',
     href: '/admin/avisos',

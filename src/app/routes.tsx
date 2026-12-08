@@ -16,6 +16,7 @@ import {
 } from '@/features/admin/team'
 import { PrivacidadAdminPage, SolicitudPrivacidadPage } from '@/features/admin/privacidad'
 import { AvisosPage, NuevoAvisoPage } from '@/features/admin/avisos'
+import { InterruptoresPage } from '@/features/admin/interruptores'
 import { NotificacionesPage } from '@/features/notifications'
 import { Navigate, type RouteObject } from 'react-router'
 import {
@@ -93,6 +94,7 @@ export const routes: RouteObject[] = [
   { path: '/admin/privacidad/:id', element: <SolicitudPrivacidadPage /> },
   { path: '/admin/avisos', element: <AvisosPage /> },
   { path: '/admin/avisos/nuevo', element: <NuevoAvisoPage /> },
+  { path: '/admin/interruptores', element: <InterruptoresPage /> },
   { path: '/equipo/bienvenida', element: <BienvenidaEquipoPage /> },
   { path: '/proveedor', element: <InicioProveedorPage /> },
   { path: '/proveedor/bienvenida', element: <BienvenidaPage /> },

@@ -278,6 +278,7 @@ export const ACCIONES: Record<string, string> = {
   cambiar_limite: 'Cambió un límite',
   privacidad_en_proceso: 'Tomó una solicitud de privacidad',
   mandar_aviso: 'Mandó un aviso masivo',
+  cambiar_interruptor: 'Encendió o apagó una función',
   privacidad_exportar: 'Descargó los datos de alguien (Acceso)',
   privacidad_corregir: 'Corrigió los datos de alguien',
   privacidad_sin_promociones: 'Apagó las promociones de alguien',

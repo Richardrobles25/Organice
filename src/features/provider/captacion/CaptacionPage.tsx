@@ -4,6 +4,7 @@ import { useAuth } from '@/features/auth'
 import { fotoRegistro } from '@/features/auth/assets/fotos'
 import { AppHeader, BottomNav, Button } from '@/shared/components'
 import { formatMoney } from '@/shared/lib/formato'
+import { useInterruptor } from '@/shared/lib/interruptores'
 import bell from './assets/bell.svg'
 import cal from './assets/cal.svg'
 import card from './assets/card.svg'
@@ -126,6 +127,9 @@ export function CaptacionPage() {
   const navigate = useNavigate()
   const raiz = useRevelar<HTMLDivElement>()
   const { menu: menuProveedor, estado } = useCuentaProveedor()
+  // Pieza 1.11 · Si un dueño pausó el registro de proveedores, no se empieza uno nuevo.
+  const registroAbierto = useInterruptor(client, 'registro_proveedores')
+  const enPausa = !registroAbierto && estado === 'ninguno'
   /**
    * "Registrar mi negocio": sin sesión crea la cuenta; con sesión (también de cliente) sigue con el
    * registro del negocio en la misma cuenta, que queda con los dos modos.
@@ -136,8 +140,12 @@ export function CaptacionPage() {
   }
 
   const botonRegistrar = (claro = false) => (
-    <Button variant={claro ? 'claro' : 'primary'} onClick={registrar}>
-      {estado === 'ninguno' ? 'Registrar mi negocio' : 'Ir a mi negocio'}
+    <Button variant={claro ? 'claro' : 'primary'} onClick={registrar} disabled={enPausa}>
+      {enPausa
+        ? 'Registro en pausa'
+        : estado === 'ninguno'
+          ? 'Registrar mi negocio'
+          : 'Ir a mi negocio'}
     </Button>
   )
 
