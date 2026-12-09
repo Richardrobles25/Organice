@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useAuth } from '@/features/auth'
 import { libresDeCategoria, resumenCategorias, type Resultado, type ResumenCategoria } from '../api'
 import { todayIn } from '@/shared/lib/formato'
+import { useEsCelular } from '@/shared/lib/useEsCelular'
 import { ultimaBusqueda, type Categoria } from '../busqueda'
 import { Encabezado, Pestanas } from '../Marco'
 import {
@@ -12,6 +13,7 @@ import {
   PieDePagina,
   Portada,
 } from './secciones'
+import { InicioCelular } from './InicioCelular'
 import s from './inicio.module.css'
 
 type Carga<T> = { clave: string; datos?: T }
@@ -50,6 +52,20 @@ export function InicioPage() {
   }, [client, categoria, fecha, claveLibres])
 
   const actual = libres?.clave === claveLibres ? libres : undefined
+  const celular = useEsCelular()
+
+  // En celular, el inicio tiene su propio diseño (mismos datos).
+  if (celular)
+    return (
+      <InicioCelular
+        busqueda={busqueda}
+        categoria={categoria}
+        fecha={fecha}
+        onCategoria={setCategoria}
+        proveedores={actual?.datos}
+        error={Boolean(actual && !actual.datos)}
+      />
+    )
 
   return (
     <div className={s.pagina}>
