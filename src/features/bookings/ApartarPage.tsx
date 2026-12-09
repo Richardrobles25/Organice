@@ -3,13 +3,14 @@ import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useAuth } from '@/features/auth'
 import { Alert, Button } from '@/shared/components'
 import { ContractError, type PaymentMethod } from '@/shared/contracts'
-import { formatDate, formatMoney } from '@/shared/lib/formato'
+import { formatDate, formatMoney, todayIn } from '@/shared/lib/formato'
 import {
   anticipoDe,
   apartar,
   calendarioServicio,
   leerApartado,
   leerEventos,
+  plazoVencido,
   type Apartado,
   type Evento,
   type TurnoDia,
@@ -90,7 +91,20 @@ function Apartar() {
   const conPago = exige || pagarAhora
   const totalDia = datos.totalPorDia
   const total = totalDia === null ? null : totalDia * dias.length
-  const anticipo = totalDia === null ? null : anticipoDe(totalDia, datos.anticipoPct) * dias.length
+  // Regla P05 · Si el plazo del saldo ya pasó para alguno de los días, ese día se paga completo.
+  const hoy = todayIn({ timeZone: datos.proveedor.zona })
+  const pronto = dias.some((d) => plazoVencido(d, hoy, datos.saldoDias))
+  const anticipo =
+    totalDia === null
+      ? null
+      : dias.reduce(
+          (t, d) =>
+            t +
+            (plazoVencido(d, hoy, datos.saldoDias)
+              ? totalDia
+              : anticipoDe(totalDia, datos.anticipoPct)),
+          0,
+        )
   const fichaHref = `/negocio/${datos.proveedor.slug}`
 
   async function enviar() {
@@ -112,8 +126,8 @@ function Apartar() {
         replace: true,
         state: {
           aviso: conPago
-            ? `¡Tu fecha está apartada! Paga el anticipo de ${dinero(res.depositTotal)} para conservarla.`
-            : `¡Tu fecha está apartada! Tienes 24 horas para pagar el anticipo de ${dinero(res.depositTotal)}.`,
+            ? `¡Tu fecha está apartada! Paga ${res.depositTotal >= res.total ? 'el total' : 'el anticipo'} de ${dinero(res.depositTotal)} para conservarla.`
+            : `¡Tu fecha está apartada! Tienes 24 horas para pagar ${res.depositTotal >= res.total ? 'el total' : 'el anticipo'} de ${dinero(res.depositTotal)}.`,
         },
       })
     } catch (e) {
@@ -236,10 +250,14 @@ function Apartar() {
                 onChange={() => setPagarAhora(true)}
               />
               <span>
-                <strong>Apartar y pagar el anticipo</strong>
-                {anticipo !== null
-                  ? `Pagas ${dinero(anticipo)} (${datos.anticipoPct} %) y la fecha queda apartada al momento. Te lo devolvemos completo si cancelas en los 7 días siguientes.`
-                  : 'La fecha queda apartada al momento.'}
+                <strong>
+                  {pronto ? 'Apartar y pagar el total' : 'Apartar y pagar el anticipo'}
+                </strong>
+                {anticipo === null
+                  ? 'La fecha queda apartada al momento.'
+                  : pronto
+                    ? `Como tu evento es pronto (el proveedor pide el saldo ${datos.saldoDias} ${datos.saldoDias === 1 ? 'día' : 'días'} antes), pagas ${dinero(anticipo)} al apartar. Te lo devolvemos completo si cancelas en los 7 días siguientes.`
+                    : `Pagas ${dinero(anticipo)} (${datos.anticipoPct} %) y la fecha queda apartada al momento. Te lo devolvemos completo si cancelas en los 7 días siguientes.`}
               </span>
             </label>
             {!exige && (
@@ -259,7 +277,7 @@ function Apartar() {
             )}
             {conPago && (
               <label className={s.campo}>
-                Cómo vas a pagar el anticipo
+                {pronto ? 'Cómo vas a pagar' : 'Cómo vas a pagar el anticipo'}
                 <select value={forma} onChange={(e) => setForma(e.target.value as PaymentMethod)}>
                   {FORMAS.map((f) => (
                     <option key={f.id} value={f.id}>
@@ -294,20 +312,24 @@ function Apartar() {
                   <dd>{dinero(total)}</dd>
                 </div>
                 <div>
-                  <dt>Anticipo ({datos.anticipoPct} %)</dt>
+                  <dt>{pronto ? 'Se paga al apartar' : `Anticipo (${datos.anticipoPct} %)`}</dt>
                   <dd>{dinero(anticipo!)}</dd>
                 </div>
-                <div>
-                  <dt>Saldo</dt>
-                  <dd>{dinero(total - anticipo!)}</dd>
-                </div>
-                <div>
-                  <dt>El saldo se paga</dt>
-                  <dd>
-                    Por la app, hasta {datos.saldoDias} {datos.saldoDias === 1 ? 'día' : 'días'}{' '}
-                    antes del evento
-                  </dd>
-                </div>
+                {total - anticipo! > 0 && (
+                  <>
+                    <div>
+                      <dt>Saldo</dt>
+                      <dd>{dinero(total - anticipo!)}</dd>
+                    </div>
+                    <div>
+                      <dt>El saldo se paga</dt>
+                      <dd>
+                        Por la app, hasta {datos.saldoDias} {datos.saldoDias === 1 ? 'día' : 'días'}{' '}
+                        antes del evento
+                      </dd>
+                    </div>
+                  </>
+                )}
               </dl>
             )}
             <Button

@@ -485,11 +485,23 @@
   font-weight: 600;
 }
 
+/* Fecha, turno, invitados y folio en una fila: cada etiqueta con su valor debajo, alineados. */
 .datos {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 24px;
-  margin: 10px 0 0;
+  gap: 10px 28px;
+  margin: 12px 0 0;
+}
+
+.datos > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.datos dd {
+  margin: 0;
+  white-space: nowrap;
 }
 
 .datos dt {
