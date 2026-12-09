@@ -2,6 +2,7 @@
 // Los datos inventados llevan la etiqueta "Ejemplo" y solo salen en local (ver ejemplos.ts).
 // Cada bloque que llegue reemplaza la suya.
 import { useState } from 'react'
+import { useFavoritos, type Negocio } from '@/features/favorites'
 import { Button, Checkbox, Icon } from '@/shared/components'
 import type { Foto } from './api'
 import { verEjemplos } from './ejemplos'
@@ -11,14 +12,34 @@ export function Ejemplo() {
   return <span className={s.ejemplo}>Ejemplo</span>
 }
 
-/** Compartir y guardar (RF-026). */
-export function AccionesTitulo() {
+/** Compartir la ficha y guardarla en favoritos (RF-026). */
+export function AccionesTitulo({ negocio }: { negocio: Negocio }) {
+  const { esFavorito, alternar } = useFavoritos()
+  const [copiado, setCopiado] = useState(false)
+  const guardado = esFavorito(negocio.id)
+
+  const compartir = async () => {
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: negocio.name, url: location.href })
+        return
+      }
+      await navigator.clipboard.writeText(location.href)
+      setCopiado(true)
+      setTimeout(() => setCopiado(false), 2500)
+    } catch {
+      // Se cerró la hoja de compartir o el navegador no deja copiar: no pasa nada.
+    }
+  }
+
   return (
     <div className={s.acciones}>
-      <button type="button">Compartir</button>
-      <button type="button">
+      <button type="button" onClick={() => void compartir()}>
+        <span role="status">{copiado ? 'Enlace copiado' : 'Compartir'}</span>
+      </button>
+      <button type="button" aria-pressed={guardado} onClick={() => alternar(negocio)}>
         <Icon name="heart" size={16} />
-        Guardar
+        {guardado ? 'Guardado' : 'Guardar'}
       </button>
     </div>
   )

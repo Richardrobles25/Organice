@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useAuth } from '@/features/auth'
+import { useFavoritos } from '@/features/favorites'
 import { Alert, Button, ProviderCard } from '@/shared/components'
 import { formatDate, formatDayMonth, formatMoney } from '@/shared/lib/formato'
 import { buscar, type FechaCercana, type Resultado } from './api'
@@ -85,6 +86,7 @@ export function ResultadosPage() {
 
 function Resultados({ busqueda }: { busqueda: Busqueda }) {
   const { client } = useAuth()
+  const { esFavorito, alternar } = useFavoritos()
   const [parametros, setParametros] = useSearchParams()
   const filtros = leerFiltros(parametros)
   const cambiarFiltros = (nuevos: Filtros) =>
@@ -212,6 +214,10 @@ function Resultados({ busqueda }: { busqueda: Busqueda }) {
                   rating={p.rating_avg === null ? undefined : Number(p.rating_avg)}
                   premium={p.premium}
                   photo={p.photo}
+                  favorite={esFavorito(p.provider_id)}
+                  onToggleFavorite={() =>
+                    alternar({ id: p.provider_id, name: p.name, photo: p.photo })
+                  }
                 />
               </li>
             ))}

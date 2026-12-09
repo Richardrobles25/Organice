@@ -74,6 +74,8 @@ El Dueño de ORGANICE ve y hace todo lo que ven Soporte y Finanzas juntos, más 
 | `admin_read_conversation(conversación)` | Soporte, solo con disputa | Leer el chat; queda en la bitácora |
 | `search_providers(fecha, invitados, categoría)`, `search_nearby_dates(fecha, invitados, categoría)` | Todos, incluso sin cuenta | Búsqueda por fecha (RF-013): solo proveedores aprobados con algún turno libre y cupo; no muestran qué ocupa cada horario. Para filtrar y ordenar (RF-016, RF-017) `search_providers` trae también lo que incluyen sus servicios, su ubicación (ya pública) y **cuántas** reservas confirmadas tiene, nunca de quién |
 | `search_text(texto, fecha, límite)` | Todos, incluso sin cuenta | Búsqueda por nombre o palabra clave (RF-015), sin distinguir acentos ni mayúsculas: solo proveedores aprobados con algún servicio publicado y solo datos ya públicos (nombre, colonia, categoría, cupo, precio más bajo, foto aprobada). Con fecha dice si ese día tiene algo libre |
+| `my_favorites(fecha)`, `share_favorites()` | Quien tenga sesión, solo lo suyo | Favoritos (RF-026): sus negocios guardados como tarjetas (solo aprobados; con fecha, si ese día tienen algo libre) y el código del enlace para compartir su lista |
+| `shared_favorites(código, fecha)` | Todos, incluso sin cuenta, con el enlace | La lista de favoritos de quien compartió ese enlace: datos públicos de los negocios y solo el nombre de pila de la persona. Un enlace vencido no enseña nada |
 | `login_bloqueado_hasta(correo)`, `registrar_intento_login(correo, éxito)` | Solo el servidor (función `iniciar-sesion`) | Bloqueo de 15 minutos tras 5 intentos fallidos (RF-006) |
 
 ## Permisos por servicio (nivel 2 del alta, RF-057, RF-062, RF-085)

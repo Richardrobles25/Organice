@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
+import { useFavoritos } from '@/features/favorites'
 import { ProviderCard } from '@/shared/components'
 import { formatDayMonth, formatMoney } from '@/shared/lib/formato'
 import type { Resultado, ResumenCategoria } from '../api'
@@ -96,6 +97,7 @@ export function Carrusel({ categoria, fecha, busqueda, proveedores, error }: Pro
   const riel = useRef<HTMLUListElement>(null)
   const [extremos, setExtremos] = useState({ inicio: true, fin: false })
   const { libres } = categoriaDe(categoria)
+  const { esFavorito, alternar } = useFavoritos()
 
   useEffect(() => {
     const el = riel.current
@@ -176,6 +178,10 @@ export function Carrusel({ categoria, fecha, busqueda, proveedores, error }: Pro
                 rating={p.rating_avg === null ? undefined : Number(p.rating_avg)}
                 premium={p.premium}
                 photo={p.photo}
+                favorite={esFavorito(p.provider_id)}
+                onToggleFavorite={() =>
+                  alternar({ id: p.provider_id, name: p.name, photo: p.photo })
+                }
               />
             </li>
           ))}
