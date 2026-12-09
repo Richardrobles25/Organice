@@ -37,7 +37,7 @@ function estadoPorDia(turnos: TurnoDia[]): Record<string, DayStatus> {
 
 export function ReprogramarPage() {
   return (
-    <Marco activo="/reservas">
+    <Marco activo="/reservas" titulo="Cambiar fecha">
       <Reprogramar />
     </Marco>
   )

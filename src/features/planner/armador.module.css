@@ -564,3 +564,9 @@
 .opciones > li {
   position: relative;
 }
+
+@media (max-width: 899px) {
+  .cabecera h1 {
+    display: none;
+  }
+}

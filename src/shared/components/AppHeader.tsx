@@ -2,7 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import logo from '../assets/img/logo-tinta.png'
 import partyHat from '../assets/icons/gorro.svg'
 import { Icon } from './Icon'
+import { inicial } from '../lib/inicial'
+import { PerfilCelular } from './PerfilCelular'
 import styles from './AppHeader.module.css'
+import cel from './Celular.module.css'
 
 export type NavLink = { label: string; href: string; active?: boolean; badge?: number }
 
@@ -50,6 +53,12 @@ type Props = {
     proveedor?: MenuProveedor
     items?: { label: string; href: string; badge?: number }[]
   }
+  /**
+   * Diseño propio de celular (menos de 900 px): en lugar de este encabezado, una barra con
+   * "atrás" y el título; o, en las pestañas principales, el título grande y el avatar que abre el
+   * perfil. Sin `celular`, el encabezado se ve igual en todos los tamaños.
+   */
+  celular?: { titulo?: string; atras?: string; pestana?: boolean; oculto?: boolean }
 }
 
 // Al cambiar de modo, la página cambia pero el menú de cuenta no se cierra: el encabezado de la
@@ -81,7 +90,9 @@ export function AppHeader({
   hazteProveedor,
   guest = false,
   account,
+  celular,
 }: Props) {
+  const [perfil, setPerfil] = useState(false)
   const [menu, setMenu] = useState(false)
   const [cuenta, setCuenta] = useState(sigueAbierto)
   // Mientras el interruptor se desliza, muestra el modo al que va.
@@ -123,242 +134,299 @@ export function AppHeader({
     </>
   )
 
-  return (
-    <header className={styles.header}>
-      <a className={styles.logo} href={logoHref}>
-        <img src={logo} alt="ORGANICE" width={156} height={52} />
-        {etiqueta && <span className={styles.etiqueta}>{etiqueta}</span>}
-      </a>
-      <nav className={styles.links} aria-label="Principal">
-        {links.map((link) => (
-          <a key={link.href} href={link.href} aria-current={link.active ? 'page' : undefined}>
-            {link.label}
-            {!!link.badge && <span className={styles.count}>{link.badge}</span>}
-          </a>
-        ))}
-      </nav>
-      {guest ? (
-        <div className={styles.actions}>
-          {hazteProveedor && (
-            <a className={`${styles.hazte} ${styles.soloAncho}`} href={hazteProveedor}>
-              Hazte proveedor
-            </a>
-          )}
-          <a
-            className={styles.round}
-            href={searchHref}
-            aria-label="Buscar"
-            onClick={
-              onSearch &&
-              ((e) => {
-                e.preventDefault()
-                onSearch()
-              })
+  const barraCelular = celular && !celular.oculto && (
+    <div className={cel.barra} data-pestana={celular.pestana || undefined}>
+      {!celular.pestana && (
+        <a
+          href={celular.atras ?? '/'}
+          className={cel.redondo}
+          aria-label="Regresar"
+          onClick={(e) => {
+            if (window.history.length > 1 && !celular.atras) {
+              e.preventDefault()
+              window.history.back()
             }
-          >
-            <Icon name="search" />
-          </a>
-          <a className={`${styles.pill} ${styles.soloAncho}`} href="/iniciar-sesion">
-            Iniciar sesión
-          </a>
-          <a className={`${styles.pill} ${styles.oscura} ${styles.soloAncho}`} href="/registro">
-            Registrarse
-          </a>
-          <button
-            type="button"
-            className={`${styles.round} ${styles.soloCelular}`}
-            aria-label="Menú"
-            aria-expanded={menu}
-            onClick={() => setMenu((v) => !v)}
-          >
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
+          }}
+        >
+          <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+            <path
+              d="M11 4L6 9l5 5"
               fill="none"
               stroke="currentColor"
-              strokeWidth="2"
+              strokeWidth="1.8"
               strokeLinecap="round"
-              aria-hidden="true"
-            >
-              <path d="M4 7h16M4 12h16M4 17h16" />
-            </svg>
-          </button>
-          {menu && (
-            <nav className={styles.menu} aria-label="Menú">
-              {links.map((link) => (
-                <a key={link.href} href={link.href}>
-                  {link.label}
-                </a>
-              ))}
-              <a href="/iniciar-sesion">Iniciar sesión</a>
-              <a href="/registro">Registrarse</a>
-              {hazteProveedor && (
-                <a className={styles.hazte} href={hazteProveedor}>
-                  Hazte proveedor
-                </a>
-              )}
-            </nav>
-          )}
-        </div>
-      ) : (
-        <div className={styles.actions}>
-          {hazteProveedor && (
-            <a className={`${styles.hazte} ${styles.soloAncho}`} href={hazteProveedor}>
-              Hazte proveedor
-            </a>
-          )}
-          <a
-            className={styles.round}
-            href={notificationsHref}
-            aria-label={
-              notifications ? `Notificaciones: ${notifications} sin leer` : 'Notificaciones'
-            }
-          >
-            <Icon name="bell" />
-            {!!notifications && (
-              <span className={`${styles.count} ${styles.corner}`} aria-hidden="true">
-                {notifications}
-              </span>
-            )}
-          </a>
-          <a
-            className={styles.round}
-            href={searchHref}
-            aria-label="Buscar"
-            onClick={
-              onSearch &&
-              ((e) => {
-                e.preventDefault()
-                onSearch()
-              })
-            }
-          >
-            <Icon name="search" />
-          </a>
-          {account ? (
-            <>
-              <button
-                ref={botonCuenta}
-                type="button"
-                className={`${styles.account} ${styles.boton}`}
-                aria-label="Mi cuenta"
-                aria-expanded={cuenta}
-                onClick={() => setCuenta((v) => !v)}
-              >
-                {avatar}
-              </button>
-              {cuenta && (
-                <div
-                  ref={menuCuenta}
-                  className={styles.menuCuenta}
-                  role="menu"
-                  aria-label="Mi cuenta"
-                >
-                  <a className={styles.quien} href={accountHref}>
-                    <span className={styles.avatar}>
-                      <Icon name="user" size={18} />
-                    </span>
-                    <span>
-                      <strong>{account.name}</strong>
-                      <small>{account.subtitle ?? 'Ver mi perfil'}</small>
-                    </span>
-                  </a>
-                  {account.proveedor?.otros?.map((m) => (
-                    <button
-                      key={m.label}
-                      type="button"
-                      role="menuitem"
-                      className={styles.modo}
-                      onClick={() => {
-                        cambioDeModo.cuando = Date.now()
-                        m.onElegir()
-                      }}
-                    >
-                      <span>
-                        <strong>{m.label}</strong>
-                        <small>{m.detalle}</small>
-                      </span>
-                      <span aria-hidden="true">›</span>
-                    </button>
-                  ))}
-                  {account.proveedor?.onCambiar && (
-                    <button
-                      type="button"
-                      role="menuitemcheckbox"
-                      aria-checked={cambiando ?? account.proveedor.activo}
-                      className={styles.modo}
-                      onClick={() => {
-                        const p = account.proveedor
-                        if (!p?.onCambiar || cambiando !== null) return
-                        const nuevo = !p.activo
-                        const cambiar = p.onCambiar
-                        // Primero se desliza el interruptor; luego cambia la página con el menú abierto.
-                        setCambiando(nuevo)
-                        window.setTimeout(
-                          () => {
-                            cambioDeModo.cuando = Date.now()
-                            cambiar(nuevo)
-                            setCambiando(null)
-                          },
-                          window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
-                            ? 0
-                            : ANIMACION_INTERRUPTOR,
-                        )
-                      }}
-                    >
-                      <span>
-                        <strong>Modo proveedor</strong>
-                        <small>
-                          {(cambiando ?? account.proveedor.activo)
-                            ? 'Administrando tu negocio'
-                            : 'Administra tu negocio'}
-                        </small>
-                      </span>
-                      <span className={styles.interruptor} aria-hidden="true" />
-                    </button>
-                  )}
-                  {(account.items ?? MENU_CUENTA).map((item) => (
-                    <a key={item.href} href={item.href} role="menuitem">
-                      {item.label}
-                      {!!item.badge && <span className={styles.count}>{item.badge}</span>}
-                    </a>
-                  ))}
-                  <hr />
-                  <a href="/ayuda" role="menuitem">
-                    Ayuda
-                  </a>
-                  <p>
-                    Idioma y moneda <span>Español (MX) · MXN</span>
-                  </p>
-                  <hr />
-                  <button type="button" role="menuitem" onClick={account.onSignOut}>
-                    Cerrar sesión
-                  </button>
-                  {hazteProveedor && (
-                    // En celular no cabe en el encabezado: va al final del menú (Figma · menú lateral).
-                    <a
-                      className={`${styles.proveedor} ${styles.soloMovil}`}
-                      href={hazteProveedor}
-                      role="menuitem"
-                    >
-                      <span>
-                        <strong>Hazte proveedor</strong>
-                        <small>Publica tu negocio y recibe reservas</small>
-                      </span>
-                      <span aria-hidden="true">›</span>
-                    </a>
-                  )}
-                </div>
-              )}
-            </>
-          ) : (
-            <a className={styles.account} href={accountHref} aria-label="Mi cuenta">
-              {avatar}
-            </a>
-          )}
-        </div>
+              strokeLinejoin="round"
+            />
+          </svg>
+        </a>
       )}
-    </header>
+      <span className={cel.titulo}>{celular.titulo}</span>
+      {celular.pestana ? (
+        <button
+          type="button"
+          className={cel.avatar}
+          data-sesion={Boolean(account) || undefined}
+          aria-label="Abrir mi perfil"
+          onClick={() => setPerfil(true)}
+        >
+          {account ? inicial(account.name) : <Icon name="user" size={22} />}
+        </button>
+      ) : (
+        <span aria-hidden="true" />
+      )}
+    </div>
+  )
+
+  return (
+    <>
+      {barraCelular}
+      {perfil && (
+        <PerfilCelular
+          datos={{
+            nombre: account?.name,
+            onSalir: account?.onSignOut,
+            hazte: hazteProveedor,
+            proveedor: account?.proveedor,
+          }}
+          onCerrar={() => setPerfil(false)}
+        />
+      )}
+      <header className={celular ? `${styles.header} ${cel.ocultoEnCelular}` : styles.header}>
+        <a className={styles.logo} href={logoHref}>
+          <img src={logo} alt="ORGANICE" width={156} height={52} />
+          {etiqueta && <span className={styles.etiqueta}>{etiqueta}</span>}
+        </a>
+        <nav className={styles.links} aria-label="Principal">
+          {links.map((link) => (
+            <a key={link.href} href={link.href} aria-current={link.active ? 'page' : undefined}>
+              {link.label}
+              {!!link.badge && <span className={styles.count}>{link.badge}</span>}
+            </a>
+          ))}
+        </nav>
+        {guest ? (
+          <div className={styles.actions}>
+            {hazteProveedor && (
+              <a className={`${styles.hazte} ${styles.soloAncho}`} href={hazteProveedor}>
+                Hazte proveedor
+              </a>
+            )}
+            <a
+              className={styles.round}
+              href={searchHref}
+              aria-label="Buscar"
+              onClick={
+                onSearch &&
+                ((e) => {
+                  e.preventDefault()
+                  onSearch()
+                })
+              }
+            >
+              <Icon name="search" />
+            </a>
+            <a className={`${styles.pill} ${styles.soloAncho}`} href="/iniciar-sesion">
+              Iniciar sesión
+            </a>
+            <a className={`${styles.pill} ${styles.oscura} ${styles.soloAncho}`} href="/registro">
+              Registrarse
+            </a>
+            <button
+              type="button"
+              className={`${styles.round} ${styles.soloCelular}`}
+              aria-label="Menú"
+              aria-expanded={menu}
+              onClick={() => setMenu((v) => !v)}
+            >
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                <path d="M4 7h16M4 12h16M4 17h16" />
+              </svg>
+            </button>
+            {menu && (
+              <nav className={styles.menu} aria-label="Menú">
+                {links.map((link) => (
+                  <a key={link.href} href={link.href}>
+                    {link.label}
+                  </a>
+                ))}
+                <a href="/iniciar-sesion">Iniciar sesión</a>
+                <a href="/registro">Registrarse</a>
+                {hazteProveedor && (
+                  <a className={styles.hazte} href={hazteProveedor}>
+                    Hazte proveedor
+                  </a>
+                )}
+              </nav>
+            )}
+          </div>
+        ) : (
+          <div className={styles.actions}>
+            {hazteProveedor && (
+              <a className={`${styles.hazte} ${styles.soloAncho}`} href={hazteProveedor}>
+                Hazte proveedor
+              </a>
+            )}
+            <a
+              className={styles.round}
+              href={notificationsHref}
+              aria-label={
+                notifications ? `Notificaciones: ${notifications} sin leer` : 'Notificaciones'
+              }
+            >
+              <Icon name="bell" />
+              {!!notifications && (
+                <span className={`${styles.count} ${styles.corner}`} aria-hidden="true">
+                  {notifications}
+                </span>
+              )}
+            </a>
+            <a
+              className={styles.round}
+              href={searchHref}
+              aria-label="Buscar"
+              onClick={
+                onSearch &&
+                ((e) => {
+                  e.preventDefault()
+                  onSearch()
+                })
+              }
+            >
+              <Icon name="search" />
+            </a>
+            {account ? (
+              <>
+                <button
+                  ref={botonCuenta}
+                  type="button"
+                  className={`${styles.account} ${styles.boton}`}
+                  aria-label="Mi cuenta"
+                  aria-expanded={cuenta}
+                  onClick={() => setCuenta((v) => !v)}
+                >
+                  {avatar}
+                </button>
+                {cuenta && (
+                  <div
+                    ref={menuCuenta}
+                    className={styles.menuCuenta}
+                    role="menu"
+                    aria-label="Mi cuenta"
+                  >
+                    <a className={styles.quien} href={accountHref}>
+                      <span className={styles.avatar}>
+                        <Icon name="user" size={18} />
+                      </span>
+                      <span>
+                        <strong>{account.name}</strong>
+                        <small>{account.subtitle ?? 'Ver mi perfil'}</small>
+                      </span>
+                    </a>
+                    {account.proveedor?.otros?.map((m) => (
+                      <button
+                        key={m.label}
+                        type="button"
+                        role="menuitem"
+                        className={styles.modo}
+                        onClick={() => {
+                          cambioDeModo.cuando = Date.now()
+                          m.onElegir()
+                        }}
+                      >
+                        <span>
+                          <strong>{m.label}</strong>
+                          <small>{m.detalle}</small>
+                        </span>
+                        <span aria-hidden="true">›</span>
+                      </button>
+                    ))}
+                    {account.proveedor?.onCambiar && (
+                      <button
+                        type="button"
+                        role="menuitemcheckbox"
+                        aria-checked={cambiando ?? account.proveedor.activo}
+                        className={styles.modo}
+                        onClick={() => {
+                          const p = account.proveedor
+                          if (!p?.onCambiar || cambiando !== null) return
+                          const nuevo = !p.activo
+                          const cambiar = p.onCambiar
+                          // Primero se desliza el interruptor; luego cambia la página con el menú abierto.
+                          setCambiando(nuevo)
+                          window.setTimeout(
+                            () => {
+                              cambioDeModo.cuando = Date.now()
+                              cambiar(nuevo)
+                              setCambiando(null)
+                            },
+                            window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
+                              ? 0
+                              : ANIMACION_INTERRUPTOR,
+                          )
+                        }}
+                      >
+                        <span>
+                          <strong>Modo proveedor</strong>
+                          <small>
+                            {(cambiando ?? account.proveedor.activo)
+                              ? 'Administrando tu negocio'
+                              : 'Administra tu negocio'}
+                          </small>
+                        </span>
+                        <span className={styles.interruptor} aria-hidden="true" />
+                      </button>
+                    )}
+                    {(account.items ?? MENU_CUENTA).map((item) => (
+                      <a key={item.href} href={item.href} role="menuitem">
+                        {item.label}
+                        {!!item.badge && <span className={styles.count}>{item.badge}</span>}
+                      </a>
+                    ))}
+                    <hr />
+                    <a href="/ayuda" role="menuitem">
+                      Ayuda
+                    </a>
+                    <p>
+                      Idioma y moneda <span>Español (MX) · MXN</span>
+                    </p>
+                    <hr />
+                    <button type="button" role="menuitem" onClick={account.onSignOut}>
+                      Cerrar sesión
+                    </button>
+                    {hazteProveedor && (
+                      // En celular no cabe en el encabezado: va al final del menú (Figma · menú lateral).
+                      <a
+                        className={`${styles.proveedor} ${styles.soloMovil}`}
+                        href={hazteProveedor}
+                        role="menuitem"
+                      >
+                        <span>
+                          <strong>Hazte proveedor</strong>
+                          <small>Publica tu negocio y recibe reservas</small>
+                        </span>
+                        <span aria-hidden="true">›</span>
+                      </a>
+                    )}
+                  </div>
+                )}
+              </>
+            ) : (
+              <a className={styles.account} href={accountHref} aria-label="Mi cuenta">
+                {avatar}
+              </a>
+            )}
+          </div>
+        )}
+      </header>
+    </>
   )
 }

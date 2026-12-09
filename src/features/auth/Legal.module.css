@@ -106,3 +106,9 @@
     font-size: 32px;
   }
 }
+
+@media (max-width: 899px) {
+  .migas {
+    display: none;
+  }
+}

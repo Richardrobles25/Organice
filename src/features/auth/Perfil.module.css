@@ -363,3 +363,9 @@
   font-size: 13px;
   color: var(--color-atenuado);
 }
+
+@media (max-width: 899px) {
+  .encabezado h1 {
+    display: none;
+  }
+}

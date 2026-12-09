@@ -28,7 +28,7 @@ const dinero = (n: number) => formatMoney(n, { cents: false })
 
 export function EventoPage() {
   return (
-    <Marco>
+    <Marco titulo="Evento">
       <UnEvento />
     </Marco>
   )

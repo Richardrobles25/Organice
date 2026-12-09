@@ -4,6 +4,7 @@ import { useAuth } from '@/features/auth'
 import { AvisosFavoritos, useFavoritos } from '@/features/favorites'
 import { useCuentaProveedor } from '@/features/provider'
 import {
+  PerfilCelular,
   BottomNav,
   Calendar,
   Icon,
@@ -51,80 +52,12 @@ export function InicioCelular({
   proveedores,
   error,
 }: Props) {
-  const { session } = useAuth()
-  const [buscador, setBuscador] = useState(false)
-  const [perfil, setPerfil] = useState(false)
-  const cerrarBuscador = useCallback(() => setBuscador(false), [])
-  const cerrarPerfil = useCallback(() => setPerfil(false), [])
   const segunda: Categoria = categoria === 'catering' ? 'salones' : 'catering'
-  const nombre =
-    (session?.user.user_metadata as { full_name?: string } | undefined)?.full_name ||
-    session?.user.email ||
-    ''
-
-  const titulo = busqueda.fecha ? categoriaDe(busqueda.categoria).nombre : '¿Qué fiesta organizas?'
-  const detalle = busqueda.fecha
-    ? [formatDayMonth(busqueda.fecha), busqueda.invitados && `${busqueda.invitados} invitados`]
-        .filter(Boolean)
-        .join(' · ')
-    : 'Cualquier fecha · Invitados'
 
   return (
     <div className={s.pagina}>
       <header className={s.arriba}>
-        <div className={s.busqueda}>
-          <button
-            type="button"
-            className={s.pildora}
-            onClick={() => setBuscador(true)}
-            aria-label="Buscar proveedores"
-          >
-            <Icon name="search" size={22} />
-            <span className={s.pildoraTexto}>
-              <strong>{titulo}</strong>
-              <small>{detalle}</small>
-            </span>
-          </button>
-          <Link
-            to={aDireccion({ ...busqueda, categoria })}
-            className={s.filtros}
-            aria-label="Filtros"
-          >
-            <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
-              <path
-                d="M3 6h9M15 6h2M3 14h2M8 14h9"
-                stroke="currentColor"
-                strokeWidth="1.7"
-                strokeLinecap="round"
-              />
-              <circle
-                cx="13.5"
-                cy="6"
-                r="1.8"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.7"
-              />
-              <circle
-                cx="6.5"
-                cy="14"
-                r="1.8"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.7"
-              />
-            </svg>
-          </Link>
-          <button
-            type="button"
-            className={s.avatar}
-            data-sesion={Boolean(session)}
-            onClick={() => setPerfil(true)}
-            aria-label="Abrir mi perfil"
-          >
-            {session ? (nombre.trim()[0] ?? 'C').toUpperCase() : <Icon name="user" size={22} />}
-          </button>
-        </div>
+        <BusquedaArriba busqueda={busqueda} categoria={categoria} />
         <nav className={s.categorias} aria-label="Categorías">
           {CATEGORIAS.map((c) => (
             <button
@@ -172,11 +105,90 @@ export function InicioCelular({
         ]}
       />
       <AvisosFavoritos />
+    </div>
+  )
+}
+
+/** Arriba en celular: la búsqueda en píldora, los filtros y el avatar que abre el perfil. */
+export function BusquedaArriba({
+  busqueda,
+  categoria,
+}: {
+  busqueda: Busqueda
+  categoria: Categoria
+}) {
+  const { client, session } = useAuth()
+  const { menu, hazte } = useCuentaProveedor()
+  const [buscador, setBuscador] = useState(false)
+  const [perfil, setPerfil] = useState(false)
+  const cerrarBuscador = useCallback(() => setBuscador(false), [])
+  const cerrarPerfil = useCallback(() => setPerfil(false), [])
+  const nombre =
+    (session?.user.user_metadata as { full_name?: string } | undefined)?.full_name ||
+    session?.user.email ||
+    ''
+  const titulo = busqueda.fecha ? categoriaDe(busqueda.categoria).nombre : '¿Qué fiesta organizas?'
+  const detalle = busqueda.fecha
+    ? [formatDayMonth(busqueda.fecha), busqueda.invitados && `${busqueda.invitados} invitados`]
+        .filter(Boolean)
+        .join(' · ')
+    : 'Cualquier fecha · Invitados'
+  return (
+    <>
+      <div className={s.busqueda}>
+        <button
+          type="button"
+          className={s.pildora}
+          onClick={() => setBuscador(true)}
+          aria-label="Buscar proveedores"
+        >
+          <Icon name="search" size={22} />
+          <span className={s.pildoraTexto}>
+            <strong>{titulo}</strong>
+            <small>{detalle}</small>
+          </span>
+        </button>
+        <Link
+          to={aDireccion({ ...busqueda, categoria })}
+          className={s.filtros}
+          aria-label="Filtros"
+        >
+          <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+            <path
+              d="M3 6h9M15 6h2M3 14h2M8 14h9"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+            />
+            <circle cx="13.5" cy="6" r="1.8" fill="none" stroke="currentColor" strokeWidth="1.7" />
+            <circle cx="6.5" cy="14" r="1.8" fill="none" stroke="currentColor" strokeWidth="1.7" />
+          </svg>
+        </Link>
+        <button
+          type="button"
+          className={s.avatar}
+          data-sesion={Boolean(session)}
+          onClick={() => setPerfil(true)}
+          aria-label="Abrir mi perfil"
+        >
+          {session ? (nombre.trim()[0] ?? 'C').toUpperCase() : <Icon name="user" size={22} />}
+        </button>
+      </div>
       {buscador && (
         <BuscadorCelular inicial={{ ...busqueda, categoria }} onCerrar={cerrarBuscador} />
       )}
-      {perfil && <Perfil nombre={nombre} onCerrar={cerrarPerfil} />}
-    </div>
+      {perfil && (
+        <PerfilCelular
+          datos={{
+            nombre: session ? nombre : undefined,
+            onSalir: () => void client.auth.signOut().then(cerrarPerfil),
+            hazte,
+            proveedor: menu,
+          }}
+          onCerrar={cerrarPerfil}
+        />
+      )}
+    </>
   )
 }
 
@@ -441,85 +453,6 @@ function BuscadorCelular({ inicial, onCerrar }: { inicial: Busqueda; onCerrar: (
           <Icon name="search" size={18} /> Buscar
         </button>
       </div>
-    </div>
-  )
-}
-
-// ------------------------------------------------------------ Perfil (se abre desde el avatar)
-function Perfil({ nombre, onCerrar }: { nombre: string; onCerrar: () => void }) {
-  const { client, session } = useAuth()
-  const { menu, hazte } = useCuentaProveedor()
-  useBloquearFondo(onCerrar)
-  const opciones = [
-    { label: 'Mis eventos', href: '/cuenta/eventos' },
-    { label: 'Mis reservas', href: '/reservas' },
-    { label: 'Favoritos', href: '/favoritos' },
-    { label: 'Mensajes', href: '/mensajes' },
-    { label: 'Notificaciones', href: '/notificaciones' },
-  ]
-  return (
-    <div className={s.capa} role="dialog" aria-modal="true" aria-label="Perfil">
-      <div className={s.capaCabecera}>
-        <button type="button" className={s.redondo} onClick={onCerrar} aria-label="Cerrar">
-          ✕
-        </button>
-      </div>
-      <div className={s.perfil}>
-        <h1>Perfil</h1>
-        {session ? (
-          <Link to="/cuenta" className={s.tarjetaPerfil}>
-            <span className={s.avatarGrande}>{(nombre.trim()[0] ?? 'C').toUpperCase()}</span>
-            <span>
-              <strong>{nombre}</strong>
-              <small>Ver mi perfil</small>
-            </span>
-          </Link>
-        ) : (
-          <div className={s.tarjetaPerfil} data-columna="true">
-            <strong>Entra para apartar y guardar favoritos</strong>
-            <Link to="/iniciar-sesion" className={s.botonOscuro}>
-              Iniciar sesión
-            </Link>
-            <Link to="/registro" className={s.enlace}>
-              Crear cuenta
-            </Link>
-          </div>
-        )}
-        {hazte && (
-          <Link to={hazte} className={s.hazte}>
-            <strong>Hazte proveedor</strong>
-            <small>Publica tu negocio y recibe reservas</small>
-          </Link>
-        )}
-        {session && (
-          <ul className={s.lista}>
-            {opciones.map((o) => (
-              <li key={o.href}>
-                <Link to={o.href}>{o.label}</Link>
-              </li>
-            ))}
-          </ul>
-        )}
-        <ul className={s.lista}>
-          <li>
-            <Link to="/ayuda">Ayuda</Link>
-          </li>
-        </ul>
-        {session && (
-          <button
-            type="button"
-            className={s.enlace}
-            onClick={() => void client.auth.signOut().then(onCerrar)}
-          >
-            Cerrar sesión
-          </button>
-        )}
-      </div>
-      {menu?.onCambiar && (
-        <button type="button" className={s.flotante} onClick={() => menu.onCambiar!(true)}>
-          Cambiar a modo proveedor
-        </button>
-      )}
     </div>
   )
 }

@@ -59,7 +59,7 @@ export function NotificacionesPage() {
 
   return (
     <div className={s.pagina}>
-      <AppHeader links={NAVEGACION} />
+      <AppHeader links={NAVEGACION} celular={{ titulo: 'Notificaciones' }} />
       <main className={s.cuerpo}>
         <div>
           <h1>Notificaciones</h1>
