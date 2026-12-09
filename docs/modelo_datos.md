@@ -205,8 +205,8 @@ erDiagram
 
 | Tabla | Dueño | Para qué | Columnas principales | RF |
 |---|---|---|---|---|
-| `events` | A | La fiesta. | user_id, type, name, date, guest_count, budget<br>time_zone (la del lugar de la fiesta; todas sus reservas la usan)<br>status (borrador, activo, pasado, cancelado), wizard_step | 27, 29, 30, 47, 55 |
-| `event_items` | A | Lo elegido en el Armador, aún sin reservar o ya reservado. | event_id, service_id, booking_id, estimated_price | 27, 29, 30 |
+| `events` | A | La fiesta. | user_id, type, name, date, guest_count, budget<br>time_zone (la del lugar de la fiesta; todas sus reservas la usan)<br>status (borrador, activo, pasado, cancelado), wizard_step<br>day_part (día, tarde o noche: el momento elegido en el Armador) | 27, 29, 30, 47, 55 |
+| `event_items` | A | Lo elegido en el Armador, aún sin reservar o ya reservado. | event_id, service_id, booking_id, estimated_price<br>shift_id (turno elegido para apartarlo) | 27, 29, 30 |
 | `event_templates` | A | Checklist por tipo de evento. | event_type, items (con esencial u opcional) | 28 |
 | `event_tasks` | A | Checklist de cada evento. | event_id, title, essential, done_at, remind_at | 28, 47 |
 | `bookings` | A | Reserva de un servicio. | event_id, user_id, provider_id, service_id, resource_id, during<br>guest_count, notes<br>status (confirmada, anticipo_pagado, pagada, completada, esperando_pago, expirada, cancelada)<br>total, deposit_amount, user_fee, commission_rate, commission_amount, discount<br>confirmed_at, deposit_due_at, provider_free_cancel_until<br>folio, shift_id, deposit_paid_at (bloque A2)<br>balance_due_at (regla P05: hasta cuándo se paga el saldo; se congela al apartar)<br>cancelled_at, cancelled_by, cancel_reason, policy_snapshot | 31, 32, 37, 38, 46, 68-72, 87, 121 |

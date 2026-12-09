@@ -1,3 +1,4 @@
+import { ArmadorPage } from '@/features/planner'
 import {
   InicioAdmin,
   NegocioRevisionPage,
@@ -93,6 +94,8 @@ export const routes: RouteObject[] = [
   { path: '/cuenta/privacidad', element: <PrivacidadCuentaPage /> },
   { path: '/terminos', element: <TerminosPage /> },
   { path: '/notificaciones', element: <NotificacionesPage /> },
+  { path: '/armar', element: <ArmadorPage /> },
+  { path: '/armar/:id', element: <ArmadorPage /> },
   { path: '/reservar', element: <ApartarPage /> },
   { path: '/reservas', element: <MisReservasPage /> },
   { path: '/reservas/:id', element: <ReservaPage /> },

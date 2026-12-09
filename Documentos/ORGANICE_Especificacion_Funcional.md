@@ -3,7 +3,9 @@
 *Documento de referencia para desarrollo del sistema*
 **Marketplace de servicios para eventos y fiestas**
 
-Autor: Nicolás · Tepic, Nayarit · Abril 2026 · *Versión 1.5 (actualizada el 04/12/2026)*
+Autor: Nicolás · Tepic, Nayarit · Abril 2026 · *Versión 1.6 (actualizada el 08/12/2026)*
+
+> **Cambios de la versión 1.6:** nuevo requisito **RF-125 · Equipo del evento** (idea de Nicolás, 08/12/2026): cuando una fiesta tiene más de un proveedor, cada uno ve en su panel a los demás proveedores de esa fiesta para coordinarse sin que el cliente haga de mensajero. Se hace en tres etapas: la lista (con B3), el chat de grupo del evento y el programa del día (con A5).
 
 > **Cambios de la versión 1.5:** roles del equipo interno (decisión de Ricardo y Nicolás del 04/12/2026). El rol único de administrador se divide en **Dueño** (solo Ricardo y Nicolás), **Soporte** (atiende clientes y proveedores, sin ver dinero) y **Finanzas** (cobros, reembolsos, pagos a proveedores, facturas y reportes). Las cuentas del equipo van aparte de las personales, se crean solo por invitación de un dueño y usan verificación en dos pasos obligatoria (RF-008). Cada requisito de administración dice qué rol lo hace (RF-082 a RF-100) y hay tres nuevos: roles y permisos internos (RF-122), equipo (RF-123) y bitácora para los dueños (RF-124). Se quitó el 4 % del plan Premium de RF-095. Lo marcado **propuesta, por confirmar** espera la revisión de los dos.
 
@@ -22,7 +24,7 @@ Autor: Nicolás · Tepic, Nayarit · Abril 2026 · *Versión 1.5 (actualizada el
 1. [Introducción](#1-introducción)
 2. [Módulo de Autenticación y Cuentas](#2-módulo-de-autenticación-y-cuentas) — RF-001 a RF-012
 3. [Módulo de Usuarios Finales (Organizadores)](#3-módulo-de-usuarios-finales-organizadores) — RF-013 a RF-055
-4. [Módulo de Proveedores](#4-módulo-de-proveedores) — RF-056 a RF-081, RF-120 y RF-121
+4. [Módulo de Proveedores](#4-módulo-de-proveedores) — RF-056 a RF-081, RF-120, RF-121 y RF-125
 5. [Módulo de Administración (Backoffice)](#5-módulo-de-administración-backoffice) — RF-082 a RF-100 y RF-122 a RF-124
 6. [Funcionalidades del Sistema (Backend)](#6-funcionalidades-del-sistema-backend) — RF-101 a RF-119
 7. [Requerimientos No Funcionales](#7-requerimientos-no-funcionales)
@@ -893,6 +895,37 @@ Todas las funcionalidades diseñadas para los negocios que ofrecen servicios en 
 - La tasa de cancelación se usa internamente para el ranking, nunca como etiqueta pública (mismo criterio que la tasa de cierre).
 - Cancelaciones repetidas pueden llevar a advertencia o suspensión, decididas por Soporte. La multa la aplica Finanzas (RF-122).
 - Toda cancelación del proveedor genera reembolso del 100% al usuario y queda en el registro de auditoría.
+
+#### RF-125 — Equipo del evento (coordinación entre proveedores)
+
+*Los proveedores de una misma fiesta se ven entre sí y se coordinan, para que el cliente haga lo menos posible.*
+
+Hoy el cliente es el mensajero entre el salón, el banquete y el DJ (a qué hora llegan, dónde se conectan, cuántas mesas hay). Con esto se ponen de acuerdo entre ellos.
+
+**Etapa 1 · Lista "Equipo del evento"** (lo mínimo útil; va con las reservas del proveedor, bloque B3)
+
+- En el detalle de cada reserva, el proveedor ve a los demás proveedores de esa misma fiesta: nombre del negocio, qué hace (salón, banquete, DJ…), su turno y su horario.
+- También ve dónde es la fiesta (el salón, si ya hay uno apartado) y cuántos invitados son.
+- Botón para escribirle a cada uno por el chat de ORGANICE (RF-039).
+- Solo aparece cuando la fiesta tiene más de un proveedor.
+
+**Etapa 2 · Chat del evento** (con el bloque A5)
+
+- Un solo chat de grupo por fiesta, con todos sus proveedores y el cliente.
+- El cliente puede leerlo y opinar, pero no necesita estar al pendiente.
+
+**Etapa 3 · Programa del día** (con el bloque A5)
+
+- Línea de tiempo compartida de la fiesta ("4:00 montaje de mobiliario, 5:00 llega el banquete, 7:00 prueba de sonido").
+- Cada proveedor anota lo suyo; el cliente solo lo aprueba.
+
+**Reglas**
+
+- Solo cuentan las reservas confirmadas: un proveedor aparece para los demás cuando su reserva ya está apartada, no mientras el cliente apenas arma la fiesta. Si se cancela, deja de aparecer.
+- Nunca se ven los precios de los otros proveedores ni lo que pagó el cliente.
+- Del cliente, los demás ven lo mismo que ya ven en su propia reserva; nada extra.
+- El cliente decide: en su evento hay un interruptor "Dejar que mis proveedores se coordinen entre ellos", **encendido por defecto** y que puede apagar cuando quiera.
+- Entre proveedores solo hay chat interno; no se muestran teléfonos ni correos, para que la coordinación quede en ORGANICE (mismo criterio que RF-020 y RF-042).
 
 ### 4.5 Ingresos y pagos al proveedor
 

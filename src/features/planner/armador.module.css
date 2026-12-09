@@ -1,0 +1,566 @@
+/* Bloque A4 · Armador de fiesta (Figma · "Armador · tu evento", "· servicios", "· resumen"). */
+.pagina {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-4);
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+/* Los bloques de la página entran uno tras otro (el <main> solo tiene este hijo). */
+.pagina > * {
+  animation: var(--anim-subir) 520ms var(--curva-suave) backwards;
+}
+
+.pagina > :nth-child(2) {
+  animation-delay: var(--mov-escalon);
+}
+
+.pagina > :nth-child(n + 3) {
+  animation-delay: calc(var(--mov-escalon) * 2);
+}
+
+.cabecera h1 {
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.cabecera p {
+  margin: 6px 0 12px;
+  font-size: 14px;
+  color: var(--color-secundario);
+}
+
+.avance,
+.barra {
+  height: 8px;
+  overflow: hidden;
+  background: var(--color-borde);
+  border-radius: var(--radio-pildora);
+}
+
+.avance span,
+.barra span {
+  display: block;
+  height: 100%;
+  background: var(--color-tinta);
+  border-radius: inherit;
+  transition:
+    width var(--mov-lento) var(--curva-suave),
+    background-color var(--mov-medio);
+}
+
+.datos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-2);
+  align-items: center;
+  font-size: 14px;
+  color: var(--color-secundario);
+}
+
+/* Cada paso entra deslizándose; lo de adentro, escalonado. */
+.paso,
+.formulario {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-4);
+}
+
+.paso > * {
+  animation: var(--anim-subir) 480ms var(--curva-suave) backwards;
+}
+
+.paso > :nth-child(2) {
+  animation-delay: var(--mov-escalon);
+}
+
+.paso > :nth-child(3) {
+  animation-delay: calc(var(--mov-escalon) * 2);
+}
+
+.paso > :nth-child(n + 4) {
+  animation-delay: calc(var(--mov-escalon) * 3);
+}
+
+.tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-4);
+  padding: var(--espacio-4);
+  background: var(--color-blanco);
+  border-radius: var(--radio-tarjeta);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 6%);
+}
+
+.tarjeta h2 {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-2);
+  padding: 0;
+  border: 0;
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
+.campo legend {
+  padding: 0;
+  margin-bottom: var(--espacio-2);
+}
+
+.campo input,
+.campo select {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 var(--espacio-4);
+  background: var(--color-blanco);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-campo);
+  font: inherit;
+  font-size: 16px;
+  color: var(--color-tinta);
+  transition: border-color var(--mov-rapido);
+}
+
+/* El desplegable sin el aspecto del navegador, con la misma flecha en todos. */
+.campo select {
+  padding-right: 44px;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Cpath d='M2 5l5 5 5-5' fill='none' stroke='%2317181a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 16px center;
+  cursor: pointer;
+}
+
+.campo:has(.calendario) {
+  position: relative;
+}
+
+.fecha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 var(--espacio-4);
+  background: var(--color-blanco);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-campo);
+  font: inherit;
+  font-size: 16px;
+  color: var(--color-tinta);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--mov-rapido);
+}
+
+.fecha[data-vacio='true'] span {
+  color: var(--color-atenuado);
+}
+
+.fecha[aria-expanded='true'],
+.fecha:focus-visible {
+  border-color: var(--color-tinta);
+  outline: 2px solid var(--color-tinta);
+  outline-offset: 1px;
+}
+
+.calendario {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 20;
+  width: min(340px, 100%);
+  padding: var(--espacio-4);
+  background: var(--color-blanco);
+  border-radius: var(--radio-tarjeta);
+  box-shadow: var(--sombra-flotante);
+  transform-origin: top left;
+  animation: armador-calendario var(--mov-medio) var(--curva-suave);
+}
+
+@keyframes armador-calendario {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+}
+
+.campo input:focus-visible,
+.campo select:focus-visible {
+  border-color: var(--color-tinta);
+  outline: 2px solid var(--color-tinta);
+  outline-offset: 1px;
+}
+
+.pastillas {
+  display: flex;
+  gap: var(--espacio-2);
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+
+.pastillas button {
+  display: inline-flex;
+  flex: none;
+  gap: 6px;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 var(--espacio-4);
+  background: var(--color-blanco);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-pildora);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-tinta);
+  cursor: pointer;
+  transition:
+    background-color var(--mov-medio) var(--curva-suave),
+    color var(--mov-medio) var(--curva-suave),
+    border-color var(--mov-medio),
+    transform var(--mov-rapido);
+}
+
+.pastillas button:active {
+  transform: scale(0.96);
+}
+
+.pastillas button[aria-pressed='true'] {
+  background: var(--color-tinta);
+  border-color: var(--color-tinta);
+  font-weight: 600;
+  color: var(--color-blanco);
+}
+
+.palomita {
+  display: inline-block;
+  animation: var(--anim-crecer) var(--mov-medio) var(--curva-rebote) backwards;
+}
+
+.nota,
+.aviso {
+  display: flex;
+  gap: var(--espacio-3);
+  padding: var(--espacio-4);
+  background: var(--color-beige);
+  border-radius: var(--radio-tarjeta);
+  font-size: 14px;
+  color: var(--color-secundario);
+}
+
+.nota svg {
+  flex: none;
+  color: var(--color-tinta);
+}
+
+.nota strong,
+.aviso strong {
+  display: block;
+  color: var(--color-tinta);
+}
+
+.aviso {
+  flex-direction: column;
+  gap: var(--espacio-1);
+  align-items: flex-start;
+  background: #fbeaea;
+  animation: var(--anim-bajar) var(--mov-medio) var(--curva-suave) backwards;
+}
+
+/* Presupuesto en tiempo real */
+.presupuesto {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-2);
+  padding: var(--espacio-3) var(--espacio-4);
+  background: var(--color-blanco);
+  border-radius: var(--radio-tarjeta);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 6%);
+  font-size: 14px;
+}
+
+.presupuesto > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  color: var(--color-secundario);
+}
+
+.presupuesto strong {
+  font-size: 15px;
+  color: var(--color-tinta);
+}
+
+.presupuesto[data-excedido='true'] .barra span {
+  background: var(--color-ocupado);
+}
+
+.presupuesto p {
+  font-size: 13px;
+  color: var(--color-ocupado);
+  animation: var(--anim-bajar) var(--mov-medio) var(--curva-suave) backwards;
+}
+
+/* Opciones libres */
+.opciones {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: var(--espacio-4);
+  padding: 0;
+  list-style: none;
+}
+
+.opciones > li {
+  animation: var(--anim-subir) 460ms var(--curva-suave) backwards;
+  animation-delay: calc(var(--mov-escalon) * var(--i, 0));
+}
+
+.atenuado {
+  font-size: 13px;
+  color: var(--color-atenuado);
+}
+
+/* Resumen */
+.elegidos {
+  gap: 0;
+  margin: 0;
+  padding-block: var(--espacio-1);
+  list-style: none;
+}
+
+.elegidos li {
+  display: flex;
+  gap: var(--espacio-3);
+  align-items: center;
+  justify-content: space-between;
+  padding-block: var(--espacio-3);
+  animation: var(--anim-subir) 420ms var(--curva-suave) backwards;
+  animation-delay: calc(var(--mov-escalon) * var(--i, 0));
+}
+
+.elegidos li + li {
+  border-top: 1px solid var(--color-borde);
+}
+
+.elegidos li > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: flex-start;
+}
+
+.elegidos small {
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
+.elegidos b {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.elegidos li[data-parado='true'] strong {
+  text-decoration: line-through;
+}
+
+.elegidos li[data-parado='true'] small {
+  color: var(--color-ocupado);
+}
+
+.cuentas {
+  gap: var(--espacio-2);
+  margin: 0;
+  font-size: 14px;
+}
+
+.cuentas > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--espacio-3);
+}
+
+.cuentas dd {
+  margin: 0;
+}
+
+.cuentas dt {
+  color: var(--color-secundario);
+}
+
+.cuentas .menor {
+  font-size: 13px;
+  color: var(--color-atenuado);
+}
+
+.cuentas .raya {
+  padding-top: var(--espacio-3);
+  margin-top: var(--espacio-1);
+  border-top: 1px solid var(--color-borde);
+}
+
+.radio {
+  display: flex;
+  gap: var(--espacio-3);
+  padding: var(--espacio-3);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-campo);
+  font-size: 13px;
+  color: var(--color-secundario);
+  cursor: pointer;
+  transition: border-color var(--mov-medio);
+}
+
+.radio:has(input:checked) {
+  border-color: var(--color-tinta);
+}
+
+.radio input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  accent-color: var(--color-tinta);
+}
+
+.radio strong {
+  display: block;
+  font-size: 14px;
+  color: var(--color-tinta);
+}
+
+.pie {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-3);
+  align-items: center;
+}
+
+.enlace {
+  padding: 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-tinta);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.enlaceBoton {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 18px;
+  background: var(--color-tinta);
+  border-radius: var(--radio-pildora);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-blanco);
+  text-decoration: none;
+}
+
+.guardadas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-3);
+  padding: 0;
+  list-style: none;
+}
+
+.guardadas li {
+  display: flex;
+  gap: var(--espacio-3);
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
+.guardadas strong {
+  display: block;
+  font-size: 15px;
+  color: var(--color-tinta);
+}
+
+.vacio {
+  padding: var(--espacio-5) var(--espacio-4);
+  background: var(--color-blanco);
+  border-radius: var(--radio-tarjeta);
+  font-size: 14px;
+  color: var(--color-secundario);
+  text-align: center;
+}
+
+.cargando {
+  height: 180px;
+  background: linear-gradient(90deg, #ececee 25%, #f6f6f7 50%, #ececee 75%);
+  background-size: 200% 100%;
+  border-radius: var(--radio-tarjeta);
+  animation: armador-brillo 1.2s linear infinite;
+}
+
+@keyframes armador-brillo {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* Panel "Para tu fiesta" dentro de la ficha de un proveedor */
+.rotulo {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--color-secundario);
+  text-transform: uppercase;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-3);
+  align-items: stretch;
+  animation: var(--anim-subir) 420ms var(--curva-suave) backwards;
+}
+
+.panel .enlace {
+  align-self: center;
+}
+
+.panelFiesta {
+  font-size: 14px;
+  color: var(--color-secundario);
+}
+
+.panelFiesta strong {
+  display: block;
+  font-size: 20px;
+  color: var(--color-tinta);
+}
+
+.panelEstado {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-disponible);
+  animation: var(--anim-bajar) var(--mov-medio) var(--curva-suave) backwards;
+}
+
+.panelEstado[data-tono='parado'] {
+  color: var(--color-ocupado);
+}
+
+/* Tarjetas de proveedor (las mismas del inicio) */
+.opciones > li {
+  position: relative;
+}
