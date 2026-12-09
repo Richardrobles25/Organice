@@ -10,6 +10,7 @@ import {
   faltaAnticipo,
   faltan,
   leerReservas,
+  pagaTodo,
   porPagar,
   type Reserva,
 } from './api'
@@ -48,6 +49,7 @@ function montosDe(r: Reserva) {
   if (r.status === 'pagada' || r.status === 'completada')
     return `Pagado completo · ${dinero(r.total)}`
   if (r.pagado > 0) return `Anticipo ${dinero(r.pagado)} pagado · Saldo ${dinero(porPagar(r))}`
+  if (activa(r) && pagaTodo(r)) return `Total a pagar: ${dinero(r.total)}`
   if (activa(r)) return `Anticipo a pagar: ${dinero(r.anticipo)}`
   return `Total ${dinero(r.total)}`
 }
@@ -192,7 +194,7 @@ function MisReservas() {
                       <p>
                         {rs.length} {rs.length === 1 ? 'reserva' : 'reservas'}
                         {sinAnticipo
-                          ? ` · falta el anticipo de ${dinero(sinAnticipo.anticipo)}`
+                          ? ` · falta ${pagaTodo(sinAnticipo) ? 'el pago' : 'el anticipo'} de ${dinero(sinAnticipo.anticipo)}`
                           : deuda > 0
                             ? ` · por pagar ${dinero(deuda)} en saldos`
                             : ''}
@@ -243,7 +245,11 @@ function MisReservas() {
                                 className={s.boton}
                                 data-tipo={faltaAnticipo(r) && activa(r) ? 'oscuro' : undefined}
                               >
-                                {faltaAnticipo(r) && activa(r) ? 'Pagar anticipo' : 'Ver detalle'}
+                                {faltaAnticipo(r) && activa(r)
+                                  ? pagaTodo(r)
+                                    ? 'Pagar total'
+                                    : 'Pagar anticipo'
+                                  : 'Ver detalle'}
                               </Link>
                             </div>
                           </li>
@@ -264,7 +270,8 @@ function MisReservas() {
                 </span>
                 <strong className={s.grande}>{dinero(urgente.anticipo)}</strong>
                 <p className={s.nota}>
-                  Anticipo de {urgente.proveedor}. Tu fecha está apartada hasta el{' '}
+                  {pagaTodo(urgente) ? 'Pago total' : 'Anticipo'} de {urgente.proveedor}. Tu fecha
+                  está apartada hasta el{' '}
                   {formatDateTime(urgente.anticipo_vence!, { timeZone: urgente.zona })}; si no
                   pagas, se libera.
                 </p>

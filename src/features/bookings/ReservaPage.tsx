@@ -3,7 +3,15 @@ import { Link, useLocation, useParams } from 'react-router'
 import { useAuth } from '@/features/auth'
 import { Alert, Button } from '@/shared/components'
 import { formatDate, formatDateLong, formatDateTime, formatMoney } from '@/shared/lib/formato'
-import { activa, estadoReserva, faltaAnticipo, leerReservas, porPagar, type Reserva } from './api'
+import {
+  activa,
+  estadoReserva,
+  faltaAnticipo,
+  leerReservas,
+  pagaTodo,
+  porPagar,
+  type Reserva,
+} from './api'
 import { Marco } from './Marco'
 import s from './Reservas.module.css'
 
@@ -20,6 +28,8 @@ function pasosDe(r: Reserva): Paso[] {
   const pagoAnticipo = !!r.anticipo_pagado_el
   const pagada = r.status === 'pagada' || r.status === 'completada'
   const ventana = r.proveedor_cancela_hasta ? new Date(r.proveedor_cancela_hasta).getTime() : null
+  // Regla P05 · Evento de último momento: el saldo se paga junto con el anticipo (no hay paso aparte).
+  const todo = pagaTodo(r)
   const pasos: Paso[] = [
     {
       titulo: 'Apartaste la fecha',
@@ -28,8 +38,8 @@ function pasosDe(r: Reserva): Paso[] {
     },
     {
       titulo: pagoAnticipo
-        ? `Anticipo pagado · ${dinero(r.anticipo)}`
-        : `Pagas el anticipo · ${dinero(r.anticipo)}`,
+        ? `${todo ? 'Pago total' : 'Anticipo pagado'} · ${dinero(r.anticipo)}`
+        : `${todo ? 'Pagas el total' : 'Pagas el anticipo'} · ${dinero(r.anticipo)}`,
       detalle: pagoAnticipo
         ? formatDateTime(r.anticipo_pagado_el!, z)
         : r.anticipo_vence
@@ -65,7 +75,9 @@ function pasosDe(r: Reserva): Paso[] {
       estado: r.status === 'completada' ? 'hecho' : 'pendiente',
     },
   ]
-  return pasos
+  return todo
+    ? pasos.filter((p) => !p.titulo.includes('saldo') && !p.titulo.includes('Saldo'))
+    : pasos
 }
 
 export function ReservaPage() {
@@ -215,7 +227,15 @@ function Detalle() {
                 <dd>{dinero(r.total)}</dd>
               </div>
               <div>
-                <dt>{r.anticipo_pagado_el ? 'Anticipo pagado' : 'Anticipo'}</dt>
+                <dt>
+                  {pagaTodo(r)
+                    ? r.anticipo_pagado_el
+                      ? 'Pagado al apartar'
+                      : 'Se paga al apartar'
+                    : r.anticipo_pagado_el
+                      ? 'Anticipo pagado'
+                      : 'Anticipo'}
+                </dt>
                 <dd>{r.anticipo_pagado_el ? `−${dinero(r.anticipo)}` : dinero(r.anticipo)}</dd>
               </div>
             </dl>
@@ -229,15 +249,17 @@ function Detalle() {
               </div>
             )}
             <p className={s.nota}>
-              {sinAnticipo
-                ? `Primero el anticipo de ${dinero(r.anticipo)}${r.anticipo_vence ? `, antes del ${formatDateTime(r.anticipo_vence, { timeZone: r.zona })}` : ''}. Después, el saldo de ${dinero(r.total - r.anticipo)}${r.saldo_vence ? ` antes del ${formatDateTime(r.saldo_vence, { timeZone: r.zona })}` : ' antes de tu evento'}.`
-                : `Pagado ${dinero(r.pagado)} de ${dinero(r.total)}.${deuda > 0 && r.saldo_vence ? ` El saldo se paga antes del ${formatDateTime(r.saldo_vence, { timeZone: r.zona })}.` : ''}`}
+              {sinAnticipo && pagaTodo(r)
+                ? `Como tu evento es pronto (el proveedor pide el saldo ${r.saldo_dias} ${r.saldo_dias === 1 ? 'día' : 'días'} antes), pagas el total de ${dinero(r.total)}${r.anticipo_vence ? ` antes del ${formatDateTime(r.anticipo_vence, { timeZone: r.zona })}` : ''}.`
+                : sinAnticipo
+                  ? `Primero el anticipo de ${dinero(r.anticipo)}${r.anticipo_vence ? `, antes del ${formatDateTime(r.anticipo_vence, { timeZone: r.zona })}` : ''}. Después, el saldo de ${dinero(r.total - r.anticipo)}${r.saldo_vence ? ` antes del ${formatDateTime(r.saldo_vence, { timeZone: r.zona })}` : ' antes de tu evento'}.`
+                  : `Pagado ${dinero(r.pagado)} de ${dinero(r.total)}.${deuda > 0 && r.saldo_vence ? ` El saldo se paga antes del ${formatDateTime(r.saldo_vence, { timeZone: r.zona })}.` : ''}`}
             </p>
             {viva && (
               <div className={s.botones}>
                 {deuda > 0 && (
                   <Button disabled title="El pago en línea llega con la pasarela de pagos">
-                    {sinAnticipo ? 'Pagar anticipo' : 'Pagar saldo'}
+                    {sinAnticipo ? (pagaTodo(r) ? 'Pagar total' : 'Pagar anticipo') : 'Pagar saldo'}
                   </Button>
                 )}
                 {puedeReprogramar && (

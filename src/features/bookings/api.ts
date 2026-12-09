@@ -94,6 +94,10 @@ export const ACTIVAS: BookingStatus[] = [
 ]
 export const activa = (r: Reserva) => ACTIVAS.includes(r.status)
 export const porPagar = (r: Reserva) => (activa(r) ? Math.max(0, r.total - r.pagado) : 0)
+/** Regla P05 · El evento es tan pronto que el saldo vence junto con el anticipo: se paga el total. */
+export const pagaTodo = (r: Pick<Reserva, 'anticipo' | 'total'>) =>
+  r.total > 0 && r.anticipo >= r.total
+
 /** Falta el anticipo (con o sin anticipo exigido). */
 export const faltaAnticipo = (r: Reserva) =>
   r.status === 'esperando_pago' || (r.status === 'confirmada' && !r.anticipo_pagado_el)
@@ -105,7 +109,7 @@ export function estadoReserva(r: Reserva): { texto: string; tono?: 'pendiente' |
       return { texto: 'Esperando pago', tono: 'pendiente' }
     case 'confirmada':
       return faltaAnticipo(r)
-        ? { texto: 'Falta el anticipo', tono: 'pendiente' }
+        ? { texto: pagaTodo(r) ? 'Falta el pago' : 'Falta el anticipo', tono: 'pendiente' }
         : { texto: 'Confirmada' }
     case 'anticipo_pagado':
       return { texto: 'Anticipo pagado' }
@@ -203,6 +207,10 @@ export type Apartado = {
   /** Días antes del evento en que vence el saldo (regla P05). */
   saldoDias: number
 }
+
+/** Regla P05 · ¿Ya pasó el plazo del saldo para ese día? Entonces se paga el total al apartar. */
+export const plazoVencido = (dia: string, hoy: string, saldoDias: number) =>
+  diasHasta(dia, hoy) <= saldoDias
 
 export async function leerApartado(
   client: SupabaseClient,

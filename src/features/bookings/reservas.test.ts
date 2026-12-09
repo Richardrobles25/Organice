@@ -7,6 +7,8 @@ import {
   estadoReserva,
   faltaAnticipo,
   faltan,
+  pagaTodo,
+  plazoVencido,
   porPagar,
   type Reserva,
 } from './api'
@@ -56,5 +58,18 @@ describe('motor de reservas en la app', () => {
     expect(diasHasta('2027-02-14', '2026-12-08')).toBe(68)
     expect(faltan(68)).toBe('Faltan 68 días')
     expect(faltan(0)).toBe('Es hoy')
+  })
+})
+
+describe('reservas de último momento (regla P05)', () => {
+  it('si el plazo del saldo ya pasó, se paga el total', () => {
+    expect(plazoVencido('2026-12-10', '2026-12-08', 3)).toBe(true)
+    expect(plazoVencido('2026-12-12', '2026-12-08', 3)).toBe(false)
+    expect(pagaTodo({ anticipo: 14000, total: 14000 })).toBe(true)
+    expect(pagaTodo({ anticipo: 2800, total: 14000 })).toBe(false)
+  })
+
+  it('el estado dice "Falta el pago" cuando se paga todo de una vez', () => {
+    expect(estadoReserva(con({ anticipo: 10000, total: 10000 })).texto).toBe('Falta el pago')
   })
 })
