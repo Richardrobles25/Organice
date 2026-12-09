@@ -41,6 +41,8 @@ export type Servicio = {
   /** El que realmente aplica (propio o del negocio). */
   anticipoPctEfectivo: number
   exigeAnticipoEfectivo: boolean
+  /** Días antes del evento en que vence el saldo; `null` = 3. */
+  saldoDias: number | null
   precioDesde: number | null
   unidad: Unidad | null
   foto: string | null
@@ -84,7 +86,26 @@ type Fila = {
 export async function leerCatalogo(client: SupabaseClient): Promise<Servicio[]> {
   const { data, error } = await client.rpc('mi_catalogo')
   if (error) throw error
-  return ((data ?? []) as Fila[]).map((f) => ({
+  const filas = (data ?? []) as Fila[]
+  // Regla P05 · El plazo del saldo vive en la tabla del servicio (si falla, se toman 3 días).
+  const plazos = new Map<string, number | null>()
+  try {
+    if (filas.length) {
+      const { data: p } = await client
+        .from('services')
+        .select('id, balance_due_days')
+        .in(
+          'id',
+          filas.map((f) => f.id),
+        )
+      for (const x of (p ?? []) as { id: string; balance_due_days: number | null }[])
+        plazos.set(x.id, x.balance_due_days)
+    }
+  } catch {
+    // Sin el plazo, el formulario muestra 3 días.
+  }
+  return filas.map((f) => ({
+    saldoDias: plazos.get(f.id) ?? null,
     id: f.id,
     estado: f.estado,
     lugar: f.place ?? '',
@@ -121,6 +142,8 @@ export type DatosServicio = {
   incluye: string[]
   anticipoPct: number | null
   exigeAnticipo: boolean | null
+  /** Regla P05 · Días antes del evento en que vence el saldo (1 a 30). */
+  saldoDias?: number
   tarifas: Tarifa[]
   /** Respuestas a las preguntas de la categoría y lugar (para los permisos). */
   respuestas?: Record<string, boolean>
@@ -166,6 +189,10 @@ export async function guardarServicio(
     },
   })
   if (error) throw error
+  if (d.saldoDias !== undefined) {
+    const r = await client.rpc('fijar_plazo_saldo', { p_servicio: data, p_dias: d.saldoDias })
+    if (r.error) throw r.error
+  }
   return data as string
 }
 

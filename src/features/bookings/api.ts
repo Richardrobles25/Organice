@@ -60,6 +60,9 @@ export type Reserva = {
   pagado: number
   anticipo_vence: string | null
   anticipo_pagado_el: string | null
+  /** Regla P05 · Hasta cuándo se paga el saldo (fijado por el proveedor al apartar). */
+  saldo_vence: string | null
+  saldo_dias: number
   proveedor_cancela_hasta: string | null
   exige_anticipo: boolean
   creada: string
@@ -197,6 +200,8 @@ export type Apartado = {
   totalPorDia: number | null
   anticipoPct: number
   exigeAnticipo: boolean
+  /** Días antes del evento en que vence el saldo (regla P05). */
+  saldoDias: number
 }
 
 export async function leerApartado(
@@ -210,7 +215,7 @@ export async function leerApartado(
     client
       .from('services')
       .select(
-        'id, name, capacity_max, deposit_pct, requires_deposit, categories(name), providers(id, name, slug, time_zone, deposit_pct, requires_deposit_to_book)',
+        'id, name, capacity_max, deposit_pct, requires_deposit, balance_due_days, categories(name), providers(id, name, slug, time_zone, deposit_pct, requires_deposit_to_book)',
       )
       .eq('id', servicio)
       .maybeSingle(),
@@ -231,6 +236,7 @@ export async function leerApartado(
     capacity_max: number | null
     deposit_pct: number | null
     requires_deposit: boolean | null
+    balance_due_days: number | null
     categories: { name: string } | null
     providers: {
       id: string
@@ -279,6 +285,7 @@ export async function leerApartado(
     totalPorDia: total,
     anticipoPct: fila.deposit_pct ?? fila.providers.deposit_pct,
     exigeAnticipo: fila.requires_deposit ?? fila.providers.requires_deposit_to_book,
+    saldoDias: fila.balance_due_days ?? 3,
   }
 }
 

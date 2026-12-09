@@ -59,6 +59,7 @@ import {
   type Excepcion,
   type ServicioEnEdicion,
   CAMPO_HORAS,
+  saldoValido,
   textoHoras,
 } from './servicio'
 import { ESTADOS } from '../registro/ubicacion'
@@ -1073,6 +1074,14 @@ export function SeccionPrecios({
             onChange={(x) => cambiar({ exige: x.target.checked })}
           />
         </label>
+        <TextField
+          label="El saldo se paga hasta"
+          inputMode="numeric"
+          value={s.saldoDias}
+          trailing={<span className={e.sufijo}>días antes del evento</span>}
+          error={saldoValido(s.saldoDias) ? undefined : 'De 1 a 30 días'}
+          onChange={(x) => cambiar({ saldoDias: x.target.value.replace(/[^\d]/g, '').slice(0, 2) })}
+        />
         <div className={e.reembolso}>
           <strong>Reembolsable durante 7 días</strong>
           <span>

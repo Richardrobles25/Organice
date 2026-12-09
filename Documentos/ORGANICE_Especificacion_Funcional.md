@@ -407,6 +407,7 @@ Todas las funcionalidades diseñadas para las personas que buscan organizar un e
 
 *Pagar el resto del monto después del anticipo.*
 
+- **Plazo (regla P05, decidida el 08/12/2026):** cada proveedor fija en cada servicio hasta cuántos días antes del evento se paga el saldo, de 1 a 30 días (3 si no elige). El plazo se congela en la reserva al apartar (`bookings.balance_due_at`) y se muestra en la ficha antes de apartar y en el detalle de la reserva. Si no se paga a tiempo, la reserva se cancela con la política de cancelación.
 - Recordatorios automáticos: 7 días antes, 3 días antes, 1 día antes del evento.
 - Botón "Pagar saldo" desde el detalle de la reserva.
 - Mismos métodos de pago que el anticipo.
