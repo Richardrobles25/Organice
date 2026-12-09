@@ -38,7 +38,9 @@ function detalleDe(r: Reserva) {
     return `${turno} · paga antes del ${formatDateTime(r.anticipo_vence, { timeZone: r.zona })} o la fecha se libera`
   if (r.proveedor_cancela_hasta && new Date(r.proveedor_cancela_hasta).getTime() > Date.now())
     return `${turno} · el proveedor puede cancelar sin costo hasta el ${formatDateTime(r.proveedor_cancela_hasta, { timeZone: r.zona })}`
-  if (r.cambio_pendiente)
+  if (r.cambio_pendiente?.pedidoPor === 'proveedor')
+    return `${turno} · el proveedor propone ${r.cambio_pendiente.invitados} invitados; respóndele`
+  if (r.cambio_pendiente?.fecha)
     return `${turno} · pediste cambiar al ${formatDate(r.cambio_pendiente.fecha)}`
   if (r.status === 'cancelada')
     return `${turno} · cancelada por ${r.cancelo === 'proveedor' ? 'el proveedor' : 'ti'}`

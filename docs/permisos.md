@@ -139,6 +139,15 @@ Se prueba en `supabase/tests/database/20_equipo_interno.test.sql`. Los permisos 
 - Función de servidor `supabase/functions/equipo`: invita (Supabase Auth manda el correo con la plantilla `invitacion-equipo.html`) y reinicia los dos pasos. Los permisos los revisa la base con la sesión de quien llama.
 - Toda función de esta tabla y todas las del equipo anotan en `audit_logs` quién, con qué rol y qué cambió.
 
+## Reservas del proveedor (bloque B3; RF-069 a RF-072, RF-044, RF-120, RF-121)
+
+- El proveedor solo ve las reservas de sus negocios (`reservas_proveedor`, `reserva_proveedor`). Del cliente ve el nombre y la inicial del apellido; el nombre completo, teléfono, correo y su promedio de calificaciones, solo cuando ya pagó el anticipo.
+- Cambiar los invitados es una propuesta: el cliente la acepta o la rechaza (`responder_cambio`). Las notas se guardan al momento y quedan en `booking_changes`.
+- Cancelar como proveedor pide motivo. Dentro de sus 24 horas no hay multa; después, `cancel_booking` registra la multa en `provider_penalties` con monto 0 para que Finanzas lo fije (monto por definir, RF-121).
+- La calificación al cliente (`calificar_cliente`) solo va en los 14 días después de un evento completado, una vez y con el filtro de contacto. Nadie escribe directo en `client_reviews` ni edita `reviews.reply`: todo pasa por las funciones.
+- A ciegas: la reseña del cliente y la calificación del proveedor se publican juntas cuando las dos existen o a los 14 días del evento (tarea `publicar-calificaciones`, cada hora). El cliente nunca lee lo que le escribieron; solo su promedio.
+- La respuesta a una reseña es una sola y se edita durante 24 horas (`responder_resena`).
+
 ## Archivos (Supabase Storage)
 
 Acordado con Nicolás el 02/12/2026. Migración `20261202000002_almacenamiento.sql`; para subir se usa `subirArchivo` (`src/shared/lib/archivos.ts`) o el componente `CargaArchivos` (`src/features/media`), que revisan tipo y tamaño, achican las fotos (lado máximo 2000 px, WebP) y muestran el avance.

@@ -46,6 +46,8 @@ import {
 } from '@/features/auth'
 import {
   BienvenidaPage,
+  CalificarClientePage,
+  CancelarReservaProveedorPage,
   CaptacionPage,
   DocumentosPage,
   EditarServicioPage,
@@ -53,7 +55,10 @@ import {
   NuevoServicioPage,
   PerfilNegocioPage,
   InicioProveedorPage,
+  ModificarReservaProveedorPage,
   RegistroNegocioPage,
+  ReservaProveedorPage,
+  ReservasProveedorPage,
   RevisionPage,
   ServicioListoPage,
   ServiciosPage,
@@ -137,6 +142,12 @@ export const routes: RouteObject[] = [
   // Bloque B1 · Mi negocio: la marca (RF-059, RF-060)
   { path: '/proveedor/negocio', element: <PerfilNegocioPage /> },
   { path: '/proveedor/negocio/galeria', element: <GaleriaPage /> },
+  // Bloque B3 · Reservas del proveedor (RF-069 a RF-072, RF-044, RF-120, RF-121)
+  { path: '/proveedor/reservas', element: <ReservasProveedorPage /> },
+  { path: '/proveedor/reservas/:id', element: <ReservaProveedorPage /> },
+  { path: '/proveedor/reservas/:id/cancelar', element: <CancelarReservaProveedorPage /> },
+  { path: '/proveedor/reservas/:id/modificar', element: <ModificarReservaProveedorPage /> },
+  { path: '/proveedor/reservas/:id/calificar', element: <CalificarClientePage /> },
   { path: '/proveedor/:seccion', element: <SeccionPendientePage /> },
   { path: '/privacidad', element: <PrivacidadPage /> },
   { path: '*', element: <NoEncontrada /> },

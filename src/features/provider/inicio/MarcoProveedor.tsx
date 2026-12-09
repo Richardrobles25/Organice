@@ -39,9 +39,12 @@ const MENU_PROVEEDOR = [
 
 export function MarcoProveedor({
   seccion,
+  sinBarra = false,
   children,
 }: {
   seccion?: SeccionProveedor
+  /** Pantallas internas en celular: la barra inferior cede su lugar a la barra de acción fija. */
+  sinBarra?: boolean
   children: (negocio: MiNegocio) => ReactNode
 }) {
   const { client, session, loading } = useAuth()
@@ -78,36 +81,38 @@ export function MarcoProveedor({
         }}
       />
       <main className={styles.contenido}>{children(negocio)}</main>
-      <BottomNav
-        tabs={[
-          { label: 'Inicio', href: '/proveedor', icon: 'home', active: seccion === 'inicio' },
-          {
-            label: 'Calendario',
-            href: '/proveedor/calendario',
-            icon: 'agenda',
-            active: seccion === 'calendario',
-          },
-          {
-            label: 'Reservas',
-            href: '/proveedor/reservas',
-            icon: 'calendar',
-            active: seccion === 'reservas',
-          },
-          // En celular, "Mi negocio" va en el menú de cuenta (Figma · barra inferior del proveedor).
-          {
-            label: 'Servicios',
-            href: '/proveedor/servicios',
-            icon: 'store',
-            active: seccion === 'servicios',
-          },
-          {
-            label: 'Mensajes',
-            href: '/proveedor/mensajes',
-            icon: 'chat',
-            active: seccion === 'mensajes',
-          },
-        ]}
-      />
+      {!sinBarra && (
+        <BottomNav
+          tabs={[
+            { label: 'Inicio', href: '/proveedor', icon: 'home', active: seccion === 'inicio' },
+            {
+              label: 'Calendario',
+              href: '/proveedor/calendario',
+              icon: 'agenda',
+              active: seccion === 'calendario',
+            },
+            {
+              label: 'Reservas',
+              href: '/proveedor/reservas',
+              icon: 'calendar',
+              active: seccion === 'reservas',
+            },
+            // En celular, "Mi negocio" va en el menú de cuenta (Figma · barra inferior del proveedor).
+            {
+              label: 'Servicios',
+              href: '/proveedor/servicios',
+              icon: 'store',
+              active: seccion === 'servicios',
+            },
+            {
+              label: 'Mensajes',
+              href: '/proveedor/mensajes',
+              icon: 'chat',
+              active: seccion === 'mensajes',
+            },
+          ]}
+        />
+      )}
     </div>
   )
 }
