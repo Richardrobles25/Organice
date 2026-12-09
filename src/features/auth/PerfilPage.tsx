@@ -265,7 +265,7 @@ function Perfil({
 
   return (
     <div className={styles.pagina}>
-      <AppHeader links={NAVEGACION} />
+      <AppHeader links={NAVEGACION} celular={{ titulo: 'Mi perfil' }} />
       <div className={styles.cuerpo}>
         <nav className={styles.menu} aria-label="Mi cuenta">
           {MENU_CUENTA.map((op) => (

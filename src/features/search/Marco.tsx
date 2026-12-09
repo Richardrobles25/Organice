@@ -17,7 +17,11 @@ const ENLACES_CON_SESION = [
 ]
 
 /** Encabezado según haya o no sesión iniciada. */
-export function Encabezado() {
+export function Encabezado({
+  celular,
+}: {
+  celular?: { titulo?: string; atras?: string; pestana?: boolean; oculto?: boolean }
+} = {}) {
   const { client, session, loading } = useAuth()
   const { menu: menuProveedor, hazte } = useCuentaProveedor()
   // RF-015 · La lupa abre el buscador por nombre debajo del encabezado.
@@ -26,6 +30,7 @@ export function Encabezado() {
   return (
     <>
       <AppHeader
+        celular={celular}
         onSearch={() => setBuscando((abierto) => !abierto)}
         links={session ? ENLACES_CON_SESION : ENLACES_SIN_SESION}
         guest={!loading && !session}
@@ -53,7 +58,7 @@ const PESTANAS = [
   { label: 'Explorar', href: '/', icon: 'search' },
   { label: 'Favoritos', href: '/favoritos', icon: 'heart' },
   { label: 'Reservas', href: '/reservas', icon: 'calendar' },
-  { label: 'Perfil', href: '/cuenta', icon: 'user' },
+  { label: 'Mensajes', href: '/mensajes', icon: 'chat' },
 ] as const
 
 /** Pestañas de abajo en celular; `activa` es la dirección de la que está marcada. */

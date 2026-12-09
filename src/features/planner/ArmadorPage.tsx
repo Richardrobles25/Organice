@@ -44,7 +44,11 @@ const FORMAS: { id: PaymentMethod; nombre: string }[] = [
 
 export function ArmadorPage() {
   const { id } = useParams()
-  return <Marco activo="/armar">{id ? <Armador key={id} id={id} /> : <Nuevo />}</Marco>
+  return (
+    <Marco activo="/armar" titulo="Arma tu fiesta">
+      {id ? <Armador key={id} id={id} /> : <Nuevo />}
+    </Marco>
+  )
 }
 
 function Cabecera({ titulo, paso }: { titulo: string; paso: number }) {

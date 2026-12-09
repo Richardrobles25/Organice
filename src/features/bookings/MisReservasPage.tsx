@@ -82,7 +82,7 @@ function descargarHistorial(reservas: Reserva[]) {
 
 export function MisReservasPage() {
   return (
-    <Marco activo="/reservas">
+    <Marco activo="/reservas" titulo="Mis reservas" pestana>
       <MisReservas />
     </Marco>
   )

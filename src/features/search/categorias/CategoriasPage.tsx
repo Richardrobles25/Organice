@@ -61,7 +61,7 @@ export function CategoriasPage() {
 
   return (
     <div className={s.pagina}>
-      <Encabezado />
+      <Encabezado celular={{ titulo: 'Categorías', atras: '/' }} />
       <main className={s.principal}>
         <nav className={s.ruta} aria-label="Ruta">
           <Link to="/">Inicio</Link>

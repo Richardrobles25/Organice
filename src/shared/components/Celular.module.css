@@ -1,0 +1,231 @@
+/* Piezas del diseño propio de celular (Figma · secciones "(diseño propio)" de la página Cliente). */
+
+/* La barra de celular solo existe en celular; el encabezado de escritorio se oculta ahí. */
+.barra {
+  display: none;
+}
+
+@media (max-width: 899px) {
+  .barra {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    align-items: center;
+    padding: calc(10px + env(safe-area-inset-top)) 16px 8px;
+    background: var(--color-blanco);
+    border-bottom: 1px solid var(--color-borde);
+  }
+
+  .barra[data-pestana='true'] {
+    grid-template-columns: minmax(0, 1fr) 44px;
+    padding-top: calc(14px + env(safe-area-inset-top));
+    padding-bottom: 10px;
+    border-bottom: 0;
+  }
+
+  .ocultoEnCelular {
+    display: none !important;
+  }
+}
+
+.titulo {
+  overflow: hidden;
+  font-size: 17px;
+  font-weight: 600;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.barra[data-pestana='true'] .titulo {
+  font-size: 28px;
+  text-align: left;
+}
+
+.redondo,
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  background: var(--color-blanco);
+  border: 1px solid var(--color-borde);
+  border-radius: 50%;
+  font: inherit;
+  color: var(--color-tinta);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.avatar[data-sesion='true'] {
+  background: var(--color-beige);
+  border-color: var(--color-beige);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+/* ---------- Perfil (capa a pantalla completa) */
+.capa {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-blanco);
+  animation: subir var(--mov-medio) var(--curva-suave);
+}
+
+.capaCabecera {
+  padding: calc(12px + env(safe-area-inset-top)) 16px 8px;
+}
+
+.perfil {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 18px;
+  padding: 8px 16px 120px;
+  overflow-y: auto;
+}
+
+.perfil h1 {
+  font-size: 28px;
+  font-weight: 600;
+}
+
+.tarjetaPerfil {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 18px;
+  background: var(--color-blanco);
+  border-radius: var(--radio-tarjeta);
+  box-shadow: 0 6px 20px rgb(23 24 26 / 8%);
+  color: var(--color-tinta);
+  text-decoration: none;
+}
+
+.tarjetaPerfil[data-columna='true'] {
+  flex-direction: column;
+  align-items: stretch;
+  text-align: center;
+}
+
+.tarjetaPerfil > span:last-child {
+  display: flex;
+  flex-direction: column;
+}
+
+.tarjetaPerfil small {
+  font-size: 14px;
+  color: var(--color-secundario);
+}
+
+.avatarGrande {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  background: var(--color-beige);
+  border-radius: 50%;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.hazte {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 16px 18px;
+  background: var(--color-beige);
+  border-radius: var(--radio-tarjeta);
+  color: var(--color-tinta);
+  text-decoration: none;
+}
+
+.hazte small {
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
+.lista {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lista li + li {
+  border-top: 1px solid var(--color-borde);
+}
+
+.lista a {
+  display: block;
+  padding: 15px 2px;
+  font-size: 16px;
+  color: var(--color-tinta);
+  text-decoration: none;
+}
+
+.botonOscuro {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 0 20px;
+  background: var(--color-tinta);
+  border-radius: var(--radio-pildora);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-blanco);
+  text-decoration: none;
+}
+
+.enlace {
+  align-self: flex-start;
+  padding: 8px 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-tinta);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.tarjetaPerfil .enlace {
+  align-self: center;
+}
+
+.flotante {
+  position: fixed;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  left: 50%;
+  padding: 14px 22px;
+  background: var(--color-banner);
+  border: 0;
+  border-radius: var(--radio-pildora);
+  box-shadow: 0 8px 24px rgb(23 24 26 / 25%);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-blanco);
+  white-space: nowrap;
+  transform: translateX(-50%);
+  cursor: pointer;
+}
+
+@keyframes subir {
+  from {
+    transform: translateY(16px);
+    opacity: 0;
+  }
+}

@@ -1,12 +1,25 @@
 import type { ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router'
 import { useAuth } from '@/features/auth'
+import { Pestanas } from '@/features/search'
 import { AppHeader } from '@/shared/components'
 import s from './Reservas.module.css'
 
 // Bloque A2 · Marco de las pantallas de reservas y eventos: encabezado de la app y sesión obligatoria.
 
-export function Marco({ activo, children }: { activo?: string; children: ReactNode }) {
+export function Marco({
+  activo,
+  titulo,
+  pestana,
+  children,
+}: {
+  activo?: string
+  /** Título de la barra de celular (con "atrás"; o grande, si es pestaña). */
+  titulo?: string
+  /** Pestaña principal en celular: título grande, avatar y barra inferior. */
+  pestana?: boolean
+  children: ReactNode
+}) {
   const { client, session, loading } = useAuth()
   const location = useLocation()
   if (!loading && !session)
@@ -26,6 +39,7 @@ export function Marco({ activo, children }: { activo?: string; children: ReactNo
   return (
     <div className={s.pagina}>
       <AppHeader
+        celular={{ titulo, pestana }}
         links={enlaces}
         account={
           session
@@ -42,6 +56,7 @@ export function Marco({ activo, children }: { activo?: string; children: ReactNo
       <main className={s.cuerpo}>
         {loading ? <div className={s.cargando} aria-busy="true" /> : children}
       </main>
+      {pestana && <Pestanas activa="/reservas" />}
     </div>
   )
 }
