@@ -1,5 +1,5 @@
 // Bloque B3 · Reservas del proveedor: llamadas a las funciones de la base
-// (20261210000001_reservas_proveedor.sql). La base decide quién ve qué; el contacto y la
+// (20261210000002_reservas_proveedor.sql). La base decide quién ve qué; el contacto y la
 // calificación del cliente solo llegan cuando ya pagó el anticipo (anti-fuga).
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { aError } from '@/features/bookings/api'
