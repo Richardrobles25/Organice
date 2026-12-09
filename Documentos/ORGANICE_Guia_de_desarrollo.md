@@ -1,6 +1,6 @@
 # ORGANICE – Guía de desarrollo del producto completo (v2)
 
-*Equipo: Ricardo y Nicolás · Referencia: Especificación Funcional (RF-001 a RF-124) · Sustituye al documento v1 (enfoque MVP)*
+*Equipo: Ricardo y Nicolás · Referencia: Especificación Funcional (RF-001 a RF-125) · Sustituye al documento v1 (enfoque MVP)*
 
 ## Índice
 
@@ -39,7 +39,7 @@ Esta guía dice qué hacer, en qué orden y quién lo hace. El trabajo se divide
 
 ## 1. Resumen y alcance
 
-ORGANICE se construirá como producto completo: los 124 requisitos de la especificación, agrupados en 5 módulos (Autenticación, Usuarios finales, Proveedores, Administración y Backend/Sistema). El desarrollo lo hace Claude Code, dirigido, revisado y probado por el equipo.
+ORGANICE se construirá como producto completo: los 125 requisitos de la especificación, agrupados en 5 módulos (Autenticación, Usuarios finales, Proveedores, Administración y Backend/Sistema). El desarrollo lo hace Claude Code, dirigido, revisado y probado por el equipo.
 
 **Recomendación:** aunque el producto salga completo, antes de abrirlo al público conviene una beta cerrada (Fase 5) con salones reales de Tepic. Es la forma más barata de encontrar errores en pagos y reservas antes de que los encuentre un cliente.
 
@@ -104,7 +104,7 @@ El reparto está pensado para que cada track tenga sus propias pantallas, carpet
 ### Track B — Proveedor, administración y plataforma
 
 - **Enfoque:** todo lo que ve y hace el proveedor y el equipo interno (dueño, soporte y finanzas), más notificaciones y servicios de plataforma.
-- **Requisitos:** RF-002, 003, 005, 008, 010 a 012, RF-022 a 024, RF-044, RF-056 a 067, RF-069 a 104, RF-109, 111, 112, 114, 115, 118, 119, RF-120, RF-121. Los roles del equipo (RF-122 a 124) son compartidos: pieza 1.11.
+- **Requisitos:** RF-002, 003, 005, 008, 010 a 012, RF-022 a 024, RF-044, RF-056 a 067, RF-069 a 104, RF-109, 111, 112, 114, 115, 118, 119, RF-120, RF-121, RF-125. Los roles del equipo (RF-122 a 124) son compartidos: pieza 1.11.
 - **Carpetas propias:** `src/features/{provider, admin, notifications, account, media, subscriptions}`
 - **Tablas propias:** `providers, services, prices, media, availability, subscriptions, payouts, claims, notifications, coupons, categories, banners, audit_logs`
 
@@ -217,8 +217,8 @@ Adaptador `PaymentProvider`; la pasarela elegida (Stripe Connect o Conekta); ant
 Wizard de 6 pasos con solo opciones disponibles; checklist por tipo de evento; presupuesto en tiempo real; guardado automático; comparador.
 *Terminado cuando:* un evento completo se arma, se guarda, se retoma y se aparta.
 
-**A5 · Comunicación** — RF-039, 040, 041, 042, 048
-Chat en tiempo real con archivos y filtro de datos de contacto; agendar visita; checklist de visita; cotización personalizada; centro de notificaciones (usa `notify`).
+**A5 · Comunicación** — RF-039, 040, 041, 042, 048, 125 (etapas 2 y 3)
+Chat en tiempo real con archivos y filtro de datos de contacto; agendar visita; checklist de visita; cotización personalizada; centro de notificaciones (usa `notify`). Equipo del evento, etapas 2 y 3 (RF-125): chat de grupo por fiesta con sus proveedores y el cliente, y programa del día compartido.
 *Terminado cuando:* usuario y proveedor chatean; teléfonos y correos se ocultan antes de reservar.
 
 **A6 · Reseñas, mapa y factura** — RF-043, 045, 018, 019, 036
@@ -243,8 +243,8 @@ Registro de proveedor en dos niveles (propuesta del 02/12/2026): el negocio es l
 Calendario con turnos; bloqueo manual (`block_dates`); sincronización con Google Calendar y otros (iCal).
 *Terminado cuando:* un evento de Google Calendar bloquea la fecha en ORGANICE.
 
-**B3 · Reservas del proveedor** — RF-069, 070, 071, 072, 044, 120, 121
-Panel de reservas (confirmadas al instante, con cuenta regresiva de 24 h); cancelar con o sin penalización (usa `cancel_booking`); detalle del cliente con su calificación; modificar reserva; responder reseñas; calificar al cliente; tasa de cancelación y multas.
+**B3 · Reservas del proveedor** — RF-069, 070, 071, 072, 044, 120, 121, 125 (etapa 1)
+Panel de reservas (confirmadas al instante, con cuenta regresiva de 24 h); cancelar con o sin penalización (usa `cancel_booking`); detalle del cliente con su calificación; modificar reserva; responder reseñas; calificar al cliente; tasa de cancelación y multas. Equipo del evento, etapa 1 (RF-125, agregado el 08/12/2026): en el detalle de la reserva, la lista de los demás proveedores confirmados de esa fiesta (negocio, categoría, turno y horario; nunca precios ni teléfonos), con un interruptor del cliente encendido por defecto. Necesita una función nueva en la base de datos y se puede hacer en cuanto el Armador (A4) esté en producción.
 *Terminado cuando:* el proveedor cancela una reserva de los datos de prueba dentro de las 24 h sin penalización y fuera de ellas con penalización, y califica a un cliente.
 
 **B4 · Notificaciones** — RF-101, 102, 103, 104

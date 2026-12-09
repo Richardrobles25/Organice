@@ -76,6 +76,7 @@ El Dueño de ORGANICE ve y hace todo lo que ven Soporte y Finanzas juntos, más 
 | `search_text(texto, fecha, límite)` | Todos, incluso sin cuenta | Búsqueda por nombre o palabra clave (RF-015), sin distinguir acentos ni mayúsculas: solo proveedores aprobados con algún servicio publicado y solo datos ya públicos (nombre, colonia, categoría, cupo, precio más bajo, foto aprobada). Con fecha dice si ese día tiene algo libre |
 | `my_favorites(fecha)`, `share_favorites()` | Quien tenga sesión, solo lo suyo | Favoritos (RF-026): sus negocios guardados como tarjetas (solo aprobados; con fecha, si ese día tienen algo libre) y el código del enlace para compartir su lista |
 | `shared_favorites(código, fecha)` | Todos, incluso sin cuenta, con el enlace | La lista de favoritos de quien compartió ese enlace: datos públicos de los negocios y solo el nombre de pila de la persona. Un enlace vencido no enseña nada |
+| `armador_opciones(evento, categoría)`, `armador_resumen(evento)`, `armador_apartar(evento, forma de pago)` | Quien tenga sesión, solo sus eventos | Armador de fiesta (RF-027, 029, 030): lo libre el día del evento con su precio y turno, lo elegido con el precio de hoy y si sigue libre, y apartar todo junto (todo o nada, con las reglas de `create_booking`) |
 | `login_bloqueado_hasta(correo)`, `registrar_intento_login(correo, éxito)` | Solo el servidor (función `iniciar-sesion`) | Bloqueo de 15 minutos tras 5 intentos fallidos (RF-006) |
 
 ## Permisos por servicio (nivel 2 del alta, RF-057, RF-062, RF-085)

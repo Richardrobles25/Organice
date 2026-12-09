@@ -142,6 +142,10 @@ function MisEventos() {
                   <Link to="/reservas" className={s.boton}>
                     Ver reservas
                   </Link>
+                  {/* RF-030 · Lo que quedó a medio armar se retoma en el Armador. */}
+                  <Link to={`/armar/${e.id}`} className={s.boton}>
+                    {e.estado === 'borrador' ? 'Seguir armando' : 'Agregar servicios'}
+                  </Link>
                 </div>
               </section>
             )

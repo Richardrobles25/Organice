@@ -1,3 +1,4 @@
+import { aMiFiesta, PanelFiesta } from '@/features/planner'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useAuth } from '@/features/auth'
@@ -101,6 +102,9 @@ function Contenido({ ficha }: { ficha: Ficha }) {
   const [turno, setTurno] = useState<TurnoDia>()
   const [invitados, setInvitados] = useState(busqueda.invitados ?? 150)
   const [visor, setVisor] = useState<number>()
+  // Bloque A4 · Si se abre desde el Armador (?evento=…) la fecha y los invitados son los de esa
+  // fiesta: no se elige fecha aquí, solo se agrega el servicio a la fiesta.
+  const evento = parametros.get('evento')
   const servicio = ficha.servicios.find((x) => x.id === elegido)
   // Primero las fotos del servicio elegido.
   const fotos = [...ficha.fotos].sort(
@@ -110,11 +114,19 @@ function Contenido({ ficha }: { ficha: Ficha }) {
   return (
     <>
       <nav className={s.ruta} aria-label="Ruta">
-        <Link to="/">Inicio</Link>
+        {evento ? (
+          <Link to={aMiFiesta(evento, servicio?.categoria)}>Mi fiesta</Link>
+        ) : (
+          <Link to="/">Inicio</Link>
+        )}
         {servicio && (
           <>
             <span aria-hidden="true">/</span>
-            <Link to="/categorias">{nombreCategoria(servicio.categoria)}</Link>
+            {evento ? (
+              <span>{nombreCategoria(servicio.categoria)}</span>
+            ) : (
+              <Link to="/categorias">{nombreCategoria(servicio.categoria)}</Link>
+            )}
           </>
         )}
         <span aria-hidden="true">/</span>
@@ -216,7 +228,7 @@ function Contenido({ ficha }: { ficha: Ficha }) {
             </section>
           )}
 
-          {servicio && (
+          {servicio && !evento && (
             <section className={s.caja} id="disponibilidad">
               <h2>Disponibilidad</h2>
               <p>Elige la fecha de tu fiesta para ver los turnos libres.</p>
@@ -250,7 +262,10 @@ function Contenido({ ficha }: { ficha: Ficha }) {
         </div>
 
         <aside className={s.derecha}>
-          {servicio && (
+          {servicio && evento && (
+            <PanelFiesta evento={evento} servicio={servicio} className={`${s.caja} ${s.resumen}`} />
+          )}
+          {servicio && !evento && (
             <Resumen
               servicio={servicio}
               fecha={fecha}
@@ -292,7 +307,7 @@ function Contenido({ ficha }: { ficha: Ficha }) {
         </aside>
       </div>
 
-      {servicio && (
+      {servicio && !evento && (
         <Sugeridos
           categoria={servicio.categoria as Categoria}
           fecha={fecha || todayIn()}
@@ -303,12 +318,13 @@ function Contenido({ ficha }: { ficha: Ficha }) {
         <div className={s.barraFija}>
           <p>
             <strong>{servicio.precio ? dinero(servicio.precio.amount) : 'Consultar'}</strong>
-            <span>{fecha ? formatDate(fecha) : 'Elige tu fecha'}</span>
+            <span>{evento ? 'Para tu fiesta' : fecha ? formatDate(fecha) : 'Elige tu fecha'}</span>
           </p>
           {/* Con fecha y turno elegidos lleva a apartar; si no, baja al calendario. */}
           <a
             className={s.ir}
             href={
+              (evento && '#mi-fiesta') ||
               (fecha &&
                 turno &&
                 aApartar(
@@ -320,7 +336,7 @@ function Contenido({ ficha }: { ficha: Ficha }) {
               '#disponibilidad'
             }
           >
-            Apartar fecha
+            {evento ? 'Agregar a mi fiesta' : 'Apartar fecha'}
           </a>
         </div>
       )}
