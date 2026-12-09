@@ -308,3 +308,64 @@
     line-height: 34px;
   }
 }
+
+/* ---------- Celular con diseño propio */
+.paginaCelular {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  background: var(--color-blanco);
+}
+
+.barraCelular {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  justify-items: center;
+  padding: calc(10px + env(safe-area-inset-top)) 16px 8px;
+  background: var(--color-blanco);
+}
+
+.cerrar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--color-borde);
+  border-radius: 50%;
+  color: var(--color-tinta);
+}
+
+.contenidoCelular {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 28px;
+  padding: 16px 20px calc(32px + env(safe-area-inset-bottom));
+}
+
+.contenidoCelular .formulario {
+  width: 100%;
+  max-width: none;
+  margin-block: 0;
+}
+
+.enlaceCelular {
+  margin-top: auto;
+  font-size: 14px;
+  color: var(--color-secundario);
+  text-align: center;
+}
+
+.enlaceCelular a {
+  font-weight: 600;
+  color: var(--color-tinta);
+}
+
+.contenidoCelular .formulario a:not([class]) {
+  color: var(--color-tinta);
+}
