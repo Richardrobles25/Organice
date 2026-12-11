@@ -135,6 +135,8 @@ select is((select count(*)::int from public.booking_client((select reserva_pagad
   'proveedor: no consulta clientes de reservas ajenas');
 reset role;
 
+-- La reseña de ejemplo sin publicar (la tarea de los 14 días podría haberla publicado ya).
+update public.reviews set published_at = null where booking_id = (select reserva_a_ciegas from t);
 select pg_temp.soy((select dueno_a_ciegas from t));
 set local role authenticated;
 select is((select count(*)::int from public.reviews where booking_id = (select reserva_a_ciegas from t)), 0,

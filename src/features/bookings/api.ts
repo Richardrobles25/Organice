@@ -69,7 +69,16 @@ export type Reserva = {
   cancelada_el: string | null
   cancelo: 'usuario' | 'proveedor' | 'admin' | 'sistema' | null
   motivo_cancelacion: string | null
-  cambio_pendiente: { id: string; fecha: string; turno: string | null } | null
+  /** Cambio esperando respuesta: de fecha (lo pide el cliente) o de invitados (lo propone el proveedor, B3). */
+  cambio_pendiente: {
+    id: string
+    fecha: string | null
+    turno: string | null
+    invitados?: number | null
+    invitadosAntes?: number | null
+    total?: number | null
+    pedidoPor?: 'cliente' | 'proveedor'
+  } | null
   telefono: string | null
   correo: string | null
 }
@@ -126,6 +135,14 @@ export function estadoReserva(r: Reserva): { texto: string; tono?: 'pendiente' |
 
 export async function cancelarReserva(client: SupabaseClient, id: string, motivo?: string) {
   return rpc<Cancellation>(client, 'cancel_booking', { p_booking: id, p_reason: motivo ?? null })
+}
+
+/** El cliente acepta o rechaza el cambio de invitados que le propone el proveedor (RF-072). */
+export async function responderCambio(client: SupabaseClient, cambio: string, acepta: boolean) {
+  return rpc<{ id: string; status: string }>(client, 'responder_cambio', {
+    p_change: cambio,
+    p_accept: acepta,
+  })
 }
 
 export async function pedirCambio(

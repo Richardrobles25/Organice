@@ -309,6 +309,8 @@ export type Limites = {
   multa_dueno: number
   cancelacion_proveedor: number
   respuesta_horas: number
+  /** Multa al proveedor que cancela fuera de sus 24 horas, como fracción del precio (RF-121). */
+  multa_proveedor: number
 }
 
 export type Configuracion = {
@@ -331,6 +333,7 @@ export async function leerConfiguracion(client: SupabaseClient): Promise<Configu
       multa_dueno: Number(d.limites?.multa_dueno ?? 3000),
       cancelacion_proveedor: Number(d.limites?.cancelacion_proveedor ?? 0.1),
       respuesta_horas: Number(d.limites?.respuesta_horas ?? 24),
+      multa_proveedor: Number(d.limites?.multa_proveedor ?? 0.1),
     },
     comisionGeneral: Number(d.comision_general),
     tarifa: {

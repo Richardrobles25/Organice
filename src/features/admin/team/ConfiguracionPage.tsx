@@ -58,6 +58,16 @@ const LIMITES: {
     sufijo: 'MXN',
   },
   {
+    clave: 'multa_proveedor',
+    titulo: 'Multa por cancelar fuera de las 24 horas',
+    ayuda:
+      'Si el proveedor cancela después de sus 24 horas, se le descuenta este porcentaje del precio de la reserva en su siguiente pago.',
+    ver: porciento,
+    editar: (v) => String(Math.round(v * 1000) / 10),
+    guardar: (t) => Number(t) / 100,
+    sufijo: '%',
+  },
+  {
     clave: 'cancelacion_proveedor',
     titulo: 'Tasa de cancelación del proveedor',
     ayuda: 'Arriba de esta tasa, el negocio sale en beige en su ficha y baja en la búsqueda.',

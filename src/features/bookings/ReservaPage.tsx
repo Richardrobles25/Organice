@@ -9,6 +9,7 @@ import {
   faltaAnticipo,
   leerReservas,
   pagaTodo,
+  responderCambio,
   porPagar,
   type Reserva,
 } from './api'
@@ -93,6 +94,7 @@ function Detalle() {
   const { client } = useAuth()
   const aviso = (useLocation().state as { aviso?: string } | null)?.aviso
   const [r, setR] = useState<Reserva | null>()
+  const [version, setVersion] = useState(0)
   const [ahora] = useState(() => Date.now())
 
   useEffect(() => {
@@ -104,7 +106,7 @@ function Detalle() {
     return () => {
       vigente = false
     }
-  }, [client, id])
+  }, [client, id, version])
 
   if (r === undefined) return <div className={s.cargando} aria-busy="true" />
   if (r === null) return <p className={s.vacio}>No encontramos esa reserva.</p>
@@ -304,11 +306,13 @@ function Detalle() {
             </Link>
           </section>
 
-          {r.cambio_pendiente ? (
+          {viva && r.cambio_pendiente?.pedidoPor === 'proveedor' ? (
+            <PropuestaProveedor r={r} onRespondida={() => setVersion((v) => v + 1)} />
+          ) : r.cambio_pendiente ? (
             <div className={s.aviso}>
               <strong>Pediste cambiar la fecha</strong>
               <span>
-                Al {formatDate(r.cambio_pendiente.fecha)}
+                Al {formatDate(r.cambio_pendiente.fecha ?? r.dia)}
                 {r.cambio_pendiente.turno
                   ? `, turno ${r.cambio_pendiente.turno.toLowerCase()}`
                   : ''}
@@ -332,5 +336,64 @@ function Detalle() {
         </aside>
       </div>
     </>
+  )
+}
+
+/** Bloque B3 · El proveedor propone otro número de invitados: el cliente acepta o rechaza (RF-072). */
+function PropuestaProveedor({ r, onRespondida }: { r: Reserva; onRespondida: () => void }) {
+  const { client } = useAuth()
+  const [estado, setEstado] = useState<'listo' | 'enviando' | 'aceptado' | 'rechazado'>('listo')
+  const [error, setError] = useState('')
+  const c = r.cambio_pendiente!
+  const responder = async (acepta: boolean) => {
+    setEstado('enviando')
+    setError('')
+    try {
+      await responderCambio(client, c.id, acepta)
+      setEstado(acepta ? 'aceptado' : 'rechazado')
+      onRespondida()
+    } catch (e) {
+      setError((e as Error).message)
+      setEstado('listo')
+    }
+  }
+  if (estado === 'aceptado' || estado === 'rechazado')
+    return (
+      <div className={s.aviso}>
+        <strong>{estado === 'aceptado' ? 'Aceptaste el cambio' : 'Rechazaste el cambio'}</strong>
+        <span>Le avisamos al proveedor.</span>
+      </div>
+    )
+  return (
+    <div className={s.aviso}>
+      <strong>El proveedor propone un cambio</strong>
+      <span>
+        {c.invitadosAntes} a {c.invitados} invitados
+        {c.total != null && Number(c.total) !== r.total
+          ? `; el total queda en ${dinero(Number(c.total))}`
+          : '; el precio no cambia'}
+        . Mientras no respondas, tu reserva sigue igual.
+      </span>
+      {error && <span>{error}</span>}
+      <span className={s.acciones}>
+        <button
+          type="button"
+          className={s.boton}
+          data-tipo="oscuro"
+          disabled={estado === 'enviando'}
+          onClick={() => responder(true)}
+        >
+          Aceptar
+        </button>
+        <button
+          type="button"
+          className={s.boton}
+          disabled={estado === 'enviando'}
+          onClick={() => responder(false)}
+        >
+          Rechazar
+        </button>
+      </span>
+    </div>
   )
 }

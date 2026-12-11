@@ -891,7 +891,7 @@ Todas las funcionalidades diseñadas para los negocios que ofrecen servicios en 
 *Qué pasa cuando un proveedor cancela una reserva ya confirmada.*
 
 - Dentro de las 24 horas posteriores a la confirmación: sin multa y sin pérdida de visibilidad por esa cancelación individual.
-- Después de las 24 horas: multa y baja de visibilidad en la búsqueda. **Monto de la multa: por definir** (propuesta: 10% del precio de la reserva, descontado de su siguiente pago).
+- Después de las 24 horas: multa y baja de visibilidad en la búsqueda. **Monto de la multa: 10% del precio de la reserva** (decisión del 10/12/2026), descontado de su siguiente pago. Un dueño puede ajustar el porcentaje en Configuración · Límites (de 0% a 50%).
 - Se calcula la tasa de cancelación de cada proveedor (todas las cancelaciones, incluso las gratuitas). Si supera un umbral configurable (por definir), baja su posición en el ranking.
 - La tasa de cancelación se usa internamente para el ranking, nunca como etiqueta pública (mismo criterio que la tasa de cierre).
 - Cancelaciones repetidas pueden llevar a advertencia o suspensión, decididas por Soporte. La multa la aplica Finanzas (RF-122).

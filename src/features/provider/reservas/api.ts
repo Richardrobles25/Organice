@@ -1,0 +1,193 @@
+// Bloque B3 · Reservas del proveedor: llamadas a las funciones de la base
+// (20261210000002_reservas_proveedor.sql). La base decide quién ve qué; el contacto y la
+// calificación del cliente solo llegan cuando ya pagó el anticipo (anti-fuga).
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { aError } from '@/features/bookings/api'
+import type { BookingStatus, Cancellation } from '@/shared/contracts'
+
+async function rpc<T>(client: SupabaseClient, nombre: string, args?: Record<string, unknown>) {
+  const { data, error } = await client.rpc(nombre, args)
+  if (error) throw aError(error)
+  return data as T
+}
+
+/** Una fila de la lista de reservas del negocio. */
+export type ReservaProveedor = {
+  id: string
+  folio: string
+  status: BookingStatus
+  servicio_id: string
+  servicio: string
+  tipo_evento: string | null
+  /** "Ana G.": nombre y la inicial del apellido. */
+  cliente: string
+  /** AAAA-MM-DD en la hora del negocio. */
+  dia: string
+  turno: string | null
+  inicio: string
+  fin: string
+  invitados: number
+  total: number
+  anticipo: number
+  pagado: number
+  anticipo_vence: string | null
+  saldo_vence: string | null
+  sin_multa_hasta: string | null
+  creada: string
+  cancelo: 'usuario' | 'proveedor' | null
+  cambio_pendiente: boolean
+  por_calificar: boolean
+}
+
+export type ClienteDeReserva = {
+  nombre: string
+  nombreCompleto: string | null
+  reservas: number
+  promedio: number | null
+  calificaciones: number | null
+  telefono: string | null
+  correo: string | null
+}
+
+export type DetalleReservaProveedor = {
+  id: string
+  folio: string
+  status: BookingStatus
+  servicio: string
+  servicioId: string
+  tipoEvento: string | null
+  evento: string | null
+  dia: string
+  turno: string | null
+  inicio: string
+  fin: string
+  zona: string
+  invitados: number
+  capacidadMin: number | null
+  capacidadMax: number | null
+  notas: string | null
+  total: number
+  anticipo: number
+  pagado: number
+  comisionTasa: number
+  comision: number
+  recibes: number
+  anticipoVence: string | null
+  anticipoPagadoEl: string | null
+  saldoVence: string | null
+  sinMultaHasta: string | null
+  creada: string
+  confirmada: string | null
+  canceladaEl: string | null
+  cancelo: 'usuario' | 'proveedor' | null
+  motivoCancelacion: string | null
+  /** Multa por cancelar fuera de las 24 horas, como fracción del precio (Configuración · Límites). */
+  multaPct: number
+  multa: { monto: number; estado: string } | null
+  cliente: ClienteDeReserva
+  cambioPendiente: {
+    id: string
+    antes: Record<string, unknown>
+    despues: Record<string, unknown>
+    pedidoPor: 'cliente' | 'proveedor'
+    creado: string
+  } | null
+  historial: { fecha: string; texto: string }[]
+  miCalificacion: {
+    rating: number
+    pagos: number
+    trato: number
+    acuerdos: number
+    comentario: string | null
+    publicada: string | null
+  } | null
+  puedeCalificar: boolean
+  resena: {
+    id: string
+    rating: number
+    comentario: string
+    respuesta: string | null
+    respondida: string | null
+    publicada: string
+  } | null
+}
+
+export async function leerReservasProveedor(client: SupabaseClient) {
+  const filas = await rpc<ReservaProveedor[]>(client, 'reservas_proveedor')
+  return (filas ?? []).map((f) => ({
+    ...f,
+    total: Number(f.total),
+    anticipo: Number(f.anticipo),
+    pagado: Number(f.pagado),
+  }))
+}
+
+export async function leerReservaProveedor(client: SupabaseClient, id: string) {
+  const d = await rpc<DetalleReservaProveedor>(client, 'reserva_proveedor', { p_booking: id })
+  return {
+    ...d,
+    total: Number(d.total),
+    anticipo: Number(d.anticipo),
+    pagado: Number(d.pagado),
+    comision: Number(d.comision),
+    comisionTasa: Number(d.comisionTasa),
+    recibes: Number(d.recibes),
+    multaPct: Number(d.multaPct ?? 0.1),
+  }
+}
+
+/** Notas al momento; los invitados se le proponen al cliente (RF-072). */
+export async function modificarReserva(
+  client: SupabaseClient,
+  id: string,
+  cambios: { invitados?: number; notas?: string },
+) {
+  return rpc<DetalleReservaProveedor>(client, 'modificar_reserva', {
+    p_booking: id,
+    p_invitados: cambios.invitados ?? null,
+    p_notas: cambios.notas ?? null,
+  })
+}
+
+/** Cancelar como proveedor: el motivo es obligatorio y el cliente recibe todo (RF-070, RF-121). */
+export async function cancelarComoProveedor(client: SupabaseClient, id: string, motivo: string) {
+  return rpc<Cancellation>(client, 'cancel_booking', { p_booking: id, p_reason: motivo })
+}
+
+export type Calificacion = {
+  rating: number
+  pagos: number
+  trato: number
+  acuerdos: number
+  comentario?: string
+}
+
+export async function calificarCliente(client: SupabaseClient, id: string, c: Calificacion) {
+  return rpc<{ bookingId: string; publicada: string | null }>(client, 'calificar_cliente', {
+    p_booking: id,
+    p_rating: c.rating,
+    p_pagos: c.pagos,
+    p_trato: c.trato,
+    p_acuerdos: c.acuerdos,
+    p_comentario: c.comentario ?? null,
+  })
+}
+
+export async function responderResena(client: SupabaseClient, resena: string, texto: string) {
+  return rpc<{ id: string; respuesta: string; respondida: string }>(client, 'responder_resena', {
+    p_review: resena,
+    p_texto: texto,
+  })
+}
+
+/** Responder la nueva fecha que pidió el cliente (RF-038, función answer_reschedule del A2). */
+export async function responderReprogramacion(
+  client: SupabaseClient,
+  cambio: string,
+  acepta: boolean,
+) {
+  return rpc<{ id: string; status: string }>(client, 'answer_reschedule', {
+    p_request: cambio,
+    p_accept: acepta,
+  })
+}
