@@ -156,7 +156,6 @@ declare
   s public.services;
   nuevo_total numeric;
   notas text := nullif(btrim(coalesce(p_notas, '')), '');
-  cambio uuid;
   dia date;
 begin
   b := private.reserva_de_mi_negocio(p_booking);
@@ -190,8 +189,7 @@ begin
     begin
       insert into public.booking_changes (booking_id, requested_by, before, after)
       values (b.id, auth.uid(), jsonb_build_object('invitados', b.guest_count, 'total', b.total),
-              jsonb_build_object('invitados', p_invitados, 'total', nuevo_total))
-      returning id into cambio;
+              jsonb_build_object('invitados', p_invitados, 'total', nuevo_total));
     exception when unique_violation then
       perform private.error_reserva('ORNAL', 'Ya hay un cambio esperando respuesta');
     end;
