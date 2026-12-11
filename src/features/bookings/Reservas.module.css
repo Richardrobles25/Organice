@@ -727,3 +727,22 @@
     font-size: 28px;
   }
 }
+
+/* Diseño propio de celular: la barra de arriba ya dice el título; sin migas ni botones de escritorio. */
+@media (max-width: 899px) {
+  .pagina {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .cuerpo {
+    flex: 1;
+    padding-top: 12px;
+  }
+
+  .migas,
+  .encabezado h1,
+  .encabezado > a {
+    display: none;
+  }
+}

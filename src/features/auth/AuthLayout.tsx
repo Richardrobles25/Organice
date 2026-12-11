@@ -2,6 +2,8 @@ import { ViewTransition, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { BottomNav } from '@/shared/components'
 import logoBlanco from '@/shared/assets/img/logo-blanco.png'
+import logoTinta from '@/shared/assets/img/logo-tinta.png'
+import { useEsCelular } from '@/shared/lib/useEsCelular'
 import { precargarFotosAcceso, type FotoAcceso } from './assets/fotos'
 import styles from './AuthLayout.module.css'
 import './transiciones.css'
@@ -30,6 +32,37 @@ const PESTANAS = [
 
 export function AuthLayout({ foto, tarjeta, enlace, centrado, children }: Props) {
   precargarFotosAcceso()
+  const celular = useEsCelular()
+  // En celular, diseño propio (Figma · "D01 · CELULAR · Cuenta y acceso (diseño propio)"): arriba
+  // cerrar y el logo, el formulario de inmediato y el enlace para cambiar de pantalla al final.
+  // Sin foto, sin tarjeta y sin barra inferior, como el acceso de las apps.
+  if (celular)
+    return (
+      <div className={styles.paginaCelular}>
+        <header className={styles.barraCelular}>
+          <Link to="/" className={styles.cerrar} aria-label="Cerrar y volver al inicio">
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+              <path
+                d="M3 3l10 10M13 3L3 13"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+              />
+            </svg>
+          </Link>
+          <img src={logoTinta} alt="ORGANICE" width={108} height={36} />
+          <span aria-hidden="true" />
+        </header>
+        <main className={styles.contenidoCelular}>
+          <div className={centrado ? `${styles.formulario} ${styles.centrado}` : styles.formulario}>
+            {children}
+          </div>
+          <p className={styles.enlaceCelular}>
+            <span>{enlace.texto}</span> <Link to={enlace.a}>{enlace.etiqueta}</Link>
+          </p>
+        </main>
+      </div>
+    )
   return (
     <div className={styles.pagina}>
       {/* Al pasar de una pantalla de acceso a otra, la foto se funde y el panel se desliza

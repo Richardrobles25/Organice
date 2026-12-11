@@ -83,7 +83,7 @@ function pasosDe(r: Reserva): Paso[] {
 
 export function ReservaPage() {
   return (
-    <Marco activo="/reservas">
+    <Marco activo="/reservas" titulo="Reserva">
       <Detalle />
     </Marco>
   )
