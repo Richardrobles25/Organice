@@ -5,22 +5,13 @@ import { MarcoProveedor } from '../inicio/MarcoProveedor'
 import { cancelarComoProveedor, type DetalleReservaProveedor } from './api'
 import { NavCel, Par } from './comun'
 import { useReserva } from './useReserva'
-import {
-  dinero,
-  horasHasta,
-  MOTIVOS,
-  MULTA_PROPUESTA,
-  plazo,
-  sinMulta,
-  vigente,
-  tipoEvento,
-} from './reservas'
+import { dinero, horasHasta, MOTIVOS, plazo, sinMulta, vigente, tipoEvento } from './reservas'
 import { useEsCelular } from './useEsCelular'
 import s from './ReservasProveedor.module.css'
 
 // Bloque B3 · Cancelar como proveedor (RF-070, RF-121). Primero se ven las consecuencias; el
-// motivo es obligatorio. Dentro de sus 24 horas no hay multa; después, la multa la fija Finanzas
-// (monto por definir; aquí se muestra la propuesta del 10 % solo como referencia).
+// motivo es obligatorio. Dentro de sus 24 horas no hay multa; después, la multa es el 10 % del
+// precio (Configuración · Límites) y se descuenta de su siguiente pago.
 
 export function CancelarPage() {
   const celular = useEsCelular()
@@ -50,7 +41,8 @@ function Formulario({ r, celular }: { r: DetalleReservaProveedor; celular: boole
   const [enviando, setEnviando] = useState(false)
   const libre = sinMulta({ status: r.status, sin_multa_hasta: r.sinMultaHasta })
   const horas = horasHasta(r.sinMultaHasta)
-  const multa = Math.round(r.total * MULTA_PROPUESTA)
+  const multa = Math.round(r.total * r.multaPct * 100) / 100
+  const pct = Math.round(r.multaPct * 1000) / 10
   const listo = motivo !== '' && entiendo && !enviando
   const atras = `/proveedor/reservas/${r.id}`
 
@@ -74,7 +66,7 @@ function Formulario({ r, celular }: { r: DetalleReservaProveedor; celular: boole
     <>
       {!libre && (
         <Par
-          k="Multa (propuesta: 10 %)"
+          k={`Multa (${pct} % del precio)`}
           v={<span style={{ color: 'var(--color-ocupado)' }}>{dinero(multa)}</span>}
           fuerte
         />
@@ -191,7 +183,7 @@ function Formulario({ r, celular }: { r: DetalleReservaProveedor; celular: boole
             <div>{dineroBloque}</div>
             <p className={s.atenuado}>
               El cliente recibe su dinero completo y le sugerimos proveedores libres en su fecha.
-              {!libre && ' La multa la fija Finanzas y se descuenta de tu siguiente pago.'}
+              {!libre && ' La multa se descuenta de tu siguiente pago.'}
             </p>
             <div className={s.botones}>
               {confirmar}

@@ -250,7 +250,7 @@ begin
       select id, amount, 'Reembolso de ejemplo por cancelación', 'procesado'
         from public.payments where booking_id = seed.id(7, i);
     end if;
-    -- Cancelación del proveedor fuera de las 24 h: multa (monto de ejemplo, regla X02 por definir).
+    -- Cancelación del proveedor fuera de las 24 h: multa del 10 % del precio (regla X02).
     if i = 50 then
       insert into public.provider_penalties (provider_id, booking_id, amount)
       values (s.provider_id, seed.id(7, i), round(total * 0.10, 2));

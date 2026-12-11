@@ -81,6 +81,8 @@ export type DetalleReservaProveedor = {
   canceladaEl: string | null
   cancelo: 'usuario' | 'proveedor' | null
   motivoCancelacion: string | null
+  /** Multa por cancelar fuera de las 24 horas, como fracción del precio (Configuración · Límites). */
+  multaPct: number
   multa: { monto: number; estado: string } | null
   cliente: ClienteDeReserva
   cambioPendiente: {
@@ -130,6 +132,7 @@ export async function leerReservaProveedor(client: SupabaseClient, id: string) {
     comision: Number(d.comision),
     comisionTasa: Number(d.comisionTasa),
     recibes: Number(d.recibes),
+    multaPct: Number(d.multaPct ?? 0.1),
   }
 }
 

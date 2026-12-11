@@ -2,7 +2,7 @@
 -- cliente, cancelar con y sin multa, calificar al cliente a ciegas y responder reseñas.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(35);
+select plan(37);
 
 create function pg_temp.cuenta(n int) returns uuid language sql as $$
   insert into auth.users (instance_id, id, aud, role, email, email_confirmed_at, created_at, updated_at)
@@ -112,6 +112,11 @@ select is((public.cancel_booking(pg_temp.reserva('b'), 'No tengo la fecha') ->> 
   'Si cancela el proveedor, el cliente recibe todo lo que pagó');
 select isnt((public.reserva_proveedor(pg_temp.reserva('b')) -> 'multa'), null,
   'Después de las 24 horas queda la multa para Finanzas');
+select is((public.reserva_proveedor(pg_temp.reserva('b')) -> 'multa' ->> 'monto')::numeric,
+  round((public.reserva_proveedor(pg_temp.reserva('b')) ->> 'total')::numeric * 0.10, 2),
+  'La multa es el 10 % del precio de la reserva');
+select is((public.reserva_proveedor(pg_temp.reserva('b')) ->> 'multaPct')::numeric, 0.10,
+  'El detalle dice qué porcentaje se cobra de multa');
 
 -- ---------- Calificar al cliente (RF-120)
 reset role;

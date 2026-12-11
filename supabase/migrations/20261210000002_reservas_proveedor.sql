@@ -6,6 +6,28 @@
 -- días del evento. El cliente nunca lee lo que le escribieron, solo su promedio.
 
 -- ============================================================ Ayudas
+-- Multa al proveedor que cancela fuera de sus 24 horas (RF-121): el 10 % del precio de la reserva.
+-- Vive en Configuración · Límites para que un dueño la ajuste sin tocar el código.
+update public.app_settings set value = value || '{"multa_proveedor": 0.10}'::jsonb
+where key = 'limites' and not (value ? 'multa_proveedor');
+
+create function private.multa_proveedor() returns numeric
+language sql stable security definer set search_path = '' as $$
+  select coalesce((select (value ->> 'multa_proveedor')::numeric from public.app_settings where key = 'limites'), 0.10)
+$$;
+revoke execute on function private.multa_proveedor() from public, anon, authenticated;
+
+create or replace function private.limite_valido(p_clave text, p_valor numeric) returns boolean
+language sql immutable set search_path = '' as $$
+  select case p_clave
+    when 'reembolso_dueno' then p_valor between 0 and 1000000
+    when 'multa_dueno' then p_valor between 0 and 1000000
+    when 'cancelacion_proveedor' then p_valor > 0 and p_valor <= 1
+    when 'respuesta_horas' then p_valor between 1 and 168
+    when 'multa_proveedor' then p_valor >= 0 and p_valor <= 0.5
+    else false end
+$$;
+
 -- "Ricardo N.": nombre y la inicial del apellido (el proveedor no ve el apellido completo).
 create function private.nombre_corto(p_persona uuid) returns text
 language sql stable security definer set search_path = '' as $$
@@ -94,6 +116,7 @@ begin
     'anticipoVence', b.deposit_due_at, 'anticipoPagadoEl', b.deposit_paid_at, 'saldoVence', b.balance_due_at,
     'sinMultaHasta', b.provider_free_cancel_until, 'creada', b.created_at, 'confirmada', b.confirmed_at,
     'canceladaEl', b.cancelled_at, 'cancelo', b.cancelled_by, 'motivoCancelacion', b.cancel_reason,
+    'multaPct', private.multa_proveedor(),
     'multa', (select jsonb_build_object('monto', pp.amount, 'estado', pp.status)
               from public.provider_penalties pp where pp.booking_id = b.id),
     'cliente', jsonb_build_object(
@@ -491,9 +514,11 @@ begin
   where booking_id = b.id and status = 'solicitado';
 
   if multa then
-    -- El monto de la multa sigue por definir: se registra en 0 para que Finanzas lo fije (bloque B).
+    -- Multa: el 10 % del precio de la reserva (decisión del 10/12/2026), configurable por un dueño
+    -- en Configuración · Límites. Queda pendiente y Finanzas la descuenta del siguiente pago.
     insert into public.provider_penalties (provider_id, booking_id, amount)
-    values (b.provider_id, b.id, 0) on conflict (booking_id) do nothing;
+    values (b.provider_id, b.id, round(b.total * private.multa_proveedor(), 2))
+    on conflict (booking_id) do nothing;
   end if;
 
   perform private.avisar(case when quien = 'usuario' then dueno else b.user_id end,

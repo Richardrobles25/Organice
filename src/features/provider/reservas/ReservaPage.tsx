@@ -327,7 +327,8 @@ function Cancelacion({ r }: { r: DetalleReservaProveedor }) {
       </p>
       {r.multa && (
         <p className={s.atenuado}>
-          Esta cancelación tiene multa. Finanzas fija el monto y se descuenta de tu siguiente pago.
+          Esta cancelación tiene una multa de {dinero(r.multa.monto)}, que se descuenta de tu
+          siguiente pago.
         </p>
       )}
     </section>

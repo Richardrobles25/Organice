@@ -106,9 +106,6 @@ export const MOTIVOS = [
   'Otro motivo',
 ] as const
 
-/** Multa propuesta (RF-121, monto por definir): 10 % del precio, solo como referencia. */
-export const MULTA_PROPUESTA = 0.1
-
 export const ETIQUETA_ESTRELLAS = ['', 'Muy mal', 'Mal', 'Regular', 'Bien', 'Excelente'] as const
 
 export const dinero = (n: number) => formatMoney(n, { cents: false })
