@@ -2,8 +2,9 @@
 // archivo, solo la dirección de la imagen (y su HTML). Se toma esa dirección y se descarga para
 // subirla como cualquier foto. Si la otra página no deja descargarla, se avisa qué hacer.
 
-export const NO_SE_PUDO_TRAER =
-  'Esa página no deja copiar la imagen. Guárdala en tu equipo (clic derecho, "Guardar imagen como…") y luego arrástrala o elígela.'
+export const NO_SE_PUDO_TRAER = 'Esa página no deja copiar la imagen'
+export const COMO_TRAERLA =
+  'Guárdala en tu equipo (clic derecho, "Guardar imagen como…") y luego arrástrala o elígela.'
 
 /** Direcciones de imagen que trae lo que se soltó; vacío si no viene ninguna. */
 export function imagenesArrastradas(datos: Pick<DataTransfer, 'getData'>): string[] {
