@@ -13,6 +13,9 @@ export type DatosHorario = Omit<Horario, 'id'>
 
 export const MAX_HORARIOS = 6
 
+/** Nombres fijos; con "Otro", el proveedor escribe el suyo. */
+export const NOMBRES_HORARIO = ['Mañana', 'Tarde', 'Noche', 'Día completo']
+
 const minutos = (hora: string) => {
   const [h, m] = hora.split(':').map(Number)
   return h * 60 + m
@@ -37,7 +40,7 @@ export function textoDuracion(h: Pick<Horario, 'inicio' | 'fin'>): string {
 /** Qué le falta a un horario para guardarse; null si está completo. */
 export function faltaEnHorario(h: DatosHorario, otros: Horario[]): string | null {
   const nombre = h.nombre.trim().toLowerCase()
-  if (nombre.length < 2) return 'Ponle un nombre (por ejemplo, "Noche").'
+  if (nombre.length < 2) return 'Elige cuál es o, en "Otro", escribe su nombre.'
   if (!h.inicio || !h.fin) return 'Elige a qué hora empieza y a qué hora termina.'
   if (otros.some((o) => o.nombre.trim().toLowerCase() === nombre))
     return 'Ya tienes un horario con ese nombre.'

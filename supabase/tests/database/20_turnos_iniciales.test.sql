@@ -22,7 +22,7 @@ $$;
 select is(pg_temp.turnos(), null, 'sin aprobar no tiene turnos');
 
 update public.providers set status = 'aprobado' where id = (select id from negocio);
-select is(pg_temp.turnos(), 'Matutino 10:00:00-15:00:00, Vespertino 18:00:00-01:00:00',
+select is(pg_temp.turnos(), 'Mañana 10:00:00-15:00:00, Noche 18:00:00-01:00:00',
   'al aprobarse recibe los dos turnos');
 
 -- Con un servicio y su recurso ya sale en la búsqueda.
@@ -38,10 +38,10 @@ select ok(exists(select 1 from public.search_providers(current_date + 30, null, 
                   where name = 'Salón Turnos'), 'aparece en la búsqueda');
 
 -- Si el proveedor ya tiene los suyos, volver a aprobarlo no los repite ni los cambia.
-delete from public.shifts where provider_id = (select id from negocio) and name = 'Matutino';
+delete from public.shifts where provider_id = (select id from negocio) and name = 'Mañana';
 update public.providers set status = 'suspendido' where id = (select id from negocio);
 update public.providers set status = 'aprobado' where id = (select id from negocio);
-select is(pg_temp.turnos(), 'Vespertino 18:00:00-01:00:00', 'respeta los turnos que ya había');
+select is(pg_temp.turnos(), 'Noche 18:00:00-01:00:00', 'respeta los turnos que ya había');
 
 select ok(not has_function_privilege('authenticated', 'private.crear_turnos_iniciales(uuid)', 'execute'),
   'nadie de la app puede llamar la función');

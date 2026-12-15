@@ -9,8 +9,8 @@ const { llamadas, estado, CLIENTE } = vi.hoisted(() => {
   const llamadas: unknown[][] = []
   const estado = { errorAlBorrar: null as { code: string } | null }
   const FILAS = [
-    { id: 'h2', name: 'Vespertino', start_time: '18:00:00', end_time: '01:00:00' },
-    { id: 'h1', name: 'Matutino', start_time: '10:00:00', end_time: '15:00:00' },
+    { id: 'h2', name: 'Noche', start_time: '18:00:00', end_time: '01:00:00' },
+    { id: 'h1', name: 'Mañana', start_time: '10:00:00', end_time: '15:00:00' },
   ]
   const tabla = () => {
     let respuesta: unknown = { data: FILAS, error: null }
@@ -50,7 +50,9 @@ describe('RF-067 · reglas de los horarios', () => {
 
   it('pide nombre y horas, y no deja repetirlos', () => {
     const otros = [horario('Noche', '18:00', '01:00')]
-    expect(faltaEnHorario({ nombre: '', inicio: '10:00', fin: '15:00' }, otros)).toMatch(/nombre/)
+    expect(faltaEnHorario({ nombre: '', inicio: '10:00', fin: '15:00' }, otros)).toMatch(
+      /Elige cuál/,
+    )
     expect(faltaEnHorario({ nombre: 'Día', inicio: '', fin: '15:00' }, otros)).toMatch(/hora/)
     expect(faltaEnHorario({ nombre: 'noche ', inicio: '10:00', fin: '15:00' }, otros)).toMatch(
       /ese nombre/,
@@ -88,16 +90,16 @@ describe('RF-067 · ¿En qué horarios rentas?', () => {
   })
   const abrir = async (alEditar = vi.fn()) => {
     render(<SeccionHorarios negocio="n1" salon unidad="fijo" alEditar={alEditar} />)
-    await screen.findByText('Matutino')
+    await screen.findByText('Mañana')
     return alEditar
   }
 
   it('cambia un horario a las horas del salón', async () => {
     const alEditar = await abrir()
-    await userEvent.click(screen.getByRole('button', { name: 'Cambiar Vespertino' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Cambiar Noche' }))
     expect(alEditar).toHaveBeenLastCalledWith(true)
+    await userEvent.selectOptions(screen.getByLabelText('Horario'), 'Tarde')
     for (const [campo, valor] of [
-      ['Nombre', 'Fiesta'],
       ['Entregas el lugar', '15:00'],
       ['Te lo regresan', '02:00'],
     ]) {
@@ -109,22 +111,43 @@ describe('RF-067 · ¿En qué horarios rentas?', () => {
       await screen.findByText('15:00 a 02:00 · 11 horas, termina al día siguiente'),
     ).toBeInTheDocument()
     expect(llamadas).toEqual([
-      ['update', { name: 'Fiesta', start_time: '15:00', end_time: '02:00' }],
+      ['update', { name: 'Tarde', start_time: '15:00', end_time: '02:00' }],
     ])
     expect(alEditar).toHaveBeenLastCalledWith(false)
+  })
+
+  it('ofrece los nombres libres y, con Otro, deja escribir uno', async () => {
+    await abrir()
+    await userEvent.click(screen.getByRole('button', { name: '+ Agregar horario' }))
+    const selector = screen.getByLabelText('Horario')
+    // Mañana y Noche ya los usa.
+    expect(
+      within(selector)
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['Elige uno', 'Tarde', 'Día completo', 'Otro'])
+    await userEvent.selectOptions(selector, 'Otro')
+    await userEvent.type(screen.getByLabelText('¿Cómo se llama?'), 'Tornaboda')
+    await userEvent.type(screen.getByLabelText('Entregas el lugar'), '02:00')
+    await userEvent.type(screen.getByLabelText('Te lo regresan'), '06:00')
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar horario' }))
+    expect(await screen.findByText('Tornaboda')).toBeInTheDocument()
+    expect(llamadas).toEqual([
+      ['insert', { name: 'Tornaboda', start_time: '02:00', end_time: '06:00', provider_id: 'n1' }],
+    ])
   })
 
   it('un horario incompleto no se guarda', async () => {
     await abrir()
     await userEvent.click(screen.getByRole('button', { name: '+ Agregar horario' }))
     await userEvent.click(screen.getByRole('button', { name: 'Guardar horario' }))
-    expect(screen.getByRole('alert')).toHaveTextContent('Ponle un nombre')
+    expect(screen.getByRole('alert')).toHaveTextContent('Elige cuál es')
     expect(llamadas).toEqual([])
   })
 
   it('se puede quitar uno, pero no el último', async () => {
     await abrir()
-    await userEvent.click(screen.getByRole('button', { name: 'Quitar Matutino' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Quitar Mañana' }))
     const lista = screen.getByRole('list', { name: 'Tus horarios' })
     expect(within(lista).getAllByRole('listitem')).toHaveLength(1)
     expect(screen.queryByRole('button', { name: /^Quitar/ })).not.toBeInTheDocument()

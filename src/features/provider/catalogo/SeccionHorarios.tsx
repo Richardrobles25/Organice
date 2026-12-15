@@ -6,6 +6,7 @@ import {
   guardarHorario,
   leerHorarios,
   MAX_HORARIOS,
+  NOMBRES_HORARIO,
   ordenar,
   quitarHorario,
   textoDuracion,
@@ -19,7 +20,8 @@ import e from './EditarServicio.module.css'
 // Bloque B2 · RF-067 · "¿En qué horarios rentas?" dentro de Tarifas. Cada horario se guarda al
 // momento, porque es de todo el negocio y no solo de este servicio.
 
-type EnEdicion = { id: string | null; datos: DatosHorario }
+type EnEdicion = { id: string | null; datos: DatosHorario; otro: boolean }
+const OTRO = 'otro'
 
 export function SeccionHorarios({
   negocio,
@@ -95,12 +97,16 @@ export function SeccionHorarios({
   const formulario = edicion && (
     <Formulario
       datos={edicion.datos}
+      otro={edicion.otro}
+      nombres={NOMBRES_HORARIO.filter(
+        (n) => !lista?.some((h) => h.id !== edicion.id && h.nombre === n),
+      )}
       salon={salon}
       ocupado={ocupado}
       error={error}
-      cambiar={(c) => {
+      cambiar={(c, otro) => {
         setError(undefined)
-        setEdicion((x) => x && { ...x, datos: { ...x.datos, ...c } })
+        setEdicion((x) => x && { ...x, otro: otro ?? x.otro, datos: { ...x.datos, ...c } })
       }}
       alGuardar={() => void guardar()}
       alCancelar={() => abrir(null)}
@@ -139,6 +145,7 @@ export function SeccionHorarios({
                         onClick={() =>
                           abrir({
                             id: h.id,
+                            otro: !NOMBRES_HORARIO.includes(h.nombre),
                             datos: { nombre: h.nombre, inicio: h.inicio, fin: h.fin },
                           })
                         }
@@ -175,7 +182,9 @@ export function SeccionHorarios({
         <button
           type="button"
           className={`${styles.botonContorno} ${e.agregarTarifa}`}
-          onClick={() => abrir({ id: null, datos: { nombre: '', inicio: '', fin: '' } })}
+          onClick={() =>
+            abrir({ id: null, otro: false, datos: { nombre: '', inicio: '', fin: '' } })
+          }
         >
           + Agregar horario
         </button>
@@ -190,6 +199,8 @@ export function SeccionHorarios({
 
 function Formulario({
   datos,
+  otro,
+  nombres,
   salon,
   ocupado,
   error,
@@ -198,23 +209,37 @@ function Formulario({
   alCancelar,
 }: {
   datos: DatosHorario
+  otro: boolean
+  /** Los nombres fijos que no usa otro horario. */
+  nombres: string[]
   salon: boolean
   ocupado: boolean
   error?: string
-  cambiar: (c: Partial<DatosHorario>) => void
+  cambiar: (c: Partial<DatosHorario>, otro?: boolean) => void
   alGuardar: () => void
   alCancelar: () => void
 }) {
   return (
-    <div className={e.horario} role="group" aria-label="Horario">
+    <div className={e.horario} role="group" aria-label="Datos del horario">
       <div className={e.excepcionFechas}>
-        <TextField
-          label="Nombre"
-          value={datos.nombre}
-          maxLength={30}
-          placeholder="Ej. Noche"
-          onChange={(v) => cambiar({ nombre: v.target.value })}
-        />
+        <label className={e.selector}>
+          <span>Horario</span>
+          <select
+            value={otro ? OTRO : datos.nombre}
+            onChange={(v) => {
+              const esOtro = v.target.value === OTRO
+              cambiar({ nombre: esOtro ? '' : v.target.value }, esOtro)
+            }}
+          >
+            <option value="" disabled>
+              Elige uno
+            </option>
+            {nombres.map((n) => (
+              <option key={n}>{n}</option>
+            ))}
+            <option value={OTRO}>Otro</option>
+          </select>
+        </label>
         <TextField
           label={salon ? 'Entregas el lugar' : 'Empiezas'}
           type="time"
@@ -228,6 +253,15 @@ function Formulario({
           onChange={(v) => cambiar({ fin: v.target.value })}
         />
       </div>
+      {otro && (
+        <TextField
+          label="¿Cómo se llama?"
+          value={datos.nombre}
+          maxLength={30}
+          placeholder="Ej. Madrugada, Tornaboda"
+          onChange={(v) => cambiar({ nombre: v.target.value })}
+        />
+      )}
       {datos.inicio && datos.fin && <p className={styles.atenuado}>{textoDuracion(datos)}</p>}
       {error && (
         <p className={e.falta} role="alert">
