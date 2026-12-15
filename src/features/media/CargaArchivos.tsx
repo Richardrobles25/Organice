@@ -1,4 +1,4 @@
-import { useRef, useState, type DragEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react'
 import { useAuth } from '@/features/auth'
 import { Alert, Button } from '@/shared/components'
 import { ACEPTA, subirArchivo, type Cubeta, type TipoArchivo } from '@/shared/lib/archivos'
@@ -146,6 +146,22 @@ export function CargaArchivos({
     const direcciones = imagenesArrastradas(e.dataTransfer)
     for (const d of caben(direcciones)) void desdeOtraPagina(d)
   }
+
+  // Un archivo soltado fuera de la zona no debe abrirse en el navegador: se perdería lo que la
+  // persona llevaba escrito.
+  useEffect(() => {
+    const evitar = (e: globalThis.DragEvent) => {
+      if (e.defaultPrevented || !e.dataTransfer?.types.includes('Files')) return
+      e.preventDefault()
+      e.dataTransfer.dropEffect = 'none'
+    }
+    window.addEventListener('dragover', evitar)
+    window.addEventListener('drop', evitar)
+    return () => {
+      window.removeEventListener('dragover', evitar)
+      window.removeEventListener('drop', evitar)
+    }
+  }, [])
 
   const zonaParaSoltar = {
     'data-encima': encima || undefined,

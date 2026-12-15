@@ -89,6 +89,32 @@ describe('CargaArchivos', () => {
     expect(client.storage.from).not.toHaveBeenCalled()
   })
 
+  it('en una zona de documentos, un PDF soltado se sube y otro tipo de archivo avisa', async () => {
+    const { client } = abrir(vi.fn(), {
+      compacto: true,
+      tipo: 'documento',
+      vista: <p>Arrastra aquí el documento</p>,
+    })
+    const zona = screen.getByText('Arrastra aquí el documento')
+    const word = new File(['x'], 'licencia.docx', { type: 'application/msword' })
+    fireEvent.drop(zona, { dataTransfer: { files: [word] } })
+    expect(await screen.findByRole('alert')).toHaveTextContent('Usa un PDF o una foto')
+    expect(client.storage.from).not.toHaveBeenCalled()
+
+    const pdf = new File(['x'], 'licencia.pdf', { type: 'application/pdf' })
+    fireEvent.drop(zona, { dataTransfer: { files: [pdf] } })
+    expect(screen.getByText(/licencia\.pdf/)).toBeInTheDocument()
+    expect(screen.getAllByRole('alert')).toHaveLength(1)
+  })
+
+  it('un archivo soltado fuera de la zona no se abre en el navegador', () => {
+    abrir()
+    const archivo = { types: ['Files'], files: [], dropEffect: 'copy' }
+    // `fireEvent` devuelve false cuando se evitó lo que hace el navegador.
+    expect(fireEvent.drop(document.body, { dataTransfer: archivo })).toBe(false)
+    expect(fireEvent.drop(document.body, { dataTransfer: { types: ['text/plain'] } })).toBe(true)
+  })
+
   it('si la otra página no deja copiar la imagen, avisa una sola vez y el aviso se quita solo', async () => {
     abrir(vi.fn(), { multiple: true })
     vi.useFakeTimers()
