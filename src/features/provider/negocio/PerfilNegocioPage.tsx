@@ -8,6 +8,7 @@ import { formatMoney } from '@/shared/lib/formato'
 import { leerTelefono, numeroCompleto } from '@/shared/lib/telefono'
 import { leerCatalogo, type Servicio } from '../catalogo/api'
 import { MarcoProveedor } from '../inicio/MarcoProveedor'
+import { recordarLogo } from '../modo/logo'
 import type { MiNegocio } from '../registro/api'
 import {
   guardarPerfil,
@@ -106,8 +107,12 @@ function PerfilNegocio({ negocio }: { negocio: MiNegocio }) {
     }
   }
 
-  const mostrar = (seccion: Seccion, img: ImagenNegocio | null) =>
-    seccion === 'logo' ? setLogo(img) : setPortada(img)
+  function mostrar(seccion: Seccion, img: ImagenNegocio | null) {
+    if (seccion === 'portada') return setPortada(img)
+    setLogo(img)
+    // También en el encabezado.
+    recordarLogo(negocio.id, img?.url ?? null)
+  }
 
   async function imagen(seccion: Seccion, img: ImagenNegocio) {
     try {

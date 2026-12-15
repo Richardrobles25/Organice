@@ -47,6 +47,8 @@ type Props = {
    */
   account?: {
     name: string
+    /** Foto o logo en lugar del ícono de persona. */
+    foto?: string
     /** Debajo del nombre; por defecto "Ver mi perfil". */
     subtitle?: string
     onSignOut: () => void
@@ -125,11 +127,17 @@ export function AppHeader({
     }
   }, [cuenta])
 
+  const foto = account?.foto ? (
+    <img className={styles.foto} src={account.foto} alt="" />
+  ) : (
+    <span className={styles.avatar}>
+      <Icon name="user" size={18} />
+    </span>
+  )
+
   const avatar = (
     <>
-      <span className={styles.avatar}>
-        <Icon name="user" size={18} />
-      </span>
+      {foto}
       <img className={styles.hat} src={partyHat} alt="" />
     </>
   )
@@ -323,9 +331,7 @@ export function AppHeader({
                     aria-label="Mi cuenta"
                   >
                     <a className={styles.quien} href={accountHref}>
-                      <span className={styles.avatar}>
-                        <Icon name="user" size={18} />
-                      </span>
+                      {foto}
                       <span>
                         <strong>{account.name}</strong>
                         <small>{account.subtitle ?? 'Ver mi perfil'}</small>
