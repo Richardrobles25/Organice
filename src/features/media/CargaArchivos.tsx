@@ -1,4 +1,4 @@
-import { useRef, useState, type DragEvent } from 'react'
+import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react'
 import { useAuth } from '@/features/auth'
 import { Alert, Button } from '@/shared/components'
 import { ACEPTA, subirArchivo, type Cubeta, type TipoArchivo } from '@/shared/lib/archivos'
@@ -28,6 +28,16 @@ type Props = {
   disabled?: boolean
   /** Solo el botón, sin la zona para arrastrar (p. ej. "Cambiar foto" en Mi perfil). */
   compacto?: boolean
+  /** Con `compacto`: la imagen actual (logo, portada). Sobre ella también se pueden soltar archivos. */
+  vista?: ReactNode
+  /** Con `vista`: qué hacer, arriba del botón ("Arrastra tu logo aquí…"). */
+  ayuda?: ReactNode
+  /** Con `vista`: otra acción junto al botón ("Quitar logo"). */
+  accion?: ReactNode
+  /** Texto de la zona para arrastrar, si el de siempre no dice qué imagen va ahí. */
+  textoZona?: string
+  /** Con `compacto`: acomodo de la vista y el botón. */
+  className?: string
   /** Cuántos archivos caben todavía (galería con máximo); los demás no se suben y se avisa. */
   restantes?: number
 }
@@ -51,6 +61,11 @@ export function CargaArchivos({
   textoBoton = 'Subir archivo',
   disabled = false,
   compacto = false,
+  vista,
+  ayuda,
+  accion,
+  textoZona,
+  className,
   restantes = Infinity,
 }: Props) {
   const { client } = useAuth()
@@ -132,6 +147,32 @@ export function CargaArchivos({
     for (const d of caben(direcciones)) void desdeOtraPagina(d)
   }
 
+  // Un archivo soltado fuera de la zona no debe abrirse en el navegador: se perdería lo que la
+  // persona llevaba escrito.
+  useEffect(() => {
+    const evitar = (e: globalThis.DragEvent) => {
+      if (e.defaultPrevented || !e.dataTransfer?.types.includes('Files')) return
+      e.preventDefault()
+      e.dataTransfer.dropEffect = 'none'
+    }
+    window.addEventListener('dragover', evitar)
+    window.addEventListener('drop', evitar)
+    return () => {
+      window.removeEventListener('dragover', evitar)
+      window.removeEventListener('drop', evitar)
+    }
+  }, [])
+
+  const zonaParaSoltar = {
+    'data-encima': encima || undefined,
+    onDragOver: (e: DragEvent) => {
+      e.preventDefault()
+      if (!disabled) setEncima(true)
+    },
+    onDragLeave: () => setEncima(false),
+    onDrop: soltar,
+  }
+
   const campoArchivo = (
     <input
       ref={entrada}
@@ -147,27 +188,35 @@ export function CargaArchivos({
     />
   )
 
+  const botonCompacto = (
+    <Button variant="secondary" disabled={disabled} onClick={() => entrada.current?.click()}>
+      {textoBoton}
+    </Button>
+  )
+
   return (
     <div className={styles.carga}>
       {compacto ? (
-        <div>
-          <Button variant="secondary" disabled={disabled} onClick={() => entrada.current?.click()}>
-            {textoBoton}
-          </Button>
+        <div
+          className={[vista && styles.compacta, className].filter(Boolean).join(' ') || undefined}
+          {...(vista ? zonaParaSoltar : undefined)}
+        >
+          {vista}
+          {vista ? (
+            <div className={styles.controles}>
+              {ayuda && <p>{ayuda}</p>}
+              <div className={styles.botones}>
+                {botonCompacto}
+                {accion}
+              </div>
+            </div>
+          ) : (
+            botonCompacto
+          )}
           {campoArchivo}
         </div>
       ) : (
-        <div
-          className={styles.zona}
-          data-encima={encima || undefined}
-          data-deshabilitada={disabled || undefined}
-          onDragOver={(e) => {
-            e.preventDefault()
-            setEncima(true)
-          }}
-          onDragLeave={() => setEncima(false)}
-          onDrop={soltar}
-        >
+        <div className={styles.zona} data-deshabilitada={disabled || undefined} {...zonaParaSoltar}>
           <svg
             width="22"
             height="22"
@@ -182,9 +231,11 @@ export function CargaArchivos({
             <path d="M12 16V4M7 9l5-5 5 5M5 20h14" />
           </svg>
           <p>
-            {multiple
-              ? 'Arrastra tus archivos aquí o elígelos desde tu equipo. También puedes arrastrar fotos desde otra página.'
-              : 'Arrastra el archivo aquí o elígelo desde tu equipo'}
+            {textoZona
+              ? textoZona
+              : multiple
+                ? 'Arrastra tus archivos aquí o elígelos desde tu equipo. También puedes arrastrar fotos desde otra página.'
+                : 'Arrastra el archivo aquí o elígelo desde tu equipo'}
           </p>
           <Button disabled={disabled} onClick={() => entrada.current?.click()}>
             {textoBoton}

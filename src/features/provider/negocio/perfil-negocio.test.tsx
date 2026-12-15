@@ -1,0 +1,74 @@
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import * as api from './api'
+import { PerfilNegocioPage } from './PerfilNegocioPage'
+
+// RF-059 · Logo y portada: cómo se suben, quitar y deshacer.
+
+vi.mock('@/features/auth', () => ({ useAuth: () => ({ client: CLIENTE }) }))
+vi.mock('../inicio/MarcoProveedor', () => ({
+  MarcoProveedor: ({ children }: { children: (n: { id: string }) => unknown }) =>
+    children({ id: 'p1' }),
+}))
+vi.mock('../catalogo/api', () => ({ leerCatalogo: () => Promise.resolve([]) }))
+vi.mock('./api')
+
+const CLIENTE = vi.hoisted(() => ({}))
+const PORTADA = { id: 'm1', url: 'https://ejemplo.test/portada.webp' }
+
+const perfil = {
+  nombre: 'Eventos Ricardo',
+  descripcion: '',
+  historia: '',
+  anio: '',
+  estado: 'Nayarit',
+  municipio: 'Tepic',
+  colonia: '',
+  cobertura: '',
+  whatsapp: '',
+  telefono: '',
+  correo: '',
+  redes: {},
+}
+
+function abrir(portada: api.ImagenNegocio | null) {
+  vi.mocked(api.leerPerfil).mockResolvedValue({ perfil, logo: null, portada })
+  render(
+    <MemoryRouter>
+      <PerfilNegocioPage />
+    </MemoryRouter>,
+  )
+}
+
+describe('Perfil del negocio · logo y portada', () => {
+  beforeEach(() => vi.resetAllMocks())
+
+  it('sin imágenes, invita a arrastrarlas y no ofrece quitarlas', async () => {
+    abrir(null)
+    expect(await screen.findByText(/Arrastra aquí tu foto de portada/)).toBeVisible()
+    expect(screen.getByText(/Arrastra tu logo al círculo/)).toBeVisible()
+    expect(screen.queryByRole('button', { name: /^Quitar/ })).not.toBeInTheDocument()
+  })
+
+  it('quita la portada y se puede deshacer', async () => {
+    abrir(PORTADA)
+    await userEvent.click(await screen.findByRole('button', { name: 'Quitar portada' }))
+    expect(api.quitarImagen).toHaveBeenCalledWith(CLIENTE, 'p1', 'portada')
+    expect(await screen.findByText('Quitamos tu portada.')).toBeInTheDocument()
+    expect(screen.queryByAltText('Portada')).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Deshacer' }))
+    expect(api.ponerImagen).toHaveBeenCalledWith(CLIENTE, 'p1', 'portada', PORTADA.url)
+    expect(await screen.findByAltText('Portada')).toBeInTheDocument()
+  })
+
+  it('si no se pudo quitar, la deja y lo avisa', async () => {
+    vi.mocked(api.quitarImagen).mockRejectedValue(new Error('red'))
+    abrir(PORTADA)
+    await userEvent.click(await screen.findByRole('button', { name: 'Quitar portada' }))
+    expect(await screen.findByText('No pudimos quitar la imagen.')).toBeInTheDocument()
+    expect(screen.getByAltText('Portada')).toBeInTheDocument()
+  })
+})

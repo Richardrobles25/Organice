@@ -1,12 +1,13 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
+import type { ComponentProps } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { AuthProvider } from '@/features/auth'
 import { CargaArchivos } from './CargaArchivos'
 import { imagenesArrastradas, NO_SE_PUDO_TRAER } from './arrastrarDesdeWeb'
 
-function abrir(onSubido = vi.fn(), extra: { multiple?: boolean; restantes?: number } = {}) {
+function abrir(onSubido = vi.fn(), extra: Partial<ComponentProps<typeof CargaArchivos>> = {}) {
   const client = {
     auth: {
       getSession: vi
@@ -76,6 +77,42 @@ describe('CargaArchivos', () => {
     expect(screen.getByText(/salon\.jpg/)).toBeInTheDocument()
     expect(client.storage.from).not.toHaveBeenCalled()
     descarga.mockRestore()
+  })
+
+  it('el botón compacto con vista acepta un archivo soltado sobre la imagen', async () => {
+    const { client } = abrir(vi.fn(), { compacto: true, vista: <span>Foto de portada</span> })
+    const pesada = new File([new Uint8Array(11 * 1024 * 1024)], 'portada.png', {
+      type: 'image/png',
+    })
+    fireEvent.drop(screen.getByText('Foto de portada'), { dataTransfer: { files: [pesada] } })
+    expect(await screen.findByRole('alert')).toHaveTextContent('máximo es 10 MB')
+    expect(client.storage.from).not.toHaveBeenCalled()
+  })
+
+  it('en una zona de documentos, un PDF soltado se sube y otro tipo de archivo avisa', async () => {
+    const { client } = abrir(vi.fn(), {
+      compacto: true,
+      tipo: 'documento',
+      vista: <p>Arrastra aquí el documento</p>,
+    })
+    const zona = screen.getByText('Arrastra aquí el documento')
+    const word = new File(['x'], 'licencia.docx', { type: 'application/msword' })
+    fireEvent.drop(zona, { dataTransfer: { files: [word] } })
+    expect(await screen.findByRole('alert')).toHaveTextContent('Usa un PDF o una foto')
+    expect(client.storage.from).not.toHaveBeenCalled()
+
+    const pdf = new File(['x'], 'licencia.pdf', { type: 'application/pdf' })
+    fireEvent.drop(zona, { dataTransfer: { files: [pdf] } })
+    expect(screen.getByText(/licencia\.pdf/)).toBeInTheDocument()
+    expect(screen.getAllByRole('alert')).toHaveLength(1)
+  })
+
+  it('un archivo soltado fuera de la zona no se abre en el navegador', () => {
+    abrir()
+    const archivo = { types: ['Files'], files: [], dropEffect: 'copy' }
+    // `fireEvent` devuelve false cuando se evitó lo que hace el navegador.
+    expect(fireEvent.drop(document.body, { dataTransfer: archivo })).toBe(false)
+    expect(fireEvent.drop(document.body, { dataTransfer: { types: ['text/plain'] } })).toBe(true)
   })
 
   it('si la otra página no deja copiar la imagen, avisa una sola vez y el aviso se quita solo', async () => {

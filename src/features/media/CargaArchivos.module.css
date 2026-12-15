@@ -11,7 +11,7 @@
   gap: 10px;
   align-items: center;
   padding: 24px 16px;
-  border: 1.5px dashed var(--color-borde);
+  border: 1.5px dashed var(--color-no-disponible);
   border-radius: 16px;
   text-align: center;
   font-size: 14px;
@@ -27,6 +27,40 @@
 
 .zona[data-deshabilitada] {
   opacity: 0.6;
+}
+
+/* Botón con su imagen (logo, portada): al arrastrar un archivo encima se marca dónde soltarlo. */
+.compacta {
+  border-radius: 16px;
+  outline: 1.5px dashed transparent;
+  outline-offset: 6px;
+  transition: outline-color var(--mov-rapido) var(--curva-suave);
+}
+
+.compacta[data-encima] {
+  outline-color: var(--color-tinta);
+}
+
+.controles {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--color-secundario);
+}
+
+/* En celular no se puede arrastrar: solo quedan los botones. */
+@media (hover: none) {
+  .controles p {
+    display: none;
+  }
+}
+
+.botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
 }
 
 .zona small {

@@ -117,6 +117,14 @@
   border: 1px solid var(--color-borde);
 }
 
+.foto {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  object-fit: cover;
+  border-radius: var(--radio-pildora);
+}
+
 .avatar {
   display: grid;
   place-content: center;

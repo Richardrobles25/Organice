@@ -561,8 +561,8 @@ export function SeccionPermisos({
           </p>
         ) : (
           <p className={styles.atenuado}>
-            Sube cada documento en PDF, JPG o PNG (hasta 10 MB). Solo los ve nuestro equipo. Un
-            permiso sirve para todos tus servicios a los que aplica.
+            Sube cada documento en PDF, JPG, PNG o WebP (hasta 10 MB). Solo los ve nuestro equipo.
+            Un permiso sirve para todos tus servicios a los que aplica.
           </p>
         )}
 
@@ -605,6 +605,8 @@ export function SeccionPermisos({
                     carpeta={carpetaPermisos(negocio)}
                     tipo="documento"
                     compacto
+                    className={a.soltarPermiso}
+                    vista={<p>Arrastra aquí el documento o elígelo desde tu equipo</p>}
                     textoBoton={r.ruta ? 'Subir de nuevo' : 'Subir'}
                     onSubido={(ruta, archivo) => void subido(r, ruta, archivo)}
                   />
