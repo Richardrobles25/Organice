@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router'
 import { useAuth } from '@/features/auth'
 import { Alert, Button } from '@/shared/components'
+import { fotoChica } from '@/shared/lib/archivos'
 import { formatDate, formatDateLong, formatDateTime, formatMoney } from '@/shared/lib/formato'
 import {
   activa,
@@ -143,7 +144,7 @@ function Detalle() {
         <div className={s.columna}>
           <section className={s.tarjeta}>
             <div className={s.ficha}>
-              {r.foto ? <img src={r.foto} alt="" /> : null}
+              {r.foto ? <img src={fotoChica(r.foto)} alt="" /> : null}
               <div>
                 <span className={s.titulo}>
                   <h2>{r.proveedor}</h2>

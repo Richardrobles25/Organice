@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { useAuth } from '@/features/auth'
 import { Alert } from '@/shared/components'
+import { fotoChica } from '@/shared/lib/archivos'
 import { formatDate, formatDateTime, formatMoney, todayIn } from '@/shared/lib/formato'
 import {
   activa,
@@ -227,7 +228,12 @@ function MisReservas() {
                         return (
                           <li key={r.id} className={s.reserva}>
                             {r.foto ? (
-                              <img className={s.foto} src={r.foto} alt="" />
+                              <img
+                                className={s.foto}
+                                src={fotoChica(r.foto)}
+                                alt=""
+                                loading="lazy"
+                              />
                             ) : (
                               <span className={s.foto} />
                             )}

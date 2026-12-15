@@ -3,7 +3,7 @@ import { Link, NavLink } from 'react-router'
 import { useAuth } from '@/features/auth'
 import { CargaArchivos } from '@/features/media'
 import { Alert, PhoneField, TextField } from '@/shared/components'
-import { urlPublica } from '@/shared/lib/archivos'
+import { fotoChica, urlPublica } from '@/shared/lib/archivos'
 import { formatMoney } from '@/shared/lib/formato'
 import { leerTelefono, numeroCompleto } from '@/shared/lib/telefono'
 import { leerCatalogo, type Servicio } from '../catalogo/api'
@@ -151,7 +151,7 @@ function PerfilNegocio({ negocio }: { negocio: MiNegocio }) {
             <p className={styles.atenuado}>Lo primero que ve un cliente al encontrarte.</p>
             <div className={n.identidad}>
               <div className={n.logo}>
-                {logo ? <img src={logo.url} alt="Logo" /> : <span>Logo</span>}
+                {logo ? <img src={fotoChica(logo.url)} alt="Logo" /> : <span>Logo</span>}
               </div>
               <CargaArchivos
                 cubeta="publico"

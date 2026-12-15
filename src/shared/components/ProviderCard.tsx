@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { fotoChica } from '@/shared/lib/archivos'
 import { Icon } from './Icon'
 import styles from './ProviderCard.module.css'
 
@@ -37,7 +38,7 @@ export function ProviderCard({
   return (
     <article className={styles.card} data-muted={status?.muted || undefined}>
       <div className={styles.photo}>
-        {photo && <img src={photo} alt="" loading="lazy" />}
+        {photo && <img src={fotoChica(photo)} alt="" loading="lazy" decoding="async" />}
         {premium && (
           <span className={styles.badge}>
             <Icon name="shield" size={14} />

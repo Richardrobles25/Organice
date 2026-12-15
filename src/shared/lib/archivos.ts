@@ -8,6 +8,12 @@ export type TipoArchivo = 'foto' | 'documento'
 export const MAX_BYTES = 10 * 1024 * 1024
 /** Lado más largo de una foto después de achicarla (buena calidad en pantalla, carga rápida). */
 export const MAX_LADO = 2000
+/** Lado más largo de la versión chica, la que usan tarjetas y miniaturas. */
+export const LADO_CHICO = 800
+/** Cada foto lleva un nombre único que nunca se reutiliza: el navegador la puede guardar un año. */
+const UN_ANIO = '31536000'
+/** Un PNG más pesado que esto se pasa a JPG cuando el navegador no sabe crear WebP (Safari). */
+const MAX_PNG = 300 * 1024
 
 const TIPOS: Record<TipoArchivo, string[]> = {
   foto: ['image/jpeg', 'image/png', 'image/webp'],
@@ -40,23 +46,49 @@ export function medidasReducidas(ancho: number, alto: number, maximo = MAX_LADO)
   return { ancho: Math.round(ancho * escala), alto: Math.round(alto * escala) }
 }
 
+const aBlob = (lienzo: HTMLCanvasElement, tipo: string) =>
+  new Promise<Blob | null>((ok) => lienzo.toBlob(ok, tipo, 0.82))
+
+/** Dibuja la foto a esa medida y la comprime: WebP o, si el navegador no puede, JPG. */
+async function dibujar(imagen: ImageBitmap, maximo: number, esPng: boolean) {
+  const { ancho, alto } = medidasReducidas(imagen.width, imagen.height, maximo)
+  const lienzo = document.createElement('canvas')
+  lienzo.width = ancho
+  lienzo.height = alto
+  const pincel = lienzo.getContext('2d')
+  if (!pincel) return null
+  pincel.drawImage(imagen, 0, 0, ancho, alto)
+  const blob = await aBlob(lienzo, 'image/webp')
+  // Safari no crea WebP: entrega un PNG, que en una foto pesa varios MB.
+  if (!blob || blob.type === 'image/webp') return blob
+  // Un logo PNG ligero se queda así para no perder su fondo transparente.
+  if (esPng && blob.size <= MAX_PNG) return blob
+  // El JPG no tiene transparencia: lo transparente queda blanco y no negro.
+  pincel.globalCompositeOperation = 'destination-over'
+  pincel.fillStyle = '#fff'
+  pincel.fillRect(0, 0, ancho, alto)
+  return aBlob(lienzo, 'image/jpeg')
+}
+
 /**
- * Achica una foto y la pasa a WebP antes de subirla (RF-060: compresión automática). Si el
- * navegador no puede, se sube la original.
+ * Achica y comprime una foto antes de subirla (RF-060: compresión automática). Devuelve la grande
+ * y, si la foto mide más que `LADO_CHICO`, también la versión chica. Si el navegador no puede
+ * leerla, se sube la original.
  */
-export async function comprimirFoto(archivo: File): Promise<Blob> {
+export async function prepararFoto(archivo: File): Promise<{ grande: Blob; chica: Blob | null }> {
   try {
     const imagen = await createImageBitmap(archivo)
-    const { ancho, alto } = medidasReducidas(imagen.width, imagen.height)
-    const lienzo = document.createElement('canvas')
-    lienzo.width = ancho
-    lienzo.height = alto
-    lienzo.getContext('2d')?.drawImage(imagen, 0, 0, ancho, alto)
+    const esPng = archivo.type === 'image/png'
+    const comprimida = await dibujar(imagen, MAX_LADO, esPng)
+    const grande = comprimida && comprimida.size < archivo.size ? comprimida : archivo
+    const mini =
+      Math.max(imagen.width, imagen.height) > LADO_CHICO
+        ? await dibujar(imagen, LADO_CHICO, esPng)
+        : null
     imagen.close()
-    const blob = await new Promise<Blob | null>((ok) => lienzo.toBlob(ok, 'image/webp', 0.82))
-    return blob && blob.size < archivo.size ? blob : archivo
+    return { grande, chica: mini && mini.size < grande.size ? mini : null }
   } catch {
-    return archivo
+    return { grande: archivo, chica: null }
   }
 }
 
@@ -66,6 +98,18 @@ export function rutaNueva(carpeta: string, archivo: Blob): string {
     archivo.type === 'application/pdf' ? 'pdf' : (archivo.type.split('/')[1] ?? 'bin')
   return `${carpeta.replace(/\/+$/, '')}/${crypto.randomUUID()}.${extension}`
 }
+
+/**
+ * Una foto con versión chica se llama `<uuid>_g.webp`, y la chica `<uuid>_c.webp`. Las que no la
+ * tienen (las subidas antes o las que ya eran chicas) no llevan la marca y se usan tal cual.
+ */
+const MARCA = /_g(\.[a-z0-9]+)$/
+
+/** Enlace o ruta de la versión chica, para tarjetas y miniaturas. Sin versión chica, la misma. */
+export const fotoChica = (url: string): string => url.replace(MARCA, '_c$1')
+
+/** Todo lo que hay que borrar de la cubeta al quitar una foto: la grande y su versión chica. */
+export const rutasDeFoto = (ruta: string): string[] => [...new Set([ruta, fotoChica(ruta)])]
 
 /** Enlace público de un archivo de la cubeta `publico`. */
 export function urlPublica(client: SupabaseClient, ruta: string): string {
@@ -101,9 +145,44 @@ export async function subirArchivo({
 }: Subida): Promise<string> {
   const error = errorDeArchivo(archivo, tipo)
   if (error) throw new Error(error)
-  const cuerpo = archivo.type.startsWith('image/') ? await comprimirFoto(archivo) : archivo
-  const ruta = rutaNueva(carpeta, cuerpo)
+  const esFoto = archivo.type.startsWith('image/')
+  const { grande: cuerpo, chica } = esFoto
+    ? await prepararFoto(archivo)
+    : { grande: archivo, chica: null }
+  let ruta = rutaNueva(carpeta, cuerpo)
+  if (senal?.aborted) throw new DOMException('Cancelado', 'AbortError')
 
+  // La chica va primero: si no se puede subir, la grande se guarda sin la marca.
+  let rutaChica: string | null = null
+  if (cubeta === 'publico' && chica) {
+    const marcada = ruta.replace(/(\.[a-z0-9]+)$/, '_g$1')
+    const { error: fallo } = await client.storage
+      .from(cubeta)
+      .upload(fotoChica(marcada), chica, { contentType: chica.type, cacheControl: UN_ANIO })
+    if (!fallo) {
+      ruta = marcada
+      rutaChica = fotoChica(marcada)
+    }
+  }
+
+  try {
+    await subirConAvance({ client, cubeta, ruta, cuerpo, onProgreso, senal })
+  } catch (e) {
+    if (rutaChica) await client.storage.from(cubeta).remove([rutaChica])
+    throw e
+  }
+  onProgreso?.(100)
+  return ruta
+}
+
+async function subirConAvance({
+  client,
+  cubeta,
+  ruta,
+  cuerpo,
+  onProgreso,
+  senal,
+}: Pick<Subida, 'client' | 'cubeta' | 'onProgreso' | 'senal'> & { ruta: string; cuerpo: Blob }) {
   const { data, error: firma } = await client.storage.from(cubeta).createSignedUploadUrl(ruta)
   if (firma || !data) throw new Error('No tienes permiso para subir aquí o la sesión venció.')
 
@@ -112,6 +191,8 @@ export async function subirArchivo({
     xhr.open('PUT', data.signedUrl)
     xhr.setRequestHeader('Content-Type', cuerpo.type || 'application/octet-stream')
     xhr.setRequestHeader('x-upsert', 'false')
+    // Los documentos privados no se quedan guardados en el navegador.
+    if (cubeta === 'publico') xhr.setRequestHeader('cache-control', `max-age=${UN_ANIO}`)
     xhr.upload.onprogress = (e) => {
       if (e.lengthComputable) onProgreso?.(Math.round((e.loaded / e.total) * 100))
     }
@@ -121,9 +202,8 @@ export async function subirArchivo({
         : rechazar(new Error('No pudimos subir el archivo. Inténtalo de nuevo.'))
     xhr.onerror = () => rechazar(new Error('Se cortó la conexión. Inténtalo de nuevo.'))
     xhr.onabort = () => rechazar(new DOMException('Cancelado', 'AbortError'))
+    if (senal?.aborted) return rechazar(new DOMException('Cancelado', 'AbortError'))
     senal?.addEventListener('abort', () => xhr.abort())
     xhr.send(cuerpo)
   })
-  onProgreso?.(100)
-  return ruta
 }

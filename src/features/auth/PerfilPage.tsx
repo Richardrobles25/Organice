@@ -6,7 +6,7 @@ import puntoVerde from './assets/punto-verde.svg'
 import { useAuth } from './AuthProvider'
 import { mensajeGeneral } from './errores'
 import { CargaArchivos } from '@/features/media'
-import { urlPublica } from '@/shared/lib/archivos'
+import { fotoChica, urlPublica } from '@/shared/lib/archivos'
 import { aInternacional, leerTelefono, numeroCompleto } from '@/shared/lib/telefono'
 import { MENU_CUENTA, NAVEGACION } from './menuCuenta'
 import styles from './Perfil.module.css'
@@ -302,7 +302,7 @@ function Perfil({
 
           <section className={styles.foto} aria-label="Foto de perfil">
             <img
-              src={perfil?.avatar_url || avatarVacio}
+              src={perfil?.avatar_url ? fotoChica(perfil.avatar_url) : avatarVacio}
               alt=""
               width={96}
               height={96}
