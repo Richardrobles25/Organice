@@ -216,6 +216,12 @@
   flex-grow: 1;
 }
 
+/* Al crecer "Tu decisión", crece su campo y los botones quedan abajo. */
+.principal > :last-child .campoNota,
+.principal > :last-child .campoNota textarea {
+  flex-grow: 1;
+}
+
 .tarjeta {
   display: flex;
   flex-direction: column;
