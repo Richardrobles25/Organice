@@ -402,6 +402,12 @@
   grid-column: 1 / -1;
 }
 
+.accionesPermiso {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 16px;
+}
+
 /* Cada permiso es su propia zona para soltar el documento. */
 .soltarPermiso {
   display: flex;

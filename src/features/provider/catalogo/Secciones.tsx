@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '@/features/auth'
-import { CargaArchivos, VisorFotos } from '@/features/media'
+import { CargaArchivos, VerDocumento, VisorFotos } from '@/features/media'
 import { TextField } from '@/shared/components'
 import { fotoChica } from '@/shared/lib/archivos'
 import { formatMoney } from '@/shared/lib/formato'
@@ -611,11 +611,22 @@ export function SeccionPermisos({
                     onSubido={(ruta, archivo) => void subido(r, ruta, archivo)}
                   />
                 </div>
-              ) : r.ruta && r.estado !== 'aprobado' ? (
-                <button type="button" className={a.enlace} onClick={() => void quitar(r)}>
-                  Quitar
-                </button>
               ) : null}
+              {r.ruta && (
+                <div className={a.accionesPermiso}>
+                  <VerDocumento
+                    ruta={r.ruta}
+                    titulo={r.nombre}
+                    nombre={r.archivo}
+                    className={a.enlace}
+                  />
+                  {r.estado !== 'aprobado' && r.estado !== 'correcciones' && (
+                    <button type="button" className={a.enlace} onClick={() => void quitar(r)}>
+                      Quitar
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
           ),
         )}
