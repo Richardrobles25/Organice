@@ -148,6 +148,7 @@ Se prueba en `supabase/tests/database/20_equipo_interno.test.sql`. Los permisos 
 - La calificación al cliente (`calificar_cliente`) solo va en los 14 días después de un evento completado, una vez y con el filtro de contacto. Nadie escribe directo en `client_reviews` ni edita `reviews.reply`: todo pasa por las funciones.
 - A ciegas: la reseña del cliente y la calificación del proveedor se publican juntas cuando las dos existen o a los 14 días del evento (tarea `publicar-calificaciones`, cada hora). El cliente nunca lee lo que le escribieron; solo su promedio.
 - La respuesta a una reseña es una sola y se edita durante 24 horas (`responder_resena`).
+- Equipo del evento (RF-125, etapa 1; `equipo_evento`, migración `20261215000001`): con su reserva apartada, el proveedor ve a los demás proveedores apartados de esa fiesta (negocio, categoría, servicio, turno y horario), el salón con su colonia y los invitados. Nunca precios, pagos, notas, teléfonos, correos ni la calle. Las reservas en `esperando_pago`, `expirada` o `cancelada` no cuentan. El cliente lo apaga con `events.providers_coordinate` (encendido por defecto); la función responde `null` sin decir el motivo. Si hay varios salones (fiesta de varios días), se da el que coincide con el horario de quien pregunta; los invitados son los acordados con ese salón y, sin salón, los del evento. Al nombre del servicio y del turno se les quitan teléfonos, correos y redes (`private.ocultar_contacto`).
 
 ## Archivos (Supabase Storage)
 

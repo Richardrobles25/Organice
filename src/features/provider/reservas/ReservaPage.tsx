@@ -7,6 +7,7 @@ import { MarcoProveedor } from '../inicio/MarcoProveedor'
 import { responderReprogramacion, responderResena, type DetalleReservaProveedor } from './api'
 import { useReserva } from './useReserva'
 import { Chevron, Estado, Iniciales, NavCel, Par } from './comun'
+import { Equipo } from './Equipo'
 import { Hoja } from './Hoja'
 import {
   dinero,
@@ -137,6 +138,7 @@ function DetalleEscritorio({ r, aviso, recargar }: Props) {
             )}
             <Cambio r={r} recargar={recargar} />
           </section>
+          <Equipo key={r.id} r={r} />
           <Cancelacion r={r} />
           <section className={s.tarjeta}>
             <h2>Historial</h2>
@@ -425,6 +427,7 @@ function DetalleCelular({ r, aviso, recargar }: Props) {
         )}
       </div>
       <Cambio r={r} recargar={recargar} />
+      <Equipo key={r.id} r={r} celular />
       <span className={s.etiqueta}>Pago</span>
       <div className={s.grupo}>
         <Par k="Total del evento" v={dinero(r.total)} />
