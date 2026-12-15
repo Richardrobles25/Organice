@@ -2,8 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useAuth } from '@/features/auth'
 import { Marco } from '@/features/bookings/Marco'
-import { CATEGORIAS, type Categoria } from '@/features/search/busqueda'
-import { Alert, Button, ProviderCard } from '@/shared/components'
+import { Alert, Button } from '@/shared/components'
 import { ContractError, type PaymentMethod } from '@/shared/contracts'
 import { formatDate, formatMoney, todayIn } from '@/shared/lib/formato'
 import {
@@ -13,16 +12,18 @@ import {
   leerBorradores,
   leerElegidos,
   leerEvento,
-  leerOpciones,
   quitar,
   type Borrador,
-  type Opcion,
 } from './api'
 import {
   cuentas,
+  GRUPOS,
   MOMENTOS,
   nombreTipo,
+  PASO_RESUMEN,
   PASOS,
+  pasoDe,
+  pasoInicial,
   revisar,
   TIPOS,
   type Elegido,
@@ -30,10 +31,13 @@ import {
 } from './armador'
 import s from './armador.module.css'
 import { CampoFecha } from './CampoFecha'
+import { Pendientes } from './Pendientes'
+import { Servicios } from './Servicios'
 
-// Bloque A4 · RF-027, RF-029 y RF-030 · Armador de fiesta (Figma · "Armador · tu evento",
-// "· servicios" y "· resumen"). Tres pasos: los datos de la fiesta, los servicios libres ese día
-// y el resumen para apartar todo junto. Todo se guarda solo, así que se puede dejar y retomar.
+// Bloque A4 · RF-027 a RF-030 y RF-025 · Armador de fiesta (Figma · "Armador · tu evento",
+// "· servicios" y "· resumen"). Seis pasos: los datos de la fiesta; salón, comida, espectáculo y
+// extras (solo lo libre ese día, con comparador); y el resumen con los pendientes para apartar
+// todo junto. Cualquier paso se puede saltar o retomar, y todo se guarda solo.
 
 const dinero = (n: number) => formatMoney(n, { cents: false })
 const FORMAS: { id: PaymentMethod; nombre: string }[] = [
@@ -254,18 +258,46 @@ function Armador({ id }: { id: string }) {
       </p>
     )
 
-  const pedido = Number(params.get('paso'))
-  const paso = pedido >= 1 && pedido <= 3 ? pedido : Math.min(3, Math.max(2, evento.paso))
-  const irA = (n: number) => {
-    setParams({ paso: String(n) })
+  const paso = pasoInicial(Number(params.get('paso')), evento.paso)
+  const grupo = GRUPOS.find((g) => g.paso === paso)
+  const irA = (n: number, categoria?: string) => {
+    const destino = Math.min(PASO_RESUMEN, Math.max(1, n))
+    setParams(categoria ? { paso: String(destino), categoria } : { paso: String(destino) })
     window.scrollTo({ top: 0 })
-    void guardarPaso(client, id, n)
+    void guardarPaso(client, id, destino)
   }
-  const titulos = ['Arma tu fiesta', 'Elige tus servicios', 'Resumen de tu fiesta']
+  const titulo =
+    paso === 1 ? 'Arma tu fiesta' : paso === PASO_RESUMEN ? 'Resumen de tu fiesta' : grupo!.titulo
+  // Un paso de servicios queda palomeado cuando la fiesta ya tiene algo de sus categorías.
+  const conServicio = (n: number) =>
+    (elegidos ?? []).some((e) =>
+      GRUPOS.find((g) => g.paso === n)?.categorias.some((c) => c === e.category_slug),
+    )
 
   return (
     <div className={s.pagina}>
-      <Cabecera titulo={titulos[paso - 1]} paso={paso} />
+      <Cabecera titulo={titulo} paso={paso} />
+      <nav aria-label="Pasos del armador" className={s.pasos}>
+        <ol>
+          {PASOS.map((nombre, i) => (
+            <li key={nombre}>
+              <button
+                type="button"
+                aria-current={i + 1 === paso ? 'step' : undefined}
+                onClick={() => irA(i + 1)}
+              >
+                {nombre}
+                {conServicio(i + 1) && (
+                  <span className={s.palomita} aria-label="con servicio elegido">
+                    {' '}
+                    ✓
+                  </span>
+                )}
+              </button>
+            </li>
+          ))}
+        </ol>
+      </nav>
       <p className={s.datos}>
         {nombreTipo(evento.tipo)} · {evento.fecha ? formatDate(evento.fecha) : 'sin fecha'} ·{' '}
         {evento.invitados} invitados
@@ -290,18 +322,21 @@ function Armador({ id }: { id: string }) {
             }}
           />
         )}
-        {paso === 2 && (
-          <Servicios evento={evento} elegidos={elegidos ?? []} alSeguir={() => irA(3)} />
+        {grupo && (
+          <Servicios
+            evento={evento}
+            grupo={grupo}
+            elegidos={elegidos ?? []}
+            alCambiar={cargarElegidos}
+            alIr={irA}
+          />
         )}
-        {paso === 3 && (
+        {paso === PASO_RESUMEN && (
           <Resumen
             evento={evento}
             elegidos={elegidos}
             alCambiar={cargarElegidos}
-            alVolver={(categoria) => {
-              setParams(categoria ? { paso: '2', categoria } : { paso: '2' })
-              void guardarPaso(client, id, 2)
-            }}
+            alVolver={(categoria) => irA(pasoDe(categoria), categoria)}
           />
         )}
       </div>
@@ -309,139 +344,7 @@ function Armador({ id }: { id: string }) {
   )
 }
 
-// ------------------------------------------------------------ Paso 2 · Servicios
-function Presupuesto({ evento, elegidos }: { evento: Borrador; elegidos: Elegido[] }) {
-  const c = cuentas(elegidos, evento.presupuesto)
-  const parte = evento.presupuesto ? Math.min(100, (c.total / evento.presupuesto) * 100) : 0
-  return (
-    <section className={s.presupuesto} aria-label="Presupuesto" data-excedido={c.excedente > 0}>
-      <div>
-        <strong aria-live="polite">Llevas {dinero(c.total)}</strong>
-        {evento.presupuesto !== null && <span>de {dinero(evento.presupuesto)}</span>}
-      </div>
-      {evento.presupuesto !== null && (
-        <div className={s.barra}>
-          <span style={{ width: `${parte}%` }} />
-        </div>
-      )}
-      {c.excedente > 0 && (
-        <p role="alert">
-          Te pasaste por {dinero(c.excedente)}. Las opciones van de menor a mayor precio: prueba con
-          una más económica.
-        </p>
-      )}
-    </section>
-  )
-}
-
-function Servicios({
-  evento,
-  elegidos,
-  alSeguir,
-}: {
-  evento: Borrador
-  elegidos: Elegido[]
-  alSeguir: () => void
-}) {
-  const { client } = useAuth()
-  const [params, setParams] = useSearchParams()
-  const pedida = params.get('categoria')
-  const categoria: Categoria = CATEGORIAS.find((c) => c.slug === pedida)?.slug ?? 'salones'
-  const clave = `${categoria}|${evento.fecha}|${evento.invitados}|${evento.momento}`
-  const [cargado, setCargado] = useState<{ clave: string; opciones: Opcion[] | null }>()
-
-  useEffect(() => {
-    let vigente = true
-    leerOpciones(client, evento.id, categoria).then(
-      (opciones) => vigente && setCargado({ clave, opciones }),
-      () => vigente && setCargado({ clave, opciones: null }),
-    )
-    return () => {
-      vigente = false
-    }
-  }, [client, evento.id, categoria, clave])
-
-  const opciones = cargado?.clave === clave ? cargado.opciones : undefined
-  const lista = (slug: string) => elegidos.some((e) => e.category_slug === slug)
-  // Una tarjeta por proveedor, con su servicio más económico (las opciones llegan por precio).
-  const vistos = new Set<string>()
-  const negocios = (opciones ?? [])
-    .filter((o) => !vistos.has(o.provider_id) && vistos.add(o.provider_id))
-    .map((o) => ({
-      ...o,
-      puesto: (opciones ?? []).some(
-        (x) =>
-          x.provider_id === o.provider_id && elegidos.some((e) => e.service_id === x.service_id),
-      ),
-    }))
-
-  return (
-    <>
-      <nav className={s.pastillas} aria-label="Categorías">
-        {CATEGORIAS.map((c) => (
-          <button
-            key={c.slug}
-            type="button"
-            aria-pressed={c.slug === categoria}
-            onClick={() =>
-              setParams({ paso: '2', categoria: c.slug }, { preventScrollReset: true })
-            }
-          >
-            {c.nombre}
-            {lista(c.slug) && (
-              <span className={s.palomita} aria-label="con servicio elegido">
-                ✓
-              </span>
-            )}
-          </button>
-        ))}
-      </nav>
-      <Presupuesto evento={evento} elegidos={elegidos} />
-
-      {opciones === undefined ? (
-        <div className={s.cargando} aria-busy="true" />
-      ) : opciones === null ? (
-        <p className={s.vacio}>No pudimos cargar los servicios. Revisa tu internet.</p>
-      ) : opciones.length === 0 ? (
-        <p className={s.vacio}>
-          No hay nada libre de esta categoría para tu fecha y turno. Puedes saltarla o{' '}
-          <Link to="?paso=1">cambiar la fecha</Link>.
-        </p>
-      ) : (
-        <ul className={s.opciones} key={clave}>
-          {negocios.map((n, i) => (
-            <li key={n.provider_id} style={{ '--i': Math.min(i, 8) } as React.CSSProperties}>
-              {/* La misma tarjeta del inicio: abre la ficha del proveedor, ya con esta fiesta. */}
-              <ProviderCard
-                name={n.provider_name}
-                detail={[n.capacity_max && `Hasta ${n.capacity_max} invitados`, n.colonia]
-                  .filter(Boolean)
-                  .join(' · ')}
-                href={`/negocio/${n.provider_slug}?${new URLSearchParams({ evento: evento.id, categoria })}`}
-                price={dinero(n.total)}
-                unit="tu fiesta"
-                rating={n.rating_avg ?? undefined}
-                photo={n.photo ?? undefined}
-                status={n.puesto ? { label: '✓ En tu fiesta' } : undefined}
-              />
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <div className={s.pie}>
-        <Button variant="secondary" fullWidth onClick={alSeguir}>
-          Continuar al resumen
-        </Button>
-        <Link to="/cuenta/eventos" className={s.enlace}>
-          Guardar y continuar después
-        </Link>
-      </div>
-    </>
-  )
-}
-
-// ------------------------------------------------------------ Paso 3 · Resumen
+// ------------------------------------------------------------ Paso 6 · Resumen
 function Resumen({
   evento,
   elegidos,
@@ -465,6 +368,7 @@ function Resumen({
     return (
       <>
         <p className={s.vacio}>Todavía no eliges ningún servicio.</p>
+        <Pendientes evento={evento.id} tipo={evento.tipo} elegidos={[]} alElegir={alVolver} />
         <Button fullWidth onClick={() => alVolver()}>
           Elegir servicios
         </Button>
@@ -634,6 +538,8 @@ function Resumen({
           )}
         </section>
       )}
+
+      <Pendientes evento={evento.id} tipo={evento.tipo} elegidos={elegidos} alElegir={alVolver} />
 
       <div className={s.nota}>
         <Escudo />

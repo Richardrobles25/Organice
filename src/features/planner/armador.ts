@@ -17,7 +17,28 @@ export const MOMENTOS = [
 
 export type Momento = (typeof MOMENTOS)[number]['valor']
 
-export const PASOS = ['Tu evento', 'Servicios', 'Resumen'] as const
+export const PASOS = ['Tu evento', 'Salón', 'Comida', 'Espectáculo', 'Extras', 'Resumen'] as const
+
+/** RF-027 · Las categorías que se eligen en cada paso de servicios (del 2 al 5). */
+export type Grupo = { paso: number; titulo: string; categorias: Categoria[] }
+export const GRUPOS: Grupo[] = [
+  { paso: 2, titulo: 'Elige tu salón', categorias: ['salones'] },
+  { paso: 3, titulo: 'Elige la comida', categorias: ['catering', 'pasteleria'] },
+  { paso: 4, titulo: 'Elige el espectáculo', categorias: ['espectaculos'] },
+  { paso: 5, titulo: 'Agrega los extras', categorias: ['mobiliario', 'decoracion', 'fotografia'] },
+]
+export const PASO_RESUMEN = PASOS.length
+
+/** El paso del Armador donde se elige una categoría (el de salón si no se conoce). */
+export function pasoDe(categoria?: string | null) {
+  return GRUPOS.find((g) => g.categorias.some((c) => c === categoria))?.paso ?? 2
+}
+
+/** El paso al que se regresa al retomar una fiesta guardada. */
+export function pasoInicial(pedido: number, guardado: number) {
+  if (Number.isInteger(pedido) && pedido >= 1 && pedido <= PASOS.length) return pedido
+  return Math.min(PASOS.length, Math.max(2, guardado))
+}
 
 /** Lo que se captura en el paso 1, tal como se escribe. */
 export type Formulario = {
@@ -114,5 +135,46 @@ export function cuentas(elegidos: Elegido[], presupuesto: number | null) {
 
 /** Dirección del paso de servicios de una fiesta, en la categoría dada. */
 export function aMiFiesta(evento: string, categoria?: string) {
-  return `/armar/${evento}?${new URLSearchParams({ paso: '2', ...(categoria ? { categoria } : {}) })}`
+  const paso = String(pasoDe(categoria))
+  return `/armar/${evento}?${new URLSearchParams({ paso, ...(categoria ? { categoria } : {}) })}`
+}
+
+// ------------------------------------------------------------ RF-028 · Pendientes
+export type Pendiente = {
+  id: string
+  titulo: string
+  esencial: boolean
+  categoria: string | null
+  hecho: boolean
+}
+
+/**
+ * Un pendiente con categoría queda resuelto en cuanto la fiesta tiene un servicio de esa
+ * categoría (elegido o apartado); los demás, cuando el cliente los marca.
+ */
+export function resolverPendientes(lista: Pendiente[], elegidos: Elegido[]) {
+  const conServicio = new Set(
+    elegidos.filter((e) => e.booking_id !== null || e.available).map((e) => e.category_slug),
+  )
+  const filas = lista.map((p) => ({
+    ...p,
+    porServicio: p.categoria !== null && conServicio.has(p.categoria),
+    listo: p.hecho || (p.categoria !== null && conServicio.has(p.categoria)),
+  }))
+  return {
+    filas,
+    esenciales: filas.filter((p) => p.esencial),
+    opcionales: filas.filter((p) => !p.esencial),
+    faltanEsenciales: filas.filter((p) => p.esencial && !p.listo).length,
+    hechos: filas.filter((p) => p.listo).length,
+  }
+}
+
+// ------------------------------------------------------------ RF-025 · Comparador
+export const MAX_COMPARAR = 3
+
+/** Agrega o quita un servicio de la comparación; nunca deja más de tres. */
+export function alternarComparar(lista: string[], id: string): string[] {
+  if (lista.includes(id)) return lista.filter((x) => x !== id)
+  return lista.length >= MAX_COMPARAR ? lista : [...lista, id]
 }

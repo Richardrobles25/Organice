@@ -2,7 +2,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { aError } from '@/features/bookings/api'
 import type { CreatedBookings, PaymentMethod } from '@/shared/contracts'
-import type { DatosEvento, Elegido, Momento } from './armador'
+import type { DatosEvento, Elegido, Momento, Pendiente } from './armador'
 
 export type Borrador = {
   id: string
@@ -166,4 +166,36 @@ export async function apartarTodo(client: SupabaseClient, evento: string, forma?
   })
   if (error) throw aError(error)
   return data as CreatedBookings
+}
+
+// ------------------------------------------------------------ RF-028 · Pendientes
+// (migración 20261216000001_armador_pendientes.sql)
+
+type FilaPendiente = {
+  id: string
+  title: string
+  essential: boolean
+  category_slug: string | null
+  done_at: string | null
+}
+
+/** Los pendientes de la fiesta; la primera vez se copian de la plantilla de su tipo de evento. */
+export async function leerPendientes(client: SupabaseClient, evento: string): Promise<Pendiente[]> {
+  const { data, error } = await client.rpc('armador_pendientes', { p_event: evento })
+  if (error) throw aError(error)
+  return ((data ?? []) as FilaPendiente[]).map((f) => ({
+    id: f.id,
+    titulo: f.title,
+    esencial: f.essential,
+    categoria: f.category_slug,
+    hecho: f.done_at !== null,
+  }))
+}
+
+export async function marcarPendiente(client: SupabaseClient, id: string, hecho: boolean) {
+  const { error } = await client
+    .from('event_tasks')
+    .update({ done_at: hecho ? new Date().toISOString() : null })
+    .eq('id', id)
+  if (error) throw aError(error)
 }

@@ -5,7 +5,17 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { routes } from '@/app/routes'
 import { AuthProvider } from '@/features/auth'
-import { cuentas, revisar, type Elegido } from './armador'
+import {
+  aMiFiesta,
+  alternarComparar,
+  cuentas,
+  pasoDe,
+  pasoInicial,
+  resolverPendientes,
+  revisar,
+  type Elegido,
+  type Pendiente,
+} from './armador'
 import { PanelFiesta } from './PanelFiesta'
 
 const EVENTO = {
@@ -82,6 +92,12 @@ const OPCIONES = [
     deposit: 8325,
     photo: null,
   },
+]
+
+const PENDIENTES = [
+  { id: 't1', title: 'Salón', essential: true, category_slug: 'salones', done_at: null },
+  { id: 't2', title: 'Banquete', essential: true, category_slug: 'catering', done_at: null },
+  { id: 't3', title: 'Ensayar el vals', essential: false, category_slug: null, done_at: null },
 ]
 
 let elegidos: Elegido[]
@@ -162,9 +178,11 @@ beforeEach(() => {
         ? { data: OPCIONES, error: null }
         : nombre === 'armador_resumen'
           ? { data: elegidos, error: null }
-          : nombre === 'armador_apartar'
-            ? { data: { eventId: 'ev-1', bookings: [], total: 0, depositTotal: 0 }, error: null }
-            : { data: [], error: null },
+          : nombre === 'armador_pendientes'
+            ? { data: PENDIENTES, error: null }
+            : nombre === 'armador_apartar'
+              ? { data: { eventId: 'ev-1', bookings: [], total: 0, depositTotal: 0 }, error: null }
+              : { data: [], error: null },
     ),
   )
 })
@@ -244,9 +262,8 @@ describe('RF-027 · pantallas del armador', () => {
     eventos = [EVENTO]
     await userEvent.click(screen.getByRole('button', { name: 'Ver servicios libres' }))
 
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Elige tus servicios' }),
-    ).toBeVisible()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Elige tu salón' })).toBeVisible()
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '2')
     expect(router.state.location.pathname).toBe('/armar/ev-1')
     expect(escrituras[0]).toMatchObject({
       tabla: 'events',
@@ -261,7 +278,7 @@ describe('RF-027 · pantallas del armador', () => {
     })
   })
 
-  it('paso 2: enseña lo libre como tarjetas que abren la ficha del proveedor', async () => {
+  it('paso 2 (salón): enseña lo libre como tarjetas que abren la ficha del proveedor', async () => {
     elegidos = [elegido(1, {})]
     abrir('/armar/ev-1?paso=2')
     const enlace = await screen.findByRole('link', { name: 'Taquizas Don Beto' })
@@ -273,17 +290,119 @@ describe('RF-027 · pantallas del armador', () => {
     const puesto = screen.getByRole('link', { name: 'Salón Las Jacarandas' }).closest('article')!
     expect(puesto).toHaveTextContent('✓ En tu fiesta')
     expect(screen.getByText('Llevas $18,000')).toBeInTheDocument()
-    expect(
-      within(screen.getByRole('navigation', { name: 'Categorías' })).getByLabelText(
-        'con servicio elegido',
-      ),
-    ).toBeInTheDocument()
+    // El paso de salón queda palomeado en la lista de pasos.
+    const pasos = screen.getByRole('navigation', { name: 'Pasos del armador' })
+    expect(within(pasos).getByRole('button', { name: /Salón/ })).toHaveAttribute(
+      'aria-current',
+      'step',
+    )
+    expect(within(pasos).getByLabelText('con servicio elegido')).toBeInTheDocument()
+  })
 
-    await userEvent.click(screen.getByRole('button', { name: 'Catering' }))
-    expect(rpc).toHaveBeenLastCalledWith('armador_opciones', {
+  it('paso 3 (comida): reparte catering y pastelería; se puede saltar y regresar', async () => {
+    const router = abrir('/armar/ev-1?paso=3')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Elige la comida' })).toBeVisible()
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '3')
+    expect(rpc).toHaveBeenCalledWith('armador_opciones', {
       p_event: 'ev-1',
       p_category: 'catering',
     })
+
+    await userEvent.click(screen.getByRole('button', { name: 'Pastelería' }))
+    expect(rpc).toHaveBeenLastCalledWith('armador_opciones', {
+      p_event: 'ev-1',
+      p_category: 'pasteleria',
+    })
+
+    // Sin nada elegido en este paso, el botón principal es saltarlo.
+    await userEvent.click(screen.getByRole('button', { name: 'Saltar este paso' }))
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Elige el espectáculo' }),
+    ).toBeVisible()
+    expect(escrituras.at(-1)).toMatchObject({
+      tabla: 'events',
+      accion: 'update',
+      datos: { wizard_step: 4 },
+    })
+    await userEvent.click(screen.getByRole('button', { name: 'Regresar' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Elige la comida' })).toBeVisible()
+
+    // Desde la lista de pasos se va directo a cualquiera.
+    const pasos = screen.getByRole('navigation', { name: 'Pasos del armador' })
+    await userEvent.click(within(pasos).getByRole('button', { name: 'Extras' }))
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Agrega los extras' }),
+    ).toBeVisible()
+    expect(router.state.location.search).toBe('?paso=5')
+  })
+
+  it('RF-025 · compara hasta 3 opciones lado a lado y agrega desde ahí', async () => {
+    rpc.mockImplementation((nombre: string) =>
+      Promise.resolve(
+        nombre === 'armador_opciones'
+          ? {
+              data: [
+                ...OPCIONES,
+                {
+                  ...OPCIONES[0],
+                  service_id: 'servicio-3',
+                  provider_id: 'p3',
+                  provider_name: 'Quinta Real',
+                  total: 22000,
+                },
+                {
+                  ...OPCIONES[0],
+                  service_id: 'servicio-4',
+                  provider_id: 'p4',
+                  provider_name: 'Jardín Luna',
+                  total: 30000,
+                },
+              ],
+              error: null,
+            }
+          : { data: nombre === 'armador_resumen' ? elegidos : [], error: null },
+      ),
+    )
+    abrir('/armar/ev-1?paso=2')
+    await userEvent.click(
+      await screen.findByRole('checkbox', { name: 'Comparar Salón Las Jacarandas' }),
+    )
+    expect(screen.getByRole('button', { name: 'Comparar 1' })).toBeDisabled()
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Comparar Taquizas Don Beto' }))
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Comparar Quinta Real' }))
+    // Ya hay tres: la cuarta no se puede marcar.
+    expect(screen.getByRole('checkbox', { name: 'Comparar Jardín Luna' })).toBeDisabled()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Comparar 3' }))
+    const tabla = screen.getByRole('region', { name: 'Comparación' })
+    expect(
+      within(tabla)
+        .getAllByRole('columnheader')
+        .map((c) => c.textContent),
+    ).toEqual(['Salón Las Jacarandas', 'Taquizas Don Beto', 'Quinta Real'])
+    const precios = within(tabla).getByRole('rowheader', {
+      name: 'Precio para tu fiesta',
+    }).parentElement!
+    expect(precios).toHaveTextContent('$18,000La más económica$27,750$22,000')
+    expect(tabla).toHaveTextContent('Hasta 200 invitados')
+    expect(tabla).toHaveTextContent('Noche · 18:00 a 02:00')
+
+    await userEvent.click(
+      within(tabla).getByRole('button', { name: 'Agregar Quinta Real a mi fiesta' }),
+    )
+    expect(escrituras.at(-1)).toMatchObject({
+      tabla: 'event_items',
+      accion: 'insert',
+      datos: { event_id: 'ev-1', service_id: 'servicio-3', estimated_price: 22000 },
+    })
+
+    await userEvent.click(
+      within(tabla).getByRole('button', { name: 'Quitar Taquizas Don Beto de la comparación' }),
+    )
+    expect(within(tabla).getAllByRole('columnheader')).toHaveLength(2)
+    await userEvent.click(within(tabla).getByRole('button', { name: 'Cerrar' }))
+    expect(screen.queryByRole('region', { name: 'Comparación' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Comparar 2' })).toBeEnabled()
   })
 
   it('en la ficha, el panel de la fiesta da el precio y agrega el servicio', async () => {
@@ -301,7 +420,7 @@ describe('RF-027 · pantallas del armador', () => {
       datos: { event_id: 'ev-1', service_id: 'servicio-2', shift_id: 'turno-2' },
     })
     expect(router.state.location.pathname + router.state.location.search).toBe(
-      '/armar/ev-1?paso=2&categoria=catering',
+      '/armar/ev-1?paso=3&categoria=catering',
     )
   })
 
@@ -312,12 +431,12 @@ describe('RF-027 · pantallas del armador', () => {
     expect(screen.getByRole('button', { name: 'Quitar de mi fiesta' })).toBeVisible()
   })
 
-  it('paso 3: resume, avisa lo que ya no está libre y aparta todo junto', async () => {
+  it('paso 6: resume, avisa lo que ya no está libre y aparta todo junto', async () => {
     elegidos = [
       elegido(1, { provider_name: 'Salón Las Jacarandas' }),
       elegido(2, { provider_name: 'DJ Marea', available: false, category_name: 'Espectáculos' }),
     ]
-    const router = abrir('/armar/ev-1?paso=3')
+    const router = abrir('/armar/ev-1?paso=6')
     expect(await screen.findByText('Un servicio que guardaste ya no está libre')).toBeVisible()
     expect(screen.getByRole('button', { name: /Apartar y pagar/ })).toBeDisabled()
 
@@ -333,6 +452,28 @@ describe('RF-027 · pantallas del armador', () => {
     expect(router.state.location.pathname).toBe('/eventos/ev-1')
   })
 
+  it('RF-028 · el resumen trae los pendientes del tipo de evento y se marcan', async () => {
+    elegidos = [elegido(1, {})]
+    const router = abrir('/armar/ev-1?paso=6')
+    const lista = await screen.findByRole('region', { name: 'Tus pendientes' })
+    expect(rpc).toHaveBeenCalledWith('armador_pendientes', { p_event: 'ev-1' })
+    expect(lista).toHaveTextContent('XV años · 1 de 3 listos')
+    expect(lista).toHaveTextContent('Te falta 1 esencial.')
+    // El salón ya está en la fiesta: se palomea solo y no se puede desmarcar.
+    const salon = within(lista).getByRole('checkbox', { name: /Salón/ })
+    expect(salon).toBeChecked()
+    expect(salon).toBeDisabled()
+
+    await userEvent.click(within(lista).getByRole('checkbox', { name: 'Ensayar el vals' }))
+    expect(within(lista).getByRole('checkbox', { name: 'Ensayar el vals' })).toBeChecked()
+    expect(escrituras.at(-1)).toMatchObject({ tabla: 'event_tasks', accion: 'update' })
+    expect(lista).toHaveTextContent('2 de 3 listos')
+
+    // Lo que falta lleva al paso donde se elige.
+    await userEvent.click(within(lista).getByRole('button', { name: 'Elegir banquete' }))
+    expect(router.state.location.search).toBe('?paso=3&categoria=catering')
+  })
+
   it('RF-030 · al volver enseña las fiestas guardadas para seguir armando', async () => {
     abrir('/armar')
     const guardadas = await screen.findByRole('region', { name: 'Tus fiestas guardadas' })
@@ -340,5 +481,42 @@ describe('RF-027 · pantallas del armador', () => {
       'href',
       '/armar/ev-1',
     )
+  })
+})
+
+describe('RF-027 · pasos del armador', () => {
+  it('cada categoría tiene su paso y se retoma donde se quedó', () => {
+    expect(pasoDe('salones')).toBe(2)
+    expect(pasoDe('pasteleria')).toBe(3)
+    expect(pasoDe('espectaculos')).toBe(4)
+    expect(pasoDe('fotografia')).toBe(5)
+    expect(pasoDe(undefined)).toBe(2)
+    expect(aMiFiesta('ev-1', 'decoracion')).toBe('/armar/ev-1?paso=5&categoria=decoracion')
+    expect(pasoInicial(4, 2)).toBe(4)
+    expect(pasoInicial(0, 6)).toBe(6)
+    expect(pasoInicial(9, 1)).toBe(2)
+  })
+})
+
+describe('RF-025 y RF-028 · reglas', () => {
+  it('nunca compara más de tres', () => {
+    expect(alternarComparar(['a', 'b', 'c'], 'd')).toEqual(['a', 'b', 'c'])
+    expect(alternarComparar(['a', 'b', 'c'], 'b')).toEqual(['a', 'c'])
+    expect(alternarComparar([], 'a')).toEqual(['a'])
+  })
+
+  it('un pendiente de categoría se resuelve con un servicio vivo de esa categoría', () => {
+    const lista: Pendiente[] = [
+      { id: '1', titulo: 'Salón', esencial: true, categoria: 'salones', hecho: false },
+      { id: '2', titulo: 'DJ', esencial: true, categoria: 'espectaculos', hecho: false },
+      { id: '3', titulo: 'Vals', esencial: false, categoria: null, hecho: true },
+    ]
+    const r = resolverPendientes(lista, [
+      elegido(1, {}),
+      elegido(2, { category_slug: 'espectaculos', available: false }),
+    ])
+    expect(r.filas.map((p) => p.listo)).toEqual([true, false, true])
+    expect(r.faltanEsenciales).toBe(1)
+    expect(r.hechos).toBe(2)
   })
 })
