@@ -826,3 +826,10 @@
     no-repeat right 16px center;
   cursor: pointer;
 }
+
+/* Campo con su explicación abajo. */
+.conAyuda {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
