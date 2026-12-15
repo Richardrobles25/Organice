@@ -4,7 +4,7 @@ import { useAuth } from '@/features/auth'
 import { CargaArchivos, VerDocumento, VisorFotos } from '@/features/media'
 import { TextField } from '@/shared/components'
 import { fotoChica } from '@/shared/lib/archivos'
-import { formatMoney } from '@/shared/lib/formato'
+import { formatDayMonth, formatMoney } from '@/shared/lib/formato'
 import {
   agregarFoto,
   carpetaPermisos,
@@ -638,6 +638,8 @@ export function SeccionPermisos({
 
 // ============================================================ Precios y anticipo
 const pesos = (n: number) => formatMoney(n, { cents: false })
+/** Último día para pagar el saldo de un evento del 20 de junio: `15 de junio` con 5 días. */
+const limiteDeEjemplo = (dias: number) => formatDayMonth(new Date(Date.UTC(2027, 5, 20 - dias, 19)))
 const soloNumeros = (texto: string) => texto.replace(/\D/g, '').slice(0, 9)
 const conSigno = (monto: string) => (monto ? `$${Number(monto).toLocaleString('es-MX')}` : '')
 
@@ -1088,14 +1090,28 @@ export function SeccionPrecios({
             onChange={(x) => cambiar({ exige: x.target.checked })}
           />
         </label>
-        <TextField
-          label="El saldo se paga hasta"
-          inputMode="numeric"
-          value={s.saldoDias}
-          trailing={<span className={e.sufijo}>días antes del evento</span>}
-          error={saldoValido(s.saldoDias) ? undefined : 'De 1 a 30 días'}
-          onChange={(x) => cambiar({ saldoDias: x.target.value.replace(/[^\d]/g, '').slice(0, 2) })}
-        />
+        <div className={e.conAyuda}>
+          <TextField
+            label="El saldo se paga hasta"
+            inputMode="numeric"
+            value={s.saldoDias}
+            trailing={<span className={e.sufijo}>días antes del evento</span>}
+            error={saldoValido(s.saldoDias) ? undefined : 'De 1 a 30 días'}
+            onChange={(x) =>
+              cambiar({ saldoDias: x.target.value.replace(/[^\d]/g, '').slice(0, 2) })
+            }
+          />
+          <p className={styles.atenuado}>
+            El saldo es lo que falta por pagar después del anticipo.{' '}
+            {saldoValido(s.saldoDias) && (
+              <>
+                Por ejemplo, si el evento es el 20 de junio, el cliente lo paga a más tardar el{' '}
+                <strong>{limiteDeEjemplo(Number(s.saldoDias))}</strong>.{' '}
+              </>
+            )}
+            Si el cliente no lo paga a tiempo, la reserva se cancela.
+          </p>
+        </div>
         <div className={e.reembolso}>
           <strong>Reembolsable durante 7 días</strong>
           <span>
