@@ -261,7 +261,6 @@ function Revision({ alCambiar }: { alCambiar: () => void }) {
               </div>
             </section>
           )}
-          <NotasInternas entidad="provider" id={id} className={s.tarjeta} />
         </div>
 
         <aside className={s.lateral}>
@@ -309,6 +308,7 @@ function Revision({ alCambiar }: { alCambiar: () => void }) {
               </ul>
             )}
           </section>
+          <NotasInternas entidad="provider" id={id} className={s.tarjeta} />
         </aside>
       </div>
     </>
