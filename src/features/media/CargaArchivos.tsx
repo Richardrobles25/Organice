@@ -1,8 +1,13 @@
 import { useRef, useState, type DragEvent } from 'react'
 import { useAuth } from '@/features/auth'
-import { Button } from '@/shared/components'
+import { Alert, Button } from '@/shared/components'
 import { ACEPTA, subirArchivo, type Cubeta, type TipoArchivo } from '@/shared/lib/archivos'
-import { imagenesArrastradas, traerImagen } from './arrastrarDesdeWeb'
+import {
+  COMO_TRAERLA,
+  imagenesArrastradas,
+  NO_SE_PUDO_TRAER,
+  traerImagen,
+} from './arrastrarDesdeWeb'
 import styles from './CargaArchivos.module.css'
 
 // Carga de archivos (compartida, `media`; Figma · D04 · paso 2 documentos): zona para arrastrar o
@@ -29,6 +34,9 @@ type Props = {
 
 type EnCurso = { id: string; nombre: string; bytes: number; porcentaje: number; error?: string }
 
+/** El aviso de "no deja copiar" se quita solo: no hubo subida, así que no queda nada que resolver. */
+const AVISO_MS = 8000
+
 const peso = (bytes: number) =>
   bytes < 1024 * 1024
     ? `${Math.max(1, Math.round(bytes / 1024))} KB`
@@ -50,6 +58,9 @@ export function CargaArchivos({
   const cancelar = useRef(new Map<string, AbortController>())
   const [encima, setEncima] = useState(false)
   const [subidas, setSubidas] = useState<EnCurso[]>([])
+
+  // Uno solo aunque se suelten varias imágenes; el número cambia para que el tiempo vuelva a empezar.
+  const [avisoCopia, setAvisoCopia] = useState(0)
 
   const cambiar = (id: string, cambio: Partial<EnCurso>) =>
     setSubidas((s) => s.map((x) => (x.id === id ? { ...x, ...cambio } : x)))
@@ -106,14 +117,8 @@ export function CargaArchivos({
   async function desdeOtraPagina(direccion: string) {
     try {
       await subir(await traerImagen(direccion))
-    } catch (e) {
-      const nombre = direccion.startsWith('data:')
-        ? 'Imagen'
-        : direccion.split('/').pop() || 'Imagen'
-      setSubidas((s) => [
-        ...s,
-        { id: crypto.randomUUID(), nombre, bytes: 0, porcentaje: 0, error: (e as Error).message },
-      ])
+    } catch {
+      setAvisoCopia((n) => n + 1)
     }
   }
 
@@ -189,6 +194,18 @@ export function CargaArchivos({
           </small>
           {campoArchivo}
         </div>
+      )}
+
+      {avisoCopia > 0 && (
+        <Alert
+          key={avisoCopia}
+          type="warning"
+          title={NO_SE_PUDO_TRAER}
+          duracion={AVISO_MS}
+          onCerrar={() => setAvisoCopia(0)}
+        >
+          {COMO_TRAERLA}
+        </Alert>
       )}
 
       {subidas.map((s) => (

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
 import { describe, expect, it, vi } from 'vitest'
@@ -78,14 +78,30 @@ describe('CargaArchivos', () => {
     descarga.mockRestore()
   })
 
-  it('si la otra página no deja copiar la imagen, dice qué hacer', async () => {
-    abrir()
+  it('si la otra página no deja copiar la imagen, avisa una sola vez y el aviso se quita solo', async () => {
+    abrir(vi.fn(), { multiple: true })
+    vi.useFakeTimers()
     const descarga = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('CORS'))
-    fireEvent.drop(screen.getByText(/Arrastra el archivo/).parentElement as HTMLElement, {
-      dataTransfer: soltado({ 'text/uri-list': 'https://ejemplo.test/salon.png' }),
-    })
-    expect(await screen.findByRole('alert')).toHaveTextContent(NO_SE_PUDO_TRAER)
-    descarga.mockRestore()
+    try {
+      fireEvent.drop(screen.getByText(/Arrastra tus archivos/).parentElement as HTMLElement, {
+        dataTransfer: soltado({
+          'text/uri-list': 'https://ejemplo.test/salon.png\nhttps://ejemplo.test/jardin.png',
+        }),
+      })
+      await act(() => vi.advanceTimersByTimeAsync(100))
+      expect(screen.getAllByText(NO_SE_PUDO_TRAER)).toHaveLength(1)
+      expect(screen.getByRole('status')).toHaveTextContent('Guárdala en tu equipo')
+      expect(screen.queryByRole('button', { name: 'Quitar' })).not.toBeInTheDocument()
+
+      await act(() => vi.advanceTimersByTimeAsync(7000))
+      expect(screen.getByText(NO_SE_PUDO_TRAER)).toBeInTheDocument()
+      await act(() => vi.advanceTimersByTimeAsync(1000))
+      await act(() => vi.advanceTimersByTimeAsync(500))
+      expect(screen.queryByText(NO_SE_PUDO_TRAER)).not.toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+      descarga.mockRestore()
+    }
   })
 })
 
