@@ -238,6 +238,28 @@
   }
 }
 
+/* Con sesión: submenú de la campana, en el mismo lugar que el menú de cuenta. */
+.campana {
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+}
+
+.menuAvisos {
+  position: absolute;
+  top: calc(100% + 1px);
+  right: 40px;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  width: 360px;
+  max-width: calc(100vw - 32px);
+  padding: var(--espacio-2);
+  background: var(--color-blanco);
+  border-radius: var(--radio-tarjeta);
+  box-shadow: var(--sombra-flotante);
+}
+
 /* Con sesión: menú de cuenta. */
 .boton {
   padding: 0;
@@ -357,7 +379,8 @@
 }
 
 @media (max-width: 899px) {
-  .menuCuenta {
+  .menuCuenta,
+  .menuAvisos {
     right: var(--espacio-4);
   }
 }

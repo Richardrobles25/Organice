@@ -87,3 +87,102 @@
     display: none;
   }
 }
+
+/* Submenú de la campana. */
+.menuCab {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 12px 12px 8px;
+}
+
+.menuCab strong {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.menuCab button {
+  padding: 0;
+  background: none;
+  border: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-secundario);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.menuVacio {
+  padding: 12px;
+  font-size: 14px;
+  color: var(--color-atenuado);
+}
+
+.menuLista {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: min(420px, 60vh);
+  padding: 0;
+  margin: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.menuLista a {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px;
+  border-radius: var(--radio-campo);
+  color: var(--color-tinta);
+  text-decoration: none;
+}
+
+.menuLista a:hover {
+  background: var(--color-fondo-claro);
+}
+
+/* Las nuevas van sobre beige. */
+.menuLista li[data-nueva] a {
+  background: var(--color-beige);
+}
+
+.menuLista strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.menuLista span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
+.menuLista small {
+  font-size: 12px;
+  color: var(--color-secundario);
+}
+
+.menuLista b {
+  font-weight: 600;
+}
+
+.menuTodas {
+  padding: 12px;
+  margin-top: 4px;
+  border-top: 1px solid var(--color-borde);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-tinta);
+  text-align: center;
+  text-decoration: none;
+}
+
+.menuTodas:hover {
+  text-decoration: underline;
+}

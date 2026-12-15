@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import logo from '../assets/img/logo-tinta.png'
 import partyHat from '../assets/icons/gorro.svg'
+import { Campana } from './Campana'
 import { Icon } from './Icon'
 import { inicial } from '../lib/inicial'
 import { PerfilCelular } from './PerfilCelular'
@@ -275,20 +276,7 @@ export function AppHeader({
                 Hazte proveedor
               </a>
             )}
-            <a
-              className={styles.round}
-              href={notificationsHref}
-              aria-label={
-                notifications ? `Notificaciones: ${notifications} sin leer` : 'Notificaciones'
-              }
-            >
-              <Icon name="bell" />
-              {!!notifications && (
-                <span className={`${styles.count} ${styles.corner}`} aria-hidden="true">
-                  {notifications}
-                </span>
-              )}
-            </a>
+            <Campana href={notificationsHref} cuantas={notifications} />
             <a
               className={styles.round}
               href={searchHref}

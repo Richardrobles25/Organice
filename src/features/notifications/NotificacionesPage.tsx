@@ -1,12 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useContext, useEffect, useState } from 'react'
 import { Link, Navigate } from 'react-router'
 import { useAuth } from '@/features/auth'
 import { AppHeader } from '@/shared/components'
 import { formatDateTime } from '@/shared/lib/formato'
+import { AvisarCambio } from './cambio'
+import { presentar, type Notificacion } from './textos'
 import s from './Notificaciones.module.css'
 
-// Notificaciones de la cuenta. Por ahora llegan los avisos de ORGANICE (pieza 1.11 · avisos
-// masivos); los de reservas y mensajes se agregan con sus bloques. Al abrir la página se marcan como
+// Notificaciones de la cuenta: avisos de ORGANICE, del negocio y de las reservas. Al abrir la página se marcan como
 // leídas.
 
 const NAVEGACION = [
@@ -16,17 +17,10 @@ const NAVEGACION = [
   { label: 'Mensajes', href: '/mensajes' },
 ]
 
-type Notificacion = {
-  id: string
-  type: string
-  data: { titulo?: string; texto?: string; enlace?: string | null }
-  read_at: string | null
-  created_at: string
-}
-
 export function NotificacionesPage() {
   const { client, session, loading } = useAuth()
   const [lista, setLista] = useState<Notificacion[]>()
+  const avisarCambio = useContext(AvisarCambio)
   const cuenta = session?.user.id
 
   useEffect(() => {
@@ -48,11 +42,12 @@ export function NotificacionesPage() {
             .update({ read_at: new Date().toISOString() })
             .eq('user_id', cuenta)
             .is('read_at', null)
+            .then(() => avisarCambio())
       })
     return () => {
       vigente = false
     }
-  }, [client, cuenta])
+  }, [client, cuenta, avisarCambio])
 
   if (!loading && !session)
     return <Navigate to="/iniciar-sesion" replace state={{ desde: '/notificaciones' }} />
@@ -73,21 +68,22 @@ export function NotificacionesPage() {
           <p className={s.atenuado}>No tienes notificaciones.</p>
         ) : (
           <ul className={s.lista}>
-            {lista.map((n) => (
-              <li key={n.id} className={s.item} data-nueva={!n.read_at}>
-                <div className={s.cab}>
-                  <strong>
-                    {n.type === 'aviso' ? (n.data.titulo ?? 'Aviso de ORGANICE') : 'Notificación'}
-                  </strong>
-                  <small>
-                    {!n.read_at && <span className={s.nueva}>Nueva · </span>}
-                    {formatDateTime(n.created_at)}
-                  </small>
-                </div>
-                {n.data.texto && <p>{n.data.texto}</p>}
-                {n.data.enlace && <Link to={n.data.enlace}>Ver más</Link>}
-              </li>
-            ))}
+            {lista.map((n) => {
+              const { titulo, texto, enlace } = presentar(n)
+              return (
+                <li key={n.id} className={s.item} data-nueva={!n.read_at}>
+                  <div className={s.cab}>
+                    <strong>{titulo}</strong>
+                    <small>
+                      {!n.read_at && <span className={s.nueva}>Nueva · </span>}
+                      {formatDateTime(n.created_at)}
+                    </small>
+                  </div>
+                  {texto && <p>{texto}</p>}
+                  {enlace && <Link to={enlace}>Ver más</Link>}
+                </li>
+              )
+            })}
           </ul>
         )}
       </main>
