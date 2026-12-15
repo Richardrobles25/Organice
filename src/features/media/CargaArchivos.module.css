@@ -91,3 +91,13 @@
   font-size: 13px;
   color: var(--color-tinta);
 }
+
+/* Aviso temporal en el beige de la marca, en lugar del amarillo de las advertencias. */
+.aviso {
+  --color-parcial: var(--color-blanco); /* círculo del "!" */
+}
+
+.aviso > [role='status'] {
+  background: var(--color-beige);
+  border-color: var(--color-beige);
+}

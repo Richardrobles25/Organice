@@ -197,15 +197,16 @@ export function CargaArchivos({
       )}
 
       {avisoCopia > 0 && (
-        <Alert
-          key={avisoCopia}
-          type="warning"
-          title={NO_SE_PUDO_TRAER}
-          duracion={AVISO_MS}
-          onCerrar={() => setAvisoCopia(0)}
-        >
-          {COMO_TRAERLA}
-        </Alert>
+        <div key={avisoCopia} className={styles.aviso}>
+          <Alert
+            type="warning"
+            title={NO_SE_PUDO_TRAER}
+            duracion={AVISO_MS}
+            onCerrar={() => setAvisoCopia(0)}
+          >
+            {COMO_TRAERLA}
+          </Alert>
+        </div>
       )}
 
       {subidas.map((s) => (
