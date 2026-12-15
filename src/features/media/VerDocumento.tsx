@@ -56,7 +56,6 @@ function Ventana({
   const { client } = useAuth()
   const [archivo, setArchivo] = useState<Archivo>()
   const [error, setError] = useState<string>()
-  const [ampliada, setAmpliada] = useState(false)
   const cerrar = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
@@ -110,23 +109,12 @@ function Ventana({
           {titulo}
           {nombre && ` · ${nombre}`}
         </span>
-        <span className={s.botones}>
-          {archivo && !archivo.pdf && (
-            <button type="button" className={s.cerrar} onClick={() => setAmpliada((x) => !x)}>
-              {ampliada ? 'Ajustar' : 'Ampliar'}
-            </button>
-          )}
-          <button ref={cerrar} type="button" className={s.cerrar} onClick={alCerrar}>
-            Cerrar
-          </button>
-        </span>
+        <button ref={cerrar} type="button" className={s.cerrar} onClick={alCerrar}>
+          Cerrar
+        </button>
       </div>
       <div className={s.escenario}>
-        <div
-          className={s.documento}
-          data-ampliada={ampliada || undefined}
-          onClick={(e) => e.target === e.currentTarget && alCerrar()}
-        >
+        <div className={s.documento} onClick={(e) => e.target === e.currentTarget && alCerrar()}>
           {error ? (
             <p role="alert">{error}</p>
           ) : !archivo ? (

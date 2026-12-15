@@ -21,6 +21,7 @@
 }
 
 .cerrar {
+  flex-shrink: 0;
   height: 38px;
   padding: 0 16px;
   background: rgb(255 255 255 / 12%);
@@ -60,16 +61,10 @@
 /* Documento (VerDocumento): imagen o PDF. */
 .titulo {
   min-width: 0;
+  margin-right: 12px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.botones {
-  display: flex;
-  flex-shrink: 0;
-  gap: 8px;
-  margin-left: 12px;
 }
 
 .documento {
@@ -77,23 +72,11 @@
   inset: 0;
   display: grid;
   place-items: center;
-  overflow: auto;
 }
 
 .documento > .foto {
   position: absolute;
   inset: 0;
-}
-
-/* Desde la esquina: centrada, la orilla izquierda quedaría fuera del desplazamiento. */
-.documento[data-ampliada] {
-  place-items: start;
-}
-
-.documento[data-ampliada] > .foto {
-  position: static;
-  width: 200%;
-  height: auto;
 }
 
 .documento iframe {
