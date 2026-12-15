@@ -36,6 +36,12 @@ p {
   line-height: 1.2;
 }
 
+/* Los enlaces toman el color de su texto: sin esto, el navegador los pinta de azul, y de morado los
+   ya visitados. Los que llevan color propio lo conservan. */
+a {
+  color: inherit;
+}
+
 button,
 input {
   font: inherit;
