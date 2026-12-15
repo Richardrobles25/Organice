@@ -59,10 +59,11 @@ import {
   type Direccion,
   type Excepcion,
   type ServicioEnEdicion,
-  CAMPO_HORAS,
+  campoHoras,
   saldoValido,
   textoHoras,
 } from './servicio'
+import { SeccionHorarios } from './SeccionHorarios'
 import { ESTADOS } from '../registro/ubicacion'
 import styles from './Catalogo.module.css'
 import e from './EditarServicio.module.css'
@@ -905,15 +906,21 @@ export function SeccionPrecios({
   s,
   cambiar,
   servicio,
+  negocio,
+  alEditarHorario,
 }: {
   s: ServicioEnEdicion
   cambiar: Cambiar
+  negocio: string
+  /** Avisa si hay un horario abierto sin guardar. */
+  alEditarHorario?: (abierto: boolean) => void
   /** Para armar paquetes con los demás servicios del negocio. */
   servicio?: string
 }) {
   /** Mientras se escribe en pesos, ese texto manda; al salir, se vuelve a calcular del porcentaje. */
   const [montoEscrito, setMontoEscrito] = useState<string | null>(null)
   const cuotas = useCuotas()
+  const horas = campoHoras(s)
   const tarifas = tarifasDe(s)
   const base = precioBase(tarifas)
   const pctNum = Number(s.pct)
@@ -946,9 +953,9 @@ export function SeccionPrecios({
               ))}
             </select>
           </label>
-          {CAMPO_HORAS[s.unidad] && (
+          {horas && (
             <TextField
-              label={CAMPO_HORAS[s.unidad]!}
+              label={horas}
               inputMode="decimal"
               value={s.duracion}
               trailing={<span className={e.sufijo}>horas</span>}
@@ -968,6 +975,15 @@ export function SeccionPrecios({
           />
           <TeQueda monto={s.normal} cuotas={cuotas} />
         </div>
+
+        {s.tipo === 'principal' && (
+          <SeccionHorarios
+            negocio={negocio}
+            salon={s.categoria === 'salones'}
+            unidad={s.unidad}
+            alEditar={alEditarHorario}
+          />
+        )}
 
         <div className={e.excepciones}>
           <h3>Excepciones</h3>
