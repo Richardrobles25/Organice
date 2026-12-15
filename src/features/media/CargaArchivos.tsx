@@ -30,6 +30,12 @@ type Props = {
   compacto?: boolean
   /** Con `compacto`: la imagen actual (logo, portada). Sobre ella también se pueden soltar archivos. */
   vista?: ReactNode
+  /** Con `vista`: qué hacer, arriba del botón ("Arrastra tu logo aquí…"). */
+  ayuda?: ReactNode
+  /** Con `vista`: otra acción junto al botón ("Quitar logo"). */
+  accion?: ReactNode
+  /** Texto de la zona para arrastrar, si el de siempre no dice qué imagen va ahí. */
+  textoZona?: string
   /** Con `compacto`: acomodo de la vista y el botón. */
   className?: string
   /** Cuántos archivos caben todavía (galería con máximo); los demás no se suben y se avisa. */
@@ -56,6 +62,9 @@ export function CargaArchivos({
   disabled = false,
   compacto = false,
   vista,
+  ayuda,
+  accion,
+  textoZona,
   className,
   restantes = Infinity,
 }: Props) {
@@ -163,6 +172,12 @@ export function CargaArchivos({
     />
   )
 
+  const botonCompacto = (
+    <Button variant="secondary" disabled={disabled} onClick={() => entrada.current?.click()}>
+      {textoBoton}
+    </Button>
+  )
+
   return (
     <div className={styles.carga}>
       {compacto ? (
@@ -171,9 +186,17 @@ export function CargaArchivos({
           {...(vista ? zonaParaSoltar : undefined)}
         >
           {vista}
-          <Button variant="secondary" disabled={disabled} onClick={() => entrada.current?.click()}>
-            {textoBoton}
-          </Button>
+          {vista ? (
+            <div className={styles.controles}>
+              {ayuda && <p>{ayuda}</p>}
+              <div className={styles.botones}>
+                {botonCompacto}
+                {accion}
+              </div>
+            </div>
+          ) : (
+            botonCompacto
+          )}
           {campoArchivo}
         </div>
       ) : (
@@ -192,9 +215,11 @@ export function CargaArchivos({
             <path d="M12 16V4M7 9l5-5 5 5M5 20h14" />
           </svg>
           <p>
-            {multiple
-              ? 'Arrastra tus archivos aquí o elígelos desde tu equipo. También puedes arrastrar fotos desde otra página.'
-              : 'Arrastra el archivo aquí o elígelo desde tu equipo'}
+            {textoZona
+              ? textoZona
+              : multiple
+                ? 'Arrastra tus archivos aquí o elígelos desde tu equipo. También puedes arrastrar fotos desde otra página.'
+                : 'Arrastra el archivo aquí o elígelo desde tu equipo'}
           </p>
           <Button disabled={disabled} onClick={() => entrada.current?.click()}>
             {textoBoton}

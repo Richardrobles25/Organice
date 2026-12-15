@@ -9,7 +9,14 @@ import { leerTelefono, numeroCompleto } from '@/shared/lib/telefono'
 import { leerCatalogo, type Servicio } from '../catalogo/api'
 import { MarcoProveedor } from '../inicio/MarcoProveedor'
 import type { MiNegocio } from '../registro/api'
-import { guardarPerfil, leerPerfil, ponerImagen, type ImagenNegocio, type Perfil } from './api'
+import {
+  guardarPerfil,
+  leerPerfil,
+  ponerImagen,
+  quitarImagen,
+  type ImagenNegocio,
+  type Perfil,
+} from './api'
 import n from './Negocio.module.css'
 import styles from '../catalogo/Catalogo.module.css'
 import e from '../catalogo/EditarServicio.module.css'
@@ -28,6 +35,8 @@ export function PestanasMiNegocio() {
     </nav>
   )
 }
+
+type Seccion = 'logo' | 'portada'
 
 let avisos = 0
 const nuevaClave = () => ++avisos
@@ -48,7 +57,12 @@ function PerfilNegocio({ negocio }: { negocio: MiNegocio }) {
   const [portada, setPortada] = useState<ImagenNegocio | null>(null)
   const [servicios, setServicios] = useState<Servicio[]>([])
   const [guardando, setGuardando] = useState(false)
-  const [aviso, setAviso] = useState<{ tipo: 'error' | 'success'; texto: string; clave: number }>()
+  const [aviso, setAviso] = useState<{
+    tipo: 'error' | 'success'
+    texto: string
+    clave: number
+    deshacer?: () => void
+  }>()
 
   useEffect(() => {
     let vigente = true
@@ -92,15 +106,34 @@ function PerfilNegocio({ negocio }: { negocio: MiNegocio }) {
     }
   }
 
-  async function imagen(seccion: 'logo' | 'portada', ruta: string) {
-    const url = urlPublica(client, ruta)
+  const mostrar = (seccion: Seccion, img: ImagenNegocio | null) =>
+    seccion === 'logo' ? setLogo(img) : setPortada(img)
+
+  async function imagen(seccion: Seccion, img: ImagenNegocio) {
     try {
-      await ponerImagen(client, negocio.id, seccion, url)
-      const nueva = { id: ruta, url }
-      if (seccion === 'logo') setLogo(nueva)
-      else setPortada(nueva)
+      await ponerImagen(client, negocio.id, seccion, img.url)
+      mostrar(seccion, img)
+      // El "Deshacer" de una imagen anterior ya no aplica.
+      setAviso(undefined)
     } catch {
       setAviso({ tipo: 'error', texto: 'No pudimos guardar la imagen.', clave: nuevaClave() })
+    }
+  }
+  const subida = (seccion: Seccion) => (ruta: string) =>
+    void imagen(seccion, { id: ruta, url: urlPublica(client, ruta) })
+
+  async function quitar(seccion: Seccion, img: ImagenNegocio) {
+    try {
+      await quitarImagen(client, negocio.id, seccion)
+      mostrar(seccion, null)
+      setAviso({
+        tipo: 'success',
+        texto: seccion === 'logo' ? 'Quitamos tu logo.' : 'Quitamos tu portada.',
+        clave: nuevaClave(),
+        deshacer: () => void imagen(seccion, img),
+      })
+    } catch {
+      setAviso({ tipo: 'error', texto: 'No pudimos quitar la imagen.', clave: nuevaClave() })
     }
   }
 
@@ -139,9 +172,15 @@ function PerfilNegocio({ negocio }: { negocio: MiNegocio }) {
           key={aviso.clave}
           type={aviso.tipo}
           title={aviso.texto}
-          duracion={aviso.tipo === 'success' ? 4000 : undefined}
+          duracion={aviso.deshacer ? 10000 : aviso.tipo === 'success' ? 4000 : undefined}
           onCerrar={aviso.tipo === 'success' ? () => setAviso(undefined) : undefined}
-        />
+        >
+          {aviso.deshacer && (
+            <button type="button" className={n.enlace} onClick={aviso.deshacer}>
+              Deshacer
+            </button>
+          )}
+        </Alert>
       )}
 
       <div className={e.columnas}>
@@ -156,30 +195,70 @@ function PerfilNegocio({ negocio }: { negocio: MiNegocio }) {
               compacto
               className={n.identidad}
               vista={
-                <div className={n.logo}>
+                <div className={n.logo} data-vacio={!logo || undefined}>
                   {logo ? <img src={fotoChica(logo.url)} alt="Logo" /> : <span>Logo</span>}
                 </div>
               }
-              textoBoton={logo ? 'Cambiar logo' : 'Subir logo'}
-              onSubido={(ruta) => void imagen('logo', ruta)}
-            />
-            <CargaArchivos
-              cubeta="publico"
-              carpeta={`proveedores/${negocio.id}/perfil`}
-              tipo="foto"
-              compacto
-              className={n.cargaPortada}
-              vista={
-                <div className={n.portada}>
-                  {portada ? <img src={portada.url} alt="Portada" /> : <span>Foto de portada</span>}
-                </div>
+              ayuda={
+                logo
+                  ? 'Arrastra otra imagen al círculo para cambiar tu logo.'
+                  : 'Arrastra tu logo al círculo o elígelo desde tu equipo.'
               }
-              textoBoton={portada ? 'Cambiar portada' : 'Subir portada'}
-              onSubido={(ruta) => void imagen('portada', ruta)}
+              textoBoton={logo ? 'Cambiar logo' : 'Subir logo'}
+              accion={
+                logo && (
+                  <button
+                    type="button"
+                    className={n.enlace}
+                    onClick={() => void quitar('logo', logo)}
+                  >
+                    Quitar logo
+                  </button>
+                )
+              }
+              onSubido={subida('logo')}
             />
+            {portada ? (
+              <CargaArchivos
+                key="con-portada"
+                cubeta="publico"
+                carpeta={`proveedores/${negocio.id}/perfil`}
+                tipo="foto"
+                compacto
+                className={n.cargaPortada}
+                vista={
+                  <div className={n.portada}>
+                    <img src={portada.url} alt="Portada" />
+                  </div>
+                }
+                ayuda="Arrastra otra imagen sobre la foto para cambiar tu portada."
+                textoBoton="Cambiar portada"
+                accion={
+                  <button
+                    type="button"
+                    className={n.enlace}
+                    onClick={() => void quitar('portada', portada)}
+                  >
+                    Quitar portada
+                  </button>
+                }
+                onSubido={subida('portada')}
+              />
+            ) : (
+              <CargaArchivos
+                key="sin-portada"
+                cubeta="publico"
+                carpeta={`proveedores/${negocio.id}/perfil`}
+                tipo="foto"
+                textoZona="Arrastra aquí tu foto de portada o elígela desde tu equipo"
+                textoBoton="Subir portada"
+                onSubido={subida('portada')}
+              />
+            )}
             <p className={n.nota}>
-              Arrastra cada imagen a su lugar o elígela desde tu equipo. JPG, PNG o WebP, hasta 10
-              MB. También puedes elegir una foto de tus servicios como portada en la Galería.
+              {portada && 'Las imágenes pueden ser JPG, PNG o WebP, hasta 10 MB. '}También puedes
+              usar como portada una foto de tus servicios desde la{' '}
+              <Link to="/proveedor/negocio/galeria">Galería</Link>.
             </p>
             <TextField
               label="Nombre del negocio"

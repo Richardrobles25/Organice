@@ -25,6 +25,42 @@
   color: var(--color-atenuado);
 }
 
+.logo[data-vacio] {
+  background: none;
+  border: 1.5px dashed var(--color-no-disponible);
+}
+
+/* Al arrastrar un archivo encima, la imagen dice dónde soltarlo. */
+.logo,
+.portada {
+  position: relative;
+}
+
+[data-encima] > .logo::after,
+[data-encima] > .portada::after {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  background: rgb(23 24 26 / 70%);
+  font-weight: 600;
+  color: var(--color-blanco);
+  content: 'Suelta aquí';
+}
+
+.enlace {
+  padding: 8px 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-tinta);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
 .logo img,
 .portada img {
   width: 100%;

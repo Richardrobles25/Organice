@@ -129,6 +129,24 @@ export async function ponerImagen(
   if (error) throw error
 }
 
+/**
+ * Quita el logo o la portada. El archivo se queda: la portada puede ser la foto de un servicio, y así
+ * se puede deshacer.
+ */
+export async function quitarImagen(
+  client: SupabaseClient,
+  negocio: string,
+  seccion: 'logo' | 'portada',
+) {
+  const { error } = await client
+    .from('media')
+    .delete()
+    .eq('provider_id', negocio)
+    .is('service_id', null)
+    .eq('section', seccion)
+  if (error) throw error
+}
+
 export const urlDe = urlPublica
 
 // ============================================================ galería (fotos de los servicios)
