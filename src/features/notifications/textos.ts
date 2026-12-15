@@ -1,8 +1,11 @@
+import { formatDate, todayIn } from '@/shared/lib/formato'
+
 // Qué dice y a dónde lleva cada notificación según su tipo. Los tipos los escribe la base
 // (`private.avisar` y las funciones de administración).
 
 export type Notificacion = {
   id: string
+  category: 'reservas' | 'mensajes' | 'promociones' | 'sistema'
   type: string
   data: Record<string, unknown>
   read_at: string | null
@@ -10,6 +13,18 @@ export type Notificacion = {
 }
 
 type Presentacion = { titulo: string; texto?: string; enlace?: string }
+
+/** `hace 2 h`, `ayer`, `hace 2 días`; después de una semana, la fecha. */
+export function hace(cuando: string, ahora = new Date()): string {
+  const fecha = new Date(cuando)
+  const minutos = Math.floor((ahora.getTime() - fecha.getTime()) / 60_000)
+  const dias = Math.round((Date.parse(todayIn({}, ahora)) - Date.parse(todayIn({}, fecha))) / 864e5)
+  if (minutos < 1) return 'ahora'
+  if (minutos < 60) return `hace ${minutos} min`
+  if (dias < 1) return `hace ${Math.floor(minutos / 60)} h`
+  if (dias === 1) return 'ayer'
+  return dias < 7 ? `hace ${dias} días` : formatDate(fecha)
+}
 
 export function presentar({ type, data }: Pick<Notificacion, 'type' | 'data'>): Presentacion {
   const dato = (clave: string) =>

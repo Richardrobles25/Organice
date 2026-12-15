@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { AuthProvider } from '@/features/auth'
 import { AppHeader } from '@/shared/components'
 import { ProveedorNotificaciones } from './ProveedorNotificaciones'
-import { presentar, type Notificacion } from './textos'
+import { hace, presentar, type Notificacion } from './textos'
 
 // RF-048 · Contador y submenú de la campana, con un Supabase falso que recuerda lo leído.
 
@@ -14,6 +14,7 @@ const SESION = { user: { id: 'u1', user_metadata: {} } } as unknown as Session
 
 const aprobado = (): Notificacion => ({
   id: 'n1',
+  category: 'sistema',
   type: 'negocio_aprobado',
   data: { negocio: 'Eventos Ricardo', enlace: '/proveedor/bienvenida' },
   read_at: null,
@@ -83,11 +84,24 @@ describe('Campana de notificaciones', () => {
     await waitFor(() => expect(filas[0].read_at).not.toBeNull())
   })
 
-  it('"Marcar como leídas" quita el contador', async () => {
+  it('"Marcar todas como leídas" quita el contador', async () => {
     abrir([aprobado(), { ...aprobado(), id: 'n2' }])
     await userEvent.click(await screen.findByRole('button', { name: 'Notificaciones: 2 sin leer' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Marcar como leídas' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Marcar todas como leídas' }))
     expect(await screen.findByRole('button', { name: 'Notificaciones' })).toBeInTheDocument()
+  })
+
+  it('las pestañas filtran por categoría', async () => {
+    abrir([
+      aprobado(),
+      { ...aprobado(), id: 'n2', category: 'reservas', type: 'reserva_nueva', data: {} },
+    ])
+    await userEvent.click(await screen.findByRole('button', { name: 'Notificaciones: 2 sin leer' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Reservas' }))
+    expect(screen.getByText('Tienes una reserva nueva')).toBeInTheDocument()
+    expect(screen.queryByText('Tu negocio fue aprobado')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Mensajes' }))
+    expect(screen.getByText('No tienes notificaciones de mensajes.')).toBeInTheDocument()
   })
 
   it('se cierra con Escape y, sin notificaciones, lo dice', async () => {
@@ -114,5 +128,17 @@ describe('presentar', () => {
   it('un tipo desconocido usa el título que trae', () => {
     expect(presentar({ type: 'otro', data: { titulo: 'Hola' } }).titulo).toBe('Hola')
     expect(presentar({ type: 'otro', data: {} }).titulo).toBe('Aviso de ORGANICE')
+  })
+})
+
+describe('hace', () => {
+  it('cuenta los días del calendario de Tepic y después de una semana da la fecha', () => {
+    const ahora = new Date('2026-12-15T22:00:00Z') // 15:00 en Tepic
+    expect(hace('2026-12-15T21:59:40Z', ahora)).toBe('ahora')
+    expect(hace('2026-12-15T21:15:00Z', ahora)).toBe('hace 45 min')
+    expect(hace('2026-12-15T20:00:00Z', ahora)).toBe('hace 2 h')
+    expect(hace('2026-12-15T05:00:00Z', ahora)).toBe('ayer')
+    expect(hace('2026-12-13T20:00:00Z', ahora)).toBe('hace 2 días')
+    expect(hace('2026-12-01T20:00:00Z', ahora)).toBe('01/12/2026')
   })
 })

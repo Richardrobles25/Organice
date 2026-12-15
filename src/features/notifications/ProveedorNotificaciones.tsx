@@ -2,15 +2,15 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { Link } from 'react-router'
 import { useAuth } from '@/features/auth'
 import { CampanaContext, type DatosCampana } from '@/shared/components'
-import { formatDateTime } from '@/shared/lib/formato'
 import { AvisarCambio } from './cambio'
-import { presentar, type Notificacion } from './textos'
+import { ListaNotificaciones } from './ListaNotificaciones'
+import type { Notificacion } from './textos'
 import s from './Notificaciones.module.css'
 
 // RF-048 · Contador y submenú de la campana para toda la app. Se actualiza al entrar, al volver a la
 // pestaña, al abrir el submenú y cada minuto; el tiempo real llega con el bloque B4.
 
-const CUANTAS = 6
+const CUANTAS = 50
 const CADA_MS = 60_000
 
 type Estado = { cuenta: string; lista: Notificacion[]; sinLeer: number }
@@ -27,7 +27,7 @@ export function ProveedorNotificaciones({ children }: { children: ReactNode }) {
     const [ultimas, pendientes] = await Promise.all([
       client
         .from('notifications')
-        .select('id, type, data, read_at, created_at')
+        .select('id, category, type, data, read_at, created_at')
         .eq('user_id', cuenta)
         .order('created_at', { ascending: false })
         .limit(CUANTAS),
@@ -84,44 +84,26 @@ export function ProveedorNotificaciones({ children }: { children: ReactNode }) {
             <strong>Notificaciones</strong>
             {!!estado?.sinLeer && (
               <button type="button" onClick={() => void marcar()}>
-                Marcar como leídas
+                Marcar todas como leídas
               </button>
             )}
           </div>
-          {!estado ? (
-            <p className={s.menuVacio} aria-busy="true">
-              Cargando…
-            </p>
-          ) : estado.lista.length === 0 ? (
-            <p className={s.menuVacio}>No tienes notificaciones.</p>
-          ) : (
-            <ul className={s.menuLista}>
-              {estado.lista.map((n) => {
-                const { titulo, texto, enlace } = presentar(n)
-                return (
-                  <li key={n.id} data-nueva={!n.read_at || undefined}>
-                    <Link
-                      to={enlace ?? '/notificaciones'}
-                      onClick={() => {
-                        if (!n.read_at) void marcar(n.id)
-                        cerrar()
-                      }}
-                    >
-                      <strong>{titulo}</strong>
-                      {texto && <span>{texto}</span>}
-                      <small>
-                        {!n.read_at && <b>Nueva · </b>}
-                        {formatDateTime(n.created_at)}
-                      </small>
-                    </Link>
-                  </li>
-                )
-              })}
-            </ul>
-          )}
-          <Link className={s.menuTodas} to="/notificaciones" onClick={cerrar}>
-            Ver todas
-          </Link>
+          <ListaNotificaciones
+            compacta
+            lista={estado?.lista}
+            alElegir={(n) => {
+              if (!n.read_at) void marcar(n.id)
+              cerrar()
+            }}
+          />
+          <div className={s.menuPie}>
+            <Link to="/notificaciones" onClick={cerrar}>
+              Ver todas
+            </Link>
+            <Link to="/cuenta#avisos" onClick={cerrar}>
+              Configurar notificaciones
+            </Link>
+          </div>
         </>
       ),
     }
