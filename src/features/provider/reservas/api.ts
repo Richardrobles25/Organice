@@ -136,6 +136,32 @@ export async function leerReservaProveedor(client: SupabaseClient, id: string) {
   }
 }
 
+/** Los demás proveedores de la fiesta (RF-125). Nunca trae precios ni contacto. */
+export type EquipoEvento = {
+  zona: string
+  invitados: number | null
+  /** Mi día (AAAA-MM-DD) en la hora del lugar del evento. */
+  miDia: string
+  lugar: { nombre: string; colonia: string | null; esMio: boolean; dia: string } | null
+  proveedores: {
+    id: string
+    negocio: string
+    categoria: string
+    servicio: string
+    /** AAAA-MM-DD en la hora del lugar del evento. */
+    dia: string
+    turno: string | null
+    inicio: string
+    fin: string
+  }[]
+}
+
+/** `null` si no hay otros proveedores o si el cliente no deja que se coordinen. */
+export async function leerEquipoEvento(client: SupabaseClient, id: string) {
+  const e = await rpc<EquipoEvento | null>(client, 'equipo_evento', { p_booking: id })
+  return e?.proveedores?.length ? e : null
+}
+
 /** Notas al momento; los invitados se le proponen al cliente (RF-072). */
 export async function modificarReserva(
   client: SupabaseClient,

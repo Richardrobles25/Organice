@@ -907,7 +907,7 @@ Hoy el cliente es el mensajero entre el salón, el banquete y el DJ (a qué hora
 
 - En el detalle de cada reserva, el proveedor ve a los demás proveedores de esa misma fiesta: nombre del negocio, qué hace (salón, banquete, DJ…), su turno y su horario.
 - También ve dónde es la fiesta (el salón, si ya hay uno apartado) y cuántos invitados son.
-- Botón para escribirle a cada uno por el chat de ORGANICE (RF-039).
+- Botón para escribirle a cada uno por el chat de ORGANICE (RF-039). *Se agrega con el bloque A5, cuando exista el chat.*
 - Solo aparece cuando la fiesta tiene más de un proveedor.
 
 **Etapa 2 · Chat del evento** (con el bloque A5)

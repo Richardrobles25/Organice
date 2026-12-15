@@ -699,6 +699,11 @@
   border-radius: var(--radio-tarjeta);
 }
 
+/* La primera fila, si es botón, no lleva la raya de fábrica del navegador. */
+.grupo > .filaCel:first-child {
+  border-top: 0;
+}
+
 .grupo > * + * {
   border-top: 1px solid var(--color-borde);
 }
@@ -945,4 +950,54 @@
 
 .nombre .estado {
   align-self: flex-start;
+}
+
+/* Equipo del evento (RF-125) */
+.equipo {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.equipo li {
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  padding: 12px 0;
+}
+
+.equipo li + li,
+.equipoContexto + .equipo {
+  border-top: 1px solid var(--color-borde);
+}
+
+.equipo li > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.equipo li > div:last-child {
+  flex: 0 1 auto;
+  max-width: 50%;
+  text-align: right;
+}
+
+.equipo strong {
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.equipo span {
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
+.equipoContexto {
+  padding: 14px 0;
+  font-size: 14px;
+  color: var(--color-secundario);
 }

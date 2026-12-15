@@ -347,6 +347,27 @@ export async function leerEventos(client: SupabaseClient): Promise<Evento[]> {
   }))
 }
 
+/** ¿El cliente deja que los proveedores de su fiesta se vean entre ellos? (RF-125) */
+export async function leerCoordinacion(client: SupabaseClient, evento: string): Promise<boolean> {
+  const { data, error } = await client
+    .from('events')
+    .select('providers_coordinate')
+    .eq('id', evento)
+    .single()
+  if (error) throw aError(error)
+  return data.providers_coordinate as boolean
+}
+
+export async function cambiarCoordinacion(client: SupabaseClient, evento: string, deja: boolean) {
+  const { error } = await client
+    .from('events')
+    .update({ providers_coordinate: deja })
+    .eq('id', evento)
+    .select('id')
+    .single()
+  if (error) throw aError(error)
+}
+
 export type Tarea = { id: string; title: string; essential: boolean; done_at: string | null }
 
 export async function leerTareas(client: SupabaseClient, evento: string): Promise<Tarea[]> {

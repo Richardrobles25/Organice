@@ -403,3 +403,90 @@ describe('Calificar al cliente (RF-120)', () => {
     expect(await screen.findByText('Ya calificaste a este cliente.')).toBeInTheDocument()
   })
 })
+
+describe('Equipo del evento (RF-125)', () => {
+  const EQUIPO = {
+    zona: 'America/Mazatlan',
+    invitados: 150,
+    miDia: '2027-02-14',
+    lugar: {
+      nombre: 'Quinta Los Naranjos',
+      colonia: 'Lindavista',
+      esMio: false,
+      dia: '2027-02-14',
+    },
+    proveedores: [
+      {
+        id: 'x1',
+        negocio: 'Banquetes El Fogón',
+        categoria: 'Catering',
+        servicio: 'Cena de tres tiempos',
+        dia: '2027-02-14',
+        turno: 'Noche',
+        inicio: '2027-02-15T01:00:00Z',
+        fin: '2027-02-15T06:00:00Z',
+      },
+    ],
+  }
+
+  it.each([
+    ['escritorio', false],
+    ['celular', true],
+  ])('%s: dice quién más va, a qué hora (del lugar) y dónde es', async (_, esCelular) => {
+    celular(esCelular)
+    abrir('/proveedor/reservas/r1', { reserva_proveedor: detalle(), equipo_evento: EQUIPO })
+    expect(await screen.findByRole('heading', { name: 'Equipo del evento' })).toBeInTheDocument()
+    expect(screen.getByText('Banquetes El Fogón')).toBeInTheDocument()
+    expect(screen.getByText('18:00 a 23:00')).toBeInTheDocument()
+    expect(screen.getByText(/La fiesta es en Quinta Los Naranjos, Lindavista/)).toBeInTheDocument()
+  })
+
+  it.each([
+    ['no hay otros proveedores o el cliente lo apagó', null],
+    ['la base falla', new Error('caída')],
+  ])('no aparece si %s, y la reserva se ve igual', async (_, respuesta) => {
+    celular(false)
+    const { rpc } = abrir('/proveedor/reservas/r1', {
+      reserva_proveedor: detalle(),
+      equipo_evento: respuesta,
+    })
+    expect(await screen.findByRole('heading', { name: 'Historial' })).toBeInTheDocument()
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith('equipo_evento', { p_booking: 'r1' }))
+    expect(screen.queryByText('Equipo del evento')).not.toBeInTheDocument()
+  })
+
+  it('el día solo se dice si es otro, y se compara en la hora del evento', async () => {
+    celular(false)
+    const [uno] = EQUIPO.proveedores
+    abrir('/proveedor/reservas/r1', {
+      // En la hora de mi ciudad ya es el 15, pero en el lugar de la fiesta sigue siendo el 14.
+      reserva_proveedor: detalle({ dia: '2027-02-15' }),
+      equipo_evento: {
+        ...EQUIPO,
+        lugar: { ...EQUIPO.lugar, dia: '2027-02-16' },
+        proveedores: [uno, { ...uno, id: 'x2', negocio: 'Otro día', dia: '2027-02-13' }],
+      },
+    })
+    expect(await screen.findByText('Otro día')).toBeInTheDocument()
+    expect(screen.getByText('Noche · 13/02/2027')).toBeInTheDocument()
+    expect(screen.getByText('Noche', { selector: 'span' })).toBeInTheDocument()
+    expect(screen.getByText(/Lindavista el 16\/02\/2027/)).toBeInTheDocument()
+  })
+
+  it('sin salón, sin invitados y sin turno no deja huecos ni separadores sueltos', async () => {
+    celular(true)
+    const [uno] = EQUIPO.proveedores
+    abrir('/proveedor/reservas/r1', {
+      reserva_proveedor: detalle(),
+      equipo_evento: {
+        ...EQUIPO,
+        lugar: null,
+        invitados: null,
+        proveedores: [{ ...uno, turno: null, negocio: '<b>Raro</b>' }],
+      },
+    })
+    expect(await screen.findByText('<b>Raro</b>')).toBeInTheDocument()
+    expect(screen.queryByText(/La fiesta es en/)).not.toBeInTheDocument()
+    expect(document.body.textContent).not.toMatch(/null|undefined|· ·/)
+  })
+})
