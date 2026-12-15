@@ -240,28 +240,3 @@ export async function revisarPermiso(
   })
   if (error) throw new ErrorEquipo(error.message, error.code)
 }
-
-/** Enlace de 5 minutos para abrir un documento del cubo privado (solo administración lo lee). */
-export async function enlaceDocumento(client: SupabaseClient, ruta: string): Promise<string> {
-  const { data, error } = await client.storage.from('privado').createSignedUrl(ruta, 300)
-  if (error || !data) throw new Error('No pudimos abrir el documento.')
-  return data.signedUrl
-}
-
-/** Abre un documento del cubo privado en otra pestaña (la pestaña se abre antes, para que el
- *  navegador no la bloquee). */
-export async function abrirDocumento(
-  client: SupabaseClient,
-  ruta: string,
-  alError: (texto: string) => void,
-) {
-  const ventana = window.open('', '_blank')
-  try {
-    const url = await enlaceDocumento(client, ruta)
-    if (ventana) ventana.location.href = url
-    else window.open(url, '_blank')
-  } catch (e) {
-    ventana?.close()
-    alError((e as Error).message)
-  }
-}

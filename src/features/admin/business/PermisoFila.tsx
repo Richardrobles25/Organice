@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '@/features/auth'
+import { VerDocumento } from '@/features/media'
 import { Button } from '@/shared/components'
 import { formatDate } from '@/shared/lib/formato'
-import { abrirDocumento, revisarPermiso, type PermisoAdmin } from './api'
+import { revisarPermiso, type PermisoAdmin } from './api'
 import s from './Admin.module.css'
 
 // Bloque B1 · RF-085 · Un permiso por revisar: ver el documento, aprobarlo o pedir corrección con
@@ -78,13 +79,13 @@ export function PermisoFila({
       </div>
       {p.nota && p.status === 'correcciones' && <p className={s.notaPrevia}>Nota: {p.nota}</p>}
       <div className={s.acciones}>
-        <button
-          type="button"
+        <VerDocumento
+          ruta={p.ruta}
+          titulo={p.requisito}
+          nombre={p.archivo}
+          texto="Ver documento"
           className={s.enlace}
-          onClick={() => void abrirDocumento(client, p.ruta, (t) => alAviso('error', t))}
-        >
-          Ver documento
-        </button>
+        />
         {p.status === 'en_revision' && !corrigiendo && (
           <>
             <Button variant="secondary" disabled={enviando} onClick={() => setCorrigiendo(true)}>

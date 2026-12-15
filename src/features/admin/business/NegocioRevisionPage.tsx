@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { useAuth } from '@/features/auth'
+import { VerDocumento } from '@/features/media'
 import { Alert, Button } from '@/shared/components'
 import { formatDate } from '@/shared/lib/formato'
 import { nombreCategoria } from '@/features/provider/catalogo/servicio'
 import { DOCUMENTOS } from '@/features/provider/registro/documentos'
 import {
-  abrirDocumento,
   ESTADOS,
   leerNegocioRevision,
   revisarNegocio,
@@ -196,13 +196,12 @@ function Revision({ alCambiar }: { alCambiar: () => void }) {
                         {d.nombre ?? 'Documento'} · subido el {formatDate(d.subido)}
                       </span>
                     </div>
-                    <button
-                      type="button"
+                    <VerDocumento
+                      ruta={d.ruta}
+                      titulo={info?.titulo ?? d.tipo}
+                      nombre={d.nombre}
                       className={s.enlace}
-                      onClick={() => void abrirDocumento(client, d.ruta, (t) => avisar('error', t))}
-                    >
-                      Ver
-                    </button>
+                    />
                     <div className={s.marca} role="radiogroup" aria-label={info?.titulo ?? d.tipo}>
                       {(['aprobado', 'rechazado'] as const).map((m) => (
                         <button
