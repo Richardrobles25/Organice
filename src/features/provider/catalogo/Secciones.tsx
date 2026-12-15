@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { useAuth } from '@/features/auth'
 import { CargaArchivos, VisorFotos } from '@/features/media'
 import { TextField } from '@/shared/components'
+import { fotoChica } from '@/shared/lib/archivos'
 import { formatMoney } from '@/shared/lib/formato'
 import {
   agregarFoto,
@@ -270,7 +271,7 @@ export function SeccionFotos({
                 aria-label={`Ver foto ${i + 1} en grande`}
                 onClick={() => setViendo(i)}
               >
-                <img src={f.url} alt="" />
+                <img src={fotoChica(f.url)} alt="" loading="lazy" />
               </button>
               {f.principal ? (
                 <span className={e.principalFoto}>Principal</span>
@@ -1123,7 +1124,7 @@ export function VistaCliente({
   return (
     <section className={`${e.tarjeta} ${e.vista}`}>
       {fotos[0] ? (
-        <img src={fotos[0].url} alt="" />
+        <img src={fotoChica(fotos[0].url)} alt="" />
       ) : (
         <div className={e.vistaSinFoto}>Tus fotos aparecerán aquí</div>
       )}

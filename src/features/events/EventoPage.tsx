@@ -19,6 +19,7 @@ import {
 import { Marco } from '@/features/bookings/Marco'
 import s from '@/features/bookings/Reservas.module.css'
 import { Alert, Button } from '@/shared/components'
+import { fotoChica } from '@/shared/lib/archivos'
 import { formatDate, formatMoney, todayIn } from '@/shared/lib/formato'
 
 // Bloque A2 · RF-047 · Un evento (Figma · "12 · Un evento" y "13 · Checklist"): sus reservas, cuánto
@@ -128,7 +129,7 @@ function UnEvento() {
                   return (
                     <li key={r.id} className={s.reserva}>
                       {r.foto ? (
-                        <img className={s.foto} src={r.foto} alt="" />
+                        <img className={s.foto} src={fotoChica(r.foto)} alt="" loading="lazy" />
                       ) : (
                         <span className={s.foto} />
                       )}

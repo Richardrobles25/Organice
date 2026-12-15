@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '@/features/auth'
 import { Alert } from '@/shared/components'
+import { fotoChica } from '@/shared/lib/archivos'
 import { MarcoProveedor } from '../inicio/MarcoProveedor'
 import type { MiNegocio } from '../registro/api'
 import { leerGaleria, ponerImagen, type GrupoGaleria } from './api'
@@ -119,7 +120,7 @@ function Galeria({ negocio }: { negocio: MiNegocio }) {
           <ul className={n.fotos}>
             {g.fotos.map((f) => (
               <li key={f.id}>
-                <img src={f.url} alt="" loading="lazy" />
+                <img src={fotoChica(f.url)} alt="" loading="lazy" />
                 <button type="button" onClick={() => void portada(f.url)}>
                   Usar como portada
                 </button>
