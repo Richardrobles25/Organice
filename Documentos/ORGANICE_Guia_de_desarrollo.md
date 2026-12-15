@@ -240,7 +240,7 @@ Registro de proveedor en dos niveles (propuesta del 02/12/2026): el negocio es l
 *Terminado cuando:* un proveedor se registra, lo aprueba el admin y aparece en `get_provider_public`; un servicio de salón no se publica hasta que el admin aprueba su licencia, y uno de mobiliario se publica al guardar.
 
 **B2 · Calendario** — RF-064, 065, 066, 067
-Calendario con turnos; bloqueo manual (`block_dates`); sincronización con Google Calendar y otros (iCal).
+Calendario con turnos; bloqueo manual (`block_dates`); sincronización con Google Calendar y otros (iCal). Los horarios fijos se dan de alta en el paso de precios del servicio (hechos por Ricardo, 15/12/2026); falta que, al cobrar por hora, el cliente elija la hora de inicio (RF-067), que también toca el motor de reservas (A2) y la búsqueda (A1).
 *Terminado cuando:* un evento de Google Calendar bloquea la fecha en ORGANICE.
 
 **B3 · Reservas del proveedor** — RF-069, 070, 071, 072, 044, 120, 121, 125 (etapa 1)

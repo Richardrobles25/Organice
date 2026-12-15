@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useAuth } from '@/features/auth'
 import { borrarBorrador, haceCuanto, leerBorrador, useBorradorAutomatico } from './borrador'
@@ -63,6 +63,11 @@ function Editor({ negocio }: { negocio: MiNegocio }) {
   const [estado, setEstado] = useState<EstadoServicio>('borrador')
   const [fotos, setFotos] = useState<Foto[]>([])
   const [guardando, setGuardando] = useState(false)
+  // Un horario abierto sin guardar se perdería al seguir.
+  const horarioAbierto = useRef(false)
+  const alEditarHorario = useCallback((abierto: boolean) => {
+    horarioAbierto.current = abierto
+  }, [])
   const [aviso, setAviso] = useState<{ tipo: 'error' | 'success'; texto: string; clave: number }>()
   const error = (texto: string) => setAviso({ tipo: 'error', texto, clave: nuevaClave() })
 
@@ -92,6 +97,8 @@ function Editor({ negocio }: { negocio: MiNegocio }) {
   const cambiar = (cambio: Partial<ServicioEnEdicion>) => setS((x) => (x ? { ...x, ...cambio } : x))
 
   async function guardar(publicar: boolean, servicio: ServicioEnEdicion = s!) {
+    if (horarioAbierto.current && servicio === s)
+      return error('Guarda o cancela el horario que estás escribiendo.')
     if (servicio.nombre.trim().length < 2) return error('Escribe el nombre del servicio.')
     const tarifas = tarifasDe(servicio)
     const falta = faltaEnTarifas(servicio, publicar)
@@ -235,7 +242,13 @@ function Editor({ negocio }: { negocio: MiNegocio }) {
             }}
             alError={error}
           />
-          <SeccionPrecios s={s} cambiar={cambiar} servicio={id} />
+          <SeccionPrecios
+            s={s}
+            cambiar={cambiar}
+            servicio={id}
+            negocio={negocio.id}
+            alEditarHorario={alEditarHorario}
+          />
         </div>
         <aside className={e.lateral}>
           <VistaCliente s={s} fotos={fotos} conPrecio servicio={id} />

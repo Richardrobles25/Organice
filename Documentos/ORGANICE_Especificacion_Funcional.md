@@ -291,7 +291,7 @@ Todas las funcionalidades diseñadas para las personas que buscan organizar un e
 - Calendario mensual con días marcados: verde (disponible), rojo (ocupado), amarillo (parcial), gris (no disponible).
 - Navegación entre meses.
 - Al seleccionar un día disponible, muestra horarios/turnos disponibles.
-- Salones pueden tener 2 turnos por día (matutino, vespertino/nocturno).
+- El cliente ve los turnos que dio de alta el proveedor (mañana, tarde, noche, día completo u otro), con sus horas y si están libres, y elige el que le acomode (RF-067).
 
 #### RF-022 — Video walkthrough del lugar
 
@@ -751,7 +751,7 @@ Todas las funcionalidades diseñadas para los negocios que ofrecen servicios en 
      2. *Datos* — nombre, principal o extra, capacidad, descripción y qué incluye.
      3. *Fotos* — mínimo 3, hasta 10; "Hacer principal" en cada foto o desde el visor en grande (flechas, teclado y tira de miniaturas); si se quita la principal, la siguiente toma su lugar; muestran el avance de carga y pasan por moderación.
      4. *Permisos y documentos legales* — primero la dirección del lugar por campos (calle, número exterior, interior opcional, colonia, código postal de 5 números, municipio y estado), con atajo para usar la de otro de sus servicios; para salones va un permiso por lugar y si ya hay uno aprobado para esa dirección se reutiliza. El cliente ve solo la colonia y el municipio hasta que aparta. Luego los requisitos de la categoría; los que agrega una respuesta (alcohol, pirotecnia…) aparecen al final. Si la categoría no pide permisos, este paso se salta solo.
-     5. *Precios y anticipo* — cómo cobra (por evento, persona, hora o día) y, junto a eso, las horas: por evento o por persona, las que incluye; por hora, el mínimo; por día no se piden (se guardan en `services.duration_hours`). Luego el **precio normal** (cualquier día) y las **excepciones**: nombre ("Semana Santa", "14 de febrero", "Fines de semana"), fechas del y al con "Se repite cada año" y/o días de la semana, y su precio; si dos se juntan, se cobra la más específica (la de menos días). Cada precio dice cuánto le queda al proveedor después de la comisión de su plan, y "Lo que recibirás" muestra además lo que paga el cliente (con la tarifa de servicio cuando esté activa). Después, anticipo en % o pesos enlazados.
+     5. *Precios y anticipo* — cómo cobra (por evento, persona, hora o día) y, junto a eso, las horas: por evento o por persona, las que incluye (un salón por evento no las pide: salen de sus horarios); por hora, el mínimo; por día no se piden (se guardan en `services.duration_min`). Debajo del precio normal, los horarios en que renta o trabaja (RF-067). Luego el **precio normal** (cualquier día) y las **excepciones**: nombre ("Semana Santa", "14 de febrero", "Fines de semana"), fechas del y al con "Se repite cada año" y/o días de la semana, y su precio; si dos se juntan, se cobra la más específica (la de menos días). Cada precio dice cuánto le queda al proveedor después de la comisión de su plan, y "Lo que recibirás" muestra además lo que paga el cliente (con la tarifa de servicio cuando esté activa). Después, anticipo en % o pesos enlazados.
      6. *Revisar y publicar* — resumen por paso con "Editar", casilla de confirmación y botón **"Enviar a revisión"** (si falta aprobar un permiso obligatorio) o **"Publicar"** (si no pide o ya están aprobados).
   3. Al terminar: **"¡Listo! Tu servicio está en revisión"** (o "ya está publicado"), con lo que sigue y los botones "Agregar otro servicio" y "Ver mis servicios".
   4. Un servicio ya creado se edita en **una sola página** (datos, permisos, tarifas y anticipo), sin el asistente.
@@ -819,9 +819,15 @@ Todas las funcionalidades diseñadas para los negocios que ofrecen servicios en 
 
 *Permitir 2-3 turnos diferentes en el mismo día (típico en salones).*
 
-- Configuración de turnos: matutino, vespertino, nocturno.
-- Horarios personalizables por proveedor.
-- Precios diferenciados por turno.
+- **Horarios fijos** (decisión del 15/12/2026): en el paso *Precios y anticipo*, "¿En qué horarios rentas?" ("trabajas" si no es salón), el proveedor da de alta hasta 6 horarios. Cada uno lleva:
+  - Nombre de una lista fija: **Mañana, Tarde, Noche, Día completo** u **Otro**, que él escribe. No se repiten dentro del negocio.
+  - Hora de inicio y hora de fin (por ejemplo, entrega el salón a las 15:00 y se lo regresan a las 02:00). La duración se calcula sola; si la hora de fin no va después de la de inicio, termina al día siguiente.
+- El cliente elige al apartar uno de los horarios que el proveedor dio de alta; no puede pedir otra hora.
+- Si dos horarios se enciman, al apartarse uno se cierra el otro (RF-068).
+- Los horarios son de todo el negocio. Al aprobarse nace con dos, Mañana (10:00 a 15:00) y Noche (18:00 a 01:00), que puede cambiar. Siempre queda al menos uno, y uno ya usado en una reserva no se borra, solo se le cambian las horas. Las reservas hechas conservan las suyas.
+- En un salón que cobra por evento no se piden "Horas que incluye": las dan sus horarios.
+- **Por hora, el cliente pone la hora** (decisión del 15/12/2026; pendiente de programar): el proveedor fija cuántas horas renta (por ejemplo, 8) y el cliente elige a qué hora empieza; la hora de fin se calcula sola y el proveedor se adapta a ese horario. Mientras se programa, quien cobra por hora usa también los horarios fijos y el precio se multiplica por las horas del que elija el cliente. Por definir: entre qué horas puede empezar el cliente, cuánto tiempo se deja entre un evento y otro, y si el proveedor puede limitarse a un evento al día.
+- Precios diferenciados por turno (pendiente de programar).
 
 #### RF-068 — Prevención de doble reserva
 

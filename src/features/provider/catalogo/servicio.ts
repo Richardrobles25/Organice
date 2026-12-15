@@ -238,16 +238,24 @@ export function desdeServicio(s: Servicio): ServicioEnEdicion {
  * persona son las que incluye; por hora, el mínimo que se renta; por día no se piden.
  * Se guardan en `services.duration_hours`.
  */
-export const CAMPO_HORAS: Record<Unidad, string | null> = {
+const CAMPO_HORAS: Record<Unidad, string | null> = {
   fijo: 'Horas que incluye',
   persona: 'Horas que incluye',
   hora: 'Mínimo de horas',
   dia: null,
 }
 
+/** Un salón por evento no pide horas aparte: las dan sus horarios (RF-067). */
+export const campoHoras = (s: Pick<ServicioEnEdicion, 'categoria' | 'tipo' | 'unidad'>) =>
+  s.categoria === 'salones' && s.tipo === 'principal' && s.unidad === 'fijo'
+    ? null
+    : CAMPO_HORAS[s.unidad]
+
 /** Cómo se lee la duración en la vista del cliente y en la revisión ("12 horas", "mínimo 4 horas"). */
-export function textoHoras(s: Pick<ServicioEnEdicion, 'duracion' | 'unidad'>): string | null {
-  if (!s.duracion || !CAMPO_HORAS[s.unidad]) return null
+export function textoHoras(
+  s: Pick<ServicioEnEdicion, 'duracion' | 'unidad' | 'categoria' | 'tipo'>,
+): string | null {
+  if (!s.duracion || !campoHoras(s)) return null
   const horas = `${s.duracion} ${s.duracion === '1' ? 'hora' : 'horas'}`
   return s.unidad === 'hora' ? `mínimo ${horas}` : horas
 }
@@ -264,7 +272,7 @@ export function aDatos(s: ServicioEnEdicion, publicar: boolean): DatosServicio {
     categoria: s.categoria,
     tipo: s.tipo,
     capacidadMax: s.capacidad ? Number(s.capacidad) : null,
-    duracionHoras: s.duracion && s.unidad !== 'dia' ? Number(s.duracion) : null,
+    duracionHoras: s.duracion && campoHoras(s) ? Number(s.duracion) : null,
     incluye: s.incluye,
     anticipoPct: Math.round(Number(s.pct)),
     exigeAnticipo: s.exige,
