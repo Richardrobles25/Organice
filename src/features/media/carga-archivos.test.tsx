@@ -1,12 +1,13 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
+import type { ComponentProps } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { AuthProvider } from '@/features/auth'
 import { CargaArchivos } from './CargaArchivos'
 import { imagenesArrastradas, NO_SE_PUDO_TRAER } from './arrastrarDesdeWeb'
 
-function abrir(onSubido = vi.fn(), extra: { multiple?: boolean; restantes?: number } = {}) {
+function abrir(onSubido = vi.fn(), extra: Partial<ComponentProps<typeof CargaArchivos>> = {}) {
   const client = {
     auth: {
       getSession: vi
@@ -76,6 +77,16 @@ describe('CargaArchivos', () => {
     expect(screen.getByText(/salon\.jpg/)).toBeInTheDocument()
     expect(client.storage.from).not.toHaveBeenCalled()
     descarga.mockRestore()
+  })
+
+  it('el botón compacto con vista acepta un archivo soltado sobre la imagen', async () => {
+    const { client } = abrir(vi.fn(), { compacto: true, vista: <span>Foto de portada</span> })
+    const pesada = new File([new Uint8Array(11 * 1024 * 1024)], 'portada.png', {
+      type: 'image/png',
+    })
+    fireEvent.drop(screen.getByText('Foto de portada'), { dataTransfer: { files: [pesada] } })
+    expect(await screen.findByRole('alert')).toHaveTextContent('máximo es 10 MB')
+    expect(client.storage.from).not.toHaveBeenCalled()
   })
 
   it('si la otra página no deja copiar la imagen, avisa una sola vez y el aviso se quita solo', async () => {

@@ -5,6 +5,13 @@
   align-items: center;
 }
 
+.cargaPortada {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: flex-start;
+}
+
 .logo {
   display: grid;
   place-items: center;
@@ -27,6 +34,7 @@
 
 .portada {
   display: grid;
+  width: 100%;
   place-items: center;
   height: 180px;
   overflow: hidden;

@@ -29,6 +29,18 @@
   opacity: 0.6;
 }
 
+/* Botón con su imagen (logo, portada): al arrastrar un archivo encima se marca dónde soltarlo. */
+.compacta {
+  border-radius: 16px;
+  outline: 1.5px dashed transparent;
+  outline-offset: 6px;
+  transition: outline-color var(--mov-rapido) var(--curva-suave);
+}
+
+.compacta[data-encima] {
+  outline-color: var(--color-tinta);
+}
+
 .zona small {
   font-size: 12px;
   color: var(--color-secundario);

@@ -1,4 +1,4 @@
-import { useRef, useState, type DragEvent } from 'react'
+import { useRef, useState, type DragEvent, type ReactNode } from 'react'
 import { useAuth } from '@/features/auth'
 import { Alert, Button } from '@/shared/components'
 import { ACEPTA, subirArchivo, type Cubeta, type TipoArchivo } from '@/shared/lib/archivos'
@@ -28,6 +28,10 @@ type Props = {
   disabled?: boolean
   /** Solo el botón, sin la zona para arrastrar (p. ej. "Cambiar foto" en Mi perfil). */
   compacto?: boolean
+  /** Con `compacto`: la imagen actual (logo, portada). Sobre ella también se pueden soltar archivos. */
+  vista?: ReactNode
+  /** Con `compacto`: acomodo de la vista y el botón. */
+  className?: string
   /** Cuántos archivos caben todavía (galería con máximo); los demás no se suben y se avisa. */
   restantes?: number
 }
@@ -51,6 +55,8 @@ export function CargaArchivos({
   textoBoton = 'Subir archivo',
   disabled = false,
   compacto = false,
+  vista,
+  className,
   restantes = Infinity,
 }: Props) {
   const { client } = useAuth()
@@ -132,6 +138,16 @@ export function CargaArchivos({
     for (const d of caben(direcciones)) void desdeOtraPagina(d)
   }
 
+  const zonaParaSoltar = {
+    'data-encima': encima || undefined,
+    onDragOver: (e: DragEvent) => {
+      e.preventDefault()
+      if (!disabled) setEncima(true)
+    },
+    onDragLeave: () => setEncima(false),
+    onDrop: soltar,
+  }
+
   const campoArchivo = (
     <input
       ref={entrada}
@@ -150,24 +166,18 @@ export function CargaArchivos({
   return (
     <div className={styles.carga}>
       {compacto ? (
-        <div>
+        <div
+          className={[vista && styles.compacta, className].filter(Boolean).join(' ') || undefined}
+          {...(vista ? zonaParaSoltar : undefined)}
+        >
+          {vista}
           <Button variant="secondary" disabled={disabled} onClick={() => entrada.current?.click()}>
             {textoBoton}
           </Button>
           {campoArchivo}
         </div>
       ) : (
-        <div
-          className={styles.zona}
-          data-encima={encima || undefined}
-          data-deshabilitada={disabled || undefined}
-          onDragOver={(e) => {
-            e.preventDefault()
-            setEncima(true)
-          }}
-          onDragLeave={() => setEncima(false)}
-          onDrop={soltar}
-        >
+        <div className={styles.zona} data-deshabilitada={disabled || undefined} {...zonaParaSoltar}>
           <svg
             width="22"
             height="22"

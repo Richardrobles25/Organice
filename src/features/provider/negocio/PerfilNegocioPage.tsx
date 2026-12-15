@@ -149,32 +149,37 @@ function PerfilNegocio({ negocio }: { negocio: MiNegocio }) {
           <section className={e.tarjeta}>
             <h2>Identidad</h2>
             <p className={styles.atenuado}>Lo primero que ve un cliente al encontrarte.</p>
-            <div className={n.identidad}>
-              <div className={n.logo}>
-                {logo ? <img src={fotoChica(logo.url)} alt="Logo" /> : <span>Logo</span>}
-              </div>
-              <CargaArchivos
-                cubeta="publico"
-                carpeta={`proveedores/${negocio.id}/perfil`}
-                tipo="foto"
-                compacto
-                textoBoton={logo ? 'Cambiar logo' : 'Subir logo'}
-                onSubido={(ruta) => void imagen('logo', ruta)}
-              />
-            </div>
-            <div className={n.portada}>
-              {portada ? <img src={portada.url} alt="Portada" /> : <span>Foto de portada</span>}
-            </div>
             <CargaArchivos
               cubeta="publico"
               carpeta={`proveedores/${negocio.id}/perfil`}
               tipo="foto"
               compacto
+              className={n.identidad}
+              vista={
+                <div className={n.logo}>
+                  {logo ? <img src={fotoChica(logo.url)} alt="Logo" /> : <span>Logo</span>}
+                </div>
+              }
+              textoBoton={logo ? 'Cambiar logo' : 'Subir logo'}
+              onSubido={(ruta) => void imagen('logo', ruta)}
+            />
+            <CargaArchivos
+              cubeta="publico"
+              carpeta={`proveedores/${negocio.id}/perfil`}
+              tipo="foto"
+              compacto
+              className={n.cargaPortada}
+              vista={
+                <div className={n.portada}>
+                  {portada ? <img src={portada.url} alt="Portada" /> : <span>Foto de portada</span>}
+                </div>
+              }
               textoBoton={portada ? 'Cambiar portada' : 'Subir portada'}
               onSubido={(ruta) => void imagen('portada', ruta)}
             />
             <p className={n.nota}>
-              También puedes elegir una foto de tus servicios como portada en la Galería.
+              Arrastra cada imagen a su lugar o elígela desde tu equipo. JPG, PNG o WebP, hasta 10
+              MB. También puedes elegir una foto de tus servicios como portada en la Galería.
             </p>
             <TextField
               label="Nombre del negocio"
