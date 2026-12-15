@@ -183,6 +183,14 @@ function Perfil({
     }
   }, [client, usuarioId])
 
+  // "Configurar notificaciones" de la campana (`/cuenta#avisos`) baja a los avisos al terminar de cargar.
+  const { hash } = useLocation()
+  const cargando = estado === 'cargando'
+  useEffect(() => {
+    if (cargando || hash !== '#avisos') return
+    document.getElementById('avisos')?.scrollIntoView?.({ behavior: 'instant', block: 'center' })
+  }, [cargando, hash])
+
   const sinCambios = guardado !== undefined && mismo(datos, guardado)
 
   const cambiar = (cambio: Partial<Formulario>) => {
@@ -406,7 +414,7 @@ function Perfil({
               ))}
             </fieldset>
 
-            <fieldset className={styles.avisos}>
+            <fieldset id="avisos" className={styles.avisos}>
               <legend>Cómo quieres recibir tus avisos</legend>
               {CANALES.map((c) => (
                 <Checkbox

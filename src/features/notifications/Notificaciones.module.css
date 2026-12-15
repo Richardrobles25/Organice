@@ -1,4 +1,4 @@
-/* Notificaciones de la cuenta (avisos de ORGANICE y, cuando existan, los de reservas y mensajes). */
+/* RF-048 · Notificaciones: página completa y submenú de la campana (Figma · Notificaciones). */
 .pagina {
   min-height: 100svh;
   background: var(--color-blanco);
@@ -23,67 +23,188 @@
   color: var(--color-atenuado);
 }
 
-.lista {
+.marco {
+  padding-top: 10px;
+  overflow: hidden;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-tarjeta);
+}
+
+/* Submenú */
+.menuCab {
   display: flex;
-  flex-direction: column;
-  gap: 10px;
+  gap: 12px;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 18px 20px 8px;
+}
+
+.menuCab strong {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.menuCab button {
+  padding: 0;
+  background: none;
+  border: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-tinta);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.menuPie {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 14px 20px;
+  border-top: 1px solid var(--color-borde);
+  font-size: 14px;
+}
+
+.menuPie a {
+  color: var(--color-secundario);
+  text-decoration: none;
+}
+
+.menuPie a:first-child {
+  font-weight: 600;
+  color: var(--color-tinta);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.menuPie a:hover {
+  color: var(--color-tinta);
+}
+
+/* Pestañas */
+.pestanas {
+  display: flex;
+  gap: 22px;
+  padding: 0 20px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--color-borde);
+  scrollbar-width: none;
+}
+
+.pestanas button {
+  flex-shrink: 0;
+  padding: 10px 0;
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  font-size: 14px;
+  color: var(--color-secundario);
+  cursor: pointer;
+}
+
+.pestanas button[aria-pressed='true'] {
+  border-color: var(--color-tinta);
+  font-weight: 600;
+  color: var(--color-tinta);
+}
+
+/* Lista */
+.vacio {
+  padding: 28px 20px;
+  font-size: 14px;
+  color: var(--color-atenuado);
+}
+
+.lista {
   padding: 0;
   margin: 0;
   list-style: none;
 }
 
-.item {
+.lista[data-compacta] {
+  max-height: min(440px, 100svh - 260px);
+  overflow-y: auto;
+}
+
+.lista li + li {
+  border-top: 1px solid var(--color-borde);
+}
+
+.lista li[data-nueva] {
+  background: var(--color-fondo-claro);
+}
+
+.fila {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 16px 18px;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 14px 20px;
+  color: var(--color-tinta);
+  text-decoration: none;
+}
+
+a.fila:hover strong {
+  text-decoration: underline;
+}
+
+.icono {
+  display: grid;
+  flex-shrink: 0;
+  place-content: center;
+  width: 44px;
+  height: 44px;
+  background: var(--color-blanco);
   border: 1px solid var(--color-borde);
   border-radius: 14px;
 }
 
-.item[data-nueva='true'] {
-  border-color: var(--color-tinta);
-}
-
-.cab {
+.datos {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: baseline;
-  justify-content: space-between;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
-.cab strong {
+.datos b {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--color-secundario);
+  text-transform: uppercase;
+}
+
+.datos strong {
   font-size: 15px;
   font-weight: 600;
 }
 
-.cab small {
-  font-size: 12px;
-  color: var(--color-atenuado);
-}
-
-.item p {
+.texto {
   font-size: 14px;
-  line-height: 1.5;
+  line-height: 1.45;
   color: var(--color-secundario);
   white-space: pre-wrap;
 }
 
-.item a {
-  align-self: flex-start;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--color-tinta);
+.lista[data-compacta] .texto {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
-.nueva {
+.datos time {
   font-size: 12px;
-  font-weight: 600;
+  color: var(--color-atenuado);
 }
 
 @media (max-width: 899px) {
-  .cuerpo > h1 {
+  .cuerpo h1 {
     display: none;
+  }
+
+  .pestanas {
+    gap: 18px;
   }
 }

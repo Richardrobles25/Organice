@@ -1,6 +1,7 @@
 export { Alert } from './Alert'
 export { AppHeader, type MenuProveedor, type NavLink } from './AppHeader'
 export { BottomNav, type Tab } from './BottomNav'
+export { CampanaContext, type DatosCampana } from './Campana'
 export { Button } from './Button'
 export { Calendar, type DayStatus } from './Calendar'
 export { monthWeeks, toIsoDay } from './calendar-dates'

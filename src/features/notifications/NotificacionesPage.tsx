@@ -1,13 +1,14 @@
-import { useEffect, useState } from 'react'
-import { Link, Navigate } from 'react-router'
+import { useContext, useEffect, useState } from 'react'
+import { Navigate } from 'react-router'
 import { useAuth } from '@/features/auth'
 import { AppHeader } from '@/shared/components'
-import { formatDateTime } from '@/shared/lib/formato'
+import { AvisarCambio } from './cambio'
+import { ListaNotificaciones } from './ListaNotificaciones'
+import type { Notificacion } from './textos'
 import s from './Notificaciones.module.css'
 
-// Notificaciones de la cuenta. Por ahora llegan los avisos de ORGANICE (pieza 1.11 · avisos
-// masivos); los de reservas y mensajes se agregan con sus bloques. Al abrir la página se marcan como
-// leídas.
+// Notificaciones de la cuenta: avisos de ORGANICE, del negocio y de las reservas. Al abrir la página
+// se marcan como leídas.
 
 const NAVEGACION = [
   { label: 'Explorar', href: '/' },
@@ -16,17 +17,10 @@ const NAVEGACION = [
   { label: 'Mensajes', href: '/mensajes' },
 ]
 
-type Notificacion = {
-  id: string
-  type: string
-  data: { titulo?: string; texto?: string; enlace?: string | null }
-  read_at: string | null
-  created_at: string
-}
-
 export function NotificacionesPage() {
   const { client, session, loading } = useAuth()
   const [lista, setLista] = useState<Notificacion[]>()
+  const avisarCambio = useContext(AvisarCambio)
   const cuenta = session?.user.id
 
   useEffect(() => {
@@ -34,7 +28,7 @@ export function NotificacionesPage() {
     let vigente = true
     client
       .from('notifications')
-      .select('id, type, data, read_at, created_at')
+      .select('id, category, type, data, read_at, created_at')
       .eq('user_id', cuenta)
       .order('created_at', { ascending: false })
       .limit(50)
@@ -48,11 +42,12 @@ export function NotificacionesPage() {
             .update({ read_at: new Date().toISOString() })
             .eq('user_id', cuenta)
             .is('read_at', null)
+            .then(() => avisarCambio())
       })
     return () => {
       vigente = false
     }
-  }, [client, cuenta])
+  }, [client, cuenta, avisarCambio])
 
   if (!loading && !session)
     return <Navigate to="/iniciar-sesion" replace state={{ desde: '/notificaciones' }} />
@@ -65,31 +60,9 @@ export function NotificacionesPage() {
           <h1>Notificaciones</h1>
           <p className={s.atenuado}>Avisos de ORGANICE y de tus reservas.</p>
         </div>
-        {!lista ? (
-          <p className={s.atenuado} aria-busy="true">
-            Cargando…
-          </p>
-        ) : lista.length === 0 ? (
-          <p className={s.atenuado}>No tienes notificaciones.</p>
-        ) : (
-          <ul className={s.lista}>
-            {lista.map((n) => (
-              <li key={n.id} className={s.item} data-nueva={!n.read_at}>
-                <div className={s.cab}>
-                  <strong>
-                    {n.type === 'aviso' ? (n.data.titulo ?? 'Aviso de ORGANICE') : 'Notificación'}
-                  </strong>
-                  <small>
-                    {!n.read_at && <span className={s.nueva}>Nueva · </span>}
-                    {formatDateTime(n.created_at)}
-                  </small>
-                </div>
-                {n.data.texto && <p>{n.data.texto}</p>}
-                {n.data.enlace && <Link to={n.data.enlace}>Ver más</Link>}
-              </li>
-            ))}
-          </ul>
-        )}
+        <div className={s.marco}>
+          <ListaNotificaciones lista={lista} />
+        </div>
       </main>
     </div>
   )
