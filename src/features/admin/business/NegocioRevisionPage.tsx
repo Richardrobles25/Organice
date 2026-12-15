@@ -92,11 +92,6 @@ function Revision({ alCambiar }: { alCambiar: () => void }) {
           ? 'Escribe por qué se rechaza.'
           : 'Escribe qué tiene que corregir el proveedor.',
       )
-    if (decision === 'aprobado' && porCorregir > 0)
-      return avisar(
-        'error',
-        'Hay documentos marcados "Por corregir": pide correcciones o desmárcalos.',
-      )
     setEnviando(decision)
     try {
       await revisarNegocio(client, id, decision, nota, decision === 'falta_info' ? marcas : {})
@@ -244,25 +239,27 @@ function Revision({ alCambiar }: { alCambiar: () => void }) {
                 >
                   Rechazar solicitud
                 </button>
+                {/* Con algo por corregir no se puede aprobar: queda solo "Pedir correcciones". */}
                 <Button
-                  variant="secondary"
+                  variant={porCorregir ? 'primary' : 'secondary'}
                   loading={enviando === 'falta_info'}
                   disabled={!!enviando}
                   onClick={() => void decidir('falta_info')}
                 >
                   Pedir correcciones{porCorregir ? ` (${porCorregir})` : ''}
                 </Button>
-                <Button
-                  loading={enviando === 'aprobado'}
-                  disabled={!!enviando || !n.enviado}
-                  onClick={() => void decidir('aprobado')}
-                >
-                  Aprobar negocio
-                </Button>
+                {!porCorregir && (
+                  <Button
+                    loading={enviando === 'aprobado'}
+                    disabled={!!enviando || !n.enviado}
+                    onClick={() => void decidir('aprobado')}
+                  >
+                    Aprobar negocio
+                  </Button>
+                )}
               </div>
             </section>
           )}
-          <NotasInternas entidad="provider" id={id} className={s.tarjeta} />
         </div>
 
         <aside className={s.lateral}>
@@ -310,6 +307,7 @@ function Revision({ alCambiar }: { alCambiar: () => void }) {
               </ul>
             )}
           </section>
+          <NotasInternas entidad="provider" id={id} className={s.tarjeta} />
         </aside>
       </div>
     </>

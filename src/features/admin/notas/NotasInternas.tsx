@@ -80,6 +80,23 @@ export function NotasInternas({
       <h2 id="notas-equipo">
         Notas del equipo{notas && notas.length > 0 ? ` · ${notas.length}` : ''}
       </h2>
+      <p className={s.ayuda}>Solo las ve el equipo. No se editan ni se borran.</p>
+      {!!notas?.length && (
+        <ul className={s.lista}>
+          {notas.map((n) => (
+            <li key={n.id} className={s.nota}>
+              <div className={s.cab}>
+                <strong>
+                  {n.autor ?? 'Alguien del equipo'}
+                  {n.roles.length > 0 ? ` · ${nombreRoles(n.roles)}` : ''}
+                </strong>
+                <small>{formatDateTime(n.creada)}</small>
+              </div>
+              <p>{n.texto}</p>
+            </li>
+          ))}
+        </ul>
+      )}
       <div className={s.nueva}>
         <textarea
           aria-label="Nueva nota"
@@ -88,8 +105,12 @@ export function NotasInternas({
           placeholder="Escribe una nota para el equipo, como “Llamó para avisar que…”"
           onChange={(e) => setTexto(e.target.value)}
         />
+        {error && (
+          <p className={s.error} role="alert">
+            {error}
+          </p>
+        )}
         <div className={s.pie}>
-          <span>Solo la ve el equipo. No se edita ni se borra.</span>
           <Button
             variant="secondary"
             loading={guardando}
@@ -99,27 +120,7 @@ export function NotasInternas({
             Guardar nota
           </Button>
         </div>
-        {error && (
-          <p className={s.error} role="alert">
-            {error}
-          </p>
-        )}
       </div>
-      {notas?.length === 0 && <p className={s.vacia}>Todavía no hay notas.</p>}
-      <ul className={s.lista}>
-        {(notas ?? []).map((n) => (
-          <li key={n.id} className={s.nota}>
-            <div className={s.cab}>
-              <strong>
-                {n.autor ?? 'Alguien del equipo'}
-                {n.roles.length > 0 ? ` · ${nombreRoles(n.roles)}` : ''}
-              </strong>
-              <small>{formatDateTime(n.creada)}</small>
-            </div>
-            <p>{n.texto}</p>
-          </li>
-        ))}
-      </ul>
     </section>
   )
 }
