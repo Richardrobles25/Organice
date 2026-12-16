@@ -3,9 +3,11 @@
 // Las licencias van con cada servicio. Los archivos viven en el cubo privado.
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { IconName } from '@/shared/components'
+import { limpiarRostros } from '../rostro/api'
 
 export type TipoDocumento =
   | 'identificacion'
+  | 'video_rostro'
   | 'comprobante_domicilio'
   | 'constancia_fiscal'
   | 'acta_constitutiva'
@@ -16,6 +18,11 @@ export const DOCUMENTOS: Record<TipoDocumento, { titulo: string; ayuda: string; 
     identificacion: {
       titulo: 'INE o pasaporte',
       ayuda: 'Frente y vuelta del representante.',
+      icono: 'user',
+    },
+    video_rostro: {
+      titulo: 'Video del rostro',
+      ayuda: 'Para compararlo con la identificación.',
       icono: 'user',
     },
     comprobante_domicilio: {
@@ -106,4 +113,5 @@ export async function cancelarSolicitud(client: SupabaseClient, negocio: string)
   if (rutas.length) await client.storage.from('privado').remove(rutas)
   const { error } = await client.rpc('cancelar_solicitud')
   if (error) throw error
+  void limpiarRostros(client)
 }

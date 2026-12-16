@@ -61,6 +61,8 @@ import {
   ReservaProveedorPage,
   ReservasProveedorPage,
   RevisionPage,
+  RostroPage,
+  RostroTelefonoPage,
   ServicioListoPage,
   ServiciosPage,
   SeccionPendientePage,
@@ -116,7 +118,10 @@ export const routes: RouteObject[] = [
   { path: '/proveedores', element: <CaptacionPage /> },
   { path: '/proveedor/registro', element: <RegistroNegocioPage /> },
   { path: '/proveedor/registro/documentos', element: <DocumentosPage /> },
+  { path: '/proveedor/registro/rostro', element: <RostroPage /> },
   { path: '/proveedor/registro/revision', element: <RevisionPage /> },
+  // Lo que abre el QR en el teléfono para grabar el video del rostro, sin iniciar sesión (RF-057)
+  { path: '/rostro', element: <RostroTelefonoPage /> },
   // Modo proveedor: inicio y sus secciones (las que aún no existen muestran "Muy pronto").
   { path: '/admin', element: <Navigate to="/admin/inicio" replace /> },
   { path: '/admin/inicio', element: <InicioPanelPage /> },

@@ -55,8 +55,8 @@ export const TERMINOS: DocumentoLegal = {
 
 export const PRIVACIDAD: DocumentoLegal = {
   titulo: 'Aviso de privacidad',
-  version: '1.0',
-  actualizado: '04/11/2026',
+  version: '1.1',
+  actualizado: '16/12/2026',
   secciones: [
     {
       id: 'responsable',
@@ -68,13 +68,13 @@ export const PRIVACIDAD: DocumentoLegal = {
       id: 'datos',
       titulo: '2. Qué datos recabamos',
       texto:
-        'Datos de tu cuenta (nombre, correo y teléfono), datos de tus eventos y reservas, y datos técnicos del dispositivo. No guardamos datos de tarjetas: los pagos los procesa la pasarela de pagos.',
+        'Datos de tu cuenta (nombre, correo y teléfono), datos de tus eventos y reservas, y datos técnicos del dispositivo. No guardamos datos de tarjetas: los pagos los procesa la pasarela de pagos. Si registras un negocio, también tus documentos de identidad y fiscales y un video corto de tu cara, que es un dato personal sensible y se graba solo con tu permiso.',
     },
     {
       id: 'usos',
       titulo: '3. Para qué usamos tus datos',
       texto:
-        'Para crear tu cuenta, mostrarte lo disponible en tu fecha, procesar tus reservas y pagos, enviarte avisos y comprobantes, y mejorar el servicio.',
+        'Para crear tu cuenta, mostrarte lo disponible en tu fecha, procesar tus reservas y pagos, enviarte avisos y comprobantes, y mejorar el servicio. El video de tu cara se usa solo para compararlo con tu identificación: lo ve el equipo que revisa tu solicitud y se borra al aprobarla, al cancelarla o si pasa 30 días detenida. La constancia fiscal se consulta en la página del SAT.',
     },
     {
       id: 'compartimos',

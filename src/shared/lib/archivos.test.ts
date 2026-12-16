@@ -50,7 +50,7 @@ function navegador({ ancho = 4000, alto = 3000, webp = true, png = 5_000_000 } =
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
     drawImage() {},
     fillRect() {},
-  } as unknown as RenderingContext)
+  } as never)
   vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(function (
     this: HTMLCanvasElement,
     listo,

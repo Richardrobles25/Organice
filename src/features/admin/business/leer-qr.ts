@@ -1,5 +1,6 @@
 // Bloque B1 · RF-085 · Lee el primer QR de un documento (imagen o PDF) en la misma computadora: el
 // archivo no se manda a ningún servicio. Las dos librerías se bajan hasta que se necesitan.
+import { conPdf } from './pdf'
 
 /** Hojas de un PDF en las que se busca. */
 const HOJAS = 4
@@ -40,14 +41,7 @@ export async function leerQr(archivo: Blob): Promise<string | null> {
     }
   }
 
-  const [pdfjs, { default: trabajador }] = await Promise.all([
-    import('pdfjs-dist'),
-    import('pdfjs-dist/build/pdf.worker.min.mjs?url'),
-  ])
-  pdfjs.GlobalWorkerOptions.workerSrc = trabajador
-  const tarea = pdfjs.getDocument({ data: await archivo.arrayBuffer() })
-  try {
-    const pdf = await tarea.promise
+  return conPdf(archivo, async (pdf) => {
     for (let n = 1; n <= Math.min(pdf.numPages, HOJAS); n++) {
       const hoja = await pdf.getPage(n)
       const base = hoja.getViewport({ scale: 1 })
@@ -59,7 +53,5 @@ export async function leerQr(archivo: Blob): Promise<string | null> {
       }
     }
     return null
-  } finally {
-    await tarea.destroy()
-  }
+  })
 }

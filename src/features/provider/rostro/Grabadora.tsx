@@ -1,0 +1,190 @@
+import { useEffect, useRef, useState } from 'react'
+import { Button } from '@/shared/components'
+import { cargarCaras, leerCaras } from './caras'
+import { avanzar, GUIA_INICIAL, OVALO, type Guia, type Movimiento } from './guia'
+import s from './Rostro.module.css'
+
+// Bloque B1 · RF-057 · La cámara con el óvalo: se pone verde cuando la cara queda en su lugar, graba
+// sola mientras se hacen los movimientos y al final enseña el video antes de mandarlo. Si la cara
+// sale del cuadro o aparece otra persona, vuelve a empezar.
+
+/** Milisegundos que se graban de más al final, para que el último cuadro quede de frente. */
+const COLA = 500
+
+function formatoDeVideo(): string | undefined {
+  return ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp8', 'video/webm'].find(
+    (t) => MediaRecorder.isTypeSupported(t),
+  )
+}
+
+function porQueNo(e: unknown): string {
+  const nombre = (e as { name?: string } | null)?.name
+  if (nombre === 'NotAllowedError')
+    return 'No tenemos permiso para usar tu cámara. Actívalo en los ajustes de tu navegador y vuelve a intentarlo.'
+  if (nombre === 'NotFoundError' || nombre === 'OverconstrainedError')
+    return 'No encontramos una cámara en este aparato.'
+  if (nombre === 'NotReadableError')
+    return 'Otra aplicación está usando tu cámara. Ciérrala y vuelve a intentarlo.'
+  return 'No pudimos abrir la cámara. Revisa tu internet y vuelve a intentarlo.'
+}
+
+export function Grabadora({
+  movimientos,
+  alUsar,
+}: {
+  movimientos: Movimiento[]
+  /** Sube el video; si falla, lanza un error con el mensaje para la persona. */
+  alUsar: (video: Blob) => Promise<void>
+}) {
+  const video = useRef<HTMLVideoElement>(null)
+  const [intento, setIntento] = useState(0)
+  const [guia, setGuia] = useState<Guia>(GUIA_INICIAL)
+  const [lista, setLista] = useState(false)
+  const [falla, setFalla] = useState<string>()
+  const [grabado, setGrabado] = useState<{ blob: Blob; url: string }>()
+  const [subiendo, setSubiendo] = useState(false)
+
+  useEffect(() => {
+    let vigente = true
+    let camara: MediaStream | undefined
+    let grabador: MediaRecorder | undefined
+    let espera: ReturnType<typeof setTimeout> | undefined
+
+    function grabar() {
+      const mimeType = formatoDeVideo()
+      const partes: Blob[] = []
+      const nuevo = new MediaRecorder(camara!, { mimeType, videoBitsPerSecond: 1_000_000 })
+      nuevo.ondataavailable = (e) => e.data.size && partes.push(e.data)
+      nuevo.onstop = () => {
+        // Solo cuenta si terminó bien: al volver a empezar se suelta y se graba otro.
+        if (!vigente || grabador !== nuevo) return
+        const blob = new Blob(partes, { type: nuevo.mimeType || mimeType })
+        camara?.getTracks().forEach((t) => t.stop())
+        setGrabado({ blob, url: URL.createObjectURL(blob) })
+      }
+      nuevo.start()
+      return nuevo
+    }
+
+    async function seguir() {
+      const api = await cargarCaras()
+      camara = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+      })
+      const v = video.current
+      if (!vigente || !v) return camara.getTracks().forEach((t) => t.stop())
+      v.srcObject = camara
+      await v.play()
+      setLista(true)
+
+      let g = GUIA_INICIAL
+      while (vigente) {
+        const caras = await leerCaras(api, v)
+        if (!vigente) return
+        const antes = g
+        g = avanzar(g, caras, movimientos, performance.now())
+        if (antes.fase === 'acomodar' && g.fase === 'mover') grabador = grabar()
+        if (antes.fase !== 'acomodar' && g.fase === 'acomodar') {
+          const viejo = grabador
+          grabador = undefined
+          viejo?.stop()
+        }
+        setGuia(g)
+        if (g.fase === 'fin') {
+          espera = setTimeout(() => grabador?.stop(), COLA)
+          return
+        }
+        await new Promise((r) => (espera = setTimeout(r, 60)))
+      }
+    }
+
+    seguir().catch((e) => vigente && setFalla(porQueNo(e)))
+    return () => {
+      vigente = false
+      clearTimeout(espera)
+      if (grabador?.state === 'recording') grabador.stop()
+      camara?.getTracks().forEach((t) => t.stop())
+    }
+  }, [movimientos, intento])
+
+  useEffect(() => () => void (grabado && URL.revokeObjectURL(grabado.url)), [grabado])
+
+  function repetir() {
+    setFalla(undefined)
+    setGrabado(undefined)
+    setGuia(GUIA_INICIAL)
+    setLista(false)
+    setIntento((n) => n + 1)
+  }
+
+  async function usar() {
+    if (!grabado) return
+    setSubiendo(true)
+    setFalla(undefined)
+    try {
+      await alUsar(grabado.blob)
+    } catch (e) {
+      setFalla(`${(e as Error).message}.`)
+      setSubiendo(false)
+    }
+  }
+
+  if (grabado)
+    return (
+      <div className={s.grabadora}>
+        <div className={s.camara}>
+          <video src={grabado.url} className={s.imagen} autoPlay muted loop playsInline />
+        </div>
+        <h2 className={s.indicacion}>¿Se ve bien tu cara?</h2>
+        {falla && (
+          <p role="alert" className={s.falla}>
+            {falla}
+          </p>
+        )}
+        <div className={s.botones}>
+          <Button fullWidth loading={subiendo} onClick={() => void usar()}>
+            Usar este video
+          </Button>
+          <Button variant="secondary" fullWidth disabled={subiendo} onClick={repetir}>
+            Grabar otra vez
+          </Button>
+        </div>
+      </div>
+    )
+
+  if (falla)
+    return (
+      <div className={s.grabadora}>
+        <p role="alert" className={s.falla}>
+          {falla}
+        </p>
+        <Button onClick={repetir}>Intentar de nuevo</Button>
+      </div>
+    )
+
+  return (
+    <div className={s.grabadora}>
+      <p role="status" className={s.indicacion}>
+        {guia.flecha && <span aria-hidden="true">{guia.flecha} </span>}
+        {lista ? guia.texto : 'Preparando tu cámara…'}
+      </p>
+      <div className={s.camara} data-bien={guia.bien || undefined}>
+        <video ref={video} className={s.imagen} data-espejo muted playsInline />
+        <svg viewBox="0 0 300 400" aria-hidden="true">
+          <path
+            className={s.velo}
+            fillRule="evenodd"
+            d={`M0 0h300v400H0zM${300 * OVALO.x - 92} ${400 * OVALO.y}a92 126 0 1 0 184 0a92 126 0 1 0-184 0z`}
+          />
+          <ellipse className={s.ovalo} cx={300 * OVALO.x} cy={400 * OVALO.y} rx="92" ry="126" />
+        </svg>
+      </div>
+      <p className={s.avance}>
+        {guia.motivo && guia.fase === 'acomodar'
+          ? guia.motivo
+          : `${guia.hechos} de ${movimientos.length} movimientos`}
+      </p>
+    </div>
+  )
+}

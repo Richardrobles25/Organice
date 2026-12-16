@@ -98,6 +98,7 @@ erDiagram
   profiles ||--o{ providers : ""
   providers ||--o{ provider_contacts : ""
   providers ||--o{ provider_documents : ""
+  providers ||--o{ face_checks : ""
   categories ||--o{ permit_requirements : ""
   providers ||--o{ provider_permits : ""
   permit_requirements ||--o{ provider_permits : ""
@@ -124,7 +125,8 @@ erDiagram
 |---|---|---|---|---|
 | `providers` | B | Negocio. Parte pública. | owner_id, name, slug, description, history, founded_year<br>colonia, lat, lng, coverage_km, business_hours<br>time_zone (zona de México, por defecto Tepic)<br>history y founded_year ("Sobre tu negocio" del perfil); business_hours queda sin uso en el perfil (los horarios son de cada servicio)<br>person_type (fisica, moral) · state, municipality · submitted_at<br>status (pendiente, aprobado, rechazado, falta_info, suspendido)<br>verified_at, premium_badge (sin uso: no hay Premium por ahora), is_founder<br>commission_rate (comisión propia que fija administración; vacía = la general; el dueño no la lee directo)<br>review_note (nota de administración al pedir correcciones o rechazar)<br>deposit_pct (20 a 50), requires_deposit_to_book, cancellation_policy<br>payment_account_id, payout_frequency<br>rating_avg, cancel_rate, closing_rate (las dos últimas solo internas) | 20, 56, 57, 59, 74, 79, 85, 86, 105, 106 |
 | `provider_contacts` | B | Teléfono, WhatsApp, email y redes (social: instagram, facebook, tiktok). Visible solo tras apartar. | provider_id, phone, whatsapp, email, social | 20, 59, 71 |
-| `provider_documents` | B | Documentos del **negocio** (nivel 1): identidad y datos fiscales. Uno por tipo. | provider_id, type (identificacion, comprobante_domicilio, constancia_fiscal; persona moral: acta_constitutiva, poder_representante), file_path, file_name, size_bytes, status, reviewed_by | 56, 57, 85, 86 |
+| `provider_documents` | B | Documentos del **negocio** (nivel 1): identidad y datos fiscales. Uno por tipo. | provider_id, type (identificacion, video_rostro, comprobante_domicilio, constancia_fiscal; persona moral: acta_constitutiva, poder_representante), file_path, file_name, size_bytes, status, reviewed_by | 56, 57, 85, 86 |
+| `face_checks` | B | Cada intento de grabar el video del rostro: código de un solo uso, movimientos pedidos y si terminó. El video vive en la cubeta `identidad` y se borra al aprobar. Migración `20261216000002`. | provider_id, profile_id, token_hash (nunca el código tal cual), moves, consent_version, expires_at, opened_at, completed_at, file_path, file_deleted_at | 57, 85 |
 | `permit_requirements` | B | Lista editable de permisos por categoría (nivel 2). | category_id, code, name, issuer, required, question_key y question (la pregunta de sí o no que lo activa, o vacías), per_location (uno por lugar), state, municipality (vacíos = todo el país), position, active | 57, 62, 85 |
 | `provider_permits` | B | Permiso que sube un proveedor y su revisión. Sirve para todos sus servicios de esa categoría (o de ese lugar). | provider_id, requirement_id, place (vacío si no va por lugar), file_path, file_name, size_bytes, folio, holder (a nombre de quién está), expires_on (vacío con holder = no vence), status (en_revision, aprobado, correcciones), notes, reviewed_by, reviewed_at | 57, 62, 85 |
 | `provider_billing` | B | RFC y CLABE cifrados a nivel de campo. | provider_id, rfc_enc, clabe_enc, bank, holder, verified_at | 56, 74 |
