@@ -62,11 +62,11 @@ export function PermisoFila({
               .filter(Boolean)
               .join(' · ')}
           </span>
-          <span>
-            {enLista
-              ? `Subido el ${formatDate(p.subido)}`
-              : `${p.archivo ?? 'Documento'} · subido el ${formatDate(p.subido)}`}
-          </span>
+          {!enLista && (
+            <span>
+              {p.archivo ?? 'Documento'} · subido el {formatDate(p.subido)}
+            </span>
+          )}
         </div>
         {!enLista && (
           <span className={s.estado} data-estado={p.status}>

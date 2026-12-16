@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useAuth } from '@/features/auth'
 import s from './VisorFotos.module.css'
@@ -40,23 +40,71 @@ export function VerDocumento({ ruta, titulo, nombre, texto = 'Ver', className }:
       >
         {texto}
       </button>
-      {abierto && <Ventana ruta={ruta} titulo={titulo} nombre={nombre} alCerrar={cerrar} />}
+      {abierto && <VisorDocumento ruta={ruta} titulo={titulo} nombre={nombre} alCerrar={cerrar} />}
     </>
   )
 }
 
 type Archivo = { url: string; pdf: boolean }
 
-function Ventana({
+/** La ventana del documento. `pie` agrega una barra abajo (la revisión seguida del equipo). */
+export function VisorDocumento({
   ruta,
   titulo,
   nombre,
+  pie,
   alCerrar,
-}: Pick<Props, 'ruta' | 'titulo' | 'nombre'> & { alCerrar: () => void }) {
+}: Pick<Props, 'ruta' | 'titulo' | 'nombre'> & { pie?: ReactNode; alCerrar: () => void }) {
+  const cerrar = useRef<HTMLButtonElement>(null)
+  const alSalir = useRef(alCerrar)
+  useEffect(() => {
+    alSalir.current = alCerrar
+  })
+
+  useEffect(() => {
+    cerrar.current?.focus()
+    const alTeclear = (e: KeyboardEvent) => e.key === 'Escape' && alSalir.current()
+    document.addEventListener('keydown', alTeclear)
+    const antes = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.removeEventListener('keydown', alTeclear)
+      document.body.style.overflow = antes
+    }
+  }, [])
+
+  return createPortal(
+    <div
+      className={s.visor}
+      role="dialog"
+      aria-modal="true"
+      aria-label={titulo}
+      onClick={(e) => e.target === e.currentTarget && alCerrar()}
+    >
+      <div className={s.arriba}>
+        <span className={s.titulo}>
+          {titulo}
+          {nombre && ` · ${nombre}`}
+        </span>
+        <button ref={cerrar} type="button" className={s.cerrar} onClick={alCerrar}>
+          Cerrar
+        </button>
+      </div>
+      <div className={s.escenario}>
+        <div className={s.documento} onClick={(e) => e.target === e.currentTarget && alCerrar()}>
+          <Contenido key={ruta} ruta={ruta} titulo={titulo} />
+        </div>
+      </div>
+      {pie}
+    </div>,
+    document.body,
+  )
+}
+
+function Contenido({ ruta, titulo }: Pick<Props, 'ruta' | 'titulo'>) {
   const { client } = useAuth()
   const [archivo, setArchivo] = useState<Archivo>()
   const [error, setError] = useState<string>()
-  const cerrar = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     let vigente = true
@@ -80,60 +128,24 @@ function Ventana({
     }
   }, [client, ruta])
 
-  useEffect(() => {
-    cerrar.current?.focus()
-    const alTeclear = (e: KeyboardEvent) => e.key === 'Escape' && alCerrar()
-    document.addEventListener('keydown', alTeclear)
-    const antes = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => {
-      document.removeEventListener('keydown', alTeclear)
-      document.body.style.overflow = antes
-    }
-  }, [alCerrar])
-
   // Los celulares no muestran bien un PDF dentro de la página.
   const pdfAparte =
     navigator.pdfViewerEnabled === false || !!window.matchMedia?.('(hover: none)')?.matches
 
-  return createPortal(
-    <div
-      className={s.visor}
-      role="dialog"
-      aria-modal="true"
-      aria-label={titulo}
-      onClick={(e) => e.target === e.currentTarget && alCerrar()}
-    >
-      <div className={s.arriba}>
-        <span className={s.titulo}>
-          {titulo}
-          {nombre && ` · ${nombre}`}
-        </span>
-        <button ref={cerrar} type="button" className={s.cerrar} onClick={alCerrar}>
-          Cerrar
-        </button>
-      </div>
-      <div className={s.escenario}>
-        <div className={s.documento} onClick={(e) => e.target === e.currentTarget && alCerrar()}>
-          {error ? (
-            <p role="alert">{error}</p>
-          ) : !archivo ? (
-            <p aria-busy="true">Abriendo…</p>
-          ) : !archivo.pdf ? (
-            <img src={archivo.url} alt={titulo} className={s.foto} />
-          ) : pdfAparte ? (
-            <p>
-              Tu celular abre los PDF aparte.{' '}
-              <a href={archivo.url} target="_blank" rel="noreferrer">
-                Abrir el PDF
-              </a>
-            </p>
-          ) : (
-            <iframe src={archivo.url} title={titulo} />
-          )}
-        </div>
-      </div>
-    </div>,
-    document.body,
+  return error ? (
+    <p role="alert">{error}</p>
+  ) : !archivo ? (
+    <p aria-busy="true">Abriendo…</p>
+  ) : !archivo.pdf ? (
+    <img src={archivo.url} alt={titulo} className={s.foto} />
+  ) : pdfAparte ? (
+    <p>
+      Tu celular abre los PDF aparte.{' '}
+      <a href={archivo.url} target="_blank" rel="noreferrer">
+        Abrir el PDF
+      </a>
+    </p>
+  ) : (
+    <iframe src={archivo.url} title={titulo} />
   )
 }
