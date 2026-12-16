@@ -20,8 +20,45 @@
 }
 
 .links {
+  position: relative;
   display: flex;
   gap: var(--espacio-2);
+  animation: var(--anim-aparecer) var(--mov-medio) var(--curva-suave);
+}
+
+/* Aparta el ancho de la letra gruesa: al marcarse, un enlace no empuja a los demás. */
+.texto {
+  display: inline-grid;
+  justify-items: center;
+}
+
+.texto::after {
+  content: attr(data-texto);
+  height: 0;
+  overflow: hidden;
+  font-weight: 600;
+  visibility: hidden;
+}
+
+/* Línea de la pantalla actual: se desliza de un enlace a otro. */
+.linea {
+  position: absolute;
+  height: 2px;
+  background: var(--color-tinta);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--mov-medio) var(--curva-suave);
+}
+
+.linea[data-visible='true'] {
+  opacity: 1;
+}
+
+.linea[data-deslizar='true'] {
+  transition:
+    left 360ms var(--curva-suave),
+    width 360ms var(--curva-suave),
+    opacity var(--mov-medio) var(--curva-suave);
 }
 
 .links a {
@@ -30,13 +67,12 @@
   align-items: center;
   height: 44px;
   padding: 0 var(--espacio-4);
-  border-bottom: 2px solid transparent;
   color: var(--color-secundario);
   font-size: 15px;
   font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
-  transition-property: color, border-color;
+  transition-property: color;
   transition-duration: var(--mov-rapido);
   transition-timing-function: var(--curva-suave);
 }
@@ -46,7 +82,6 @@
 }
 
 .links a[aria-current='page'] {
-  border-color: var(--color-tinta);
   color: var(--color-tinta);
   font-weight: 600;
 }

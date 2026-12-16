@@ -1,0 +1,41 @@
+/* Encima de la pantalla, que aparta su lugar con `.hueco`. */
+.arriba {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  animation: var(--anim-aparecer) var(--mov-medio) var(--curva-suave);
+}
+
+/* Con un menú abierto, por encima de lo fijo de la pantalla. */
+.arriba:has([aria-expanded='true']) {
+  z-index: 30;
+}
+
+.hueco {
+  flex: none;
+  height: var(--alto-barra, 80px);
+}
+
+.abajo {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 4;
+  animation: var(--anim-aparecer) var(--mov-medio) var(--curva-suave);
+}
+
+.huecoAbajo {
+  flex: none;
+  height: var(--alto-pestanas, 0);
+}
+
+@media (max-width: 899px) {
+  /* La barra propia de celular acompaña al bajar. */
+  .arriba[data-celular] {
+    position: fixed;
+    z-index: 20;
+  }
+
+  .hueco {
+    height: var(--alto-barra, 64px);
+  }
+}

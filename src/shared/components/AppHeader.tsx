@@ -1,10 +1,13 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import logo from '../assets/img/logo-tinta.png'
 import partyHat from '../assets/icons/gorro.svg'
 import { Campana } from './Campana'
 import { Icon } from './Icon'
 import { inicial } from '../lib/inicial'
 import { PerfilCelular } from './PerfilCelular'
+import { BarraContext, usePublicar } from './barra-fija'
+import fija from './BarraFija.module.css'
 import styles from './AppHeader.module.css'
 import cel from './Celular.module.css'
 
@@ -23,7 +26,7 @@ export type MenuProveedor = {
   otros?: OtroModo[]
 }
 
-type Props = {
+export type EncabezadoProps = {
   links: NavLink[]
   notifications?: number
   searchHref?: string
@@ -81,7 +84,65 @@ const MENU_CUENTA: { label: string; href: string; badge?: number }[] = [
   { label: 'Mis facturas', href: '/cuenta/facturas' },
 ]
 
-export function AppHeader({
+/**
+ * Encabezado de la app. En las pantallas de la app solo aparta su espacio: quien lo dibuja es
+ * `BarrasFijas`, una sola vez, para que no se vuelva a crear al cambiar de pantalla.
+ */
+export function AppHeader(props: EncabezadoProps) {
+  if (usePublicar(BarraContext, props)) {
+    if (props.celular?.oculto) return <div className={`${fija.hueco} ${cel.ocultoEnCelular}`} />
+    return <div className={fija.hueco} />
+  }
+  return <Encabezado {...props} />
+}
+
+/** Enlaces del centro, con una línea que se desliza hasta el de la pantalla actual. */
+function Enlaces({ links }: { links: NavLink[] }) {
+  const nav = useRef<HTMLElement>(null)
+  const linea = useRef<HTMLSpanElement>(null)
+  const activo = links.find((l) => l.active)?.href
+
+  useLayoutEffect(() => {
+    const n = nav.current
+    const l = linea.current
+    if (!n || !l) return
+    const colocar = (deslizar: boolean) => {
+      const a = n.querySelector<HTMLElement>('[aria-current="page"]')
+      // Si no había ninguna marcada, aparece en su lugar en vez de llegar desde otro lado.
+      l.dataset.deslizar = String(deslizar && l.dataset.visible === 'true')
+      l.dataset.visible = String(Boolean(a))
+      if (!a) return
+      l.style.left = `${a.offsetLeft}px`
+      l.style.top = `${a.offsetTop + a.offsetHeight - 2}px`
+      l.style.width = `${a.offsetWidth}px`
+    }
+    colocar(true)
+    if (typeof ResizeObserver === 'undefined') return
+    let primera = true
+    const o = new ResizeObserver(() => {
+      if (!primera) colocar(false)
+      primera = false
+    })
+    o.observe(n)
+    return () => o.disconnect()
+  }, [activo])
+
+  return (
+    <nav ref={nav} className={styles.links} aria-label="Principal">
+      {links.map((link) => (
+        <a key={link.href} href={link.href} aria-current={link.active ? 'page' : undefined}>
+          <span className={styles.texto} data-texto={link.label}>
+            {link.label}
+          </span>
+          {!!link.badge && <span className={styles.count}>{link.badge}</span>}
+        </a>
+      ))}
+      <span ref={linea} className={styles.linea} aria-hidden="true" />
+    </nav>
+  )
+}
+
+export function Encabezado({
   links,
   notifications = 0,
   searchHref = '/buscar',
@@ -94,18 +155,28 @@ export function AppHeader({
   guest = false,
   account,
   celular,
-}: Props) {
+  ruta,
+}: EncabezadoProps & { ruta?: string }) {
   const [perfil, setPerfil] = useState(false)
   const [menu, setMenu] = useState(false)
   const [cuenta, setCuenta] = useState(sigueAbierto)
   // Mientras el interruptor se desliza, muestra el modo al que va.
   const [cambiando, setCambiando] = useState<boolean | null>(null)
+  // La barra no se vuelve a crear al cambiar de pantalla: sus menús se cierran aquí. Al cambiar de
+  // modo, el de cuenta se queda abierto.
+  const [enRuta, setEnRuta] = useState(ruta)
+  if (ruta !== enRuta) {
+    setEnRuta(ruta)
+    setPerfil(false)
+    setMenu(false)
+    if (!sigueAbierto()) setCuenta(false)
+  }
   const botonCuenta = useRef<HTMLButtonElement>(null)
   const menuCuenta = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     cambioDeModo.cuando = 0
-  }, [])
+  }, [ruta])
 
   // El menú de cuenta se cierra con un clic fuera de él o con Escape.
   useEffect(() => {
@@ -169,7 +240,9 @@ export function AppHeader({
           </svg>
         </a>
       )}
-      <span className={cel.titulo}>{celular.titulo}</span>
+      <span key={celular.titulo} className={cel.titulo}>
+        {celular.titulo}
+      </span>
       {celular.pestana ? (
         <button
           type="button"
@@ -189,30 +262,26 @@ export function AppHeader({
   return (
     <>
       {barraCelular}
-      {perfil && (
-        <PerfilCelular
-          datos={{
-            nombre: account?.name,
-            onSalir: account?.onSignOut,
-            hazte: hazteProveedor,
-            proveedor: account?.proveedor,
-          }}
-          onCerrar={() => setPerfil(false)}
-        />
-      )}
+      {perfil &&
+        createPortal(
+          <PerfilCelular
+            datos={{
+              nombre: account?.name,
+              onSalir: account?.onSignOut,
+              hazte: hazteProveedor,
+              proveedor: account?.proveedor,
+            }}
+            onCerrar={() => setPerfil(false)}
+          />,
+          document.body,
+        )}
       <header className={celular ? `${styles.header} ${cel.ocultoEnCelular}` : styles.header}>
         <a className={styles.logo} href={logoHref}>
           <img src={logo} alt="ORGANICE" width={156} height={52} />
           {etiqueta && <span className={styles.etiqueta}>{etiqueta}</span>}
         </a>
-        <nav className={styles.links} aria-label="Principal">
-          {links.map((link) => (
-            <a key={link.href} href={link.href} aria-current={link.active ? 'page' : undefined}>
-              {link.label}
-              {!!link.badge && <span className={styles.count}>{link.badge}</span>}
-            </a>
-          ))}
-        </nav>
+        {/* Otra lista (al cambiar de modo) entra con su propia línea. */}
+        <Enlaces key={links.map((l) => l.href).join()} links={links} />
         {guest ? (
           <div className={styles.actions}>
             {hazteProveedor && (
@@ -284,7 +353,7 @@ export function AppHeader({
                 Hazte proveedor
               </a>
             )}
-            <Campana href={notificationsHref} cuantas={notifications} />
+            <Campana key={ruta} href={notificationsHref} cuantas={notifications} />
             <a
               className={styles.round}
               href={searchHref}
