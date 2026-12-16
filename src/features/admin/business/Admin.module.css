@@ -495,176 +495,188 @@
   }
 }
 
-/* Permisos por revisar: una tarjeta por negocio que se abre y se cierra; dentro, cada servicio es
-   un bloque y sus permisos, renglones separados por una línea. */
-.grupoNegocio {
+/* Permisos por revisar: la lista de negocios y servicios a la izquierda, y a la derecha solo el
+   servicio elegido. */
+.revision {
+  display: grid;
   flex: none; /* con muchos servicios crece la página, no se corta la tarjeta */
-  overflow: hidden;
+  grid-template-columns: 320px minmax(0, 1fr);
   background: var(--color-blanco);
   border: 1px solid var(--color-borde);
-  border-radius: 20px;
+  border-radius: var(--radio-tarjeta);
 }
 
-.grupoNegocio > header {
-  display: flex;
-  gap: 16px;
-  align-items: center;
-  justify-content: space-between;
-  padding-right: 24px;
+.revisionLista {
+  padding: var(--espacio-3);
+  border-right: 1px solid var(--color-borde);
 }
 
-.grupoNegocio > header > a {
-  flex: none;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--color-tinta);
+.revisionLista > section + section {
+  padding-top: var(--espacio-2);
+  margin-top: var(--espacio-2);
+  border-top: 1px solid var(--color-borde);
 }
 
-.grupoNegocio h3 {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-}
-
-.grupoNegocio h3 button {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  width: 100%;
-  padding: 20px 24px;
-  background: none;
-  border: 0;
-  font: inherit;
-  font-size: 20px;
-  font-weight: 600;
-  line-height: 26px;
-  color: var(--color-tinta);
-  text-align: left;
-  cursor: pointer;
-}
-
-.grupoNegocio h3 button:focus-visible {
-  outline-offset: -4px;
-}
-
-.grupoNegocio h3 svg {
-  flex: none;
-  transition: transform var(--mov-rapido) var(--curva-suave);
-}
-
-.grupoNegocio h3 button[aria-expanded='true'] svg {
-  transform: rotate(90deg);
-}
-
-.grupoNegocio small {
-  display: block;
-  font-size: 13px;
-  font-weight: 400;
-  line-height: 20px;
-  color: var(--color-secundario);
-}
-
-/* Cada servicio, en su bloque y separado del siguiente. */
-.grupoServicio {
-  margin: 0 24px 20px;
-  overflow: hidden;
-  border: 1px solid var(--color-borde);
-  border-radius: 14px;
-}
-
-.grupoServicio:last-child {
-  margin-bottom: 24px;
-}
-
-.servicioCabeza {
-  display: flex;
-  gap: 16px;
-  align-items: center;
-  justify-content: space-between;
-  padding: 14px 20px;
-  background: color-mix(in srgb, var(--color-beige) 55%, var(--color-blanco));
-}
-
-.servicioCabeza h4 {
-  min-width: 0;
-  margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 22px;
-}
-
-.servicioCabeza > span {
-  flex: none;
-  font-size: 13px;
-  color: var(--color-secundario);
-}
-
-.grupoServicio ul {
-  padding: 0 20px;
+.revisionLista ul,
+.revisionDetalle ul {
+  padding: 0;
   margin: 0;
   list-style: none;
 }
 
-.permisoRenglon {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 12px 24px;
+.revisionNegocio,
+.revisionServicio {
+  display: flex;
+  gap: var(--espacio-3);
   align-items: center;
-  padding: 16px 0;
+  justify-content: space-between;
+  width: 100%;
+  padding: 10px var(--espacio-3);
+  background: none;
+  border: 0;
+  border-radius: 10px;
+  font: inherit;
+  color: var(--color-tinta);
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--mov-rapido) var(--curva-suave);
 }
 
-.permisoRenglon + .permisoRenglon {
+.revisionNegocio {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.revisionNegocio small {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--color-secundario);
+}
+
+.revisionNegocio svg {
+  flex: none;
+  transition: transform var(--mov-rapido) var(--curva-suave);
+}
+
+.revisionNegocio[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+
+.revisionServicio {
+  min-height: 44px;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.revisionServicio > span:last-child {
+  flex: none;
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
+.revisionNegocio:hover,
+.revisionServicio:hover {
+  background: var(--color-fondo-claro);
+}
+
+.revisionServicio[aria-current] {
+  background: var(--color-beige);
+  font-weight: 600;
+}
+
+/* Se queda a la vista mientras se recorre una lista larga. */
+.revisionDetalle {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  min-width: 0;
+  padding: var(--espacio-6);
+}
+
+.revisionVolver {
+  display: none;
+}
+
+.revisionDetalle > header {
+  display: flex;
+  gap: var(--espacio-5);
+  align-items: flex-start;
+  justify-content: space-between;
+  padding-bottom: var(--espacio-5);
+}
+
+.revisionDetalle h3 {
+  margin: 0 0 var(--espacio-1);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 28px;
+  outline: none;
+}
+
+.revisionDetalle > header p {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--color-secundario);
+}
+
+.revisionDetalle > header a {
+  flex: none;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 28px;
+}
+
+.permisoRenglon {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-4);
+  padding: var(--espacio-5) 0;
   border-top: 1px solid var(--color-borde);
 }
 
+.permisoRenglon:last-child {
+  padding-bottom: 0;
+}
+
 .permisoRenglon .datos strong {
-  font-size: 15px;
-  font-weight: 500;
+  font-size: 16px;
+  font-weight: 600;
 }
 
-.permisoRenglon .acciones {
-  gap: 16px;
-}
-
-.permisoRenglon .acciones > button:not(.enlace) {
-  min-height: 40px;
-  padding: 0 18px;
-  font-size: 14px;
-}
-
-.permisoRenglon .notaPrevia,
-.permisoRenglon .corregir {
-  grid-column: 1 / -1;
+.permisoRenglon > .acciones > .enlace {
+  margin-right: auto;
 }
 
 @media (width < 1000px) {
-  .grupoNegocio > header {
-    padding-right: 16px;
-  }
-
-  .grupoNegocio h3 button {
-    padding: 16px;
-    font-size: 18px;
-  }
-
-  .grupoServicio {
-    margin: 0 12px 16px;
-  }
-
-  .grupoServicio:last-child {
-    margin-bottom: 12px;
-  }
-
-  .servicioCabeza {
-    padding: 12px 14px;
-  }
-
-  .grupoServicio ul {
-    padding: 0 14px;
-  }
-
-  .permisoRenglon {
+  .revision {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .revisionLista {
+    border-right: 0;
+  }
+
+  .revision[data-viendo] .revisionLista,
+  .revision:not([data-viendo]) .revisionDetalle {
+    display: none;
+  }
+
+  .revisionDetalle {
+    position: static;
+    padding: var(--espacio-5) var(--espacio-4);
+  }
+
+  .revisionVolver {
+    display: block;
+    padding: 0;
+    margin-bottom: var(--espacio-5);
+    background: none;
+    border: 0;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: underline;
+    cursor: pointer;
   }
 }
 

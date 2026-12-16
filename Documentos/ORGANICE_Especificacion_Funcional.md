@@ -1083,7 +1083,7 @@ Panel interno para el equipo de ORGANICE para operar y supervisar la plataforma.
 - Botones: aprobar, rechazar (con motivo), solicitar más info (correcciones), por solicitud y por cada documento.
 - Aprobar un negocio crea la notificación "¡Tu negocio fue aprobado!" (RF-056); aprobar los permisos obligatorios de un servicio lo publica y lo avisa.
 - **Servicio aprobado** (15/12/2026): mientras el proveedor no haya visto el aviso, al iniciar sesión entra directo a "Servicios" con "¡Tu servicio fue aprobado!" y confeti; si le aprobaron varios, salen todos en una sola felicitación. Si venía de otra pantalla (por ejemplo, apartando una fecha), regresa a ella y lo ve al abrir "Servicios".
-- La lista de permisos por revisar va agrupada por negocio (primero el que lleva más tiempo esperando) y, dentro, por servicio. Cada negocio se abre y se cierra; solo el primero empieza abierto.
+- La lista de permisos por revisar va agrupada por negocio (primero el que lleva más tiempo esperando) y, dentro, por servicio. Cada negocio se abre y se cierra en una lista, y al elegir un servicio se ven solo sus permisos; al terminarlo se pasa al que sigue.
 - Edición de la tabla de requisitos por categoría (RF-062).
 - Cada decisión queda en la bitácora.
 - Envío automático de email según decisión.
