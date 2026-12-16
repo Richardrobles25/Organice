@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useAuth } from '@/features/auth'
 import { formatDate, todayIn } from '@/shared/lib/formato'
 import { casiMismoNombre } from './comprobar'
-import type { DatosIne } from './datos-ine'
+import { noCuadra, type DatosIne } from './datos-ine'
 import s from './IneLeida.module.css'
 import c from './Comprobar.module.css'
 
@@ -13,7 +13,10 @@ import c from './Comprobar.module.css'
 /** Consulta pública de vigencia del INE (pide captcha, lo resuelve la persona). */
 const CONSULTA_INE = 'https://listanominal.ine.mx/scpln/'
 
-type Campo = 'cic' | 'identificador' | 'ocr' | 'clave' | 'emision'
+/** Consulta oficial y gratuita de la CURP: contesta con el nombre completo (también pide captcha). */
+const CONSULTA_CURP = 'https://www.gob.mx/curp/'
+
+type Campo = 'cic' | 'identificador' | 'ocr' | 'clave' | 'emision' | 'curp'
 
 const CAMPOS: Record<Campo, { nombre: string; largo: number }> = {
   cic: { nombre: 'CIC', largo: 9 },
@@ -21,6 +24,7 @@ const CAMPOS: Record<Campo, { nombre: string; largo: number }> = {
   ocr: { nombre: 'OCR', largo: 13 },
   clave: { nombre: 'Clave de elector', largo: 18 },
   emision: { nombre: 'Número de emisión', largo: 2 },
+  curp: { nombre: 'CURP', largo: 18 },
 }
 
 /** Lo que pide la consulta del INE según el modelo de la credencial. */
@@ -28,8 +32,8 @@ function queCampos(d: DatosIne | null): Campo[] {
   if (d?.documento === 'pasaporte') return []
   if (d?.documento === 'ine_anterior') return ['clave', 'emision', 'ocr']
   // Las del modelo D (de 2013 a 2014, venció a más tardar en 2024) piden el OCR en vez del identificador.
-  if (d?.vence && d.vence < '2025') return ['cic', 'identificador', 'ocr']
-  return ['cic', 'identificador']
+  if (d?.vence && d.vence < '2025') return ['cic', 'identificador', 'ocr', 'clave']
+  return ['cic', 'identificador', 'clave']
 }
 
 type Estado = { paso: 'leyendo' } | { paso: 'falla' } | { paso: 'listo'; datos: DatosIne | null }
@@ -65,6 +69,11 @@ export function IneLeida({ ruta, dueno }: { ruta: string; dueno: string }) {
   const datos = estado.paso === 'listo' ? estado.datos : null
   const campos = queCampos(datos)
   const faltan = campos.some((k) => !textos[k])
+  const avisos = noCuadra({
+    curp: (textos.curp ?? '').trim(),
+    clave: (textos.clave ?? '').trim(),
+    nombre: datos?.nombre ?? '',
+  })
 
   return (
     <>
@@ -119,6 +128,29 @@ export function IneLeida({ ruta, dueno }: { ruta: string; dueno: string }) {
         <a href={CONSULTA_INE} target="_blank" rel="noopener noreferrer" className={c.enlace}>
           Abrir la consulta del INE
         </a>
+      )}
+      {estado.paso !== 'leyendo' && (
+        <>
+          {datos?.documento !== 'pasaporte' && (
+            <p>La clave de elector que conteste el INE debe ser igual a la de arriba.</p>
+          )}
+          <div className={s.lista}>
+            <Copiable
+              {...CAMPOS.curp}
+              valor={textos.curp ?? ''}
+              alCambiar={(v) => setTextos((t) => ({ ...t, curp: v }))}
+            />
+          </div>
+          {avisos.map((t) => (
+            <p key={t} className={c.alerta}>
+              {t}
+            </p>
+          ))}
+          <p>La consulta contesta con el nombre completo: debe ser el de la identificación.</p>
+          <a href={CONSULTA_CURP} target="_blank" rel="noopener noreferrer" className={c.enlace}>
+            Abrir la consulta de la CURP
+          </a>
+        </>
       )}
     </>
   )
@@ -179,7 +211,7 @@ function Copiable({
           maxLength={largo}
           autoComplete="off"
           spellCheck={false}
-          placeholder={`${largo} ${nombre === 'Clave de elector' ? 'caracteres' : 'números'}`}
+          placeholder={`${largo} ${largo === 18 ? 'caracteres' : 'números'}`}
           onChange={(e) => alCambiar(e.target.value.toUpperCase())}
         />
         <button

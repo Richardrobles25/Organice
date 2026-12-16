@@ -15,6 +15,7 @@ export type DatosIne = {
   ocr: string
   clave: string
   emision: string
+  curp: string
   /** Los dígitos de control cuadran: es muy probable que se haya leído bien. */
   seguro: boolean
 }
@@ -76,6 +77,40 @@ function nombreDe(renglon: string): string {
 
 const DIGITO = '[0-9OQDUILZASGTB]'
 
+const DE_CURP = '0123456789ABCDEFGHIJKLMNÑOPQRSTUVWXYZ'
+
+/** ¿El último dígito de la CURP cuadra con los demás? Casi cualquier letra mal leída lo descuadra. */
+export function curpBien(curp: string): boolean {
+  if (!/^[A-Z]{4}\d{6}[HMX][A-Z]{5}[A-Z\d]\d$/.test(curp)) return false
+  const suma = [...curp.slice(0, 17)].reduce((t, c, i) => t + DE_CURP.indexOf(c) * (18 - i), 0)
+  return (10 - (suma % 10)) % 10 === Number(curp[17])
+}
+
+/** La CURP dentro de un texto: 4 letras, 6 números, sexo, 5 letras, una letra o número y un número. */
+function buscarCurp(texto: string): string {
+  const forma = new RegExp(
+    `([A-Z0-9]{4})(${DIGITO}{6})([HMX])([A-Z0-9]{5})([A-Z0-9])(${DIGITO})`,
+    'g',
+  )
+  let primera = ''
+  for (const r of texto.split('\n')) {
+    for (const m of r.replace(/[^A-Z0-9]/g, '').matchAll(forma)) {
+      const [inicio, medio] = [letras(m[1]), letras(m[4])]
+      if (/\d/.test(inicio + medio)) continue
+      const armar = (h: string) => inicio + numeros(m[2]) + m[3] + medio + h + numeros(m[6])
+      // El penúltimo es número para quien nació antes del 2000 y letra para los demás (el dígito de
+      // control no distingue un 0 de una O). Quien se registra es mayor de edad.
+      const del2000 = Number(numeros(m[2]).slice(0, 2)) < 30
+      const [uno, otro] = del2000 ? [letras, numeros] : [numeros, letras]
+      const opciones = [uno(m[5]), otro(m[5])].map(armar)
+      const buena = opciones.find(curpBien)
+      if (buena) return buena
+      primera ||= opciones[0]
+    }
+  }
+  return primera
+}
+
 const VACIO: DatosIne = {
   documento: 'ine',
   nombre: '',
@@ -85,6 +120,7 @@ const VACIO: DatosIne = {
   ocr: '',
   clave: '',
   emision: '',
+  curp: '',
   seguro: false,
 }
 
@@ -148,6 +184,7 @@ function deLetra(texto: string): Partial<DatosIne> {
       break
     }
   }
+  datos.curp = buscarCurp(t)
   // "AÑO DE REGISTRO 2008 02": los dos últimos son el número de emisión.
   const emision = /REGISTR[^\d]{0,12}(?:19|20)\d\d\s*[-.]?\s*(\d\d)\b/.exec(t)
   if (emision) datos.emision = emision[1]
@@ -187,17 +224,44 @@ function deLetra(texto: string): Partial<DatosIne> {
  */
 export function leerDatos(renglones: string[], texto: string): DatosIne | null {
   const maquina = deRenglones(renglones)
-  if (maquina?.documento === 'pasaporte') return maquina
   const letra = deLetra(texto)
+  if (maquina?.documento === 'pasaporte') return { ...maquina, curp: letra.curp ?? '' }
   if (maquina)
     return {
       ...maquina,
       clave: letra.clave ?? '',
+      curp: letra.curp ?? '',
       nombre: maquina.nombre || (letra.nombre ?? ''),
       vence: maquina.vence || (letra.vence ?? ''),
     }
-  if (!letra.clave && !letra.vence && !letra.nombre) return null
+  if (!letra.clave && !letra.vence && !letra.nombre && !letra.curp) return null
   // Las del antiguo IFE sin renglones para máquina son A, B o C. Si no, falta o no se leyó la vuelta.
   const anterior = /FEDERAL\s+ELECTORAL|FEDERAL\s+DE\s+ELECTORES/.test(texto.toUpperCase())
   return { ...VACIO, ...letra, documento: anterior ? 'ine_anterior' : 'ine', seguro: false }
+}
+
+/**
+ * Lo que no cuadra entre la CURP, la clave de elector y el nombre: los tres salen de los mismos datos
+ * de la persona. Vacío si todo cuadra o falta con qué comparar.
+ */
+export function noCuadra({ curp, clave, nombre }: Pick<DatosIne, 'curp' | 'clave' | 'nombre'>) {
+  const avisos: string[] = []
+  if (curp.length !== 18) return avisos
+  if (!curpBien(curp)) avisos.push('La CURP tiene alguna letra mal: corrígela con la foto.')
+  if (clave.length === 18) {
+    if (curp.slice(4, 10) !== clave.slice(6, 12))
+      avisos.push('La fecha de nacimiento de la CURP no es la de la clave de elector.')
+    if (curp[10] !== clave[14]) avisos.push('El sexo de la CURP no es el de la clave de elector.')
+  }
+  const iniciales = nombre
+    .toUpperCase()
+    .replace(/Ñ/g, 'X')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .split(/\s+/)
+    .map((p) => p[0])
+  // Letras 1, 3 y 4: iniciales de los apellidos y del nombre (X si no tiene segundo apellido).
+  if (nombre && [curp[0], curp[2], curp[3]].some((l) => l !== 'X' && !iniciales.includes(l)))
+    avisos.push('Las iniciales de la CURP no son las del nombre.')
+  return avisos
 }

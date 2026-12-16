@@ -170,6 +170,8 @@ function Solicitudes({ alCambiar }: { alCambiar: () => void }) {
   function marcar(n: NegocioRevision, d: DocumentoAdmin, marca: Marca) {
     const nuevas = { ...marcas, [d.id]: marca }
     setMarcas(nuevas)
+    // Cambiar una marca que ya tenía no mueve de documento.
+    if (marcas[d.id]) return
     // Pasa al siguiente sin marcar; si ya no hay, se queda para decidir.
     const i = n.documentos.indexOf(d)
     const sigue = [...n.documentos.slice(i + 1), ...n.documentos.slice(0, i)].find(
@@ -422,7 +424,10 @@ function Solicitudes({ alCambiar }: { alCambiar: () => void }) {
             <DecisionSolicitud
               key={negocio.id}
               n={negocio}
-              faltan={negocio.documentos.filter((x) => !marcas[x.id]).length}
+              faltan={negocio.documentos
+                .filter((x) => !marcas[x.id])
+                .map((x) => ({ id: x.id, titulo: titulo(x) }))}
+              alVer={setDocumento}
               porCorregir={negocio.documentos
                 .filter((x) => marcas[x.id] === 'rechazado')
                 .map(titulo)}
@@ -503,18 +508,22 @@ const telefono = (t: string) =>
 
 function DecisionSolicitud({
   n,
-  faltan,
+  faltan: sinMarcar,
   porCorregir,
+  alVer,
   alDecidir,
 }: {
   n: NegocioRevision
-  faltan: number
+  /** Documentos sin marcar. */
+  faltan: { id: string; titulo: string }[]
   porCorregir: string[]
+  alVer: (documento: string) => void
   alDecidir: (decision: Decision, nota: string) => Promise<void>
 }) {
   const [elegida, setElegida] = useState<Decision>()
   const [nota, setNota] = useState('')
   const [enviando, setEnviando] = useState(false)
+  const faltan = sinMarcar.length
   const puedeAprobar = !faltan && !porCorregir.length && n.documentos.length > 0
   // Lo que toca según las marcas, mientras no se elija otra cosa.
   const propuesta: Decision = puedeAprobar ? 'aprobado' : 'falta_info'
@@ -524,11 +533,26 @@ function DecisionSolicitud({
     return (
       <div className={s.pendiente}>
         <h3>Decisión</h3>
+        {porCorregir.length > 0 && (
+          <p className={s.sinMandar} role="status">
+            Todavía no se le avisa al proveedor. Termina de marcar, escribe la nota y pica “Pedir
+            correcciones”.
+          </p>
+        )}
         <p>
           {faltan === 1
             ? 'Falta marcar 1 documento para decidir.'
             : `Falta marcar ${faltan} documentos para decidir.`}
         </p>
+        <ul>
+          {sinMarcar.map((x) => (
+            <li key={x.id}>
+              <button type="button" className={s.saltar} onClick={() => alVer(x.id)}>
+                Ver {x.titulo}
+              </button>
+            </li>
+          ))}
+        </ul>
         <button type="button" className={s.saltar} onClick={() => setElegida('rechazado')}>
           Rechazar sin terminar
         </button>
@@ -620,7 +644,11 @@ function DecisionSolicitud({
           Seguir revisando
         </button>
       )}
-      <p>Le avisamos al proveedor y queda en la bitácora.</p>
+      <p>
+        {n.status === 'falta_info' && decision === 'falta_info'
+          ? 'Ya le habías pedido correcciones: le llega otro aviso con esta nota.'
+          : 'Le avisamos al proveedor al picar el botón y queda en la bitácora.'}
+      </p>
     </form>
   )
 }

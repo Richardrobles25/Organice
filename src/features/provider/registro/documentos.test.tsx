@@ -79,6 +79,53 @@ describe('Paso 2 · documentos', () => {
     expect(screen.getByText(/constancia_fiscal\.pdf · 1\.1 MB/)).toBeInTheDocument()
   })
 
+  it('con algo por corregir no deja enviar hasta cambiarlo', async () => {
+    abrir((nombre) =>
+      nombre === 'mi_negocio'
+        ? { data: [{ ...negocio('2026-12-03T18:12:00Z'), status: 'falta_info' }], error: null }
+        : {
+            data: TIPOS.map((t, i) => ({
+              ...doc(t, true),
+              status: i === 0 ? 'rechazado' : 'aprobado',
+            })),
+            error: null,
+          },
+    )
+    expect(await screen.findByText('2 de 3 listos')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Enviar solicitud' })).toBeDisabled()
+    expect(screen.getByText(/cambies lo que está por corregir/)).toBeInTheDocument()
+  })
+
+  it('mientras espera, la página se entera sola de las correcciones', async () => {
+    let pedidas = false
+    abrir(
+      (nombre) =>
+        nombre === 'mi_negocio'
+          ? {
+              data: [
+                {
+                  ...negocio('2026-12-03T18:12:00Z'),
+                  status: pedidas ? 'falta_info' : 'pendiente',
+                },
+              ],
+              error: null,
+            }
+          : {
+              data: TIPOS.map((t, i) => ({
+                ...doc(t, true),
+                status: pedidas && i === 0 ? 'rechazado' : 'pendiente',
+              })),
+              error: null,
+            },
+      '/proveedor/registro/revision',
+    )
+    expect(await screen.findByText('Estamos revisando tu solicitud')).toBeInTheDocument()
+    pedidas = true
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(await screen.findByText('Necesitamos unos cambios')).toBeInTheDocument()
+    expect(screen.getByText('INE o pasaporte')).toBeInTheDocument()
+  })
+
   it('con todo listo envía la solicitud y pasa a la revisión', async () => {
     let enviada = false
     const { client, router } = abrir((nombre) => {
