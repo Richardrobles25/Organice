@@ -480,143 +480,7 @@
   }
 }
 
-/* Permisos por revisar: un renglón por negocio, que se abre y se cierra; dentro, cada servicio es
-   un bloque y sus permisos, renglones separados por una línea. */
-.resumenPermisos {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--espacio-3) var(--espacio-5);
-  align-items: center;
-  justify-content: space-between;
-}
-
-.resumenPermisos > button {
-  min-height: 44px;
-}
-
-.buscarPermiso {
-  width: 320px;
-  max-width: 100%;
-  height: 40px;
-  padding: 0 14px;
-  background: var(--color-blanco);
-  border: 1px solid var(--color-borde);
-  border-radius: 12px;
-  font-size: 14px;
-}
-
-.listaNegocios {
-  flex: none; /* con muchos negocios crece la página, no se corta la lista */
-  overflow: hidden;
-  background: var(--color-blanco);
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio-tarjeta);
-}
-
-.grupoNegocio + .grupoNegocio {
-  border-top: 1px solid var(--color-borde);
-}
-
-.grupoNegocio > header > button {
-  flex: none;
-  min-height: 36px;
-  padding: 0 18px;
-  font-size: 14px;
-}
-
-/* Revisión seguida: la barra de abajo del documento, con la decisión. */
-.barraRevision {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--espacio-4) var(--espacio-5);
-  align-items: center;
-  width: min(1000px, 100%);
-  padding: var(--espacio-4) var(--espacio-5);
-  margin: 0 auto;
-  background: var(--color-blanco);
-  border-radius: var(--radio-tarjeta);
-  color: var(--color-tinta);
-  outline: none;
-}
-
-.barraRevision [role='alert'] {
-  color: var(--color-ocupado);
-}
-
-.barraRevision .corregir {
-  grid-column: 1 / -1;
-}
-
-.grupoNegocio > header {
-  display: flex;
-  gap: 16px;
-  align-items: center;
-  justify-content: space-between;
-  padding-right: 24px;
-}
-
-.grupoNegocio > header > a {
-  flex: none;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--color-tinta);
-}
-
-.grupoNegocio h3 {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-}
-
-.grupoNegocio h3 button {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  width: 100%;
-  padding: 12px 24px;
-  background: none;
-  border: 0;
-  font: inherit;
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 22px;
-  color: var(--color-tinta);
-  text-align: left;
-  cursor: pointer;
-}
-
-.grupoNegocio h3 button:focus-visible {
-  border-radius: 14px;
-  outline-offset: -6px;
-}
-
-.grupoNegocio h3 svg {
-  flex: none;
-  transition: transform var(--mov-rapido) var(--curva-suave);
-}
-
-.grupoNegocio h3 button[aria-expanded='true'] svg {
-  transform: rotate(90deg);
-}
-
-.grupoNegocio small {
-  display: block;
-  font-size: 13px;
-  font-weight: 400;
-  line-height: 20px;
-  color: var(--color-secundario);
-}
-
-/* Al abrir un negocio, sus servicios son tarjetas blancas sobre el gris de la página. */
-.serviciosPermisos {
-  display: flex;
-  flex-direction: column;
-  gap: var(--espacio-4);
-  padding: var(--espacio-4) var(--espacio-5) var(--espacio-5);
-  background: var(--color-fondo-claro);
-  border-top: 1px solid var(--color-borde);
-}
-
+/* Permisos en la ficha del negocio: un bloque por lugar y un renglón por permiso. */
 .grupoServicio {
   container-type: inline-size;
   background: var(--color-blanco);
@@ -690,18 +554,6 @@
 }
 
 @media (width < 1000px) {
-  .grupoNegocio > header {
-    padding-right: 16px;
-  }
-
-  .grupoNegocio h3 button {
-    padding: 12px 16px;
-  }
-
-  .serviciosPermisos {
-    padding: 12px;
-  }
-
   .servicioCabeza {
     padding: 14px 14px 10px;
   }
@@ -709,49 +561,12 @@
   .grupoServicio ul {
     padding: 0 14px;
   }
-
-  .barraRevision {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 /* Donde no caben el nombre y los botones en un renglón, los botones van debajo. */
 @container (width < 640px) {
   .permisoRenglon {
     grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-/* En celular, el enlace va en su renglón y los dos botones, parejos, debajo. */
-@media (width < 600px) {
-  .buscarPermiso {
-    width: 100%;
-  }
-
-  .resumenPermisos > button {
-    width: 100%;
-  }
-
-  .grupoNegocio > header {
-    flex-wrap: wrap;
-    gap: 0 12px;
-  }
-
-  .grupoNegocio > header > a {
-    flex: 1 0 100%;
-    order: 1;
-    padding: 0 16px 14px 46px;
-  }
-
-  .barraRevision > .acciones > .enlace {
-    flex: 1 0 100%;
-    text-align: left;
-  }
-
-  .barraRevision > .acciones > button:not(.enlace) {
-    flex: 1;
-    padding: 0 8px;
-    white-space: nowrap;
   }
 }
 

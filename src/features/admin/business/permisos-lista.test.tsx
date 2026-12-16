@@ -1,6 +1,5 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { ReactNode } from 'react'
 import { MemoryRouter } from 'react-router'
 import { expect, it, vi } from 'vitest'
 import type { PermisoAdmin } from './api'
@@ -26,12 +25,8 @@ const permiso = (id: string, negocio: string, servicios: string) =>
 const { CLIENTE, revisar } = vi.hoisted(() => ({ CLIENTE: {}, revisar: vi.fn() }))
 vi.mock('@/features/auth', () => ({ useAuth: () => ({ client: CLIENTE }) }))
 vi.mock('@/features/media', () => ({
-  VerDocumento: () => <button>Ver documento</button>,
-  VisorDocumento: ({ titulo, pie }: { titulo: string; pie: ReactNode }) => (
-    <div role="dialog" aria-label={titulo}>
-      {pie}
-    </div>
-  ),
+  VerDocumento: () => <button>Ver en grande</button>,
+  VistaDocumento: ({ titulo }: { titulo: string }) => <img alt={titulo} />,
 }))
 vi.mock('./MarcoAdmin', () => ({ MarcoAdmin: ({ children }: { children: unknown }) => children }))
 vi.mock('./api', () => ({
@@ -50,54 +45,51 @@ async function abrir() {
       <PermisosPage />
     </MemoryRouter>,
   )
-  await screen.findByRole('heading', { name: '3 permisos por revisar de 2 negocios' })
+  await screen.findByRole('heading', { name: 'Permisos · 3' })
 }
+const viendo = (nombre: string) => screen.findByRole('img', { name: nombre })
 
-it('RF-085 · los negocios empiezan cerrados y se abren con sus servicios', async () => {
+it('RF-085 · abre el primer permiso y los negocios se abren con sus servicios', async () => {
   await abrir()
-  const a = screen.getByRole('region', { name: 'Negocio a' })
-  expect(within(a).getByText(/2 servicios · 2 permisos/)).toBeInTheDocument()
-  expect(screen.queryByText('Permiso 1')).toBeNull()
-  await userEvent.click(within(a).getByRole('button', { name: /^Negocio a/ }))
-  expect(within(a).getByRole('heading', { name: 'Jardín' })).toBeInTheDocument()
-  expect(within(a).getByText('Permiso 1')).toBeInTheDocument()
+  expect(await viendo('Permiso 1')).toBeInTheDocument()
+  const b = screen.getByRole('region', { name: 'Negocio b' })
+  expect(within(b).queryByRole('button', { name: 'Permiso 3' })).toBeNull()
+  await userEvent.click(within(b).getByRole('button', { name: /^Negocio b/ }))
+  expect(within(b).getByRole('heading', { name: 'Taquiza' })).toBeInTheDocument()
+  await userEvent.click(within(b).getByRole('button', { name: 'Permiso 3' }))
+  expect(await viendo('Permiso 3')).toBeInTheDocument()
 })
 
-it('RF-085 · busca sin acentos y abre el negocio si es el único', async () => {
+it('RF-085 · busca sin acentos', async () => {
   await abrir()
   await userEvent.type(screen.getByRole('searchbox', { name: 'Buscar permisos' }), 'jardin')
-  expect(
-    screen.getByRole('heading', { name: '1 permiso por revisar de 1 negocio' }),
-  ).toBeInTheDocument()
-  expect(screen.getByText('Permiso 1')).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'Permisos · 1' })).toBeInTheDocument()
   expect(screen.queryByRole('region', { name: 'Negocio b' })).toBeNull()
 })
 
-it('RF-085 · revisa en orden: decide y pasa solo al siguiente', async () => {
+it('RF-085 · al decidir pasa solo al siguiente, también de otro negocio', async () => {
   await abrir()
-  await userEvent.click(screen.getByRole('button', { name: 'Revisar en orden' }))
-  const uno = screen.getByRole('dialog', { name: 'Documento 1 de 3' })
-  expect(within(uno).getByText('Permiso 1')).toBeInTheDocument()
-  await userEvent.click(within(uno).getByRole('button', { name: 'Aprobar' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Aprobar permiso' }))
   expect(revisar).toHaveBeenLastCalledWith(CLIENTE, '1', 'aprobado', '')
+  expect(await viendo('Permiso 2')).toBeInTheDocument()
+  expect(screen.getByRole('status')).toHaveTextContent('Aprobaste "Permiso 1" de Negocio a.')
 
-  const dos = await screen.findByRole('dialog', { name: 'Documento 2 de 3' })
-  await userEvent.click(within(dos).getByRole('button', { name: 'Pedir corrección' }))
-  await userEvent.type(within(dos).getByRole('textbox'), 'Está vencido')
-  await userEvent.click(within(dos).getByRole('button', { name: 'Enviar al proveedor' }))
+  await userEvent.click(screen.getByRole('radio', { name: /Pedir corrección/ }))
+  const enviar = screen.getByRole('button', { name: 'Pedir corrección' })
+  expect(enviar).toBeDisabled()
+  await userEvent.type(screen.getByRole('textbox'), 'Está vencido')
+  await userEvent.click(enviar)
   expect(revisar).toHaveBeenLastCalledWith(CLIENTE, '2', 'correcciones', 'Está vencido')
+  expect(await viendo('Permiso 3')).toBeInTheDocument()
 
-  const tres = await screen.findByRole('dialog', { name: 'Documento 3 de 3' })
-  await userEvent.click(within(tres).getByRole('button', { name: 'Terminar' }))
-  expect(screen.queryByRole('dialog')).toBeNull()
-  expect(screen.getByText('Revisaste 2 permisos.')).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Aprobar permiso' }))
+  expect(await screen.findByText('No hay permisos por revisar.')).toBeInTheDocument()
 })
 
 it('RF-085 · si falla al aprobar, lo dice y no avanza', async () => {
-  revisar.mockRejectedValueOnce(new Error('Ya no está por revisar.'))
+  revisar.mockRejectedValueOnce(new Error('No se pudo guardar.'))
   await abrir()
-  await userEvent.click(screen.getByRole('button', { name: 'Revisar en orden' }))
-  await userEvent.click(screen.getByRole('button', { name: 'Aprobar' }))
-  expect(await screen.findByRole('alert')).toHaveTextContent('Ya no está por revisar.')
-  expect(screen.getByRole('dialog', { name: 'Documento 1 de 3' })).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Aprobar permiso' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo guardar.')
+  expect(await viendo('Permiso 1')).toBeInTheDocument()
 })

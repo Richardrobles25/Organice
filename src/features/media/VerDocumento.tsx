@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useAuth } from '@/features/auth'
 import s from './VisorFotos.module.css'
@@ -40,30 +40,24 @@ export function VerDocumento({ ruta, titulo, nombre, texto = 'Ver', className }:
       >
         {texto}
       </button>
-      {abierto && <VisorDocumento ruta={ruta} titulo={titulo} nombre={nombre} alCerrar={cerrar} />}
+      {abierto && <Ventana ruta={ruta} titulo={titulo} nombre={nombre} alCerrar={cerrar} />}
     </>
   )
 }
 
 type Archivo = { url: string; pdf: boolean }
 
-/** La ventana del documento. `pie` agrega una barra abajo (la revisión seguida del equipo). */
-export function VisorDocumento({
+function Ventana({
   ruta,
   titulo,
   nombre,
-  pie,
   alCerrar,
-}: Pick<Props, 'ruta' | 'titulo' | 'nombre'> & { pie?: ReactNode; alCerrar: () => void }) {
+}: Pick<Props, 'ruta' | 'titulo' | 'nombre'> & { alCerrar: () => void }) {
   const cerrar = useRef<HTMLButtonElement>(null)
-  const alSalir = useRef(alCerrar)
-  useEffect(() => {
-    alSalir.current = alCerrar
-  })
 
   useEffect(() => {
     cerrar.current?.focus()
-    const alTeclear = (e: KeyboardEvent) => e.key === 'Escape' && alSalir.current()
+    const alTeclear = (e: KeyboardEvent) => e.key === 'Escape' && alCerrar()
     document.addEventListener('keydown', alTeclear)
     const antes = document.body.style.overflow
     document.body.style.overflow = 'hidden'
@@ -71,7 +65,7 @@ export function VisorDocumento({
       document.removeEventListener('keydown', alTeclear)
       document.body.style.overflow = antes
     }
-  }, [])
+  }, [alCerrar])
 
   return createPortal(
     <div
@@ -92,12 +86,20 @@ export function VisorDocumento({
       </div>
       <div className={s.escenario}>
         <div className={s.documento} onClick={(e) => e.target === e.currentTarget && alCerrar()}>
-          <Contenido key={ruta} ruta={ruta} titulo={titulo} />
+          <Contenido ruta={ruta} titulo={titulo} />
         </div>
       </div>
-      {pie}
     </div>,
     document.body,
+  )
+}
+
+/** El documento a la vista dentro de la página, sin ventana (la revisión de permisos del equipo). */
+export function VistaDocumento({ ruta, titulo }: Pick<Props, 'ruta' | 'titulo'>) {
+  return (
+    <div className={s.vista}>
+      <Contenido key={ruta} ruta={ruta} titulo={titulo} />
+    </div>
   )
 }
 
