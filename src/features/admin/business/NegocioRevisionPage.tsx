@@ -54,6 +54,7 @@ function Revision({ alCambiar }: { alCambiar: () => void }) {
   const [marcas, setMarcas] = useState<Record<string, 'aprobado' | 'rechazado'>>({})
   const [nota, setNota] = useState('')
   const [comprobando, setComprobando] = useState<string>()
+  const [reabrir, setReabrir] = useState(false)
   const [enviando, setEnviando] = useState<Decision | null>(null)
   const [aviso, setAviso] = useState<{ tipo: 'success' | 'error'; texto: string; clave: number }>()
   const avisar = (tipo: 'success' | 'error', texto: string) =>
@@ -101,6 +102,7 @@ function Revision({ alCambiar }: { alCambiar: () => void }) {
             .join(', ') || 'Lugar sin servicio',
       permisos: n.permisos.filter((p) => (p.lugar ?? '') === lugar),
     }))
+  const aprobado = n.status === 'aprobado'
   const enRevision = n.status === 'pendiente' && !!n.enviado
 
   async function decidir(decision: Decision) {
@@ -116,6 +118,7 @@ function Revision({ alCambiar }: { alCambiar: () => void }) {
       await revisarNegocio(client, id, decision, nota, decision === 'falta_info' ? marcas : {})
       void limpiarRostros(client)
       setNota('')
+      setReabrir(false)
       await cargar()
       alCambiar()
       avisar(
@@ -277,9 +280,22 @@ function Revision({ alCambiar }: { alCambiar: () => void }) {
             </ul>
           </section>
 
-          {n.status !== 'aprobado' && (
+          {(!aprobado || porCorregir > 0) && (
             <section className={s.tarjeta}>
-              <h2>Tu decisión</h2>
+              <h2>{aprobado ? 'Pedir correcciones a un negocio aprobado' : 'Tu decisión'}</h2>
+              {aprobado ? (
+                <p className={s.alerta}>
+                  Mientras corrige y lo vuelves a aprobar, sus servicios dejan de verse y no puede
+                  entrar a su panel ni a sus reservas. Todavía no se le avisa.
+                </p>
+              ) : (
+                porCorregir > 0 && (
+                  <p className={s.atenuado}>
+                    Todavía no se le avisa al proveedor: escribe la nota y pica “Pedir
+                    correcciones”.
+                  </p>
+                )
+              )}
               <label className={s.campoNota}>
                 <span>Nota para el proveedor (para correcciones o rechazo)</span>
                 <textarea
@@ -291,19 +307,31 @@ function Revision({ alCambiar }: { alCambiar: () => void }) {
                 />
               </label>
               <div className={s.acciones}>
-                <button
-                  type="button"
-                  className={s.rechazar}
-                  disabled={!!enviando}
-                  onClick={() => void decidir('rechazado')}
-                >
-                  Rechazar solicitud
-                </button>
+                {!aprobado && (
+                  <button
+                    type="button"
+                    className={s.rechazar}
+                    disabled={!!enviando}
+                    onClick={() => void decidir('rechazado')}
+                  >
+                    Rechazar solicitud
+                  </button>
+                )}
+                {aprobado && (
+                  <label className={s.confirmar}>
+                    <input
+                      type="checkbox"
+                      checked={reabrir}
+                      onChange={(e) => setReabrir(e.target.checked)}
+                    />
+                    Entiendo que deja de verse mientras corrige
+                  </label>
+                )}
                 {/* Con algo por corregir no se puede aprobar: queda solo "Pedir correcciones". */}
                 <Button
                   variant={porCorregir ? 'primary' : 'secondary'}
                   loading={enviando === 'falta_info'}
-                  disabled={!!enviando}
+                  disabled={!!enviando || (aprobado && !reabrir)}
                   onClick={() => void decidir('falta_info')}
                 >
                   Pedir correcciones{porCorregir ? ` (${porCorregir})` : ''}

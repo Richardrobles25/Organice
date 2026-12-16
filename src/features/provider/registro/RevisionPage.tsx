@@ -4,7 +4,7 @@ import { useAuth } from '@/features/auth'
 import { formatDateTime } from '@/shared/lib/formato'
 import { estadoDe } from '../modo/modo'
 import { leerMiNegocio, type MiNegocio } from './api'
-import { leerDocumentos } from './documentos'
+import { DOCUMENTOS, leerDocumentos } from './documentos'
 import { CancelarSolicitud } from './CancelarSolicitud'
 import { MarcoRegistro } from './MarcoRegistro'
 import { CATEGORIAS } from './negocio'
@@ -14,7 +14,10 @@ import styles from './RegistroNegocio.module.css'
 // Bloque B1 · RF-056 y RF-057 · Solicitud · en revisión y requiere correcciones (Figma · D04).
 // Paso 3 del registro: lo que ve el proveedor mientras administración revisa (RF-085).
 
-type Datos = { negocio: MiNegocio; archivos: number }
+type Datos = { negocio: MiNegocio; archivos: number; porCorregir: string[] }
+
+/** Cada cuánto se vuelve a preguntar cómo va, con la página a la vista. */
+const CADA_MS = 30_000
 
 export function RevisionPage() {
   const { client } = useAuth()
@@ -34,11 +37,26 @@ export function RevisionPage() {
       }
       if (estado === 'aprobado') return navigate('/proveedor', { replace: true })
       const docs = await leerDocumentos(client)
-      if (vigente) setDatos({ negocio, archivos: docs.filter((x) => x.ruta).length })
+      if (!vigente) return
+      setDatos({
+        negocio,
+        archivos: docs.filter((x) => x.ruta).length,
+        porCorregir: docs
+          .filter((x) => x.status === 'rechazado')
+          .map((x) => DOCUMENTOS[x.tipo].titulo),
+      })
     }
-    void cargar()
+    // Si un intento falla se queda lo último que se leyó; el siguiente lo actualiza.
+    const siSeVe = () => {
+      if (!document.hidden) cargar().catch(() => undefined)
+    }
+    siSeVe()
+    const reloj = setInterval(siSeVe, CADA_MS)
+    document.addEventListener('visibilitychange', siSeVe)
     return () => {
       vigente = false
+      clearInterval(reloj)
+      document.removeEventListener('visibilitychange', siSeVe)
     }
   }, [client, navigate])
 
@@ -50,7 +68,7 @@ export function RevisionPage() {
     )
   }
 
-  const { negocio, archivos } = datos
+  const { negocio, archivos, porCorregir } = datos
   const correcciones = estadoDe(negocio) === 'correcciones'
   const enviada = negocio.enviadoEl
     ? formatDateTime(negocio.enviadoEl, { timeZone: negocio.zonaHoraria })
@@ -94,6 +112,11 @@ export function RevisionPage() {
                 ? 'Revisa los documentos marcados, súbelos de nuevo y vuelve a enviar tu solicitud.'
                 : 'Suele tardar entre 24 y 48 horas. Aquí puedes ver en qué va.'}
             </p>
+            {correcciones && porCorregir.length > 0 && (
+              <p>
+                Por corregir: <strong>{porCorregir.join(', ')}</strong>
+              </p>
+            )}
             {correcciones && negocio.nota && (
               <div className={d.notaRevision}>
                 <strong>Nota de nuestro equipo</strong>

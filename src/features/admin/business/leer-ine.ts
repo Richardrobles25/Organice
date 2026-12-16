@@ -107,6 +107,8 @@ function franja(de: HTMLCanvasElement, caja: Caja): HTMLCanvasElement {
 
 const DE_MAQUINA = /[A-Z0-9<]{6,}<|MEX[0-9OIB]{4}|<{2,}/
 
+const DEL_FRENTE = /CURP|ELECTOR\b|CLAVE|[A-Z]{4}\d{6}[HM]|[A-Z]{6}\d{8}/
+
 /** Qué tanto se leyó, para quedarse con el mejor giro. */
 const puntos = (d: DatosIne | null) =>
   !d
@@ -114,6 +116,7 @@ const puntos = (d: DatosIne | null) =>
     : (d.seguro ? 10 : 0) +
       (d.cic ? 4 : 0) +
       (d.clave ? 2 : 0) +
+      (d.curp ? 2 : 0) +
       (d.vence ? 1 : 0) +
       (d.nombre ? 1 : 0)
 
@@ -139,6 +142,19 @@ export async function leerIne(archivo: Blob): Promise<DatosIne | null> {
         }
         const cerca = await leer(w, franja(recta, caja), '6', PARA_MAQUINA)
         renglones.push(...cerca.texto.split('\n'))
+      }
+      // La CURP y la clave de elector van en letra chica: también se leen de cerca.
+      const frente = general.renglones.filter((r) => DEL_FRENTE.test(r.texto.toUpperCase()))
+      if (frente.length) {
+        const alto = Math.max(...frente.map((r) => r.caja.y1 - r.caja.y0))
+        const caja = {
+          x0: Math.max(0, Math.min(...frente.map((r) => r.caja.x0)) - alto * 2),
+          x1: Math.min(recta.width, Math.max(...frente.map((r) => r.caja.x1)) + alto * 8),
+          y0: Math.max(0, Math.min(...frente.map((r) => r.caja.y0)) - alto * 2),
+          y1: Math.min(recta.height, Math.max(...frente.map((r) => r.caja.y1)) + alto * 4),
+        }
+        // Va primero: si se leyó bien de cerca, gana.
+        texto = `${(await leer(w, franja(recta, caja), '11')).texto}\n${texto}`
       }
     }
     const datos = leerDatos(renglones, texto)

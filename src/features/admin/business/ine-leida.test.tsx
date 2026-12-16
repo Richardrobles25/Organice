@@ -18,8 +18,9 @@ const DATOS: DatosIne = {
   cic: '183657717',
   identificador: '011111110',
   ocr: '4094011111110',
-  clave: '',
+  clave: 'LPRZCR91052018M700',
   emision: '03',
+  curp: 'LORC910520MNTPZR08',
   seguro: true,
 }
 
@@ -55,6 +56,12 @@ describe('datos leídos de la INE', () => {
     expect(screen.getByText('Coincide con el dueño')).toBeInTheDocument()
     expect(screen.getByText('Sigue vigente')).toBeInTheDocument()
     expect(screen.queryByRole('textbox', { name: /^OCR/ })).toBeNull()
+
+    const curp = screen.getByRole('textbox', { name: /^CURP/ })
+    expect(curp).toHaveValue('LORC910520MNTPZR08')
+    await usuario.clear(curp)
+    await usuario.type(curp, 'LORC920520MNTPZR08')
+    expect(screen.getByText(/fecha de nacimiento de la CURP/)).toBeInTheDocument()
 
     await usuario.clear(cic)
     await usuario.type(cic, '183657710')

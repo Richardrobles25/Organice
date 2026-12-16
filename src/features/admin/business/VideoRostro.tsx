@@ -55,6 +55,22 @@ export function VistaVideo({ ruta }: { ruta: string }) {
   )
 }
 
+/**
+ * La última comparación, para no repetirla al ir a otro documento y regresar: es pesada y dos a la
+ * vez traban la pantalla. Vive solo en la memoria de esta página.
+ */
+let ultima: { clave: string; r: Promise<Comparacion> } | undefined
+
+function compararUnaVez(clave: string, comparar: () => Promise<Comparacion>) {
+  if (ultima?.clave === clave) return ultima.r
+  const esta = { clave, r: comparar() }
+  ultima = esta
+  esta.r.catch(() => {
+    if (ultima === esta) ultima = undefined
+  })
+  return esta.r
+}
+
 type Resultado = Exclude<Comparacion, { falta: 'identificacion' | 'video' }>
 type Estado =
   | { paso: 'comparando' }
@@ -93,13 +109,15 @@ export function CompararRostro({
         })
       if (!identificacion)
         return poner({ paso: 'mensaje', texto: 'Falta la identificación para compararla.' })
-      const [v, i] = await Promise.all([
-        bajarVideo(client, ruta),
-        client.storage.from('privado').download(identificacion),
-      ])
-      if (!v.data || !i.data) throw new Error('sin archivo')
       if (!vigente) return
-      const r = await compararRostro(i.data, v.data, video.movimientos)
+      const r = await compararUnaVez(`${ruta} ${identificacion}`, async () => {
+        const [v, i] = await Promise.all([
+          bajarVideo(client, ruta),
+          client.storage.from('privado').download(identificacion),
+        ])
+        if (!v.data || !i.data) throw new Error('sin archivo')
+        return compararRostro(i.data, v.data, video.movimientos)
+      })
       if (r.falta)
         return poner({
           paso: 'mensaje',
