@@ -1,7 +1,7 @@
 // RF-064 · Funciones de la base del calendario (20261217000001_calendario_proveedor.sql).
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { aError } from '@/features/bookings/api'
-import type { Agenda, Bloqueo, EventoPropio, FechaAnual, Ventana } from './agenda'
+import type { Agenda, Bloqueo, EventoPropio, FechaAnual, Tarea, Ventana } from './agenda'
 
 async function rpc<T>(client: SupabaseClient, nombre: string, args: Record<string, unknown>) {
   const { data, error } = await client.rpc(nombre, args)
@@ -16,13 +16,17 @@ export async function leerAgenda(
   hasta: string,
   servicio: string | null,
 ): Promise<Agenda> {
-  const [a, ventana, anuales, eventos] = await Promise.all([
-    rpc<Omit<Agenda, 'ventana' | 'anuales' | 'eventos'>>(client, 'calendario_proveedor', {
-      p_provider: negocio,
-      p_from: desde,
-      p_to: hasta,
-      p_service: servicio,
-    }),
+  const [a, ventana, anuales, eventos, tareas] = await Promise.all([
+    rpc<Omit<Agenda, 'ventana' | 'anuales' | 'eventos' | 'tareas'>>(
+      client,
+      'calendario_proveedor',
+      {
+        p_provider: negocio,
+        p_from: desde,
+        p_to: hasta,
+        p_service: servicio,
+      },
+    ),
     rpc<Ventana>(client, 'booking_window', { p_provider: negocio }),
     rpc<FechaAnual[]>(client, 'list_yearly_closures', { p_provider: negocio }),
     rpc<EventoPropio[]>(client, 'list_own_events', {
@@ -31,12 +35,14 @@ export async function leerAgenda(
       p_to: hasta,
       p_service: servicio,
     }),
+    rpc<Tarea[]>(client, 'list_agenda_items', { p_provider: negocio, p_from: desde, p_to: hasta }),
   ])
   return {
     ...a,
     ventana,
     anuales,
     eventos,
+    tareas,
     reservas: a.reservas.map((r) => ({
       ...r,
       anticipo: Number(r.anticipo),
@@ -142,3 +148,20 @@ export const guardarEvento = (
 
 export const eliminarEvento = (client: SupabaseClient, id: string) =>
   rpc<null>(client, 'delete_own_event', { p_event: id })
+
+// ------------------------------------------------------------ Citas y pendientes
+export type DatosTarea = Omit<Tarea, 'id' | 'hecho'> & {
+  /** null = una nueva. */
+  id: string | null
+}
+export const guardarTarea = (
+  client: SupabaseClient,
+  negocio: string,
+  { id, ...datos }: DatosTarea,
+) => rpc<Tarea>(client, 'save_agenda_item', { p_provider: negocio, p_item: id, p_data: datos })
+
+export const marcarTarea = (client: SupabaseClient, id: string, hecho: boolean) =>
+  rpc<null>(client, 'set_agenda_item_done', { p_item: id, p_done: hecho })
+
+export const eliminarTarea = (client: SupabaseClient, id: string) =>
+  rpc<null>(client, 'delete_agenda_item', { p_item: id })
