@@ -40,6 +40,13 @@
   color: var(--color-tinta);
 }
 
+/* La CURP y la clave de elector: caben completas en la columna. */
+.caja input[maxlength='18'] {
+  padding: 0 8px;
+  font-size: 14px;
+  letter-spacing: 0;
+}
+
 .caja input::placeholder {
   letter-spacing: 0;
 }

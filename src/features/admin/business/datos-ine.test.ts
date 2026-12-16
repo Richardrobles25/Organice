@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { casiMismoNombre } from './comprobar'
-import { control, leerDatos } from './datos-ine'
+import { control, curpBien, leerDatos, noCuadra } from './datos-ine'
 
 // Bloque B1 · RF-085 · Los datos de la identificación. Renglones inventados con el formato de la guía
 // del INE (julio de 2026).
@@ -30,6 +30,7 @@ describe('modelos con renglones para máquina (D a J)', () => {
       ocr: '4094011111110',
       clave: '',
       emision: '03',
+      curp: '',
       seguro: true,
     })
   })
@@ -99,6 +100,24 @@ CLAVE DE ELECTOR GMVLMR80070501M000
   })
   it('si no se lee nada útil devuelve null', () => {
     expect(leerDatos(['X7<'], 'manchas . , ~')).toBeNull()
+  })
+})
+
+describe('CURP', () => {
+  const CURP = 'GOVM800705MCLMLR07'
+  const CLAVE = 'GMVLMR80070506M100'
+  const NOMBRE = 'GOMEZ VELAZQUEZ MARGARITA'
+  it('la encuentra y corrige lo que se confunde, con su último dígito', () => {
+    expect(curpBien('HEGG560427MVZRRL04')).toBe(true)
+    expect(leerDatos([], `CURP ${CURP}`)?.curp).toBe(CURP)
+    expect(leerDatos([], 'CURPG0VM8OO7O5MCLMLRO7')?.curp).toBe(CURP)
+    expect(curpBien('GOVM800705MCLMLR01')).toBe(false)
+  })
+  it('se cruza con la clave de elector y el nombre', () => {
+    expect(noCuadra({ curp: CURP, clave: CLAVE, nombre: NOMBRE })).toEqual([])
+    expect(noCuadra({ curp: CURP, clave: 'GMVLMR81070506H100', nombre: NOMBRE })).toHaveLength(2)
+    expect(noCuadra({ curp: CURP, clave: CLAVE, nombre: 'LOPEZ RUIZ CARMEN' })).toHaveLength(1)
+    expect(noCuadra({ curp: '', clave: CLAVE, nombre: NOMBRE })).toEqual([])
   })
 })
 

@@ -586,3 +586,17 @@
     padding: 18px 16px;
   }
 }
+
+.pendiente ul {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.pendiente .sinMandar {
+  color: var(--color-ocupado);
+}

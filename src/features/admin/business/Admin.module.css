@@ -579,3 +579,18 @@
     white-space: nowrap;
   }
 }
+
+.alerta {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-ocupado);
+}
+
+.confirmar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+  line-height: 18px;
+  cursor: pointer;
+}

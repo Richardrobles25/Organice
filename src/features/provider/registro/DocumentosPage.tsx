@@ -99,9 +99,11 @@ export function DocumentosPage() {
   }
 
   const lista = docs ?? []
-  const listos = lista.filter((x) => x.ruta).length
+  const listos = lista.filter((x) => x.ruta && x.status !== 'rechazado').length
   // "Guardar y salir" del paso 1 deja un borrador incompleto: se completa antes de enviar.
   const faltanDatos = negocio ? Object.keys(validarNegocio(negocio)).length > 0 : false
+  // Lo marcado por corregir se tiene que cambiar; al subirlo de nuevo queda pendiente de revisar.
+  const porCorregir = lista.filter((x) => x.status === 'rechazado').length
   const completo = lista.length > 0 && listos === lista.length && !faltanDatos
   const pct = lista.length ? Math.round((listos / lista.length) * 100) : 0
 
@@ -283,7 +285,9 @@ export function DocumentosPage() {
                 ? 'Al enviarla ya no podrás cambiar tus documentos mientras la revisamos.'
                 : faltanDatos
                   ? 'Se activa cuando completes los datos de tu negocio.'
-                  : 'Se activa cuando todos los documentos estén listos.'}
+                  : porCorregir
+                    ? 'Se activa cuando cambies lo que está por corregir.'
+                    : 'Se activa cuando todos los documentos estén listos.'}
             </p>
           </section>
           <Button variant="secondary" fullWidth onClick={() => navigate('/')}>

@@ -78,6 +78,10 @@
   color: var(--color-secundario);
 }
 
+.campos > p.alerta {
+  color: var(--color-ocupado);
+}
+
 .campo {
   display: flex;
   flex-direction: column;

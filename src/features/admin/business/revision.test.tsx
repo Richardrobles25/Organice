@@ -63,13 +63,13 @@ const NEGOCIO = {
   ],
 }
 
-function abrir(ruta: string) {
+function abrir(ruta: string, cambios: object = {}) {
   const rpc = vi.fn((nombre: string) =>
     Promise.resolve(
       nombre === 'mis_permisos'
         ? { data: PERMISOS_DUENO, error: null }
         : nombre === 'admin_negocio'
-          ? { data: NEGOCIO, error: null }
+          ? { data: { ...NEGOCIO, ...cambios }, error: null }
           : nombre === 'admin_solicitudes'
             ? {
                 data: [
@@ -167,6 +167,51 @@ describe('Administración · revisión', () => {
         p_negocio: 'n1',
         p_decision: 'falta_info',
         p_nota: 'La INE se ve borrosa.',
+        p_documentos: { d1: 'rechazado', d2: 'aprobado' },
+      }),
+    )
+  })
+
+  it('marcar por corregir avisa que todavía no se manda y lleva a lo que falta', async () => {
+    const rpc = abrir('/admin/solicitudes?negocio=n1')
+    await screen.findByRole('heading', { name: 'INE o pasaporte' })
+    await userEvent.click(screen.getByRole('button', { name: 'Por corregir' }))
+    expect(screen.getByText(/Todavía no se le avisa al proveedor/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /^Ver Constancia/ }))
+    expect(rpc).not.toHaveBeenCalledWith('admin_revisar_negocio', expect.anything())
+  })
+
+  it('un documento ya aprobado se puede cambiar sin que la pantalla salte a otro', async () => {
+    const [ine, rfc] = NEGOCIO.documentos
+    abrir('/admin/solicitudes?negocio=n1', {
+      documentos: [ine, { ...rfc, status: 'aprobado' }],
+    })
+    await screen.findByRole('heading', { name: 'INE o pasaporte' })
+    await userEvent.click(screen.getByRole('button', { name: /^Constancia.*Bien/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Por corregir' }))
+    expect(screen.getByRole('heading', { level: 2, name: /Constancia/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Ver INE o pasaporte' })).toBeInTheDocument()
+  })
+
+  it('a un negocio ya aprobado se le pueden pedir correcciones, confirmando', async () => {
+    const rpc = abrir('/admin/negocios/n1', {
+      status: 'aprobado',
+      documentos: NEGOCIO.documentos.map((d) => ({ ...d, status: 'aprobado' })),
+    })
+    const ine = await screen.findByRole('radiogroup', { name: 'INE o pasaporte' })
+    expect(screen.queryByRole('button', { name: /^Pedir correcciones/ })).toBeNull()
+    await userEvent.click(within(ine).getByRole('radio', { name: 'Por corregir' }))
+    await userEvent.type(screen.getByLabelText(/Nota para el proveedor/), 'La INE ya venció.')
+    const enviar = screen.getByRole('button', { name: 'Pedir correcciones (1)' })
+    expect(enviar).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Rechazar solicitud' })).toBeNull()
+    await userEvent.click(screen.getByRole('checkbox', { name: /deja de verse/ }))
+    await userEvent.click(enviar)
+    await waitFor(() =>
+      expect(rpc).toHaveBeenCalledWith('admin_revisar_negocio', {
+        p_negocio: 'n1',
+        p_decision: 'falta_info',
+        p_nota: 'La INE ya venció.',
         p_documentos: { d1: 'rechazado', d2: 'aprobado' },
       }),
     )
