@@ -5,6 +5,7 @@ import { CargaArchivos, VerDocumento, VisorFotos } from '@/features/media'
 import { TextField } from '@/shared/components'
 import { fotoChica } from '@/shared/lib/archivos'
 import { formatDate, formatDayMonth, formatMoney, todayIn } from '@/shared/lib/formato'
+import { Escanear } from '../escaner/Escanear'
 import {
   agregarFoto,
   capturarPermiso,
@@ -624,6 +625,15 @@ export function SeccionPermisos({
                     vista={<p>Arrastra aquí el documento o elígelo desde tu equipo</p>}
                     textoBoton={r.ruta ? 'Subir de nuevo' : 'Subir'}
                     onSubido={(ruta, archivo) => void subido(r, ruta, archivo)}
+                    accion={
+                      <Escanear
+                        que={{ servicio, requisito: r.id }}
+                        titulo={r.nombre}
+                        carpeta={carpetaPermisos(negocio)}
+                        onSubido={(ruta, archivo) => subido(r, ruta, archivo)}
+                        alTerminarEnTelefono={() => void recargar()}
+                      />
+                    }
                   />
                 </div>
               ) : null}

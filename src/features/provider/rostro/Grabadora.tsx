@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/shared/components'
+import { porQueNo } from './camara'
 import { cargarCaras, leerCaras } from './caras'
 import { avanzar, GUIA_INICIAL, OVALO, type Guia, type Movimiento } from './guia'
 import s from './Rostro.module.css'
@@ -15,17 +16,6 @@ function formatoDeVideo(): string | undefined {
   return ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp8', 'video/webm'].find(
     (t) => MediaRecorder.isTypeSupported(t),
   )
-}
-
-function porQueNo(e: unknown): string {
-  const nombre = (e as { name?: string } | null)?.name
-  if (nombre === 'NotAllowedError')
-    return 'No tenemos permiso para usar tu cámara. Actívalo en los ajustes de tu navegador y vuelve a intentarlo.'
-  if (nombre === 'NotFoundError' || nombre === 'OverconstrainedError')
-    return 'No encontramos una cámara en este aparato.'
-  if (nombre === 'NotReadableError')
-    return 'Otra aplicación está usando tu cámara. Ciérrala y vuelve a intentarlo.'
-  return 'No pudimos abrir la cámara. Revisa tu internet y vuelve a intentarlo.'
 }
 
 export function Grabadora({

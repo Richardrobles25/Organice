@@ -32,7 +32,7 @@ type Props = {
   vista?: ReactNode
   /** Con `vista`: qué hacer, arriba del botón ("Arrastra tu logo aquí…"). */
   ayuda?: ReactNode
-  /** Con `vista`: otra acción junto al botón ("Quitar logo"). */
+  /** Otra acción junto al botón ("Quitar logo", "Escanear"); con `compacto`, solo si hay `vista`. */
   accion?: ReactNode
   /** Texto de la zona para arrastrar, si el de siempre no dice qué imagen va ahí. */
   textoZona?: string
@@ -237,9 +237,12 @@ export function CargaArchivos({
                 ? 'Arrastra tus archivos aquí o elígelos desde tu equipo. También puedes arrastrar fotos desde otra página.'
                 : 'Arrastra el archivo aquí o elígelo desde tu equipo'}
           </p>
-          <Button disabled={disabled} onClick={() => entrada.current?.click()}>
-            {textoBoton}
-          </Button>
+          <div className={styles.botones}>
+            <Button disabled={disabled} onClick={() => entrada.current?.click()}>
+              {textoBoton}
+            </Button>
+            {accion}
+          </div>
           <small>
             {tipo === 'foto' ? 'JPG, PNG o WebP' : 'PDF, JPG, PNG o WebP'}, hasta 10 MB.
           </small>

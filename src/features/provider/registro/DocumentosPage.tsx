@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router'
 import { useAuth } from '@/features/auth'
 import { CargaArchivos, VerDocumento } from '@/features/media'
 import { Alert, Button, Icon } from '@/shared/components'
+import { Escanear } from '../escaner/Escanear'
 import { olvidarMiNegocio } from '../modo/useCuentaProveedor'
 import { leerMiNegocio, type MiNegocio } from './api'
 import {
@@ -110,8 +111,8 @@ export function DocumentosPage() {
           <header className={`${styles.tarjeta} ${d.cabecera}`}>
             <h1>Sube tus documentos</h1>
             <p className={styles.atenuado}>
-              Los revisamos en 24 a 48 horas. PDF, JPG o PNG, hasta 10 MB cada uno. Solo los ve
-              nuestro equipo.
+              Súbelos desde tu equipo o escanéalos con la cámara. Los revisamos en 24 a 48 horas y
+              solo los ve nuestro equipo.
             </p>
           </header>
 
@@ -207,6 +208,18 @@ export function DocumentosPage() {
                         carpeta={carpetaDocumentos(negocio.id)}
                         tipo="documento"
                         onSubido={(ruta, archivo) => void subido(doc, ruta, archivo)}
+                        accion={
+                          <Escanear
+                            que={{ tipo: doc.tipo }}
+                            titulo={info.titulo}
+                            carpeta={carpetaDocumentos(negocio.id)}
+                            onSubido={(ruta, archivo) => subido(doc, ruta, archivo)}
+                            alTerminarEnTelefono={() => {
+                              setReemplazando(null)
+                              void recargar()
+                            }}
+                          />
+                        }
                       />
                       {reemplazando === doc.tipo && (
                         <button
