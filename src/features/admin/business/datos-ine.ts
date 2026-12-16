@@ -1,0 +1,203 @@
+// Bloque B1 · RF-085 · Saca los datos de una INE del texto que se leyó de la foto. Los modelos
+// vigentes (E, F, G, H y los de junio de 2026, I y J) y el D traen en el reverso tres renglones para
+// máquina con todo lo necesario; los A, B y C, que ya no son vigentes, solo letra normal. Formato
+// según la guía del INE "ABC de la Credencial para Votar" (julio de 2026). Es una sugerencia: quien
+// revisa lo compara con la foto y lo corrige.
+
+export type DatosIne = {
+  documento: 'ine' | 'ine_anterior' | 'pasaporte'
+  nombre: string
+  /** `AAAA-MM-DD`, o vacío si no se leyó. */
+  vence: string
+  cic: string
+  identificador: string
+  /** Los 13 dígitos del reverso (12 en el modelo A). */
+  ocr: string
+  clave: string
+  emision: string
+  /** Los dígitos de control cuadran: es muy probable que se haya leído bien. */
+  seguro: boolean
+}
+
+const A_NUMERO: Record<string, string> = {
+  O: '0',
+  Q: '0',
+  D: '0',
+  U: '0',
+  I: '1',
+  L: '1',
+  Z: '2',
+  A: '4',
+  S: '5',
+  G: '6',
+  T: '7',
+  B: '8',
+}
+const A_LETRA: Record<string, string> = {
+  '0': 'O',
+  '1': 'I',
+  '2': 'Z',
+  '4': 'A',
+  '5': 'S',
+  '6': 'G',
+  '8': 'B',
+}
+/** Donde solo puede haber números, una O es un 0. */
+const numeros = (t: string) => [...t].map((c) => A_NUMERO[c] ?? c).join('')
+const letras = (t: string) => [...t].map((c) => A_LETRA[c] ?? c).join('')
+
+/** Dígito de control de los documentos de viaje (ICAO 9303): pesos 7, 3, 1. */
+export function control(t: string): string {
+  const suma = [...t].reduce((total, c, i) => {
+    const valor = c === '<' ? 0 : /\d/.test(c) ? Number(c) : c.charCodeAt(0) - 55
+    return total + valor * [7, 3, 1][i % 3]
+  }, 0)
+  return String(suma % 10)
+}
+
+/** `AAMMDD` a `AAAA-MM-DD`, o vacío si no es una fecha. */
+function fecha(t: string): string {
+  const [, a, m, d] = /^(\d\d)(\d\d)(\d\d)$/.exec(t) ?? []
+  if (!a || +m < 1 || +m > 12 || +d < 1 || +d > 31) return ''
+  return `20${a}-${m}-${d}`
+}
+
+/** "GOMEZ<VELAZQUEZ<<MARGARITA<<<" a "GOMEZ VELAZQUEZ MARGARITA". */
+function nombreDe(renglon: string): string {
+  // Al final, los "<" a veces se leen como C, K, L, S o E: se quitan si van pegados a otros "<".
+  const limpio = renglon.replace(/<[<CKLSE]*$/, '').replace(/<<[CKLSE<]{2,}$/, '')
+  // Una letra suelta al final es un "<" mal leído.
+  return letras(limpio)
+    .replace(/<+/g, ' ')
+    .trim()
+    .replace(/( [A-Z])+$/, '')
+    .replace(/[CKL]{2,}$/, '')
+}
+
+const DIGITO = '[0-9OQDUILZASGTB]'
+
+const VACIO: DatosIne = {
+  documento: 'ine',
+  nombre: '',
+  vence: '',
+  cic: '',
+  identificador: '',
+  ocr: '',
+  clave: '',
+  emision: '',
+  seguro: false,
+}
+
+/** Los renglones para máquina, si están. */
+function deRenglones(renglones: string[]): DatosIne | null {
+  const limpios = renglones.map((r) => r.toUpperCase().replace(/[^A-Z0-9<]/g, ''))
+  // Pasaporte: "P<MEXGOMEZ<VELAZQUEZ<<MARGARITA<<<" y debajo número, nacimiento y vencimiento.
+  const p = limpios.findIndex((r) => /^P[<KCL]?MEX[A-Z<]{10,}$/.test(r))
+  if (p >= 0) {
+    const abajo = limpios.slice(p + 1, p + 3).join(' ')
+    const m = new RegExp(`ME[XK](${DIGITO}{6})(${DIGITO})[MFX<](${DIGITO}{6})(${DIGITO})`).exec(
+      abajo,
+    )
+    const vence = m ? numeros(m[3]) : ''
+    return {
+      ...VACIO,
+      documento: 'pasaporte',
+      nombre: nombreDe(limpios[p].replace(/^P[<KCL]?MEX/, '')),
+      vence: fecha(vence),
+      seguro: !!m && control(vence) === numeros(m[4]),
+    }
+  }
+
+  const uno = new RegExp(
+    `(?:MEX|[MN]EX|ME[XK])(${DIGITO}{9})(${DIGITO})[^0-9]{0,4}?(${DIGITO}{13})(?!\\d)`,
+  )
+  const i = limpios.findIndex((r) => uno.test(r))
+  if (i < 0) return null
+  const [, cicLeido, digito, trece] = uno.exec(limpios[i])!
+  const [cic, ocr] = [numeros(cicLeido), numeros(trece)]
+  const datos = { ...VACIO, cic, ocr, identificador: ocr.slice(4) }
+
+  const dos = new RegExp(`^(${DIGITO}{6})(${DIGITO})[A-Z0-9<](${DIGITO}{6})(${DIGITO})[MN]?EX`)
+  const j = limpios.findIndex((r, n) => n > i && dos.test(r))
+  let venceBien = false
+  if (j > 0) {
+    const m = dos.exec(limpios[j])!
+    const vence = numeros(m[3])
+    datos.vence = fecha(vence)
+    venceBien = control(vence) === numeros(m[4])
+    datos.emision = /EX<+(\d\d)</.exec(limpios[j])?.[1] ?? ''
+  }
+  // El renglón del nombre es de puras letras; con muchos números es otro, o se leyó mal.
+  const tres = limpios
+    .slice((j > 0 ? j : i) + 1)
+    .find((r) => /^[A-Z0-9]{2,}<+[A-Z0-9<]{3,}$/.test(r) && r.replace(/\D/g, '').length <= 2)
+  if (tres) datos.nombre = nombreDe(tres)
+  return { ...datos, seguro: control(cic) === numeros(digito) && venceBien }
+}
+
+/** El frente, o una credencial sin renglones para máquina: se busca por cómo se escribe cada dato. */
+function deLetra(texto: string): Partial<DatosIne> {
+  const t = texto.toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+  const datos: Partial<DatosIne> = {}
+  // Clave de elector: 6 letras, 8 números, H o M y 3 números.
+  const clave = new RegExp(`\\b([A-Z0-9]{6})(${DIGITO}{8})([HM])(${DIGITO}{3})\\b`)
+  for (const palabra of t.split(/\s+/)) {
+    const m = clave.exec(palabra)
+    if (m && /[A-Z]{3}/.test(m[1])) {
+      datos.clave = letras(m[1]) + numeros(m[2]) + m[3] + numeros(m[4])
+      break
+    }
+  }
+  // "AÑO DE REGISTRO 2008 02": los dos últimos son el número de emisión.
+  const emision = /REGISTR[^\d]{0,12}(?:19|20)\d\d\s*[-.]?\s*(\d\d)\b/.exec(t)
+  if (emision) datos.emision = emision[1]
+  const vigencia = /VIGENCIA[^\d]{0,12}((?:20)\d\d)(?:\s*[-.~=]+\s*(20\d\d))?/.exec(t)
+  // A veces "VIGENCIA" y sus años quedan separados: "2019 - 2029" siempre son diez años.
+  const rango = [...t.matchAll(/\b(20\d\d)\s*[-.~=]+\s*(20\d\d)\b/g)].find(
+    (m) => +m[2] - +m[1] === 10,
+  )
+  const anio = rango?.[2] ?? vigencia?.[2] ?? vigencia?.[1]
+  if (anio) datos.vence = `${anio}-12-31`
+  // El folio del frente también trae 13 números, pero no es el OCR.
+  const ocr = /(?:^|\D)(\d{12,13})(?:\D|$)/.exec(t.replace(/FOLIO\s*\d+/g, ' '))
+  if (ocr) datos.ocr = ocr[1]
+  // El nombre va debajo de NOMBRE, en hasta tres renglones, y termina en DOMICILIO.
+  const bloque = /\bNOMBRE\b([\s\S]{3,160}?)\bDOMICILI/.exec(t)
+  if (bloque) {
+    const nombre = bloque[1]
+      .split('\n')
+      .map((r) => r.replace(/\b(FECHA|DE|NACIMIENTO|SEXO|EDAD|[HM])\b|[^A-Z ]/g, ' ').trim())
+      .map((r) =>
+        r
+          .split(/\s+/)
+          .filter((x) => x.length > 2)
+          .join(' '),
+      )
+      .filter(Boolean)
+      .slice(0, 3)
+      .join(' ')
+    if (nombre) datos.nombre = nombre
+  }
+  return datos
+}
+
+/**
+ * Los datos de la identificación, o `null` si no se leyó nada útil. `renglones` son los que se
+ * leyeron para la zona de máquina; `texto`, todo lo demás.
+ */
+export function leerDatos(renglones: string[], texto: string): DatosIne | null {
+  const maquina = deRenglones(renglones)
+  if (maquina?.documento === 'pasaporte') return maquina
+  const letra = deLetra(texto)
+  if (maquina)
+    return {
+      ...maquina,
+      clave: letra.clave ?? '',
+      nombre: maquina.nombre || (letra.nombre ?? ''),
+      vence: maquina.vence || (letra.vence ?? ''),
+    }
+  if (!letra.clave && !letra.vence && !letra.nombre) return null
+  // Las del antiguo IFE sin renglones para máquina son A, B o C. Si no, falta o no se leyó la vuelta.
+  const anterior = /FEDERAL\s+ELECTORAL|FEDERAL\s+DE\s+ELECTORES/.test(texto.toUpperCase())
+  return { ...VACIO, ...letra, documento: anterior ? 'ine_anterior' : 'ine', seguro: false }
+}

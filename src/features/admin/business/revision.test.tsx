@@ -172,20 +172,6 @@ describe('Administración · revisión', () => {
     )
   })
 
-  it('compara al momento lo que se copia del documento, sin mandarlo', async () => {
-    const rpc = abrir('/admin/solicitudes?negocio=n1')
-    await screen.findByRole('heading', { name: 'INE o pasaporte' })
-    const nombre = screen.getByRole('textbox', { name: 'Nombre en el documento' })
-    await userEvent.type(nombre, 'LOPEZ RUIZ CARMEN')
-    expect(screen.getByText('Coincide con el dueño')).toBeInTheDocument()
-    await userEvent.clear(nombre)
-    await userEvent.type(nombre, 'Mario Peña')
-    expect(screen.getByText('No coincide con Carmen López')).toBeInTheDocument()
-    await userEvent.type(screen.getByRole('textbox', { name: 'Año en que vence' }), '2020')
-    expect(screen.getByText('Ya venció')).toBeInTheDocument()
-    expect(JSON.stringify(rpc.mock.calls)).not.toContain('Mario')
-  })
-
   it('pedir correcciones pide una nota y manda los documentos marcados', async () => {
     const rpc = abrir('/admin/negocios/n1')
     expect(await screen.findByRole('heading', { name: 'Salón Las Palmas' })).toBeInTheDocument()

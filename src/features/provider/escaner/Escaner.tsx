@@ -33,7 +33,21 @@ async function tieneCara(lienzo: HTMLCanvasElement): Promise<boolean> {
   }
 }
 
-type Tomada = { lienzo: HTMLCanvasElement; vista: string; avisos: string[] }
+/** La foto tal cual quedó en memoria: no hay que volver a comprimirla para enseñarla. */
+function Vista({ lienzo }: { lienzo: HTMLCanvasElement }) {
+  return (
+    <canvas
+      className={s.tomada}
+      role="img"
+      aria-label="La foto que tomaste"
+      width={lienzo.width}
+      height={lienzo.height}
+      ref={(c) => void c?.getContext('2d')?.drawImage(lienzo, 0, 0)}
+    />
+  )
+}
+
+type Tomada = { lienzo: HTMLCanvasElement; avisos: string[] }
 
 export function Escaner({
   identificacion,
@@ -50,21 +64,21 @@ export function Escaner({
   const [tipo, setTipo] = useState<TipoMarco | undefined>(identificacion ? undefined : 'hoja')
   const [fotos, setFotos] = useState<HTMLCanvasElement[]>([])
   const [tomada, setTomada] = useState<Tomada>()
-  const [revisando, setRevisando] = useState(false)
   const [subiendo, setSubiendo] = useState(false)
   const [falla, setFalla] = useState<string>()
   const [vuelta, setVuelta] = useState(0)
 
-  useEffect(() => () => void (tomada && URL.revokeObjectURL(tomada.vista)), [tomada])
+  // El detector de caras pesa: se baja mientras la persona acomoda su credencial.
+  useEffect(() => {
+    if (identificacion) void import('../rostro/caras').then((m) => m.cargarCaras()).catch(() => {})
+  }, [identificacion])
 
   async function revisar({ lienzo, problemas }: Foto) {
-    setRevisando(true)
-    const avisos = problemas.map((p) => DEFECTO[p])
     const llevaCara = tipo === 'pasaporte' || (tipo === 'ine' && fotos.length === 0)
-    if (llevaCara && !(await tieneCara(lienzo))) avisos.push(SIN_CARA)
-    const blob = await new Promise<Blob | null>((r) => lienzo.toBlob(r, 'image/jpeg', 0.85))
-    setTomada({ lienzo, vista: blob ? URL.createObjectURL(blob) : '', avisos })
-    setRevisando(false)
+    // La foto se enseña de inmediato; la cara se busca después, sin hacer esperar.
+    setTomada({ lienzo, avisos: problemas.map((p) => DEFECTO[p]) })
+    if (llevaCara && !(await tieneCara(lienzo)))
+      setTomada((t) => (t?.lienzo === lienzo ? { ...t, avisos: [...t.avisos, SIN_CARA] } : t))
   }
 
   function otraVez() {
@@ -108,15 +122,6 @@ export function Escaner({
       </div>
     )
 
-  if (revisando)
-    return (
-      <div className={s.escaner}>
-        <p role="status" className={s.indicacion}>
-          Revisando la foto…
-        </p>
-      </div>
-    )
-
   if (tomada) {
     const faltaVuelta = tipo === 'ine' && fotos.length === 0
     const conProblemas = tomada.avisos.length > 0
@@ -154,7 +159,7 @@ export function Escaner({
         <h2 className={s.indicacion}>
           {conProblemas ? 'Mejor tómala otra vez' : '¿Se leen bien todos los datos?'}
         </h2>
-        <img className={s.tomada} src={tomada.vista} alt="La foto que tomaste" />
+        <Vista lienzo={tomada.lienzo} />
         {tomada.avisos.map((a) => (
           <p key={a} role="alert" className={s.falla}>
             {a}

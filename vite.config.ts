@@ -14,8 +14,15 @@ export default defineConfig({
         // guarda aquí: si se guardaba mientras Cloudflare cambiaba de versión, quedaba apuntando a
         // un archivo que ya no existe y la página salía en blanco hasta la siguiente publicación.
         globPatterns: ['**/*.{js,css,png,jpg,svg,ttf,woff2}'],
-        // Lector de QR y detector de caras (pesados): se bajan al usarse, no con la app.
-        globIgnores: ['**/node_modules/**/*', '**/pdf-*.js', '**/jsQR-*.js', '**/face-api*.js'],
+        // Lectores de QR y de texto, y detector de caras (pesados): se bajan al usarse, no con la app.
+        globIgnores: [
+          '**/node_modules/**/*',
+          '**/pdf-*.js',
+          '**/jsQR-*.js',
+          '**/face-api*.js',
+          '**/tesseract*.js',
+          '**/worker.min-*.js',
+        ],
         navigateFallback: null,
         runtimeCaching: [
           {

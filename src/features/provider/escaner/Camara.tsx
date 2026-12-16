@@ -4,7 +4,8 @@ import { porQueNo } from '../rostro/camara'
 import { acercamiento, agrandar, enVideo, recuadro, type Marco } from './marcos'
 import {
   aGris,
-  CONSEJO,
+  borrosidad,
+  lleno,
   LIMITES,
   movimiento,
   orillas,
@@ -13,18 +14,22 @@ import {
   type Problema,
   type Rect,
 } from './revisar'
+import { disparo, DISPARO_INICIAL } from './disparo'
 import s from './Escaner.module.css'
 
 // Bloque B1 · RF-056 y RF-062 · La cámara con el recuadro: se pone verde cuando el documento queda
 // en su lugar, nítido y con luz, y entonces toma la foto sola. Siempre se puede tomar a mano.
 
-/** Lo que se espera quieto y en verde antes de tomar la foto. */
-const QUIETO = 700
 /** Si en este tiempo no se pone verde, se explica qué hacer. */
-const PACIENCIA = 9000
+const PACIENCIA = 8000
 const TODO: Rect = { x: 0, y: 0, w: 1, h: 1 }
 /** Lo que se mira alrededor del recuadro para encontrar las orillas. */
-const ALREDEDOR = 0.08
+const ALREDEDOR = 0.11
+/**
+ * Puntos de ancho para medir si está borrosa. El video de un teléfono nunca es tan nítido como una
+ * foto: se mide en chico, donde "nítida" quiere decir que ya se lee (la hoja trae letra más chica).
+ */
+const anchoFino = (m: Marco) => (m.tarjeta ? 480 : 700)
 
 type Lectura = { texto: string; verde: boolean }
 
@@ -106,68 +111,72 @@ export function Camara({
       if (!vigente) return
       setLista(true)
 
-      const chico = document.createElement('canvas')
-      const fino = document.createElement('canvas')
-      const mini = document.createElement('canvas')
+      const [chico, fino, mini] = [0, 1, 2].map(() => document.createElement('canvas'))
       const inicio = performance.now()
       let anterior: Gris | undefined
-      let verdeDesde: number | undefined
+      let estado = DISPARO_INICIAL
+      let mejor: (Foto & { borrosa: number }) | undefined
 
-      const foto = () => {
+      /** Guarda este cuadro completo, a buen tamaño. */
+      const copiar = (z: number): HTMLCanvasElement =>
+        recortar(v, enVideo(marco, z, v.videoWidth, v.videoHeight, agrandar(r, 0.03)))
+      const medir = (z: number) =>
+        pintar(fino, v, enVideo(marco, z, v.videoWidth, v.videoHeight, r), anchoFino(marco))
+      const entregar = (foto: Foto) => {
         if (!vigente) return
         vigente = false
-        const z = acercamiento(marco, v.videoWidth, v.videoHeight, trasera)
-        const dentro = enVideo(marco, z, v.videoWidth, v.videoHeight, r)
-        const lienzo = recortar(
-          v,
-          enVideo(marco, z, v.videoWidth, v.videoHeight, agrandar(r, 0.03)),
-        )
-        const malas = problemas(
-          pintar(fino, v, dentro, Math.min(1000, Math.round(dentro.w))),
-          marco.tarjeta,
-        )
         camara?.getTracks().forEach((t) => t.stop())
-        avisar.current({ lienzo, problemas: malas })
+        avisar.current(foto)
       }
-      tomar.current = foto
+      tomar.current = () => {
+        const z = acercamiento(marco, v.videoWidth, v.videoHeight, trasera)
+        entregar({ lienzo: copiar(z), problemas: problemas(medir(z), marco.tarjeta) })
+      }
 
       while (vigente) {
+        const empieza = performance.now()
         const [ancho, alto] = [v.videoWidth, v.videoHeight]
         const z = acercamiento(marco, ancho, alto, trasera)
         setZoom(z)
         const alrededor = enVideo(marco, z, ancho, alto, agrandar(r, ALREDEDOR))
         const dentro = enVideo(marco, z, ancho, alto, r)
-        const cerca = pintar(chico, v, alrededor, 480)
+        const cerca = pintar(chico, v, alrededor, 400)
         const enMarco = {
           x: (dentro.x - alrededor.x) / alrededor.w,
           y: (dentro.y - alrededor.y) / alrededor.h,
           w: dentro.w / alrededor.w,
           h: dentro.h / alrededor.h,
         }
-        const ahora = pintar(mini, v, dentro, 48)
+        // La miniatura sale de la imagen chica, no del video completo: es más rápido.
+        const ahora = pintar(mini, chico, { x: 0, y: 0, w: chico.width, h: chico.height }, 48)
         const quieta = !!anterior && movimiento(ahora, anterior) < LIMITES.quieta
         anterior = ahora
 
-        let nueva: Lectura = { texto: indicacion, verde: false }
-        if (orillas(cerca, enMarco) >= (marco.tarjeta ? 3 : 2)) {
-          const [mala] = problemas(
-            pintar(fino, v, dentro, Math.min(1000, Math.round(dentro.w))),
-            marco.tarjeta,
-          )
-          nueva = mala
-            ? { texto: CONSEJO[mala], verde: false }
-            : { texto: 'Así, no lo muevas', verde: true }
-        }
-        const t = performance.now()
-        // Un temblor no quita el verde, pero la foto espera a que esté quieto.
-        if (!nueva.verde) verdeDesde = undefined
-        else if (!quieta || verdeDesde === undefined) verdeDesde = t
+        const cuantas = orillas(cerca, enMarco)
+        const estaLleno = lleno(cerca, enMarco)
+        const g = cuantas >= 2 || estaLleno ? medir(z) : undefined
+        const malas = g ? problemas(g, marco.tarjeta) : []
+        estado = disparo(
+          estado,
+          { orillas: cuantas, lleno: estaLleno, problemas: malas, quieta },
+          performance.now(),
+        )
+        // Mientras está en su lugar, se queda con el cuadro más nítido.
+        if (g && estado.lugarDesde !== undefined) {
+          const borrosa = borrosidad(g) + (malas.length ? 1 : 0)
+          if (!mejor || borrosa < mejor.borrosa * 0.93)
+            mejor = { lienzo: copiar(z), problemas: malas, borrosa }
+        } else mejor = undefined
+
+        const nueva = { texto: estado.texto ?? indicacion, verde: estado.verde }
         setLectura((antes) =>
           antes.texto === nueva.texto && antes.verde === nueva.verde ? antes : nueva,
         )
-        if (verdeDesde !== undefined && t - verdeDesde > QUIETO) return foto()
-        setTarda(!nueva.verde && t - inicio > PACIENCIA)
-        await new Promise((listo) => (espera = setTimeout(listo, 130)))
+        if (estado.tomar && mejor) return entregar(mejor)
+        setTarda(!nueva.verde && performance.now() - inicio > PACIENCIA)
+        // Descansa tanto como trabajó: en un teléfono lento la imagen no se traba.
+        const espero = Math.max(60, performance.now() - empieza)
+        await new Promise((listo) => (espera = setTimeout(listo, espero)))
       }
     }
 
@@ -197,7 +206,7 @@ export function Camara({
           lienzo.height,
           TODO,
         ),
-        Math.min(1000, lienzo.width),
+        anchoFino(marco),
       )
       alTomar({ lienzo, problemas: problemas(g, marco.tarjeta) })
     } catch {
@@ -270,12 +279,12 @@ export function Camara({
       </div>
       <p className={s.ayuda}>
         {tarda
-          ? '¿No se pone verde? Ponlo sobre un fondo de otro color, o toma la foto tú.'
-          : 'La foto se toma sola cuando el recuadro se pone verde.'}
+          ? '¿No se toma sola? Ponlo sobre un fondo de otro color, o usa el botón.'
+          : 'Se toma sola al quedar en el recuadro.'}
       </p>
       <div className={s.botones}>
         <Button variant="secondary" fullWidth disabled={!lista} onClick={() => tomar.current?.()}>
-          Tomar foto
+          Tomarla yo
         </Button>
         {children}
       </div>

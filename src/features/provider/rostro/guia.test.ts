@@ -66,6 +66,16 @@ describe('guía del video del rostro', () => {
     expect(ver(g, [FRENTE, FRENTE], 900, { ...r }).motivo).toMatch(/otra persona/)
   })
 
+  it('si voltea de más y se pierde la cara, le dice que regrese y el giro cuenta', () => {
+    const r = { t: 0 }
+    const g = ver(GUIA_INICIAL, [FRENTE], 1200, r)
+    const perdida = ver(ver(g, [HACE.izquierda], 160, r), [], 700, r)
+    expect(perdida).toMatchObject({ hechos: 0, texto: 'Volteaste de más, regresa un poco' })
+    expect(ver(perdida, [HACE.izquierda], 80, r).hechos).toBe(1)
+    // Si al volver ya no está volteada, no cuenta.
+    expect(ver(perdida, [FRENTE], 400, r).hechos).toBe(0)
+  })
+
   it('vuelve a empezar si se tarda demasiado', () => {
     const r = { t: 0 }
     const g = ver(GUIA_INICIAL, [FRENTE], 1200, r)

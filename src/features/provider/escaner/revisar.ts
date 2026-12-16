@@ -47,10 +47,18 @@ export function luz({ v }: Gris): number {
   return suma / v.length
 }
 
-/** Parte de la imagen que está quemada en bloque (un reflejo), no puntos blancos sueltos. */
+/**
+ * Parte de la imagen que está quemada en bloque (un reflejo), no puntos blancos sueltos. La INE es
+ * casi blanca: solo cuenta lo que brilla bastante más que el resto de la credencial.
+ */
 export function reflejo({ v, ancho, alto }: Gris): number {
   const [COLS, FILAS] = [16, 10]
   let quemados = 0
+  const cuenta = new Uint32Array(256)
+  for (const x of v) cuenta[Math.min(255, Math.round(x))]++
+  let [papel, suma] = [0, 0]
+  while (papel < 255 && (suma += cuenta[papel]) < v.length * 0.6) papel++
+  if (papel > 205) return 0
   for (let f = 0; f < FILAS; f++)
     for (let c = 0; c < COLS; c++) {
       const [x0, x1] = [Math.floor((c * ancho) / COLS), Math.floor(((c + 1) * ancho) / COLS)]
@@ -73,7 +81,7 @@ const MUESTRAS = 40
  */
 export function orillas(g: Gris, marco: Rect): number {
   const { v, ancho, alto } = g
-  const margen = Math.round(marco.w * ancho * 0.07)
+  const margen = Math.round(marco.w * ancho * 0.1)
   const lado = (horizontal: boolean, centro: number, desde: number, hasta: number) => {
     const tope = horizontal ? alto : ancho
     const punto = (a: number, b: number) => (horizontal ? v[b * ancho + a] : v[a * ancho + b])
@@ -102,7 +110,7 @@ export function orillas(g: Gris, marco: Rect): number {
     }
     const largo = hasta - desde
     let mejor = 0
-    for (let inclina = -0.06; inclina <= 0.061; inclina += 0.01)
+    for (let inclina = -0.1; inclina <= 0.101; inclina += 0.02)
       for (let d = 0; d <= margen * 2; d++) {
         let cuantas = 0
         for (let m = 0; m < MUESTRAS; m++) {
@@ -111,7 +119,7 @@ export function orillas(g: Gris, marco: Rect): number {
         }
         mejor = Math.max(mejor, cuantas / MUESTRAS)
       }
-    return mejor >= 0.7
+    return mejor >= 0.6
   }
   const [x0, x1] = [marco.x * ancho, (marco.x + marco.w) * ancho]
   const [y0, y1] = [marco.y * alto, (marco.y + marco.h) * alto]
@@ -123,6 +131,23 @@ export function orillas(g: Gris, marco: Rect): number {
   ].filter(Boolean).length
 }
 
+/**
+ * ¿El recuadro está lleno de lado a lado? Busca texto o dibujo en sus dos orillas. Sirve cuando el
+ * borde no se distingue (una credencial clara sobre una mesa clara) y descarta la que está lejos.
+ */
+export function lleno({ v, ancho, alto }: Gris, marco: Rect): boolean {
+  const [y0, y1] = [Math.round(marco.y * alto), Math.round((marco.y + marco.h) * alto)]
+  const franja = (desde: number, hasta: number) => {
+    const [x0, x1] = [desde, hasta].map((f) => Math.round((marco.x + marco.w * f) * ancho))
+    let cuantos = 0
+    for (let y = y0; y < y1; y++)
+      for (let x = x0; x < x1; x++)
+        if (Math.abs(v[y * ancho + x] - v[y * ancho + x - 2]) > 24) cuantos++
+    return cuantos / ((x1 - x0) * (y1 - y0))
+  }
+  return Math.min(franja(0.03, 0.2), franja(0.8, 0.97)) > LIMITES.lleno
+}
+
 /** Cuánto cambió la imagen desde el cuadro anterior (miniaturas del mismo tamaño). */
 export function movimiento(a: Gris, b: Gris): number {
   let suma = 0
@@ -131,7 +156,7 @@ export function movimiento(a: Gris, b: Gris): number {
 }
 
 // ============================================================ Qué decirle a la persona
-export const LIMITES = { borrosa: 0.55, oscura: 65, reflejo: 0.025, quieta: 7 }
+export const LIMITES = { borrosa: 0.55, oscura: 65, reflejo: 0.025, quieta: 10, lleno: 0.02 }
 
 export type Problema = 'oscura' | 'reflejo' | 'borrosa'
 

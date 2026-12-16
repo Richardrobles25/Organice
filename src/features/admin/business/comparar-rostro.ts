@@ -3,7 +3,7 @@
 // decisión siempre la toma una persona.
 import { cargarCaras, medir, type FaceApi } from '@/features/provider/rostro/caras'
 import { movimientosVistos, type Cara, type Movimiento } from '@/features/provider/rostro/guia'
-import { conPdf } from './pdf'
+import { girar, hojas, lienzo } from './hojas'
 
 /** Distancia entre dos caras: con menos de `SI` casi siempre es la misma persona; con más de `NO`, otra. */
 const SI = 0.5
@@ -51,48 +51,6 @@ function cargarComparador(): Promise<FaceApi> {
       throw e
     })
   return completa
-}
-
-function lienzo(ancho: number, alto: number) {
-  const c = document.createElement('canvas')
-  c.width = Math.max(1, Math.round(ancho))
-  c.height = Math.max(1, Math.round(alto))
-  return { c, ctx: c.getContext('2d', { willReadFrequently: true })! }
-}
-
-/** La identificación como imágenes: la foto tal cual o las primeras hojas del PDF. */
-async function hojas(archivo: Blob): Promise<HTMLCanvasElement[]> {
-  const LADO = 1600
-  if (!archivo.type.startsWith('application/pdf')) {
-    const imagen = await createImageBitmap(archivo)
-    const escala = Math.min(1, LADO / Math.max(imagen.width, imagen.height))
-    const { c, ctx } = lienzo(imagen.width * escala, imagen.height * escala)
-    ctx.drawImage(imagen, 0, 0, c.width, c.height)
-    imagen.close()
-    return [c]
-  }
-  return conPdf(archivo, async (pdf) => {
-    const lista: HTMLCanvasElement[] = []
-    for (let n = 1; n <= Math.min(pdf.numPages, 2); n++) {
-      const hoja = await pdf.getPage(n)
-      const base = hoja.getViewport({ scale: 1 })
-      const viewport = hoja.getViewport({ scale: LADO / Math.max(base.width, base.height) })
-      const { c } = lienzo(viewport.width, viewport.height)
-      await hoja.render({ canvas: c, viewport }).promise
-      lista.push(c)
-    }
-    return lista
-  })
-}
-
-function girar(de: HTMLCanvasElement, grados: number): HTMLCanvasElement {
-  if (!grados) return de
-  const acostada = grados % 180 !== 0
-  const { c, ctx } = lienzo(acostada ? de.height : de.width, acostada ? de.width : de.height)
-  ctx.translate(c.width / 2, c.height / 2)
-  ctx.rotate((grados * Math.PI) / 180)
-  ctx.drawImage(de, -de.width / 2, -de.height / 2)
-  return c
 }
 
 /** La cara más grande (la INE trae otra chiquita) con sus rasgos y un recorte para verla. */

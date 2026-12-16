@@ -14,9 +14,9 @@ export type Cara = {
   boca: number
 }
 
-export const MOVIMIENTOS: Record<Movimiento, { pide: string; nombre: string; flecha?: string }> = {
-  izquierda: { pide: 'Voltea a tu izquierda', nombre: 'Voltear a la izquierda', flecha: '←' },
-  derecha: { pide: 'Voltea a tu derecha', nombre: 'Voltear a la derecha', flecha: '→' },
+export const MOVIMIENTOS: Record<Movimiento, { pide: string; nombre: string }> = {
+  izquierda: { pide: 'Voltea a tu izquierda', nombre: 'Voltear a la izquierda' },
+  derecha: { pide: 'Voltea a tu derecha', nombre: 'Voltear a la derecha' },
   boca: { pide: 'Abre la boca', nombre: 'Abrir la boca' },
   acercate: { pide: 'Acerca tu cara a la cámara', nombre: 'Acercarse' },
 }
@@ -49,7 +49,6 @@ export type Guia = {
   hechos: number
   base?: Cara
   texto: string
-  flecha?: string
   /** El óvalo se pinta de verde. */
   bien: boolean
   /** Desde cuándo cumple lo que se le pide, y desde cuándo algo anda mal. */
@@ -86,7 +85,13 @@ export function avanzar(g: Guia, caras: Cara[], movimientos: Movimiento[], ahora
 
   if (caras.length !== 1) {
     const malDesde = g.malDesde ?? ahora
-    const texto = caras.length ? 'Solo debe verse una persona' : 'No vemos tu cara'
+    // Al voltear de más la cámara pierde la cara: lo que ya llevaba del movimiento sigue contando.
+    const desde = caras.length ? undefined : g.desde
+    const texto = caras.length
+      ? 'Solo debe verse una persona'
+      : g.fase === 'mover' && desde !== undefined
+        ? 'Volteaste de más, regresa un poco'
+        : 'No vemos tu cara'
     if (grabando && ahora - malDesde > (caras.length ? OTRA_CARA : SIN_CARA))
       return empezarDeNuevo(
         caras.length
@@ -94,8 +99,8 @@ export function avanzar(g: Guia, caras: Cara[], movimientos: Movimiento[], ahora
           : 'Dejamos de ver tu cara. Vamos otra vez.',
       )
     // Un cuadro suelto sin cara no cambia la indicación: parpadearía.
-    if (grabando && ahora - malDesde < PARPADEO) return { ...g, malDesde, desde: undefined }
-    return { ...g, malDesde, desde: undefined, bien: false, texto, flecha: undefined }
+    if (grabando && ahora - malDesde < PARPADEO) return { ...g, malDesde, desde }
+    return { ...g, malDesde, desde, bien: false, texto }
   }
 
   const cara = caras[0]
@@ -103,7 +108,7 @@ export function avanzar(g: Guia, caras: Cara[], movimientos: Movimiento[], ahora
 
   if (g.fase === 'mover') {
     const m = movimientos[g.hechos]
-    const { pide, flecha } = MOVIMIENTOS[m]
+    const { pide } = MOVIMIENTOS[m]
     const bien = cumple(m, cara, g.base!)
     const desde = bien ? (g.desde ?? ahora) : undefined
     if (bien && ahora - desde! >= SOSTENER.mover)
@@ -114,9 +119,8 @@ export function avanzar(g: Guia, caras: Cara[], movimientos: Movimiento[], ahora
         desde: undefined,
         bien: true,
         texto: 'Bien, vuelve a mirar de frente',
-        flecha: undefined,
       }
-    return { ...limpia, desde, bien, texto: pide, flecha }
+    return { ...limpia, desde, bien, texto: pide }
   }
 
   const corregir = acomodo(cara)
@@ -125,13 +129,12 @@ export function avanzar(g: Guia, caras: Cara[], movimientos: Movimiento[], ahora
 
   if (g.fase === 'acomodar') {
     if (listo) {
-      const { pide, flecha } = MOVIMIENTOS[movimientos[0]]
+      const { pide } = MOVIMIENTOS[movimientos[0]]
       return {
         fase: 'mover',
         hechos: 0,
         base: cara,
         texto: pide,
-        flecha,
         bien: false,
         grabaDesde: ahora,
       }
@@ -147,17 +150,15 @@ export function avanzar(g: Guia, caras: Cara[], movimientos: Movimiento[], ahora
         bien: true,
         desde: undefined,
         texto: 'Listo',
-        flecha: undefined,
       }
-    const { pide, flecha } = MOVIMIENTOS[movimientos[g.hechos]]
-    return { ...limpia, fase: 'mover', desde: undefined, bien: false, texto: pide, flecha }
+    const { pide } = MOVIMIENTOS[movimientos[g.hechos]]
+    return { ...limpia, fase: 'mover', desde: undefined, bien: false, texto: pide }
   }
   return {
     ...limpia,
     desde,
     bien: !corregir,
     texto: 'Bien, vuelve a mirar de frente',
-    flecha: undefined,
   }
 }
 
