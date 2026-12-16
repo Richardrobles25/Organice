@@ -246,6 +246,7 @@ function Revision({ alCambiar }: { alCambiar: () => void }) {
                         <ComprobarDocumento
                           tipo={d.tipo}
                           ruta={d.ruta}
+                          idNegocio={n.id}
                           persona={n.tipoPersona}
                           negocio={n.nombre}
                           dueno={n.dueno}

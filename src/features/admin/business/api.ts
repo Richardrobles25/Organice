@@ -275,3 +275,19 @@ export async function guardarDatosPermiso(
   if (error) throw new ErrorEquipo(error.message, error.code)
   return data as ComprobacionPermiso
 }
+
+export type RespuestaSat =
+  { encontrada: false } | { encontrada: true; rfc: string; nombre: string; situacion: string }
+
+/** Consulta la constancia en el SAT por el servidor (función `constancia-sat`). No se guarda nada. */
+export async function consultarSat(
+  client: SupabaseClient,
+  negocio: string,
+  qr: string,
+): Promise<RespuestaSat> {
+  const { data, error } = await client.functions.invoke<RespuestaSat>('constancia-sat', {
+    body: { negocio, qr },
+  })
+  if (error || !data) throw error ?? new Error('sin respuesta')
+  return data
+}

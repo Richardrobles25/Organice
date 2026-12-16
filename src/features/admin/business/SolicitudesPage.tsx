@@ -396,6 +396,7 @@ function Solicitudes({ alCambiar }: { alCambiar: () => void }) {
                     <ComprobarDocumento
                       tipo={d.tipo}
                       ruta={d.ruta}
+                      idNegocio={negocio.id}
                       persona={negocio.tipoPersona}
                       negocio={negocio.nombre}
                       dueno={negocio.dueno}

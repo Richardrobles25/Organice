@@ -1,33 +1,14 @@
-import { useEffect, useState } from 'react'
-import { useAuth } from '@/features/auth'
-import { leerEnlace, type EnlaceQr as Enlace } from './comprobar'
-import { leerQr } from './leer-qr'
+import { useQr, type EstadoQr } from './usar-qr'
 import s from './Comprobar.module.css'
 
 // Bloque B1 · RF-085 · A dónde lleva el QR de un documento. Solo se puede abrir si es una página
 // oficial; un sitio ajeno se nombra, pero no se enlaza.
 
-type Estado = 'leyendo' | 'sin-qr' | 'fallo' | Enlace
-
 export function EnlaceQr({ ruta }: { ruta: string }) {
-  const { client } = useAuth()
-  const [qr, setQr] = useState<Estado>('leyendo')
+  return <TextoQr qr={useQr(ruta)} />
+}
 
-  useEffect(() => {
-    let vigente = true
-    const poner = (e: Estado) => vigente && setQr(e)
-    void (async () => {
-      const { data, error } = await client.storage.from('privado').download(ruta)
-      if (error || !data) return poner('fallo')
-      if (!vigente) return
-      const texto = await leerQr(data)
-      poner(texto ? leerEnlace(texto) : 'sin-qr')
-    })().catch(() => poner('fallo'))
-    return () => {
-      vigente = false
-    }
-  }, [client, ruta])
-
+export function TextoQr({ qr }: { qr: EstadoQr }) {
   if (qr === 'leyendo') return <span aria-busy="true">Buscando un QR…</span>
   if (qr === 'sin-qr') return <span>No encontramos un QR en el documento</span>
   if (qr === 'fallo') return <span>No pudimos leer el documento</span>

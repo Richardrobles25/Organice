@@ -85,3 +85,7 @@ export function haceMeses(hoy: string, meses: number): string {
   ultimo.setUTCDate(Math.min(d, ultimo.getUTCDate()))
   return ultimo.toISOString().slice(0, 10)
 }
+
+/** ¿El QR es el de una constancia de situación fiscal? El servidor lo vuelve a revisar completo. */
+export const esConstanciaSat = (url: string) =>
+  url.startsWith('https://siat.sat.gob.mx/app/qr/') && /[?&]D1=10&D2=1&D3=/.test(url)

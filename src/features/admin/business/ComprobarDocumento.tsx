@@ -2,12 +2,13 @@ import { useState } from 'react'
 import { TextField } from '@/shared/components'
 import { formatDate, todayIn } from '@/shared/lib/formato'
 import { haceMeses, mismoNombre, revisarRfc } from './comprobar'
-import { EnlaceQr } from './EnlaceQr'
+import { ConstanciaSat } from './ConstanciaSat'
 import s from './Comprobar.module.css'
 
 // Bloque B1 · RF-085 · Comprobar los documentos de un negocio sin costo: se copia lo que dice el
 // documento y se compara al momento; la INE y la constancia fiscal, además, en su página oficial.
-// Nada de lo que se escribe aquí se guarda ni se manda: son datos sensibles.
+// Nada de lo que se escribe aquí se guarda ni se manda: son datos sensibles. La constancia fiscal se
+// consulta sola en el SAT (`ConstanciaSat`).
 
 /** Consulta pública de vigencia del INE (pide captcha, lo resuelve la persona). */
 const CONSULTA_INE = 'https://listanominal.ine.mx/scpln/'
@@ -17,12 +18,14 @@ type Resultado = { bien: boolean; texto: string }
 export function ComprobarDocumento({
   tipo,
   ruta,
+  idNegocio,
   persona,
   negocio,
   dueno,
 }: {
   tipo: string
   ruta: string
+  idNegocio: string
   persona: 'fisica' | 'moral'
   negocio: string
   dueno: string
@@ -96,39 +99,40 @@ export function ComprobarDocumento({
         </>
       )}
       {tipo === 'constancia_fiscal' && (
-        <>
-          <Campo
-            resultado={
-              rfc.trim().length < 12
-                ? null
-                : problemaRfc
-                  ? { bien: false, texto: problemaRfc }
-                  : {
-                      bien: true,
-                      texto: 'Está bien escrito. Compáralo con el de la página del SAT',
-                    }
-            }
-          >
-            <TextField
-              label="RFC"
-              value={rfc}
-              maxLength={16}
-              autoComplete="off"
-              spellCheck={false}
-              placeholder="Escríbelo o pégalo"
-              onChange={(e) => setRfc(e.target.value.toUpperCase())}
-            />
-          </Campo>
-          {campoNombre}
-          <dl>
-            <div>
-              <dt>Código QR</dt>
-              <dd>
-                <EnlaceQr ruta={ruta} />
-              </dd>
-            </div>
-          </dl>
-        </>
+        <ConstanciaSat
+          ruta={ruta}
+          idNegocio={idNegocio}
+          persona={persona}
+          negocio={negocio}
+          dueno={dueno}
+          aMano={
+            <>
+              <Campo
+                resultado={
+                  rfc.trim().length < 12
+                    ? null
+                    : problemaRfc
+                      ? { bien: false, texto: problemaRfc }
+                      : {
+                          bien: true,
+                          texto: 'Está bien escrito. Compáralo con el de la página del SAT',
+                        }
+                }
+              >
+                <TextField
+                  label="RFC"
+                  value={rfc}
+                  maxLength={16}
+                  autoComplete="off"
+                  spellCheck={false}
+                  placeholder="Escríbelo o pégalo"
+                  onChange={(e) => setRfc(e.target.value.toUpperCase())}
+                />
+              </Campo>
+              {campoNombre}
+            </>
+          }
+        />
       )}
       {tipo === 'comprobante_domicilio' && (
         <Campo
@@ -153,7 +157,7 @@ export function ComprobarDocumento({
           />
         </Campo>
       )}
-      <p>Es solo para comparar: no guardamos lo que escribas.</p>
+      <p>Es solo para comparar: no guardamos estos datos.</p>
     </div>
   )
 }
