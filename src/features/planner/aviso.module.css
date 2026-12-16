@@ -1,0 +1,94 @@
+/* Aviso flotante del Armador; mismo aspecto que el de Favoritos. */
+.aviso {
+  position: fixed;
+  top: calc(12px + env(safe-area-inset-top));
+  left: 50%;
+  z-index: 120;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  background: var(--color-tinta);
+  border-radius: var(--radio-tarjeta);
+  box-shadow: var(--sombra-flotante);
+  color: var(--color-blanco);
+  translate: -50% 0;
+  animation: var(--anim-bajar) var(--mov-medio) var(--curva-suave);
+}
+
+.aviso[data-saliendo] {
+  animation: var(--anim-salir) var(--mov-salida) var(--curva-salida) forwards;
+}
+
+.contenido {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 18px 12px 12px;
+  animation: var(--anim-aparecer) var(--mov-medio) var(--curva-suave);
+}
+
+.miniatura {
+  position: relative;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  background: var(--color-secundario);
+  border-radius: 12px;
+}
+
+.miniatura img {
+  width: 48px;
+  height: 48px;
+  border-radius: inherit;
+  object-fit: cover;
+}
+
+.palomita {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  background: var(--color-disponible);
+  border: 2px solid var(--color-tinta);
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  animation: var(--anim-crecer) 420ms var(--curva-rebote) 160ms backwards;
+}
+
+.contenido p {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin-right: var(--espacio-2);
+  font-size: 14px;
+}
+
+.contenido p span {
+  overflow: hidden;
+  opacity: 0.8;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.contenido button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 4px;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.contenido button:disabled {
+  opacity: 0.5;
+}

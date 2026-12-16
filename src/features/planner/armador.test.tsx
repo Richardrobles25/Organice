@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
 import { createMemoryRouter, RouterProvider } from 'react-router'
@@ -303,6 +303,38 @@ describe('RF-027 · pantallas del armador', () => {
     expect(router.state.location.pathname + router.state.location.search).toBe(
       '/armar/ev-1?paso=2&categoria=catering',
     )
+    expect(router.state.location.state).toMatchObject({
+      cambio: { tipo: 'agregado', negocio: 'Taquizas Don Beto' },
+    })
+  })
+
+  it('al volver de la ficha avisa que se agregó, se puede deshacer y no se repite', async () => {
+    const router = abrir('/armar/ev-1?paso=2&categoria=catering')
+    await screen.findByRole('heading', { name: 'Elige tus servicios' })
+    expect(screen.queryByText('Se agregó a tu fiesta')).not.toBeInTheDocument()
+
+    elegidos = [elegido(2, { service_id: 'servicio-2' })]
+    await act(() => router.navigate('/armar'))
+    await act(() =>
+      router.navigate('/armar/ev-1?paso=2&categoria=catering', {
+        state: {
+          cambio: {
+            tipo: 'agregado',
+            negocio: 'Taquizas Don Beto',
+            foto: null,
+            opcion: OPCIONES[1],
+          },
+        },
+      }),
+    )
+    const aviso = (await screen.findByText('Se agregó a tu fiesta')).closest('[role=status]')!
+    expect(aviso).toHaveTextContent('Taquizas Don Beto')
+    // Recargar o regresar no lo repite.
+    expect(router.state.location.state).toBeNull()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Deshacer' }))
+    expect(await screen.findByText('Se quitó de tu fiesta')).toBeVisible()
+    expect(escrituras.at(-1)).toMatchObject({ tabla: 'event_items', accion: 'delete' })
   })
 
   it('en la ficha, si ya está en la fiesta se puede quitar; si no está libre, lo dice', async () => {
@@ -340,5 +372,67 @@ describe('RF-027 · pantallas del armador', () => {
       'href',
       '/armar/ev-1',
     )
+  })
+
+  describe('agregar servicios dentro del evento', () => {
+    it('lista lo libre para el evento y al agregar regresa ahí mismo', async () => {
+      const router = abrir('/eventos/ev-1/servicios?categoria=catering')
+      expect(
+        await screen.findByRole('heading', { name: 'Agrega servicios a XV años' }),
+      ).toBeVisible()
+      const ruta = screen.getByRole('navigation', { name: 'Ruta' })
+      expect(within(ruta).getByRole('link', { name: 'XV años' })).toHaveAttribute(
+        'href',
+        '/eventos/ev-1',
+      )
+      expect(rpc).toHaveBeenCalledWith('armador_opciones', {
+        p_event: 'ev-1',
+        p_category: 'catering',
+      })
+      expect(await screen.findByRole('link', { name: /Taquizas Don Beto/ })).toHaveAttribute(
+        'href',
+        '/negocio/negocio-2?evento=ev-1&categoria=catering&desde=evento',
+      )
+      expect(screen.queryByRole('region', { name: 'Por apartar' })).not.toBeInTheDocument()
+
+      await userEvent.click(screen.getByRole('button', { name: 'Salones' }))
+      expect(router.state.location.pathname + router.state.location.search).toBe(
+        '/eventos/ev-1/servicios?categoria=salones',
+      )
+    })
+
+    it('la ficha abierta desde el evento regresa al evento', async () => {
+      const router = abrir('/negocio/negocio-2?evento=ev-1&desde=evento', true)
+      await userEvent.click(await screen.findByRole('button', { name: 'Agregar a mi fiesta' }))
+      expect(router.state.location.pathname + router.state.location.search).toBe(
+        '/eventos/ev-1/servicios?categoria=catering',
+      )
+    })
+
+    it('se revisa y aparta sin salir del evento', async () => {
+      elegidos = [elegido(1, { provider_name: 'Salón Las Jacarandas' })]
+      const router = abrir('/eventos/ev-1/servicios')
+      const barra = await screen.findByRole('region', { name: 'Por apartar' })
+      expect(barra).toHaveTextContent('1 por apartar$18,000')
+      await userEvent.click(within(barra).getByRole('button', { name: 'Revisar y apartar' }))
+      expect(await screen.findByRole('heading', { name: 'Aparta tus servicios' })).toBeVisible()
+      expect(screen.getByRole('link', { name: 'Volver a mi evento' })).toHaveAttribute(
+        'href',
+        '/eventos/ev-1',
+      )
+      await userEvent.click(screen.getByRole('button', { name: 'Apartar y pagar $5,400' }))
+      expect(router.state.location.pathname).toBe('/eventos/ev-1')
+    })
+
+    it('si faltan los invitados los pide, y si ya pasó no deja agregar', async () => {
+      eventos = [{ ...EVENTO, guest_count: null as unknown as number }]
+      abrir('/eventos/ev-1/servicios')
+      expect(await screen.findByText(/Completa estos datos/)).toBeVisible()
+      cleanup()
+
+      eventos = [{ ...EVENTO, date: '2020-01-01' }]
+      abrir('/eventos/ev-1/servicios')
+      expect(await screen.findByText(/Este evento ya pasó/)).toBeVisible()
+    })
   })
 })

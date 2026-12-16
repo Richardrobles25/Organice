@@ -17,6 +17,7 @@ import {
   type Tarea,
 } from '@/features/bookings/api'
 import { Marco } from '@/features/bookings/Marco'
+import { leerElegidos, type Elegido } from '@/features/planner'
 import s from '@/features/bookings/Reservas.module.css'
 import { Alert, Button } from '@/shared/components'
 import { fotoChica } from '@/shared/lib/archivos'
@@ -42,18 +43,25 @@ function UnEvento() {
   const [evento, setEvento] = useState<Evento | null>()
   const [reservas, setReservas] = useState<Reserva[]>([])
   const [tareas, setTareas] = useState<Tarea[]>([])
+  const [elegidos, setElegidos] = useState<Elegido[]>([])
   const [nueva, setNueva] = useState('')
   const [error, setError] = useState<string>()
   const [version, setVersion] = useState(0)
 
   useEffect(() => {
     let vigente = true
-    Promise.all([leerEventos(client), leerReservas(client), leerTareas(client, id)]).then(
-      ([es, rs, ts]) => {
+    Promise.all([
+      leerEventos(client),
+      leerReservas(client),
+      leerTareas(client, id),
+      leerElegidos(client, id).catch(() => [] as Elegido[]),
+    ]).then(
+      ([es, rs, ts, els]) => {
         if (!vigente) return
         setEvento(es.find((e) => e.id === id) ?? null)
         setReservas(rs.filter((r) => r.evento_id === id))
         setTareas(ts)
+        setElegidos(els)
       },
       () => vigente && setEvento(null),
     )
@@ -67,6 +75,8 @@ function UnEvento() {
 
   const vivas = reservas.filter(activa)
   const dias = evento.fecha ? diasHasta(evento.fecha, todayIn({ timeZone: evento.zona })) : null
+  const abierto = evento.estado !== 'cancelado' && (dias === null || dias >= 0)
+  const pendientes = elegidos.filter((e) => !e.booking_id)
   const faltantes = [
     'Salones',
     'Catering',
@@ -101,14 +111,61 @@ function UnEvento() {
             evento
           </p>
         </div>
-        <Link to="/buscar" className={s.boton}>
-          Agregar servicio
-        </Link>
+        {abierto && (
+          <Link to={`/eventos/${id}/servicios`} className={s.boton}>
+            Agregar servicio
+          </Link>
+        )}
       </header>
       {error && <Alert type="error" title={error} />}
 
       <div className={s.dos}>
         <div className={s.columna}>
+          {/* RF-027 · Lo que se agregó al evento pero todavía no se aparta. */}
+          {abierto && pendientes.length > 0 && (
+            <section className={s.evento} aria-labelledby="por-apartar">
+              <div className={s.eventoCab}>
+                <div>
+                  <h2 id="por-apartar">Por apartar</h2>
+                  <p>Los elegiste, pero la fecha todavía no está reservada.</p>
+                </div>
+                <Link
+                  to={`/eventos/${id}/servicios?ver=apartar`}
+                  className={s.boton}
+                  data-tipo="oscuro"
+                >
+                  Revisar y apartar
+                </Link>
+              </div>
+              <ul className={s.reservas}>
+                {pendientes.map((e) => (
+                  <li key={e.item_id} className={s.reserva}>
+                    {e.photo ? (
+                      <img className={s.foto} src={fotoChica(e.photo)} alt="" loading="lazy" />
+                    ) : (
+                      <span className={s.foto} />
+                    )}
+                    <div className={s.reservaTexto}>
+                      <span className={s.titulo}>
+                        <strong>{e.provider_name}</strong>
+                        {!e.available && (
+                          <span className={s.estado} data-tono="parado">
+                            Ya no está libre
+                          </span>
+                        )}
+                      </span>
+                      <span>
+                        {e.service_name}
+                        {e.shift_name ? ` · ${e.shift_name.toLowerCase()}` : ''}
+                      </span>
+                      {e.total !== null && <b>{dinero(e.total)}</b>}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
           <section className={s.evento} aria-labelledby="servicios-reservados">
             <div className={s.eventoCab}>
               <div>
@@ -164,6 +221,10 @@ function UnEvento() {
             <h2 id="checklist">
               Checklist · {tareas.filter((t) => t.done_at).length} de {tareas.length} listas
             </h2>
+            {/* RF-028 · El checklist completo: plantilla por tipo de fiesta, fechas y avisos. */}
+            <Link to={`/eventos/${id}/checklist`} className={s.boton}>
+              {tareas.length ? 'Ver checklist completo' : 'Armar mi checklist'}
+            </Link>
             {tareas.length > 0 && (
               <ul className={s.tareas}>
                 {tareas.map((t) => (

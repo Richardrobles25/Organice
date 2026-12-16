@@ -29,7 +29,9 @@ import {
   type Formulario,
 } from './armador'
 import s from './armador.module.css'
+import { AvisoFiesta } from './AvisoFiesta'
 import { CampoFecha } from './CampoFecha'
+import { useCambio } from './useCambio'
 
 // Bloque A4 · RF-027, RF-029 y RF-030 · Armador de fiesta (Figma · "Armador · tu evento",
 // "· servicios" y "· resumen"). Tres pasos: los datos de la fiesta, los servicios libres ese día
@@ -122,7 +124,7 @@ function Nuevo() {
   )
 }
 
-function TuEvento({
+export function TuEvento({
   evento,
   boton,
   onGuardar,
@@ -229,6 +231,7 @@ function Armador({ id }: { id: string }) {
   const [evento, setEvento] = useState<Borrador | null>()
   const [elegidos, setElegidos] = useState<Elegido[]>()
   const [error, setError] = useState(false)
+  const [cambio, setCambio] = useCambio()
 
   const cargarElegidos = useCallback(
     () => leerElegidos(client, id).then(setElegidos, () => setError(true)),
@@ -265,6 +268,9 @@ function Armador({ id }: { id: string }) {
 
   return (
     <div className={s.pagina}>
+      {cambio && (
+        <AvisoFiesta evento={id} cambio={cambio} onCambio={setCambio} alDeshacer={cargarElegidos} />
+      )}
       <Cabecera titulo={titulos[paso - 1]} paso={paso} />
       <p className={s.datos}>
         {nombreTipo(evento.tipo)} · {evento.fecha ? formatDate(evento.fecha) : 'sin fecha'} ·{' '}
@@ -334,14 +340,17 @@ function Presupuesto({ evento, elegidos }: { evento: Borrador; elegidos: Elegido
   )
 }
 
-function Servicios({
+export function Servicios({
   evento,
   elegidos,
+  enEvento = false,
   alSeguir,
 }: {
   evento: Borrador
   elegidos: Elegido[]
-  alSeguir: () => void
+  /** Dentro de la página del evento: sin los pasos del Armador y la ficha regresa al evento. */
+  enEvento?: boolean
+  alSeguir?: () => void
 }) {
   const { client } = useAuth()
   const [params, setParams] = useSearchParams()
@@ -384,7 +393,9 @@ function Servicios({
             type="button"
             aria-pressed={c.slug === categoria}
             onClick={() =>
-              setParams({ paso: '2', categoria: c.slug }, { preventScrollReset: true })
+              setParams(enEvento ? { categoria: c.slug } : { paso: '2', categoria: c.slug }, {
+                preventScrollReset: true,
+              })
             }
           >
             {c.nombre}
@@ -404,8 +415,14 @@ function Servicios({
         <p className={s.vacio}>No pudimos cargar los servicios. Revisa tu internet.</p>
       ) : opciones.length === 0 ? (
         <p className={s.vacio}>
-          No hay nada libre de esta categoría para tu fecha y turno. Puedes saltarla o{' '}
-          <Link to="?paso=1">cambiar la fecha</Link>.
+          No hay nada libre de esta categoría para tu fecha y turno.{' '}
+          {enEvento ? (
+            'Prueba con otra categoría.'
+          ) : (
+            <>
+              Puedes saltarla o <Link to="?paso=1">cambiar la fecha</Link>.
+            </>
+          )}
         </p>
       ) : (
         <ul className={s.opciones} key={clave}>
@@ -417,7 +434,7 @@ function Servicios({
                 detail={[n.capacity_max && `Hasta ${n.capacity_max} invitados`, n.colonia]
                   .filter(Boolean)
                   .join(' · ')}
-                href={`/negocio/${n.provider_slug}?${new URLSearchParams({ evento: evento.id, categoria })}`}
+                href={`/negocio/${n.provider_slug}?${new URLSearchParams({ evento: evento.id, categoria, ...(enEvento && { desde: 'evento' }) })}`}
                 price={dinero(n.total)}
                 unit="tu fiesta"
                 rating={n.rating_avg ?? undefined}
@@ -429,27 +446,31 @@ function Servicios({
         </ul>
       )}
 
-      <div className={s.pie}>
-        <Button variant="secondary" fullWidth onClick={alSeguir}>
-          Continuar al resumen
-        </Button>
-        <Link to="/cuenta/eventos" className={s.enlace}>
-          Guardar y continuar después
-        </Link>
-      </div>
+      {!enEvento && (
+        <div className={s.pie}>
+          <Button variant="secondary" fullWidth onClick={alSeguir}>
+            Continuar al resumen
+          </Button>
+          <Link to="/cuenta/eventos" className={s.enlace}>
+            Guardar y continuar después
+          </Link>
+        </div>
+      )}
     </>
   )
 }
 
 // ------------------------------------------------------------ Paso 3 · Resumen
-function Resumen({
+export function Resumen({
   evento,
   elegidos,
+  enEvento = false,
   alCambiar,
   alVolver,
 }: {
   evento: Borrador
   elegidos: Elegido[] | undefined
+  enEvento?: boolean
   alCambiar: () => Promise<void>
   alVolver: (categoria?: string) => void
 }) {
@@ -661,8 +682,8 @@ function Resumen({
         <Button variant="secondary" fullWidth onClick={() => alVolver()}>
           Agregar más servicios
         </Button>
-        <Link to="/cuenta/eventos" className={s.enlace}>
-          Guardar y continuar después
+        <Link to={enEvento ? `/eventos/${evento.id}` : '/cuenta/eventos'} className={s.enlace}>
+          {enEvento ? 'Volver a mi evento' : 'Guardar y continuar después'}
         </Link>
       </div>
     </>

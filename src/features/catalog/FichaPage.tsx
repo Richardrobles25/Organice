@@ -115,7 +115,9 @@ function Contenido({ ficha }: { ficha: Ficha }) {
     <>
       <nav className={s.ruta} aria-label="Ruta">
         {evento ? (
-          <Link to={aMiFiesta(evento, servicio?.categoria)}>Mi fiesta</Link>
+          <Link to={aMiFiesta(evento, servicio?.categoria, parametros.get('desde') === 'evento')}>
+            Mi fiesta
+          </Link>
         ) : (
           <Link to="/">Inicio</Link>
         )}

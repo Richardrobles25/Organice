@@ -1,12 +1,13 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Calendar, monthWeeks, toIsoDay, type DayStatus } from '@/shared/components'
 import { formatDate } from '@/shared/lib/formato'
 import s from './armador.module.css'
 
-type Props = { valor: string; hoy: string; onCambio: (fecha: string) => void }
+type Props = { valor: string; hoy: string; onCambio: (fecha: string) => void; etiqueta?: string }
 
 /** Campo "Fecha" del armador: abre el calendario de ORGANICE (en español, de mañana en adelante). */
-export function CampoFecha({ valor, hoy, onCambio }: Props) {
+export function CampoFecha({ valor, hoy, onCambio, etiqueta = 'Fecha' }: Props) {
+  const id = useId()
   const [abierto, setAbierto] = useState(false)
   const [mes, setMes] = useState(() => {
     const [a, m] = (valor || hoy).split('-').map(Number)
@@ -35,16 +36,16 @@ export function CampoFecha({ valor, hoy, onCambio }: Props) {
 
   return (
     <div className={s.campo} ref={caja}>
-      <span id="armador-fecha">Fecha</span>
+      <span id={`${id}-etiqueta`}>{etiqueta}</span>
       <button
         type="button"
         className={s.fecha}
         data-vacio={!valor}
         aria-expanded={abierto}
-        aria-labelledby="armador-fecha armador-fecha-valor"
+        aria-labelledby={`${id}-etiqueta ${id}-valor`}
         onClick={() => setAbierto((v) => !v)}
       >
-        <span id="armador-fecha-valor">{valor ? formatDate(valor) : 'Elige la fecha'}</span>
+        <span id={`${id}-valor`}>{valor ? formatDate(valor) : 'Elige la fecha'}</span>
         <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
           <path
             d="M7 3v3m10-3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z"

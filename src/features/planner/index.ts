@@ -1,3 +1,6 @@
-export { aMiFiesta } from './armador'
+export { leerElegidos } from './api'
+export { aMiFiesta, type Elegido } from './armador'
 export { ArmadorPage } from './ArmadorPage'
 export { PanelFiesta } from './PanelFiesta'
+export { ChecklistPage } from './ChecklistPage'
+export { ServiciosEventoPage } from './ServiciosEventoPage'
