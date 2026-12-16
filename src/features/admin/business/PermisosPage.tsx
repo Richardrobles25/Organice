@@ -6,7 +6,9 @@ import { Button } from '@/shared/components'
 import { formatDate } from '@/shared/lib/formato'
 import { agruparPermisos } from './agrupar'
 import { leerPermisosPorRevisar, revisarPermiso, type PermisoAdmin } from './api'
+import { NegocioEnCola } from './Cola'
 import { ComprobarPermiso } from './ComprobarPermiso'
+import { normalizar } from './comprobar'
 import { MarcoAdmin } from './MarcoAdmin'
 import e from '../team/Equipo.module.css'
 import a from './Admin.module.css'
@@ -22,8 +24,6 @@ const FILTROS = { todos: 'Todos', obligatorios: 'Obligatorios', opcionales: 'Opc
 type Filtro = keyof typeof FILTROS
 type Decision = 'aprobado' | 'correcciones'
 type Aviso = { tipo: 'bien' | 'error'; texto: string }
-
-const normalizar = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
 const contar = (n: number, que: string) => `${n} ${que}${n === 1 ? '' : 's'}`
 
@@ -176,60 +176,40 @@ function Permisos({ alCambiar }: { alCambiar: () => void }) {
             // Al buscar, si quedan pocos negocios ya salen abiertos.
             const abierto = abiertos[n.negocio] ?? (busqueda.trim() !== '' && negocios.length <= 3)
             return (
-              <section key={n.negocio} aria-label={n.nombre}>
-                <button
-                  type="button"
-                  className={s.negocio}
-                  aria-expanded={abierto}
-                  onClick={() => abrirOCerrar(n.negocio, abierto)}
-                >
-                  <span>
-                    <strong>{n.nombre}</strong>
-                    <small>
-                      {contar(n.permisos, 'permiso')} · desde el {formatDate(n.desde)}
-                    </small>
-                  </span>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path
-                      d="m6 9 6 6 6-6"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                </button>
-                {abierto && (
-                  <div className={s.servicios}>
-                    {n.servicios.map((x) => (
-                      <div key={x.nombre} className={s.servicio}>
-                        <h2>
-                          <span>{x.nombre}</span>
-                          <small>{contar(x.permisos.length, 'permiso')}</small>
-                        </h2>
-                        <ul>
-                          {x.permisos.map((p) => (
-                            <li key={p.id}>
-                              <button
-                                type="button"
-                                aria-current={p === actual || undefined}
-                                onClick={() => {
-                                  setAviso(undefined)
-                                  elegir(p)
-                                  setViendo(true)
-                                }}
-                              >
-                                {p.requisito}
-                                {!p.obligatorio && <small>Opcional</small>}
-                              </button>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    ))}
+              <NegocioEnCola
+                key={n.negocio}
+                nombre={n.nombre}
+                detalle={`${contar(n.permisos, 'permiso')} · desde el ${formatDate(n.desde)}`}
+                abierto={abierto}
+                alAlternar={() => abrirOCerrar(n.negocio, abierto)}
+              >
+                {n.servicios.map((x) => (
+                  <div key={x.nombre} className={s.servicio}>
+                    <h2>
+                      <span>{x.nombre}</span>
+                      <small>{contar(x.permisos.length, 'permiso')}</small>
+                    </h2>
+                    <ul>
+                      {x.permisos.map((p) => (
+                        <li key={p.id}>
+                          <button
+                            type="button"
+                            aria-current={p === actual || undefined}
+                            onClick={() => {
+                              setAviso(undefined)
+                              elegir(p)
+                              setViendo(true)
+                            }}
+                          >
+                            {p.requisito}
+                            {!p.obligatorio && <small>Opcional</small>}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
                   </div>
-                )}
-              </section>
+                ))}
+              </NegocioEnCola>
             )
           })}
         </div>

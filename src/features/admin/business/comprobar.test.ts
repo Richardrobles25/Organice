@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { leerEnlace, mismoNombre, revisarRfc } from './comprobar'
+import { haceMeses, leerEnlace, mismoNombre, revisarRfc } from './comprobar'
 
 describe('RF-085 · nombre del documento', () => {
   it.each([
@@ -51,3 +51,9 @@ describe('RF-085 · RFC', () => {
     expect(revisarRfc(rfc, persona)).toMatch(problema),
   )
 })
+
+it.each([
+  ['2026-12-15', '2026-09-15'],
+  ['2026-05-31', '2026-02-28'],
+  ['2026-02-10', '2025-11-10'],
+])('RF-085 · 3 meses antes de %s es %s', (hoy, antes) => expect(haceMeses(hoy, 3)).toBe(antes))

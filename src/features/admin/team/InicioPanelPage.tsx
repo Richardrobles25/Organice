@@ -96,7 +96,7 @@ function usePendientes() {
         quien: x.dueno || x.correo,
         recibido: x.enviado,
         estado: x.status === 'pendiente' ? 'Por revisar' : 'Esperando correcciones',
-        href: `/admin/negocios/${x.id}`,
+        href: `/admin/solicitudes?negocio=${x.id}`,
       })),
       ...datos.per.map((x) => ({
         id: 'p' + x.id,

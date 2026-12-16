@@ -1,4 +1,4 @@
-/* RF-085 · Permisos por revisar en tres columnas (Figma · "Soporte · Revisión de permisos"): la cola
+/* RF-085 · Permisos y Solicitudes en tres columnas (Figma · "Soporte · Revisión de permisos"): la cola
    por negocio y servicio, el documento y la decisión. Cada columna tiene su propio scroll. */
 .columnas {
   display: grid;
@@ -198,6 +198,25 @@
   color: var(--color-tinta);
 }
 
+.servicio li small[data-marca='aprobado'] {
+  color: var(--color-tinta);
+}
+
+.servicio li small[data-marca='rechazado'] {
+  color: var(--color-ocupado);
+}
+
+.nota {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-secundario);
+}
+
+/* Solo en celular: ahí la solicitud se abre aparte. */
+.verDatos {
+  display: none;
+}
+
 /* ------------------------------------------------------------ Documento */
 .permiso {
   display: grid;
@@ -391,6 +410,64 @@
   color: var(--color-secundario);
 }
 
+/* "Está bien" y "Por corregir" de cada documento. */
+.marcas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.marcas button {
+  min-height: 42px;
+  padding: 0 10px;
+  background: var(--color-blanco);
+  border: 1px solid var(--color-borde);
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.marcas button:hover {
+  border-color: var(--color-tinta);
+}
+
+.marcas button[aria-pressed='true'] {
+  background: var(--color-fondo-claro);
+  border-color: var(--color-tinta);
+  box-shadow: inset 0 0 0 0.5px var(--color-tinta);
+}
+
+.marcas button[data-tipo='rechazado'][aria-pressed='true'] {
+  border-color: var(--color-ocupado);
+  box-shadow: inset 0 0 0 0.5px var(--color-ocupado);
+  color: var(--color-ocupado);
+}
+
+.pendiente {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.pendiente .saltar {
+  align-self: flex-start;
+}
+
+.decision label[data-no] {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.contacto span {
+  display: block;
+}
+
+.contacto {
+  overflow-wrap: anywhere;
+}
+
 .enviar {
   width: 100%;
   min-height: 44px;
@@ -450,6 +527,17 @@
   .columnas[data-viendo] .cola,
   .columnas:not([data-viendo]) :is(.permiso, .enBlanco) {
     display: none;
+  }
+
+  .verDatos {
+    display: block;
+    align-self: flex-start;
+    padding: 0;
+    background: none;
+    border: 0;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: underline;
   }
 
   .volver {

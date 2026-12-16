@@ -1,16 +1,20 @@
 // Bloque B1 · RF-085 · Comprobaciones gratis de los documentos: nombre, enlace del QR y RFC. Ayudan a
 // encontrar lo que no cuadra; ninguna prueba que un documento sea auténtico.
 
-/** Documentos del negocio que se pueden comprobar en una página oficial. */
-export const SE_COMPRUEBA = ['identificacion', 'constancia_fiscal']
+/** Documentos del negocio que tienen algo que comprobar. */
+export const SE_COMPRUEBA = ['identificacion', 'constancia_fiscal', 'comprobante_domicilio']
+
+/** Sin acentos ni mayúsculas, para buscar y comparar. */
+export const normalizar = (t: string) =>
+  t
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
 
 const IGNORAR = new Set('de del la las el los y sa cv sc sapi rl s a c v r l'.split(' '))
 
 const palabras = (t: string) =>
-  t
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
+  normalizar(t)
     .split(/[^a-z0-9]+/)
     .filter((p) => p && !IGNORAR.has(p))
 
@@ -72,4 +76,12 @@ export function revisarRfc(entrada: string, persona: 'fisica' | 'moral'): string
   return digito === rfc.at(-1)
     ? null
     : 'El último carácter no cuadra con los demás. Puede ser un error al copiarlo.'
+}
+
+/** El mismo día de hace `meses` meses (`AAAA-MM-DD`); si no existe, el último de ese mes. */
+export function haceMeses(hoy: string, meses: number): string {
+  const [y, m, d] = hoy.split('-').map(Number)
+  const ultimo = new Date(Date.UTC(y, m - meses, 0))
+  ultimo.setUTCDate(Math.min(d, ultimo.getUTCDate()))
+  return ultimo.toISOString().slice(0, 10)
 }

@@ -53,30 +53,32 @@ const PERMISO = {
   servicios: 'Renta',
 }
 
-function abrir(ruta: string, permisos: unknown, solicitudes: unknown[] = [SOLICITUD]) {
+function abrir(ruta: string, permisos: unknown, negocios: unknown[] = []) {
   const rpc = vi.fn((nombre: string) =>
     Promise.resolve(
       nombre === 'mis_permisos'
         ? { data: permisos, error: null }
         : nombre === 'admin_solicitudes'
-          ? { data: solicitudes, error: null }
-          : nombre === 'admin_permisos'
-            ? { data: [PERMISO], error: null }
-            : nombre === 'configuracion_general'
-              ? {
-                  data: {
-                    comision_general: 0.07,
-                    tarifa_servicio: { activa: false, porcentaje: 0.03 },
-                    limites: {
-                      reembolso_dueno: 5000,
-                      multa_dueno: 3000,
-                      cancelacion_proveedor: 0.1,
-                      respuesta_horas: 24,
+          ? { data: [SOLICITUD], error: null }
+          : nombre === 'admin_negocios'
+            ? { data: negocios, error: null }
+            : nombre === 'admin_permisos'
+              ? { data: [PERMISO], error: null }
+              : nombre === 'configuracion_general'
+                ? {
+                    data: {
+                      comision_general: 0.07,
+                      tarifa_servicio: { activa: false, porcentaje: 0.03 },
+                      limites: {
+                        reembolso_dueno: 5000,
+                        multa_dueno: 3000,
+                        cancelacion_proveedor: 0.1,
+                        respuesta_horas: 24,
+                      },
                     },
-                  },
-                  error: null,
-                }
-              : { data: [], error: null },
+                    error: null,
+                  }
+                : { data: [], error: null },
     ),
   )
   const client = {
@@ -121,8 +123,10 @@ describe('Panel del equipo', () => {
       ...SOLICITUD,
       id: 'n' + i,
       nombre: 'Negocio ' + i,
+      status: 'aprobado',
+      creado: '2026-12-02T10:00:00Z',
     }))
-    abrir('/admin/solicitudes', PERMISOS_SOPORTE, muchas)
+    abrir('/admin/negocios', PERMISOS_SOPORTE, muchas)
     expect(await screen.findByText('1 a 10 de 13')).toBeInTheDocument()
     expect(screen.getByText('Negocio 9')).toBeInTheDocument()
     expect(screen.queryByText('Negocio 10')).toBeNull()

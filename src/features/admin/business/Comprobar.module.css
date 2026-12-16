@@ -16,7 +16,7 @@
 }
 
 .comprobar dl,
-.panel dl {
+.campos dl {
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -26,14 +26,14 @@
 }
 
 .comprobar dt,
-.panel dt {
+.campos dt {
   font-size: 12px;
   line-height: 16px;
   color: var(--color-secundario);
 }
 
 .comprobar dd,
-.panel dd {
+.campos dd {
   margin: 0;
   overflow-wrap: anywhere;
 }
@@ -63,26 +63,59 @@
   cursor: pointer;
 }
 
-/* Debajo del renglón de un documento del negocio. */
-.panel {
+/* Cajas para copiar lo que dice el documento, con su resultado debajo. */
+.campos {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  grid-column: 1 / -1;
-  padding-top: 14px;
-  border-top: 1px solid var(--color-borde);
   font-size: 13px;
   line-height: 18px;
 }
 
-.panel > p,
-.rfc > p {
+.campos > p {
+  font-size: 12px;
+  line-height: 16px;
   color: var(--color-secundario);
 }
 
-.rfc {
+.campo {
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+.campo .bien,
+.campo .alerta {
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.campo .bien {
+  color: var(--color-tinta);
+}
+
+.campo .alerta {
+  color: var(--color-ocupado);
+}
+
+.puntos {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 0 4px 16px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-secundario);
+}
+
+/* Debajo del renglón de un documento, en la ficha del negocio. */
+.panel {
+  grid-column: 1 / -1;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-borde);
+}
+
+.panel > .campos {
   max-width: 420px;
 }

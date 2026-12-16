@@ -171,16 +171,6 @@
   font-weight: 600;
 }
 
-.solicitud {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  gap: var(--espacio-4);
-  align-items: center;
-  padding: 18px 22px;
-  background: var(--color-blanco);
-  border-radius: 20px;
-}
-
 .estado[data-estado='en_revision'],
 .estado[data-estado='correcciones'] {
   background: var(--color-beige);
@@ -473,7 +463,6 @@
 
 @media (width < 1000px) {
   .columnas,
-  .solicitud,
   .ficha {
     grid-template-columns: minmax(0, 1fr);
   }

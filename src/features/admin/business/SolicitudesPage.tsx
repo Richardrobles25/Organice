@@ -1,104 +1,584 @@
-import { useEffect, useState } from 'react'
-import { Link } from 'react-router'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useSearchParams } from 'react-router'
 import { useAuth } from '@/features/auth'
-import { formatDate } from '@/shared/lib/formato'
+import { VerDocumento, VistaDocumento } from '@/features/media'
 import { nombreCategoria } from '@/features/provider/catalogo/servicio'
-import { leerSolicitudes, type Solicitud } from './api'
+import { DOCUMENTOS } from '@/features/provider/registro/documentos'
+import { Button } from '@/shared/components'
+import { formatDate } from '@/shared/lib/formato'
+import {
+  leerNegocioRevision,
+  leerSolicitudes,
+  revisarNegocio,
+  type Decision,
+  type DocumentoAdmin,
+  type NegocioRevision,
+  type Solicitud,
+} from './api'
+import { NegocioEnCola } from './Cola'
+import { normalizar, SE_COMPRUEBA } from './comprobar'
+import { ComprobarDocumento } from './ComprobarDocumento'
 import { MarcoAdmin } from './MarcoAdmin'
-import { Paginacion } from '../team/Paginacion'
-import { usePaginas } from '../team/paginas'
-import s from './Admin.module.css'
+import e from '../team/Equipo.module.css'
+import a from './Admin.module.css'
+import c from './Comprobar.module.css'
+import s from './Permisos.module.css'
 
-// Bloque B1 · RF-085 · Solicitudes de negocio: las que esperan revisión primero y, abajo, las que
-// esperan que el proveedor corrija.
+// Bloque B1 · RF-085 · Solicitudes de negocio, con el mismo formato que Permisos (Figma · "Soporte ·
+// Revisión de un negocio"): a la izquierda la cola, cada negocio con sus documentos; en medio el
+// documento; a la derecha su comprobación y la decisión. Cada documento se marca "Bien" o "Por
+// corregir" y se pasa al siguiente; con todos marcados se decide la solicitud completa.
+
+const FILTROS = { pendiente: 'Por revisar', falta_info: 'Correcciones' } as const
+type Filtro = keyof typeof FILTROS
+type Marca = 'aprobado' | 'rechazado'
+type Aviso = { tipo: 'bien' | 'error'; texto: string }
+
+const titulo = (d: DocumentoAdmin) =>
+  DOCUMENTOS[d.tipo as keyof typeof DOCUMENTOS]?.titulo ?? d.tipo
+
+const QUE_REVISAR: Record<string, string[]> = {
+  identificacion: ['Se ve por los dos lados y se lee bien', 'La foto y los datos no están tapados'],
+  comprobante_domicilio: ['El domicilio se lee completo', 'Está en la zona del negocio'],
+  constancia_fiscal: ['Es la constancia completa, no solo la cédula', 'Dice que está activo'],
+  acta_constitutiva: ['Están todas las hojas', 'El nombre de la empresa es el de la constancia'],
+  poder_representante: ['Es notarial', 'Nombra a la persona de la identificación'],
+}
 
 export function SolicitudesPage() {
+  const [version, setVersion] = useState(0)
   return (
-    <MarcoAdmin seccion="solicitudes">
-      <Solicitudes />
+    <MarcoAdmin seccion="solicitudes" version={version} ancho="completo">
+      <Solicitudes alCambiar={() => setVersion((v) => v + 1)} />
     </MarcoAdmin>
   )
 }
 
-function Solicitudes() {
+function Solicitudes({ alCambiar }: { alCambiar: () => void }) {
   const { client } = useAuth()
+  const [params] = useSearchParams()
   const [lista, setLista] = useState<Solicitud[]>()
-  const [error, setError] = useState(false)
+  const [falla, setFalla] = useState(false)
+  const [busqueda, setBusqueda] = useState('')
+  const [filtro, setFiltro] = useState<Filtro>('pendiente')
+  const [elegida, setElegida] = useState<string>()
+  const [negocio, setNegocio] = useState<NegocioRevision>()
+  const [fallaNegocio, setFallaNegocio] = useState(false)
+  const [documento, setDocumento] = useState<string>()
+  // Se conservan al cambiar de solicitud, para retomarla donde iba.
+  const [marcas, setMarcas] = useState<Record<string, Marca>>({})
+  const [aviso, setAviso] = useState<Aviso>()
+  // En celular se ve una parte a la vez: la cola o el documento.
+  const [viendo, setViendo] = useState(false)
+  const pedida = useRef<string>(undefined)
+  const panel = useRef<HTMLDivElement>(null)
 
+  // Cada documento se empieza a ver desde arriba.
   useEffect(() => {
-    leerSolicitudes(client).then(setLista, () => setError(true))
+    if (!panel.current) return
+    for (const x of [panel.current, ...panel.current.children]) x.scrollTop = 0
+  }, [documento])
+
+  const cargar = useCallback(async () => {
+    try {
+      setLista(await leerSolicitudes(client))
+      setFalla(false)
+    } catch {
+      setFalla(true)
+    }
   }, [client])
 
-  const porRevisar = (lista ?? []).filter((x) => x.status === 'pendiente')
-  const esperando = (lista ?? []).filter((x) => x.status !== 'pendiente')
+  const abrir = useCallback(
+    async (id: string) => {
+      pedida.current = id
+      setElegida(id)
+      setNegocio(undefined)
+      setFallaNegocio(false)
+      setDocumento(undefined)
+      try {
+        const n = await leerNegocioRevision(client, id)
+        if (pedida.current !== id) return
+        setNegocio(n)
+        // Lo ya revisado llega marcado; lo nuevo, o lo que volvió a subir, sin marca.
+        setMarcas((m) => ({
+          ...Object.fromEntries(
+            n.documentos
+              .filter((d) => d.status !== 'pendiente')
+              .map((d) => [d.id, d.status as Marca]),
+          ),
+          ...m,
+        }))
+        setDocumento((n.documentos.find((d) => d.status === 'pendiente') ?? n.documentos[0])?.id)
+      } catch {
+        if (pedida.current === id) setFallaNegocio(true)
+      }
+    },
+    [client],
+  )
+
+  // Desde el Inicio del panel se llega con la solicitud ya elegida (`?negocio=`).
+  const inicial = params.get('negocio')
+  useEffect(() => {
+    let vigente = true
+    leerSolicitudes(client).then(
+      (l) => {
+        if (!vigente) return
+        setLista(l)
+        const x = l.find((y) => y.id === inicial)
+        if (!x) return
+        setFiltro(x.status === 'pendiente' ? 'pendiente' : 'falta_info')
+        setViendo(true)
+        void abrir(x.id)
+      },
+      () => vigente && setFalla(true),
+    )
+    return () => {
+      vigente = false
+    }
+  }, [client, inicial, abrir])
+
+  const cuantas = (f: Filtro) =>
+    (lista ?? []).filter((x) => (x.status === 'pendiente') === (f === 'pendiente')).length
+  const visibles = useMemo(() => {
+    const q = normalizar(busqueda.trim())
+    return (lista ?? []).filter(
+      (x) =>
+        (x.status === 'pendiente') === (filtro === 'pendiente') &&
+        (!q || normalizar([x.nombre, x.dueno, x.correo, x.lugar].join(' ')).includes(q)),
+    )
+  }, [lista, busqueda, filtro])
+
+  function cerrar() {
+    pedida.current = undefined
+    setElegida(undefined)
+    setNegocio(undefined)
+    setDocumento(undefined)
+    setViendo(false)
+  }
+
+  function marcar(n: NegocioRevision, d: DocumentoAdmin, marca: Marca) {
+    const nuevas = { ...marcas, [d.id]: marca }
+    setMarcas(nuevas)
+    // Pasa al siguiente sin marcar; si ya no hay, se queda para decidir.
+    const i = n.documentos.indexOf(d)
+    const sigue = [...n.documentos.slice(i + 1), ...n.documentos.slice(0, i)].find(
+      (x) => !nuevas[x.id],
+    )
+    if (sigue) setDocumento(sigue.id)
+  }
+
+  async function decidir(n: NegocioRevision, decision: Decision, nota: string) {
+    setAviso(undefined)
+    try {
+      await revisarNegocio(
+        client,
+        n.id,
+        decision,
+        nota,
+        decision === 'falta_info'
+          ? Object.fromEntries(n.documentos.map((d) => [d.id, marcas[d.id] ?? 'aprobado']))
+          : {},
+      )
+    } catch (err) {
+      setAviso({ tipo: 'error', texto: (err as Error).message })
+      return
+    }
+    // Si el proveedor corrige, sus documentos se vuelven a marcar desde cero.
+    setMarcas((m) =>
+      Object.fromEntries(
+        Object.entries(m).filter(([id]) => !n.documentos.some((d) => d.id === id)),
+      ),
+    )
+    const otra = visibles[visibles.findIndex((x) => x.id === n.id) + 1] ?? visibles[0]
+    if (otra && otra.id !== n.id) void abrir(otra.id)
+    else cerrar()
+    setAviso({
+      tipo: 'bien',
+      texto:
+        decision === 'aprobado'
+          ? `Aprobaste ${n.nombre}.`
+          : decision === 'falta_info'
+            ? `Le pediste correcciones a ${n.nombre}.`
+            : `Rechazaste la solicitud de ${n.nombre}.`,
+    })
+    alCambiar()
+    await cargar()
+  }
+
+  if (falla)
+    return (
+      <div className={s.mensaje} role="alert">
+        <p>No pudimos cargar las solicitudes.</p>
+        <Button variant="secondary" onClick={() => void cargar()}>
+          Intentar de nuevo
+        </Button>
+      </div>
+    )
+  if (!lista) return <div className={a.cargando} aria-busy="true" />
+
+  const d = negocio?.documentos.find((x) => x.id === documento)
 
   return (
-    <>
-      <header className={s.encabezado}>
-        <div>
-          <h1>Solicitudes</h1>
-          <p className={s.atenuado}>
-            Negocios que enviaron sus documentos. Revisa cada uno y apruébalo, pide correcciones o
-            recházalo; el proveedor recibe un aviso.
-          </p>
-        </div>
-      </header>
-
-      {error ? (
-        <p className={s.vacio}>No pudimos cargar las solicitudes. Recarga la página.</p>
-      ) : !lista ? (
-        <div className={s.cargando} aria-busy="true" />
-      ) : (
-        <>
-          <Lista titulo={`Por revisar · ${porRevisar.length}`} items={porRevisar} />
-          {esperando.length > 0 && (
-            <Lista titulo={`Esperando correcciones · ${esperando.length}`} items={esperando} />
+    <div className={s.columnas} data-viendo={(viendo && !!elegida) || undefined}>
+      <div className={s.cola}>
+        <header>
+          <h1>Solicitudes · {lista.length}</h1>
+          <p>La más antigua primero</p>
+          <input
+            type="search"
+            aria-label="Buscar solicitudes"
+            placeholder="Buscar negocio o dueño"
+            value={busqueda}
+            onChange={(ev) => setBusqueda(ev.target.value)}
+          />
+          <div className={`${e.chips} ${s.filtros}`} role="group" aria-label="Filtrar solicitudes">
+            {(Object.keys(FILTROS) as Filtro[]).map((f) => (
+              <button
+                key={f}
+                type="button"
+                aria-pressed={filtro === f}
+                onClick={() => {
+                  setFiltro(f)
+                  setAviso(undefined)
+                  cerrar()
+                }}
+              >
+                {FILTROS[f]} · {cuantas(f)}
+              </button>
+            ))}
+          </div>
+        </header>
+        <div className={s.negocios}>
+          {visibles.length === 0 && (
+            <p className={s.sinResultados}>
+              {busqueda.trim()
+                ? 'No encontramos solicitudes con esa búsqueda.'
+                : filtro === 'pendiente'
+                  ? 'No hay solicitudes por revisar.'
+                  : 'Nadie tiene correcciones pendientes.'}
+            </p>
           )}
-        </>
+          {visibles.map((x) => (
+            <NegocioEnCola
+              key={x.id}
+              nombre={x.nombre}
+              detalle={`${x.tipoPersona === 'moral' ? 'Empresa' : 'Persona física'} · enviada el ${formatDate(x.enviado)}`}
+              abierto={x.id === elegida}
+              alAlternar={() => {
+                setAviso(undefined)
+                if (x.id === elegida) cerrar()
+                else void abrir(x.id)
+              }}
+            >
+              {fallaNegocio ? (
+                <p className={s.nota} role="alert">
+                  No pudimos cargar esta solicitud. Ciérrala y ábrela otra vez.
+                </p>
+              ) : !negocio ? (
+                <p className={s.nota} aria-busy="true">
+                  Cargando sus documentos…
+                </p>
+              ) : negocio.documentos.length === 0 ? (
+                <p className={s.nota}>Todavía no sube documentos.</p>
+              ) : (
+                <div className={s.servicio}>
+                  <ul>
+                    {negocio.documentos.map((y) => (
+                      <li key={y.id}>
+                        <button
+                          type="button"
+                          aria-current={y.id === documento || undefined}
+                          onClick={() => {
+                            setAviso(undefined)
+                            setDocumento(y.id)
+                            setViendo(true)
+                          }}
+                        >
+                          {titulo(y)}
+                          <small data-marca={marcas[y.id]}>
+                            {marcas[y.id] === 'aprobado'
+                              ? 'Bien'
+                              : marcas[y.id] === 'rechazado'
+                                ? 'Por corregir'
+                                : 'Sin revisar'}
+                          </small>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              <button type="button" className={s.verDatos} onClick={() => setViendo(true)}>
+                Ver solicitud
+              </button>
+            </NegocioEnCola>
+          ))}
+        </div>
+      </div>
+      {negocio ? (
+        <div ref={panel} className={s.permiso}>
+          <div className={s.detalle}>
+            <button type="button" className={s.volver} onClick={() => setViendo(false)}>
+              Volver a la lista
+            </button>
+            <div className={s.titulo}>
+              <h2>{d ? titulo(d) : negocio.nombre}</h2>
+              {d && (
+                <span>
+                  {negocio.documentos.indexOf(d) + 1} de {negocio.documentos.length}
+                </span>
+              )}
+            </div>
+            <dl className={s.datos}>
+              <div>
+                <dt>Negocio</dt>
+                <dd>
+                  <Link to={`/admin/negocios/${negocio.id}`}>{negocio.nombre}</Link>
+                </dd>
+              </div>
+              <div>
+                <dt>Dueño</dt>
+                <dd>{negocio.dueno || 'Sin nombre'}</dd>
+              </div>
+              <div>
+                <dt>Se registra como</dt>
+                <dd>{negocio.tipoPersona === 'moral' ? 'Empresa' : 'Persona física'}</dd>
+              </div>
+              <div>
+                <dt>Categorías</dt>
+                <dd>{negocio.categorias.map(nombreCategoria).join(', ') || 'Ninguna'}</dd>
+              </div>
+              <div>
+                <dt>Zona</dt>
+                <dd>
+                  {[negocio.municipio, negocio.estado].filter(Boolean).join(', ') || 'Sin zona'}
+                </dd>
+              </div>
+              <div>
+                <dt>Contacto</dt>
+                <dd className={s.contacto}>
+                  {negocio.correo}
+                  {negocio.whatsapp && <span>{negocio.whatsapp}</span>}
+                </dd>
+              </div>
+            </dl>
+            {negocio.nota && <p className={a.notaPrevia}>Nota que le dejamos: {negocio.nota}</p>}
+            {d ? (
+              <div className={s.documento}>
+                <div>
+                  <strong>{d.nombre ?? 'Documento'}</strong>
+                  <VerDocumento
+                    ruta={d.ruta}
+                    titulo={titulo(d)}
+                    nombre={d.nombre}
+                    texto="Ver en grande"
+                    className={s.grande}
+                  />
+                </div>
+                <VistaDocumento ruta={d.ruta} titulo={titulo(d)} />
+              </div>
+            ) : (
+              <p className={a.atenuado}>Este negocio todavía no sube documentos.</p>
+            )}
+          </div>
+          <div className={s.decision}>
+            {d && (
+              <section key={d.id} className={c.comprobar} aria-label="Este documento">
+                <h3>Qué revisar</h3>
+                <ul className={c.puntos}>
+                  {(QUE_REVISAR[d.tipo] ?? ['Se lee bien']).map((t) => (
+                    <li key={t}>{t}</li>
+                  ))}
+                </ul>
+                {SE_COMPRUEBA.includes(d.tipo) && (
+                  <>
+                    <h3>Comprobación</h3>
+                    <ComprobarDocumento
+                      tipo={d.tipo}
+                      ruta={d.ruta}
+                      persona={negocio.tipoPersona}
+                      negocio={negocio.nombre}
+                      dueno={negocio.dueno}
+                    />
+                  </>
+                )}
+                <div className={s.marcas} role="group" aria-label={`Marcar: ${titulo(d)}`}>
+                  {(['aprobado', 'rechazado'] as const).map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      aria-pressed={marcas[d.id] === m}
+                      data-tipo={m}
+                      onClick={() => {
+                        setAviso(undefined)
+                        marcar(negocio, d, m)
+                      }}
+                    >
+                      {m === 'aprobado' ? 'Está bien' : 'Por corregir'}
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
+            <DecisionSolicitud
+              key={negocio.id}
+              n={negocio}
+              faltan={negocio.documentos.filter((x) => !marcas[x.id]).length}
+              porCorregir={negocio.documentos
+                .filter((x) => marcas[x.id] === 'rechazado')
+                .map(titulo)}
+              alDecidir={(decision, nota) => decidir(negocio, decision, nota)}
+            />
+            {aviso && <AvisoDecision aviso={aviso} />}
+          </div>
+        </div>
+      ) : (
+        <div className={`${s.mensaje} ${s.enBlanco}`}>
+          {aviso && <AvisoDecision aviso={aviso} />}
+          {elegida ? (
+            !fallaNegocio && <p aria-busy="true">Abriendo la solicitud…</p>
+          ) : (
+            <p>Elige una solicitud de la lista para ver sus documentos.</p>
+          )}
+        </div>
       )}
-    </>
+    </div>
   )
 }
 
-function Lista({ titulo, items }: { titulo: string; items: Solicitud[] }) {
-  const paginas = usePaginas(items)
+function AvisoDecision({ aviso }: { aviso: Aviso }) {
   return (
-    <>
-      <Paginacion paginas={paginas} nombre="solicitudes">
-        <h2>{titulo}</h2>
-      </Paginacion>
-      {items.length === 0 ? (
-        <p className={s.vacio}>No hay solicitudes por revisar.</p>
-      ) : (
-        <ul className={s.lista}>
-          {paginas.visibles.map((x) => (
-            <li key={x.id} className={s.solicitud}>
-              <div className={s.datos}>
-                <strong>{x.nombre}</strong>
-                <span>
-                  {[
-                    x.tipoPersona === 'moral' ? 'Empresa' : 'Persona física',
-                    x.categorias.map(nombreCategoria).join(', '),
-                    x.lugar,
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </span>
-                <span>
-                  {x.dueno || 'Sin nombre'} · {x.correo} · enviada el {formatDate(x.enviado)} ·{' '}
-                  {x.documentos} documentos
-                </span>
-              </div>
-              <span className={s.estado} data-estado={x.status}>
-                {x.status === 'pendiente' ? 'Por revisar' : 'Esperando correcciones'}
-              </span>
-              <Link className={s.cambiar} to={`/admin/negocios/${x.id}`}>
-                Revisar
-              </Link>
-            </li>
-          ))}
-        </ul>
+    <p
+      className={s.aviso}
+      data-tipo={aviso.tipo}
+      role={aviso.tipo === 'error' ? 'alert' : 'status'}
+    >
+      {aviso.texto}
+    </p>
+  )
+}
+
+/** Aprobar, pedir correcciones o rechazar la solicitud completa. */
+function DecisionSolicitud({
+  n,
+  faltan,
+  porCorregir,
+  alDecidir,
+}: {
+  n: NegocioRevision
+  faltan: number
+  porCorregir: string[]
+  alDecidir: (decision: Decision, nota: string) => Promise<void>
+}) {
+  const [elegida, setElegida] = useState<Decision>()
+  const [nota, setNota] = useState('')
+  const [enviando, setEnviando] = useState(false)
+  const puedeAprobar = !faltan && !porCorregir.length && n.documentos.length > 0
+  // Lo que toca según las marcas, mientras no se elija otra cosa.
+  const propuesta: Decision = puedeAprobar ? 'aprobado' : 'falta_info'
+  const decision = elegida === 'aprobado' && !puedeAprobar ? propuesta : (elegida ?? propuesta)
+
+  if (faltan && elegida !== 'rechazado')
+    return (
+      <div className={s.pendiente}>
+        <h3>Decisión</h3>
+        <p>
+          {faltan === 1
+            ? 'Falta marcar 1 documento para decidir.'
+            : `Falta marcar ${faltan} documentos para decidir.`}
+        </p>
+        <button type="button" className={s.saltar} onClick={() => setElegida('rechazado')}>
+          Rechazar sin terminar
+        </button>
+      </div>
+    )
+
+  const opciones: { id: Decision; texto: string; ayuda: string; no?: boolean }[] = [
+    {
+      id: 'aprobado',
+      texto: 'Aprobar',
+      ayuda: puedeAprobar
+        ? 'Ya puede dar de alta sus servicios'
+        : faltan
+          ? 'Falta marcar documentos'
+          : porCorregir.length
+            ? 'Hay documentos por corregir'
+            : 'Todavía no sube documentos',
+      no: !puedeAprobar,
+    },
+    {
+      id: 'falta_info',
+      texto: 'Pedir correcciones',
+      ayuda: porCorregir.join(', ') || 'Con nota; el proveedor la ve',
+      no: !!faltan,
+    },
+    { id: 'rechazado', texto: 'Rechazar', ayuda: 'Con motivo; el proveedor lo ve' },
+  ]
+
+  return (
+    <form
+      onSubmit={(ev) => {
+        ev.preventDefault()
+        setEnviando(true)
+        void alDecidir(decision, decision === 'aprobado' ? '' : nota).finally(() =>
+          setEnviando(false),
+        )
+      }}
+    >
+      <fieldset disabled={enviando}>
+        <legend>Decisión</legend>
+        {opciones.map((o) => (
+          <label key={o.id} data-no={o.no || undefined}>
+            <input
+              type="radio"
+              name="decision"
+              checked={decision === o.id}
+              disabled={o.no}
+              onChange={() => setElegida(o.id)}
+            />
+            <span>
+              {o.texto}
+              <small>{o.ayuda}</small>
+            </span>
+          </label>
+        ))}
+      </fieldset>
+      {decision !== 'aprobado' && (
+        <label className={a.campoNota}>
+          <span>
+            {decision === 'rechazado' ? '¿Por qué se rechaza?' : '¿Qué tiene que corregir?'}
+          </span>
+          <textarea
+            rows={3}
+            value={nota}
+            maxLength={500}
+            placeholder={
+              decision === 'rechazado'
+                ? 'Ej. Los documentos son de otra persona.'
+                : 'Ej. La INE se ve borrosa; súbela otra vez por los dos lados.'
+            }
+            onChange={(ev) => setNota(ev.target.value)}
+          />
+        </label>
       )}
-    </>
+      <Button
+        type="submit"
+        className={s.enviar}
+        loading={enviando}
+        disabled={decision !== 'aprobado' && nota.trim().length < 5}
+      >
+        {decision === 'aprobado'
+          ? 'Aprobar negocio'
+          : decision === 'falta_info'
+            ? 'Pedir correcciones'
+            : 'Rechazar solicitud'}
+      </Button>
+      {!!faltan && (
+        <button type="button" className={s.saltar} onClick={() => setElegida(undefined)}>
+          Seguir revisando
+        </button>
+      )}
+      <p>Le avisamos al proveedor y queda en la bitácora.</p>
+    </form>
   )
 }

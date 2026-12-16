@@ -20,6 +20,7 @@ import { PermisoFila } from './PermisoFila'
 import { SaludNegocio } from './SaludNegocio'
 import { NotasInternas } from '../notas/NotasInternas'
 import s from './Admin.module.css'
+import c from './Comprobar.module.css'
 
 // Bloque B1 · RF-085 · Revisar un negocio: sus datos, sus documentos (cada uno se puede marcar
 // "Bien" o "Por corregir") y la decisión: aprobar, pedir correcciones o rechazar, con una nota que
@@ -241,7 +242,15 @@ function Revision({ alCambiar }: { alCambiar: () => void }) {
                       ))}
                     </div>
                     {comprobando === d.id && (
-                      <ComprobarDocumento tipo={d.tipo} ruta={d.ruta} persona={n.tipoPersona} />
+                      <div className={c.panel}>
+                        <ComprobarDocumento
+                          tipo={d.tipo}
+                          ruta={d.ruta}
+                          persona={n.tipoPersona}
+                          negocio={n.nombre}
+                          dueno={n.dueno}
+                        />
+                      </div>
                     )}
                   </li>
                 )
