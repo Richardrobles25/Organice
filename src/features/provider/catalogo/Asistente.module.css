@@ -776,30 +776,50 @@
   cursor: pointer;
 }
 
-/* "¡Tu servicio fue aprobado!" arriba de "Tus servicios". */
+/* "¡Tu servicio fue aprobado!": ventana chica, como la de bienvenida al panel. */
 .festejo {
+  width: min(400px, 100vw - 32px);
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  overflow: visible;
+  background: var(--color-blanco);
+  border: 0;
+  border-radius: 20px;
+  box-shadow: 0 12px 40px rgb(0 0 0 / 20%);
+  animation: var(--anim-subir) var(--mov-medio) var(--curva-suave) both;
+}
+
+.festejo::backdrop {
+  background: rgb(23 24 26 / 55%);
+}
+
+.festejo > div {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  align-items: flex-start;
-  padding: 32px;
-  background: var(--color-blanco);
-  border: 1px solid var(--color-borde);
-  border-radius: 24px;
+  gap: 10px;
+  padding: 22px;
 }
 
 .festejo h2 {
-  font-size: 28px;
+  font-size: 18px;
   font-weight: 600;
-  line-height: 34px;
+  line-height: 24px;
+}
+
+.festejo p {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--color-secundario);
 }
 
 .festejo ul {
   display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 200px;
   padding: 0;
-  margin: 0;
+  margin: 4px 0;
+  overflow-y: auto;
   list-style: none;
 }
 
@@ -807,15 +827,7 @@
   display: flex;
   gap: 10px;
   align-items: center;
-  min-height: 56px;
-  padding: 8px 16px 8px 8px;
-  border: 1px solid var(--color-borde);
-  border-radius: 14px;
-  font-size: 15px;
-}
-
-.festejo li strong:first-child {
-  padding-left: 8px;
+  font-size: 14px;
 }
 
 .festejo img {
@@ -825,13 +837,6 @@
   object-fit: cover;
 }
 
-@media (width < 700px) {
-  .festejo {
-    padding: 24px;
-  }
-
-  .festejo h2 {
-    font-size: 24px;
-    line-height: 30px;
-  }
+.festejo button {
+  align-self: flex-end;
 }

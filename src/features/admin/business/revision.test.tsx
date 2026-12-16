@@ -129,8 +129,11 @@ describe('Administración · revisión', () => {
     expect(await within(fila).findByRole('button', { name: /INE o pasaporte/ })).toHaveAttribute(
       'aria-current',
     )
-    expect(screen.getByText('Falta marcar 2 documentos para decidir.')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Aprobar negocio' })).toBeNull()
+    const decision = screen.getByRole('form', { name: 'Decisión de la solicitud' })
+    expect(within(decision).getByText(/Falta revisar:/)).toHaveTextContent(
+      'Falta revisar: INE o pasaporte, Constancia de situación fiscal (RFC)',
+    )
+    expect(screen.getByRole('button', { name: 'Aprobar negocio' })).toBeDisabled()
     // Al cerrarla, la derecha vuelve a quedar en blanco.
     await userEvent.click(within(fila).getByRole('button', { name: /Salón Las Palmas/ }))
     expect(screen.getByText(/Elige una solicitud de la lista/)).toBeInTheDocument()
@@ -161,7 +164,9 @@ describe('Administración · revisión', () => {
     await userEvent.type(screen.getByLabelText('¿Qué tiene que corregir?'), 'Se ve borrosa.')
     expect(screen.getByRole('button', { name: 'Pedir correcciones' })).toBeDisabled()
 
-    await userEvent.click(screen.getByRole('button', { name: /^Ver Constancia/ }))
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Constancia de situación fiscal (RFC)' }),
+    )
     await userEvent.click(screen.getByRole('button', { name: 'Por corregir' }))
     expect(screen.getByRole('radio', { name: /^Aprobar/ })).toBeDisabled()
     expect(screen.getByText(/Falta escribir qué tiene que corregir/)).toBeInTheDocument()
@@ -184,8 +189,10 @@ describe('Administración · revisión', () => {
     const rpc = abrir('/admin/solicitudes?negocio=n1')
     await screen.findByRole('heading', { name: 'INE o pasaporte' })
     await userEvent.click(screen.getByRole('button', { name: 'Por corregir' }))
-    expect(screen.getByText(/Todavía no se le avisa al proveedor/)).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: /^Ver Constancia/ }))
+    expect(screen.getByText(/El proveedor se entera hasta que picas/)).toBeInTheDocument()
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Constancia de situación fiscal (RFC)' }),
+    )
     expect(rpc).not.toHaveBeenCalledWith('admin_revisar_negocio', expect.anything())
   })
 
@@ -198,7 +205,7 @@ describe('Administración · revisión', () => {
     await userEvent.click(screen.getByRole('button', { name: /^Constancia.*Bien/ }))
     await userEvent.click(screen.getByRole('button', { name: 'Por corregir' }))
     expect(screen.getByRole('heading', { level: 2, name: /Constancia/ })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Ver INE o pasaporte' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'INE o pasaporte' })).toBeInTheDocument()
   })
 
   it('a un negocio ya aprobado se le pueden pedir correcciones, confirmando', async () => {

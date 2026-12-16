@@ -1,7 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { esDelEquipo } from '@/features/admin/team/api'
-import { hayServiciosAprobados } from '@/features/provider/catalogo/aprobados'
 import { Alert, Button, Checkbox, PasswordField, TextField } from '@/shared/components'
 import google from '@/shared/assets/icons/google.svg'
 import { fotoLogin as foto } from './assets/fotos'
@@ -91,10 +90,7 @@ export function IniciarSesionPage() {
         navigate(desde?.startsWith('/admin') ? desde : '/admin', { replace: true })
         return
       }
-      // Si le aprobaron servicios y no lo ha visto, entra a "Servicios" con su felicitación.
-      const inicio =
-        !desde && (await hayServiciosAprobados(client)) ? '/proveedor/servicios' : (desde ?? '/')
-      navigate(inicio, { replace: true })
+      navigate(desde ?? '/', { replace: true })
       return
     }
     if (resultado.code === 'cuenta_bloqueada' && 'hasta' in resultado) {

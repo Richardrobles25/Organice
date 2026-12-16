@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useAuth } from '@/features/auth'
 import { VerDocumento, VistaDocumento } from '@/features/media'
@@ -7,6 +7,7 @@ import { DOCUMENTOS, juntarNotas } from '@/features/provider/registro/documentos
 import { limpiarRostros } from '@/features/provider/rostro/api'
 import { Button } from '@/shared/components'
 import { formatDate } from '@/shared/lib/formato'
+import { useEsCelular } from '@/shared/lib/useEsCelular'
 import {
   leerNegocioRevision,
   leerSolicitudes,
@@ -28,8 +29,8 @@ import s from './Permisos.module.css'
 
 // Bloque B1 · RF-085 · Solicitudes de negocio, con el mismo formato que Permisos (Figma · "Soporte ·
 // Revisión de un negocio"): a la izquierda la cola, cada negocio con sus documentos; en medio el
-// documento; a la derecha su comprobación y la decisión. Cada documento se marca "Bien" o "Por
-// corregir" y se pasa al siguiente; con todos marcados se decide la solicitud completa.
+// documento; a la derecha su comprobación y su marca, "Está bien" o "Por corregir". La decisión de la
+// solicitud completa va fija debajo de la cola.
 
 const FILTROS = { pendiente: 'Por revisar', falta_info: 'Correcciones' } as const
 type Filtro = keyof typeof FILTROS
@@ -75,6 +76,7 @@ export function SolicitudesPage() {
 
 function Solicitudes({ alCambiar }: { alCambiar: () => void }) {
   const { client } = useAuth()
+  const celular = useEsCelular()
   const [params] = useSearchParams()
   const [lista, setLista] = useState<Solicitud[]>()
   const [falla, setFalla] = useState(false)
@@ -242,6 +244,23 @@ function Solicitudes({ alCambiar }: { alCambiar: () => void }) {
   if (!lista) return <div className={a.cargando} aria-busy="true" />
 
   const d = negocio?.documentos.find((x) => x.id === documento)
+  // Es una para toda la solicitud: va fija debajo de la lista y no cambia de lugar al pasar de un
+  // documento a otro. En celular se ve una parte a la vez y va al final del documento.
+  const decisionFinal = negocio && (
+    <DecisionSolicitud
+      key={negocio.id}
+      n={negocio}
+      faltan={negocio.documentos
+        .filter((x) => !marcas[x.id])
+        .map((x) => ({ id: x.id, titulo: titulo(x) }))}
+      alVer={setDocumento}
+      porCorregir={negocio.documentos
+        .filter((x) => marcas[x.id] === 'rechazado')
+        .map((x) => ({ id: x.id, titulo: titulo(x), nota: (notas[x.id] ?? '').trim() }))}
+      alDecidir={(decision, nota) => decidir(negocio, decision, nota)}
+      aviso={aviso && <AvisoDecision aviso={aviso} />}
+    />
+  )
 
   return (
     <div className={s.columnas} data-viendo={(viendo && !!elegida) || undefined}>
@@ -339,6 +358,7 @@ function Solicitudes({ alCambiar }: { alCambiar: () => void }) {
             </NegocioEnCola>
           ))}
         </div>
+        {!celular && decisionFinal}
       </div>
       {negocio ? (
         <div ref={panel} className={s.permiso}>
@@ -444,19 +464,7 @@ function Solicitudes({ alCambiar }: { alCambiar: () => void }) {
                 )}
               </section>
             )}
-            <DecisionSolicitud
-              key={negocio.id}
-              n={negocio}
-              faltan={negocio.documentos
-                .filter((x) => !marcas[x.id])
-                .map((x) => ({ id: x.id, titulo: titulo(x) }))}
-              alVer={setDocumento}
-              porCorregir={negocio.documentos
-                .filter((x) => marcas[x.id] === 'rechazado')
-                .map((x) => ({ id: x.id, titulo: titulo(x), nota: (notas[x.id] ?? '').trim() }))}
-              alDecidir={(decision, nota) => decidir(negocio, decision, nota)}
-            />
-            {aviso && <AvisoDecision aviso={aviso} />}
+            {celular && decisionFinal}
           </div>
         </div>
       ) : (
@@ -485,7 +493,6 @@ function AvisoDecision({ aviso }: { aviso: Aviso }) {
   )
 }
 
-/** Aprobar, pedir correcciones o rechazar la solicitud completa. */
 function FichaNegocio({ n }: { n: NegocioRevision }) {
   const [usuario, dominio] = n.correo.split('@')
   return (
@@ -529,12 +536,14 @@ function FichaNegocio({ n }: { n: NegocioRevision }) {
 const telefono = (t: string) =>
   t.replace(/\s/g, '').replace(/^(?:\+?52)?(\d{3})(\d{3})(\d{4})$/, '$1 $2 $3')
 
+/** Aprobar, pedir correcciones o rechazar la solicitud completa. Siempre con la misma forma. */
 function DecisionSolicitud({
   n,
-  faltan: sinMarcar,
+  faltan,
   porCorregir,
   alVer,
   alDecidir,
+  aviso,
 }: {
   n: NegocioRevision
   /** Documentos sin marcar. */
@@ -542,80 +551,47 @@ function DecisionSolicitud({
   porCorregir: { id: string; titulo: string; nota: string }[]
   alVer: (documento: string) => void
   alDecidir: (decision: Decision, nota: string) => Promise<void>
+  aviso?: ReactNode
 }) {
   const [elegida, setElegida] = useState<Decision>()
   const [nota, setNota] = useState('')
   const [enviando, setEnviando] = useState(false)
-  const faltan = sinMarcar.length
-  const puedeAprobar = !faltan && !porCorregir.length && n.documentos.length > 0
+  const puedeAprobar = !faltan.length && !porCorregir.length && n.documentos.length > 0
   // Lo que toca según las marcas, mientras no se elija otra cosa.
-  const sinNota = porCorregir.filter((x) => x.nota.length < MINIMO)
-  const propuesta: Decision = puedeAprobar ? 'aprobado' : 'falta_info'
+  const propuesta: Decision | undefined = puedeAprobar
+    ? 'aprobado'
+    : porCorregir.length || !n.documentos.length
+      ? 'falta_info'
+      : undefined
   const decision = elegida === 'aprobado' && !puedeAprobar ? propuesta : (elegida ?? propuesta)
-
-  if (faltan && elegida !== 'rechazado')
-    return (
-      <div className={s.pendiente}>
-        <h3>Decisión</h3>
-        {porCorregir.length > 0 && (
-          <p className={s.sinMandar} role="status">
-            Todavía no se le avisa al proveedor. Marca lo que falta y pica “Pedir correcciones”.
-          </p>
-        )}
-        <p>
-          {faltan === 1
-            ? 'Falta marcar 1 documento para decidir.'
-            : `Falta marcar ${faltan} documentos para decidir.`}
-        </p>
-        <ul>
-          {sinMarcar.map((x) => (
-            <li key={x.id}>
-              <button type="button" className={s.saltar} onClick={() => alVer(x.id)}>
-                Ver {x.titulo}
-              </button>
-            </li>
-          ))}
-        </ul>
-        {porCorregir.length > 0 && (
-          <Button className={s.enviar} disabled>
-            Pedir correcciones
-          </Button>
-        )}
-        <button type="button" className={s.saltar} onClick={() => setElegida('rechazado')}>
-          Rechazar sin terminar
-        </button>
-      </div>
-    )
-
-  // Con documentos por corregir, cada uno lleva su nota arriba; si no, una para toda la solicitud.
+  // Con documentos por corregir, cada uno lleva su nota; si no, una para toda la solicitud.
   const porDocumento = decision === 'falta_info' && porCorregir.length > 0
+  const conNota = !!decision && decision !== 'aprobado' && !porDocumento
 
-  const opciones: { id: Decision; texto: string; ayuda: string; no?: boolean }[] = [
-    {
-      id: 'aprobado',
-      texto: 'Aprobar',
-      ayuda: puedeAprobar
-        ? 'Ya puede dar de alta sus servicios'
-        : faltan
-          ? 'Falta marcar documentos'
-          : porCorregir.length
-            ? 'Hay documentos por corregir'
-            : 'Todavía no sube documentos',
-      no: !puedeAprobar,
-    },
-    {
-      id: 'falta_info',
-      texto: 'Pedir correcciones',
-      ayuda: porCorregir.map((x) => x.titulo).join(', ') || 'Con nota; el proveedor la ve',
-      no: !!faltan,
-    },
-    { id: 'rechazado', texto: 'Rechazar', ayuda: 'Con motivo; el proveedor lo ve' },
+  // Qué falta, con enlaces a cada documento. Rechazar se puede sin terminar.
+  const sinNota = porCorregir.filter((x) => x.nota.length < MINIMO)
+  const pendientes =
+    decision === 'rechazado'
+      ? undefined
+      : faltan.length
+        ? { texto: 'Falta revisar:', lista: faltan }
+        : porDocumento && sinNota.length
+          ? { texto: 'Falta escribir qué tiene que corregir en:', lista: sinNota }
+          : undefined
+
+  const opciones: { id: Decision; texto: string; no?: boolean }[] = [
+    { id: 'aprobado', texto: 'Aprobar', no: !puedeAprobar },
+    { id: 'falta_info', texto: 'Pedir correcciones' },
+    { id: 'rechazado', texto: 'Rechazar' },
   ]
 
   return (
     <form
+      className={s.final}
+      aria-label="Decisión de la solicitud"
       onSubmit={(ev) => {
         ev.preventDefault()
+        if (!decision) return
         setEnviando(true)
         void alDecidir(
           decision,
@@ -624,7 +600,7 @@ function DecisionSolicitud({
       }}
     >
       <fieldset disabled={enviando}>
-        <legend>Decisión</legend>
+        <legend>Decisión de la solicitud</legend>
         {opciones.map((o) => (
           <label key={o.id} data-no={o.no || undefined}>
             <input
@@ -634,42 +610,36 @@ function DecisionSolicitud({
               disabled={o.no}
               onChange={() => setElegida(o.id)}
             />
-            <span>
-              {o.texto}
-              <small>{o.ayuda}</small>
-            </span>
+            <span>{o.texto}</span>
           </label>
         ))}
       </fieldset>
-      {porDocumento && sinNota.length > 0 && (
-        <div className={s.pendiente}>
-          <p className={s.sinMandar} role="status">
-            Falta escribir qué tiene que corregir en:
-          </p>
-          <ul>
-            {sinNota.map((x) => (
-              <li key={x.id}>
-                <button type="button" className={s.saltar} onClick={() => alVer(x.id)}>
-                  {x.titulo}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
+      {pendientes && (
+        <p role="status">
+          {pendientes.texto}{' '}
+          {pendientes.lista.map((x, i) => (
+            <span key={x.id}>
+              {i > 0 && ', '}
+              <button type="button" onClick={() => alVer(x.id)}>
+                {x.titulo}
+              </button>
+            </span>
+          ))}
+        </p>
       )}
-      {decision !== 'aprobado' && !porDocumento && (
+      {conNota && (
         <label className={a.campoNota}>
           <span>
             {decision === 'rechazado' ? '¿Por qué se rechaza?' : '¿Qué tiene que corregir?'}
           </span>
           <textarea
-            rows={3}
+            rows={2}
             value={nota}
             maxLength={500}
             placeholder={
               decision === 'rechazado'
                 ? 'Ej. Los documentos son de otra persona.'
-                : 'Ej. La INE se ve borrosa; súbela otra vez por los dos lados.'
+                : 'Ej. La INE se ve borrosa; súbela otra vez.'
             }
             onChange={(ev) => setNota(ev.target.value)}
           />
@@ -679,26 +649,21 @@ function DecisionSolicitud({
         type="submit"
         className={s.enviar}
         loading={enviando}
-        disabled={
-          porDocumento ? sinNota.length > 0 : decision !== 'aprobado' && nota.trim().length < MINIMO
-        }
+        disabled={!decision || !!pendientes || (conNota && nota.trim().length < MINIMO)}
       >
-        {decision === 'aprobado'
-          ? 'Aprobar negocio'
-          : decision === 'falta_info'
-            ? 'Pedir correcciones'
-            : 'Rechazar solicitud'}
+        {decision === 'falta_info'
+          ? 'Pedir correcciones'
+          : decision === 'rechazado'
+            ? 'Rechazar solicitud'
+            : 'Aprobar negocio'}
       </Button>
-      {!!faltan && (
-        <button type="button" className={s.saltar} onClick={() => setElegida(undefined)}>
-          Seguir revisando
-        </button>
+      {aviso ?? (
+        <small>
+          {n.status === 'falta_info' && decision === 'falta_info'
+            ? 'Ya le habías pedido correcciones: le llega otro aviso.'
+            : 'El proveedor se entera hasta que picas el botón.'}
+        </small>
       )}
-      <p>
-        {n.status === 'falta_info' && decision === 'falta_info'
-          ? 'Ya le habías pedido correcciones: le llega otro aviso con esta nota.'
-          : 'Le avisamos al proveedor al picar el botón y queda en la bitácora.'}
-      </p>
     </form>
   )
 }

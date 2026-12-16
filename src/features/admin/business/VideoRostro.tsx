@@ -161,8 +161,6 @@ export function CompararRostro({
     )
 
   const { r, movimientos } = estado
-  const hechos = r.movimientos.filter(Boolean).length
-  const completos = hechos === movimientos.length
   return (
     <div className={sat.sat}>
       <section className={sat.tarjeta} aria-label="Comparación de las caras">
@@ -181,21 +179,19 @@ export function CompararRostro({
           </figure>
         </div>
         <dl>
-          <div>
+          <div className={s.movimientos}>
             <dt>Movimientos que se le pidieron</dt>
-            <dd className={sat.estado} data-mal={!completos || undefined}>
-              {completos ? 'Los hizo' : `Se ven ${hechos} de ${movimientos.length}`}
-            </dd>
-            <dd className={sat.detalle}>
-              {movimientos
-                .map((m, i) => MOVIMIENTOS[m].nombre + (r.movimientos[i] ? '' : ' (no se ve)'))
-                .join(', ')}
-            </dd>
+            {movimientos.map((m, i) => (
+              <dd key={i} data-mal={!r.movimientos[i] || undefined}>
+                <span>{MOVIMIENTOS[m].nombre}</span>
+                <span>{r.movimientos[i] ? 'Lo hizo' : 'No se ve'}</span>
+              </dd>
+            ))}
           </div>
-          <div>
-            <dt>Cara durante el video</dt>
-            <dd className={sat.estado} data-mal={!r.mismaPersona || undefined}>
-              {r.mismaPersona ? 'Siempre la misma' : 'Parece cambiar'}
+          <div className={s.movimientos}>
+            <dt>Durante todo el video</dt>
+            <dd data-mal={!r.mismaPersona || undefined}>
+              <span>{r.mismaPersona ? 'Es la misma cara' : 'La cara parece cambiar'}</span>
             </dd>
           </div>
         </dl>

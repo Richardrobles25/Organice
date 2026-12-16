@@ -141,4 +141,23 @@ describe('CaptacionPage', () => {
     expect(await screen.findByText(/Buen día|Buenas tardes|Buenas noches/)).toBeInTheDocument()
     expect(screen.getByText('Proveedor')).toBeInTheDocument()
   })
+
+  it('con un servicio recién aprobado, el interruptor abre "Servicios"', async () => {
+    localStorage.setItem('organice:aprobado-visto:x', '1')
+    const { router, client } = abrir(sesion('proveedor'), [negocio('aprobado', true)], '/')
+    const consulta: object = new Proxy(
+      {},
+      {
+        get: (_, p) =>
+          p === 'then'
+            ? (listo: (r: object) => void) =>
+                listo({ data: [{ id: 'a1', data: { servicio_id: 's1' } }], error: null })
+            : () => consulta,
+      },
+    )
+    Object.assign(client, { from: () => consulta })
+    await userEvent.click(await screen.findByRole('button', { name: 'Mi cuenta' }))
+    await userEvent.click(await screen.findByRole('menuitemcheckbox', { name: /Modo proveedor/ }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/proveedor/servicios'))
+  })
 })

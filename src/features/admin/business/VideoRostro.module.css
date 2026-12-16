@@ -39,3 +39,23 @@
   line-height: 16px;
   color: var(--color-secundario);
 }
+
+/* Cada movimiento en su renglón, con su respuesta a la derecha. */
+.movimientos dt {
+  grid-column: 1 / -1;
+}
+
+.movimientos dd {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 12px;
+  justify-content: space-between;
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--color-tinta);
+}
+
+.movimientos dd[data-mal] {
+  color: var(--color-ocupado);
+}
