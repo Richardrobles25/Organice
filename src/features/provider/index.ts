@@ -2,6 +2,7 @@
 export { RegistroNegocioPage } from './registro/RegistroNegocioPage'
 export { DocumentosPage } from './registro/DocumentosPage'
 export { RevisionPage } from './registro/RevisionPage'
+export { EscanearTelefonoPage } from './escaner/EscanearTelefonoPage'
 export { RostroPage } from './rostro/RostroPage'
 export { RostroTelefonoPage } from './rostro/RostroTelefonoPage'
 export { CaptacionPage } from './captacion/CaptacionPage'

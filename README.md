@@ -120,7 +120,7 @@ Para usar la app completa en local (iniciar sesión, correos, funciones de borde
 Así se ve cualquier cambio en segundos, sin abrir un PR ni publicar:
 
 1. Abre Docker Desktop y enciende Supabase completo: `npx supabase start`.
-2. Para iniciar sesión en local, en otra terminal: `npx supabase functions serve` (las funciones `iniciar-sesion`, `equipo`, `constancia-sat` y `video-rostro`).
+2. Para iniciar sesión en local, en otra terminal: `npx supabase functions serve` (las funciones `iniciar-sesion`, `equipo`, `constancia-sat`, `video-rostro` y `escanear-documento`).
 3. Enciende la app: `npm run dev` y abre `http://localhost:5173`. Cada cambio guardado se ve solo.
 4. Para probar la versión final con la app guardada (PWA): `npm run build` y luego `npm run preview` (`http://localhost:4173`).
 

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useAuth } from '@/features/auth'
 import { Alert, Button, Checkbox } from '@/shared/components'
@@ -6,7 +6,7 @@ import { useEsCelular } from '@/shared/lib/useEsCelular'
 import { MarcoRegistro } from '../registro/MarcoRegistro'
 import registro from '../registro/RegistroNegocio.module.css'
 import { estadoRostro, iniciarRostro, subirRostro, type CodigoRostro } from './api'
-import { CodigoQr } from './CodigoQr'
+import { EnTelefono } from './EnTelefono'
 import { Grabadora } from './Grabadora'
 import s from './Rostro.module.css'
 
@@ -14,7 +14,6 @@ import s from './Rostro.module.css'
 // y después la cámara. En computadora se ofrece primero seguir en el teléfono con un QR.
 
 const DOCUMENTOS = '/proveedor/registro/documentos'
-const CADA = 3000
 
 export function RostroPage() {
   const { client } = useAuth()
@@ -80,7 +79,10 @@ export function RostroPage() {
         ) : (
           <EnTelefono
             key={codigo.token}
-            codigo={codigo}
+            titulo="Sigue en tu teléfono"
+            ruta={`/rostro#${codigo.token}`}
+            paso="Graba tu video. Esta página avanza sola."
+            preguntar={() => estadoRostro(client)}
             alTerminar={() => navigate(DOCUMENTOS)}
             alPedirOtro={() => void pedir()}
             pidiendo={pidiendo}
@@ -89,89 +91,5 @@ export function RostroPage() {
         )}
       </section>
     </MarcoRegistro>
-  )
-}
-
-function EnTelefono({
-  codigo,
-  alTerminar,
-  alPedirOtro,
-  alUsarAqui,
-  pidiendo,
-}: {
-  codigo: CodigoRostro
-  alTerminar: () => void
-  alPedirOtro: () => void
-  alUsarAqui: () => void
-  pidiendo: boolean
-}) {
-  const { client } = useAuth()
-  const [abierto, setAbierto] = useState(false)
-  const [vencido, setVencido] = useState(false)
-
-  // Pregunta cómo va el teléfono hasta que termina o se vence el código.
-  useEffect(() => {
-    let vigente = true
-    const reloj = setInterval(() => {
-      estadoRostro(client).then(
-        (e) => {
-          if (!vigente || !e) return
-          setAbierto(e.abierto)
-          if (e.terminado) alTerminar()
-          else if (e.vencido) {
-            setVencido(true)
-            clearInterval(reloj)
-          }
-        },
-        () => {},
-      )
-    }, CADA)
-    return () => {
-      vigente = false
-      clearInterval(reloj)
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- una sola espera por código
-  }, [client])
-
-  const enlace = `${window.location.origin}/rostro#${codigo.token}`
-  const enEstaMaquina = ['localhost', '127.0.0.1'].includes(window.location.hostname)
-
-  return (
-    <>
-      <h1>Sigue en tu teléfono</h1>
-      {vencido ? (
-        <>
-          <p role="status">Este código ya venció. Pide otro para continuar.</p>
-          <Button loading={pidiendo} onClick={alPedirOtro}>
-            Crear otro código
-          </Button>
-        </>
-      ) : abierto ? (
-        <p role="status">
-          Tu teléfono ya abrió el código. Sigue lo que te pide ahí; esta página avanza sola cuando
-          termines.
-        </p>
-      ) : (
-        <div className={s.qr}>
-          <CodigoQr enlace={enlace} titulo="Código QR para grabar el video en tu teléfono" />
-          <div>
-            <ol>
-              <li>Abre la cámara de tu teléfono.</li>
-              <li>Apunta al código y toca el enlace.</li>
-              <li>Graba tu video. Esta página avanza sola.</li>
-            </ol>
-            <p>El código sirve 20 minutos y una sola vez. No lo compartas.</p>
-          </div>
-        </div>
-      )}
-      {enEstaMaquina && !vencido && (
-        <p>
-          Estás en la versión de prueba de tu computadora: el teléfono no puede abrir este código.
-        </p>
-      )}
-      <button type="button" className={s.enlace} onClick={alUsarAqui} disabled={vencido}>
-        Usar la cámara de esta computadora
-      </button>
-    </>
   )
 }
