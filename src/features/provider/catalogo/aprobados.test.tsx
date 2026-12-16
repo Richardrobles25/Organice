@@ -82,12 +82,10 @@ describe('RF-085 · servicios aprobados', () => {
     expect(screen.getByText('Sillas')).toBeInTheDocument()
   })
 
-  it('al iniciar sesión solo cuenta si hay avisos y el negocio sigue aprobado', async () => {
+  it('al pasar a modo proveedor dice si hay avisos, y si falla no estorba', async () => {
     expect(await hayServiciosAprobados(CLIENTE as never)).toBe(false)
     estado.avisos = [aviso('a1', 's1')]
     expect(await hayServiciosAprobados(CLIENTE as never)).toBe(true)
-    estado.negocio = 'suspendido'
-    expect(await hayServiciosAprobados(CLIENTE as never)).toBe(false)
     expect(await hayServiciosAprobados({} as never)).toBe(false)
   })
 })

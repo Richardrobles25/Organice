@@ -4,6 +4,7 @@
 .pagina {
   display: grid;
   grid-template-columns: 600px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr); /* un solo renglón: la foto llega hasta abajo */
   height: 100svh;
   overflow: hidden;
   background: var(--color-blanco);
@@ -252,6 +253,7 @@
   /* En celular la página se desplaza normal: la foto va arriba y el formulario debajo. */
   .pagina {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
     height: auto;
     min-height: 100svh;
     overflow: visible;

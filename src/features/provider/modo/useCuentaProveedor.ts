@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { useAuth } from '@/features/auth'
 import type { MenuProveedor } from '@/shared/components'
+import { hayServiciosAprobados } from '../catalogo/aprobados'
 import { leerMiNegocio, type MiNegocio } from '../registro/api'
 import {
   aprobadoVisto,
@@ -89,9 +90,14 @@ export function useCuentaProveedor(): CuentaProveedor {
       if (!cuenta) return
       guardarModoProveedor(cuenta, activo)
       redibujar((n) => n + 1)
-      navigate(activo ? '/proveedor' : '/', { viewTransition: true })
+      const ir = (a: string) => navigate(a, { viewTransition: true })
+      if (!activo) return void ir('/')
+      // Si le aprobaron servicios y no lo ha visto, directo a "Servicios" con su aviso.
+      void hayServiciosAprobados(client).then((hay) =>
+        ir(hay ? '/proveedor/servicios' : '/proveedor'),
+      )
     },
-    [cuenta, navigate],
+    [client, cuenta, navigate],
   )
 
   // Interruptor "Modo proveedor": siempre que el negocio esté aprobado. Muestra el entorno en que

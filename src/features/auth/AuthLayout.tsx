@@ -1,6 +1,5 @@
 import { ViewTransition, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import { BottomNav } from '@/shared/components'
 import logoBlanco from '@/shared/assets/img/logo-blanco.png'
 import logoTinta from '@/shared/assets/img/logo-tinta.png'
 import { useEsCelular } from '@/shared/lib/useEsCelular'
@@ -9,7 +8,7 @@ import styles from './AuthLayout.module.css'
 import './transiciones.css'
 
 // Marco de las pantallas de acceso (Figma · "Cuenta y acceso"): foto con tarjeta a la izquierda y
-// formulario a la derecha. En celular, la foto queda arriba y la navegación inferior abajo.
+// formulario a la derecha.
 
 type Props = {
   /** Foto completa y su versión diminuta, que se ve mientras carga la completa. */
@@ -22,13 +21,6 @@ type Props = {
   centrado?: boolean
   children: ReactNode
 }
-
-const PESTANAS = [
-  { label: 'Explorar', href: '/', icon: 'explore' as const },
-  { label: 'Favoritos', href: '/favoritos', icon: 'heart' as const },
-  { label: 'Reservas', href: '/reservas', icon: 'calendar' as const },
-  { label: 'Perfil', href: '/cuenta', icon: 'profile' as const, active: true },
-]
 
 export function AuthLayout({ foto, tarjeta, enlace, centrado, children }: Props) {
   precargarFotosAcceso()
@@ -88,7 +80,6 @@ export function AuthLayout({ foto, tarjeta, enlace, centrado, children }: Props)
           </div>
         </main>
       </ViewTransition>
-      <BottomNav tabs={PESTANAS} />
     </div>
   )
 }

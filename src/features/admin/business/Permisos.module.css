@@ -425,17 +425,6 @@
   color: var(--color-ocupado);
 }
 
-.pendiente {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  align-items: flex-start;
-}
-
-.pendiente .saltar {
-  align-self: flex-start;
-}
-
 .decision label[data-no] {
   opacity: 0.55;
   cursor: default;
@@ -587,16 +576,114 @@
   }
 }
 
-.pendiente ul {
+/* ------------------------------------------------------------ Decisión de la solicitud completa */
+/* Fija debajo de la cola: no cambia de lugar ni de forma al pasar de un documento a otro. */
+.final {
   display: flex;
+  flex: none;
   flex-direction: column;
-  gap: 8px;
-  align-items: flex-start;
-  padding: 0;
-  margin: 0;
-  list-style: none;
+  gap: 12px;
+  max-height: 62%;
+  padding: 16px 18px;
+  overflow-y: auto;
+  border-top: 1px solid var(--color-borde);
 }
 
-.pendiente .sinMandar {
+.final fieldset {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.final legend {
+  padding: 0;
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.final fieldset label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 34px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.final fieldset label:has(:checked) {
+  font-weight: 600;
+}
+
+.final fieldset label[data-no] {
+  color: var(--color-atenuado);
+  cursor: default;
+}
+
+.final input[type='radio'] {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--color-tinta);
+}
+
+.final p,
+.final small {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--color-secundario);
+}
+
+.final p button {
+  padding: 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--color-tinta);
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.final textarea {
+  min-height: 60px;
+}
+
+.final .aviso[data-tipo='error'] {
   color: var(--color-ocupado);
+}
+
+@media (width < 900px) {
+  .final {
+    max-height: none;
+    padding: 18px 0 0;
+    overflow: visible;
+  }
+}
+
+/* Sin la decisión debajo, la última parte no lleva raya. */
+.decision > section:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+/* En pantallas bajas se aprieta para que arriba quepa la lista de documentos. */
+@media (width >= 900px) and (height < 780px) {
+  .final {
+    gap: 8px;
+    padding-block: 12px;
+  }
+
+  .final fieldset label {
+    min-height: 28px;
+  }
+
+  .final small {
+    display: none;
+  }
 }
