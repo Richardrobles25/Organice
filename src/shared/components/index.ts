@@ -1,5 +1,6 @@
 export { Alert } from './Alert'
-export { AppHeader, type MenuProveedor, type NavLink } from './AppHeader'
+export { AppHeader, type EncabezadoProps, type MenuProveedor, type NavLink } from './AppHeader'
+export { BarrasFijas } from './BarraFija'
 export { BottomNav, type Tab } from './BottomNav'
 export { CampanaContext, type DatosCampana } from './Campana'
 export { Button } from './Button'

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import { useAuth } from '@/features/auth'
 import type { MenuProveedor } from '@/shared/components'
 import { leerMiNegocio, type MiNegocio } from '../registro/api'
@@ -14,6 +14,8 @@ import {
 // El negocio de la cuenta se pide una vez y se comparte entre pantallas; al guardar el registro se
 // olvida para volver a leerlo.
 const recordado = new Map<string, MiNegocio | null>()
+// El encabezado no se vuelve a crear entre pantallas: se entera aquí de lo último que se leyó.
+const oyentes = new Set<(cuenta: string, negocio: MiNegocio | null) => void>()
 
 export function olvidarMiNegocio() {
   recordado.clear()
@@ -43,6 +45,7 @@ type CuentaProveedor = {
 export function useCuentaProveedor(): CuentaProveedor {
   const { client, session } = useAuth()
   const navigate = useNavigate()
+  const { pathname } = useLocation()
   const cuenta = session?.user.id
   // `undefined` = todavía no se sabe (no se muestra nada del negocio para no parpadear).
   const [leido, setLeido] = useState<{ cuenta: string; negocio: MiNegocio | null }>()
@@ -57,19 +60,26 @@ export function useCuentaProveedor(): CuentaProveedor {
   const modo = cuenta ? leerModoProveedor(cuenta) : false
 
   useEffect(() => {
+    const alLeer = (c: string, n: MiNegocio | null) => setLeido({ cuenta: c, negocio: n })
+    oyentes.add(alLeer)
+    return () => void oyentes.delete(alLeer)
+  }, [])
+
+  // Aprobado ya no cambia; mientras tanto se vuelve a leer en cada pantalla, por si ya lo aprobaron.
+  useEffect(() => {
     if (!cuenta) return
-    if (recordado.has(cuenta)) return
+    if (recordado.get(cuenta)?.status === 'aprobado') return
     let vigente = true
     leerMiNegocio(client)
       .then((mio) => {
         recordado.set(cuenta, mio)
-        if (vigente) setLeido({ cuenta, negocio: mio })
+        oyentes.forEach((avisar) => avisar(cuenta, mio))
       })
       .catch(() => vigente && setLeido({ cuenta, negocio: null }))
     return () => {
       vigente = false
     }
-  }, [client, cuenta])
+  }, [client, cuenta, pathname])
 
   const estado = estadoDe(negocio ?? null)
   const modoProveedor = estado === 'aprobado' && modo

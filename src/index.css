@@ -20,3 +20,15 @@
   font-weight: 600;
   color: var(--color-tinta);
 }
+
+/* Página general con encabezado y pestañas: el mensaje ocupa lo que sobra. */
+.con-barra {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+}
+
+.con-barra > .inicio {
+  flex: 1;
+  min-height: 0;
+}

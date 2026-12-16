@@ -149,7 +149,7 @@ input {
 }
 
 /* Entre pantallas y dentro de una pantalla nada cambia de golpe:
-   - cada pantalla nueva aparece con un fundido corto (src/app/Pantalla.tsx),
+   - el encabezado y las pestañas se quedan quietos y solo entra lo de `main` (src/app/Pantalla.tsx),
    - los enlaces a otra parte de la misma página (#seccion) se recorren suavemente. */
 html {
   scroll-behavior: smooth;
@@ -159,44 +159,32 @@ html {
   scroll-margin-top: var(--espacio-4);
 }
 
-.org-pantalla {
-  animation: org-pantalla 380ms var(--curva-suave);
-}
-
-@keyframes org-pantalla {
-  from {
-    opacity: 0;
-  }
-}
-
-/* En el panel del equipo (`.org-modulo`) no hay fundido de toda la pantalla: solo entra lo de `main`. */
-
 /* Entrada de los elementos: cada bloque de la pantalla (título, galería, secciones…) sube y
    aparece uno tras otro. También vale para lo que llega después, al terminar de cargar.
    `:where()` deja la regla sin peso: si un bloque ya trae su propia animación, gana la suya.
    Al terminar no queda ningún `transform`, así que lo fijo a la ventana no se descoloca. */
-:where(.org-pantalla main, .org-modulo main) > * {
+:where(.org-modulo main) > * {
   animation: org-entrada 520ms var(--curva-suave) backwards;
   animation-delay: calc(var(--mov-escalon) * var(--turno, 5));
 }
 
-:where(.org-pantalla main, .org-modulo main) > :nth-child(1) {
+:where(.org-modulo main) > :nth-child(1) {
   --turno: 0;
 }
 
-:where(.org-pantalla main, .org-modulo main) > :nth-child(2) {
+:where(.org-modulo main) > :nth-child(2) {
   --turno: 1;
 }
 
-:where(.org-pantalla main, .org-modulo main) > :nth-child(3) {
+:where(.org-modulo main) > :nth-child(3) {
   --turno: 2;
 }
 
-:where(.org-pantalla main, .org-modulo main) > :nth-child(4) {
+:where(.org-modulo main) > :nth-child(4) {
   --turno: 3;
 }
 
-:where(.org-pantalla main, .org-modulo main) > :nth-child(5) {
+:where(.org-modulo main) > :nth-child(5) {
   --turno: 4;
 }
 

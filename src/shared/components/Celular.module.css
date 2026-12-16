@@ -37,6 +37,7 @@
   text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
+  animation: var(--anim-aparecer) var(--mov-medio) var(--curva-suave);
 }
 
 .barra[data-pestana='true'] .titulo {
