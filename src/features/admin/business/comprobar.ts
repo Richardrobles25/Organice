@@ -28,6 +28,34 @@ export function mismoNombre(a: string, b: string): boolean {
   return corto.every((p) => largo.includes(p))
 }
 
+/** Cuántas letras cambian de una palabra a otra. */
+function distancia(a: string, b: string): number {
+  let fila = Array.from({ length: b.length + 1 }, (_, i) => i)
+  for (let i = 1; i <= a.length; i++) {
+    const nueva = [i]
+    for (let j = 1; j <= b.length; j++)
+      nueva[j] = Math.min(
+        nueva[j - 1] + 1,
+        fila[j] + 1,
+        fila[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1),
+      )
+    fila = nueva
+  }
+  return fila[b.length]
+}
+
+/**
+ * Como `mismoNombre`, para un nombre leído de una foto: perdona una letra mal leída por palabra (dos
+ * en las largas).
+ */
+export function casiMismoNombre(leido: string, b: string): boolean {
+  const suyas = palabras(b)
+  const corregido = palabras(leido).map(
+    (p) => suyas.find((x) => distancia(p, x) <= (x.length >= 7 ? 2 : x.length >= 4 ? 1 : 0)) ?? p,
+  )
+  return mismoNombre(corregido.join(' '), b)
+}
+
 export type EnlaceQr =
   | { tipo: 'oficial'; sitio: string; url: string }
   | { tipo: 'ajeno'; sitio: string }

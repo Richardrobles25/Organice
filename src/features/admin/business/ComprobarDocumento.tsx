@@ -1,17 +1,14 @@
 import { useState } from 'react'
 import { TextField } from '@/shared/components'
 import { formatDate, todayIn } from '@/shared/lib/formato'
-import { haceMeses, mismoNombre } from './comprobar'
+import { haceMeses } from './comprobar'
 import { ConstanciaSat } from './ConstanciaSat'
+import { IneLeida } from './IneLeida'
 import s from './Comprobar.module.css'
 
-// Bloque B1 · RF-085 · Comprobar los documentos de un negocio sin costo: se copia lo que dice el
-// documento y se compara al momento; la INE y la constancia fiscal, además, en su página oficial.
-// Nada de lo que se escribe aquí se guarda ni se manda: son datos sensibles. La constancia fiscal se
-// consulta sola en el SAT (`ConstanciaSat`).
-
-/** Consulta pública de vigencia del INE (pide captcha, lo resuelve la persona). */
-const CONSULTA_INE = 'https://listanominal.ine.mx/scpln/'
+// Bloque B1 · RF-085 · Comprobar los documentos de un negocio sin costo. La INE se lee sola de la foto
+// (`IneLeida`) para copiar sus números en la página del INE, y la constancia fiscal se consulta sola en
+// el SAT (`ConstanciaSat`). Nada de lo que se lee o escribe aquí se guarda: son datos sensibles.
 
 type Resultado = { bien: boolean; texto: string }
 
@@ -30,72 +27,14 @@ export function ComprobarDocumento({
   negocio: string
   dueno: string
 }) {
-  const [nombre, setNombre] = useState('')
-  const [anio, setAnio] = useState('')
   const [fecha, setFecha] = useState('')
   const hoy = todayIn()
 
-  let nombreOk: Resultado | null = null
-  if (nombre.trim().length > 3) {
-    const igual =
-      (mismoNombre(nombre, dueno) && 'Coincide con el dueño') ||
-      (tipo !== 'identificacion' && mismoNombre(nombre, negocio) && 'Coincide con el negocio')
-    nombreOk = {
-      bien: !!igual,
-      texto:
-        igual ||
-        (tipo === 'identificacion'
-          ? `No coincide con ${dueno || 'el dueño, que no puso su nombre'}`
-          : persona === 'moral'
-            ? `No coincide con ${negocio}. Puede ser su razón social: compárala con el acta`
-            : `No coincide con ${[dueno, negocio].filter(Boolean).join(' ni con ')}`),
-    }
-  }
   const limite = haceMeses(hoy, 3)
-
-  const campoNombre = (
-    <Campo resultado={nombreOk}>
-      <TextField
-        label="Nombre en el documento"
-        value={nombre}
-        maxLength={160}
-        autoComplete="off"
-        placeholder="Cópialo como viene"
-        onChange={(e) => setNombre(e.target.value)}
-      />
-    </Campo>
-  )
 
   return (
     <div className={s.campos}>
-      {tipo === 'identificacion' && (
-        <>
-          {campoNombre}
-          <Campo
-            resultado={
-              anio.length === 4
-                ? Number(anio) >= Number(hoy.slice(0, 4))
-                  ? { bien: true, texto: 'Sigue vigente' }
-                  : { bien: false, texto: 'Ya venció' }
-                : null
-            }
-          >
-            <TextField
-              label="Año en que vence"
-              value={anio}
-              inputMode="numeric"
-              maxLength={4}
-              autoComplete="off"
-              placeholder={`Ej. ${Number(hoy.slice(0, 4)) + 4}`}
-              onChange={(e) => setAnio(e.target.value.replace(/\D/g, ''))}
-            />
-          </Campo>
-          <p>Si es una INE, escribe sus números en la consulta oficial y mira si está vigente.</p>
-          <a href={CONSULTA_INE} target="_blank" rel="noopener noreferrer" className={s.enlace}>
-            Abrir la consulta del INE
-          </a>
-        </>
-      )}
+      {tipo === 'identificacion' && <IneLeida ruta={ruta} dueno={dueno} />}
       {tipo === 'constancia_fiscal' && (
         <ConstanciaSat
           ruta={ruta}

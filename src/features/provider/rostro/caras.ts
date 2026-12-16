@@ -6,6 +6,10 @@ import type { Cara } from './guia'
 
 export type FaceApi = typeof import('@vladmandic/face-api')
 
+/** Tamaño al que se revisa el video: lo que se ve en pantalla (3:4), en chico. */
+const ANCHO_VISTO = 288
+const ALTO_VISTO = 384
+
 let cargada: Promise<FaceApi> | undefined
 
 /** La librería con lo necesario para seguir una cara en vivo (unos 600 KB de modelos). */
@@ -19,12 +23,29 @@ export function cargarCaras(): Promise<FaceApi> {
       cargarModelo(api, 'tinyFaceDetector'),
       cargarModelo(api, 'faceLandmark68Net'),
     ])
+    await calentar(api)
     return api
   })().catch((e) => {
     cargada = undefined
     throw e
   })
   return cargada
+}
+
+const OPCIONES = { inputSize: 224, scoreThreshold: 0.4 }
+
+/** La primera lectura prepara la tarjeta gráfica y tarda: se hace con una imagen vacía, antes de la cámara. */
+async function calentar(api: FaceApi) {
+  const vacio = document.createElement('canvas')
+  vacio.width = ANCHO_VISTO
+  vacio.height = ALTO_VISTO
+  vacio.getContext('2d')?.fillRect(0, 0, ANCHO_VISTO, ALTO_VISTO)
+  try {
+    await api.detectAllFaces(vacio, new api.TinyFaceDetectorOptions(OPCIONES))
+    await api.nets.faceLandmark68Net.detectLandmarks(vacio)
+  } catch {
+    // Si no se puede calentar, solo tarda más la primera vez.
+  }
 }
 
 const entre = (a: { x: number; y: number }, b: { x: number; y: number }) =>
@@ -50,10 +71,35 @@ export function medir(puntos: FaceLandmarks68, ancho: number, alto: number): Car
   }
 }
 
-/** Todas las caras del cuadro de un video en vivo. */
+let lienzo: HTMLCanvasElement | undefined
+
+/**
+ * Todas las caras del cuadro de un video en vivo. Se revisa una copia chica de lo que se ve: en un
+ * teléfono es mucho más rápido que el video completo.
+ */
 export async function leerCaras(api: FaceApi, video: HTMLVideoElement): Promise<Cara[]> {
+  if (!lienzo) {
+    lienzo = document.createElement('canvas')
+    lienzo.width = ANCHO_VISTO
+    lienzo.height = ALTO_VISTO
+  }
+  const { videoWidth: w, videoHeight: h } = video
+  const [corteW, corteH] = [Math.min(w, h * 0.75), Math.min(h, w / 0.75)]
+  lienzo
+    .getContext('2d')!
+    .drawImage(
+      video,
+      (w - corteW) / 2,
+      (h - corteH) / 2,
+      corteW,
+      corteH,
+      0,
+      0,
+      ANCHO_VISTO,
+      ALTO_VISTO,
+    )
   const halladas = await api
-    .detectAllFaces(video, new api.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.4 }))
+    .detectAllFaces(lienzo, new api.TinyFaceDetectorOptions(OPCIONES))
     .withFaceLandmarks()
-  return halladas.map((h) => medir(h.landmarks, video.videoWidth, video.videoHeight))
+  return halladas.map((x) => medir(x.landmarks, ANCHO_VISTO, ALTO_VISTO))
 }

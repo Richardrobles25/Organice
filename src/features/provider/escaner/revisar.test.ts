@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { pdfDeFotos } from './armar'
 import { acercamiento, agrandar, enVideo, marcoDe, recuadro } from './marcos'
-import { borrosidad, movimiento, orillas, problemas, type Gris } from './revisar'
+import { borrosidad, lleno, movimiento, orillas, problemas, type Gris } from './revisar'
 
 // Bloque B1 · RF-056 y RF-062 · Las cuentas del escáner, con imágenes inventadas.
 
@@ -48,11 +48,20 @@ describe('revisar la foto', () => {
     expect(problemas(nitida, true)).toEqual([])
     expect(problemas(borrosa, true)).toContain('borrosa')
   })
+  it('una credencial casi blanca no es un reflejo', () => {
+    expect(problemas(escena({ papel: 250 }), true)).toEqual([])
+  })
+  it('sabe si el recuadro está lleno aunque la mesa sea del mismo color', () => {
+    const letras = { ...MARCO, x: 70 / 400, w: 260 / 400 }
+    expect(lleno(escena({ mesa: 210 }), letras)).toBe(true)
+    expect(lleno(escena({ mesa: 210, x: 110, y: 80, w: 180, h: 100 }), MARCO)).toBe(false)
+    expect(lleno(escena({ papel: 90, w: 0 }), MARCO)).toBe(false)
+  })
   it('avisa si falta luz', () => {
     expect(problemas(escena({ mesa: 15, papel: 50 }), true)).toContain('oscura')
   })
   it('un brillo es problema en una tarjeta, no en una hoja blanca', () => {
-    const g = escena()
+    const g = escena({ papel: 180 })
     for (let j = 80; j < 180; j++) for (let i = 120; i < 260; i++) g.v[j * g.ancho + i] = 255
     expect(problemas(g, true)).toContain('reflejo')
     expect(problemas(g, false)).not.toContain('reflejo')

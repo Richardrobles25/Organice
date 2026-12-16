@@ -38,6 +38,12 @@ export function RostroTelefonoPage() {
     }
   }, [client, token])
 
+  // El detector pesa: se baja mientras la persona lee, para que la cámara abra lista.
+  const listo = estado.paso === 'inicio'
+  useEffect(() => {
+    if (listo) void import('./caras').then((m) => m.cargarCaras()).catch(() => {})
+  }, [listo])
+
   return (
     <main className={s.telefono}>
       <div className={s.hoja}>

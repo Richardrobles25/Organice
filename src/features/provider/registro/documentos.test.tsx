@@ -68,13 +68,15 @@ describe('Paso 2 · documentos', () => {
     abrir((nombre) =>
       nombre === 'mi_negocio'
         ? { data: [negocio(null)], error: null }
-        : { data: TIPOS.map((t, i) => doc(t, i === 0)), error: null },
+        : { data: TIPOS.map((t, i) => doc(t, i === 2)), error: null },
     )
     expect(await screen.findByRole('heading', { name: 'INE o pasaporte' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: /Licencia/ })).not.toBeInTheDocument()
     expect(screen.getByText('1 de 3 listos')).toBeInTheDocument()
+    // Solo la identificación se escanea; el comprobante y la constancia se suben como archivo.
+    expect(screen.getAllByRole('button', { name: /^Escanear/ })).toHaveLength(1)
     expect(screen.getByRole('button', { name: 'Enviar solicitud' })).toBeDisabled()
-    expect(screen.getByText(/identificacion\.pdf · 1\.1 MB/)).toBeInTheDocument()
+    expect(screen.getByText(/constancia_fiscal\.pdf · 1\.1 MB/)).toBeInTheDocument()
   })
 
   it('con todo listo envía la solicitud y pasa a la revisión', async () => {

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/shared/components'
+import { Cabeza } from './Cabeza'
 import { porQueNo } from './camara'
 import { cargarCaras, leerCaras } from './caras'
 import { avanzar, GUIA_INICIAL, OVALO, type Guia, type Movimiento } from './guia'
@@ -11,6 +12,8 @@ import s from './Rostro.module.css'
 
 /** Milisegundos que se graban de más al final, para que el último cuadro quede de frente. */
 const COLA = 500
+/** Lo que se ve de la guía; lo demás son cuentas internas. */
+const SE_VE = ['fase', 'hechos', 'texto', 'bien', 'motivo'] as const
 
 function formatoDeVideo(): string | undefined {
   return ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp8', 'video/webm'].find(
@@ -57,19 +60,29 @@ export function Grabadora({
     }
 
     async function seguir() {
-      const api = await cargarCaras()
+      // Los dos al mismo tiempo: la cámara se ve mientras termina de prepararse el detector.
+      const cargando = cargarCaras()
+      cargando.catch(() => {})
       camara = await navigator.mediaDevices.getUserMedia({
         audio: false,
-        video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+        video: {
+          facingMode: 'user',
+          width: { ideal: 640 },
+          height: { ideal: 480 },
+          frameRate: { ideal: 24, max: 30 },
+        },
       })
       const v = video.current
       if (!vigente || !v) return camara.getTracks().forEach((t) => t.stop())
       v.srcObject = camara
       await v.play()
+      const api = await cargando
+      if (!vigente) return
       setLista(true)
 
       let g = GUIA_INICIAL
       while (vigente) {
+        const empieza = performance.now()
         const caras = await leerCaras(api, v)
         if (!vigente) return
         const antes = g
@@ -80,12 +93,15 @@ export function Grabadora({
           grabador = undefined
           viejo?.stop()
         }
-        setGuia(g)
+        // Solo se vuelve a dibujar la pantalla si cambió algo que se ve.
+        if (SE_VE.some((k) => antes[k] !== g[k])) setGuia(g)
         if (g.fase === 'fin') {
           espera = setTimeout(() => grabador?.stop(), COLA)
           return
         }
-        await new Promise((r) => (espera = setTimeout(r, 60)))
+        // Descansa tanto como trabajó, para que la imagen no se trabe en un teléfono lento.
+        const pausa = Math.min(200, Math.max(40, performance.now() - empieza))
+        await new Promise((r) => (espera = setTimeout(r, pausa)))
       }
     }
 
@@ -156,7 +172,6 @@ export function Grabadora({
   return (
     <div className={s.grabadora}>
       <p role="status" className={s.indicacion}>
-        {guia.flecha && <span aria-hidden="true">{guia.flecha} </span>}
         {lista ? guia.texto : 'Preparando tu cámara…'}
       </p>
       <div className={s.camara} data-bien={guia.bien || undefined}>
@@ -169,6 +184,9 @@ export function Grabadora({
           />
           <ellipse className={s.ovalo} cx={300 * OVALO.x} cy={400 * OVALO.y} rx="92" ry="126" />
         </svg>
+        {lista && (guia.fase === 'mover' || guia.fase === 'centro') && (
+          <Cabeza gesto={guia.fase === 'mover' ? movimientos[guia.hechos] : 'frente'} />
+        )}
       </div>
       <p className={s.avance}>
         {guia.motivo && guia.fase === 'acomodar'

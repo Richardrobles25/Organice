@@ -1,0 +1,111 @@
+import { describe, expect, it } from 'vitest'
+import { casiMismoNombre } from './comprobar'
+import { control, leerDatos } from './datos-ine'
+
+// Bloque B1 · RF-085 · Los datos de la identificación. Renglones inventados con el formato de la guía
+// del INE (julio de 2026).
+
+/** Reverso con dígitos de control correctos. */
+const renglones = (cic: string, ocr: string, vence: string, emision = '03') => [
+  `IDMEX${cic}${control(cic)}<<${ocr}`,
+  `800705${control('800705')}M${vence}${control(vence)}MEX<${emision}<<12345<7`,
+  'GOMEZ<VELAZQUEZ<<MARGARITA<<<<',
+]
+
+describe('dígito de control', () => {
+  it('coincide con el ejemplo de la norma', () => {
+    expect(control('520727')).toBe('3')
+    expect(control('AB2134<<<')).toBe('5')
+  })
+})
+
+describe('modelos con renglones para máquina (D a J)', () => {
+  it('saca todo lo que pide la consulta', () => {
+    expect(leerDatos(renglones('183657717', '4094011111110', '291231'), '')).toEqual({
+      documento: 'ine',
+      nombre: 'GOMEZ VELAZQUEZ MARGARITA',
+      vence: '2029-12-31',
+      cic: '183657717',
+      identificador: '011111110',
+      ocr: '4094011111110',
+      clave: '',
+      emision: '03',
+      seguro: true,
+    })
+  })
+  it('corrige letras donde solo puede haber números', () => {
+    const r = renglones('183657717', '4094011111110', '291231')
+    r[0] = r[0].replace('183657717', 'I836S77I7')
+    expect(leerDatos(r, '')).toMatchObject({ cic: '183657717', seguro: true })
+  })
+  it('si un número no cuadra lo entrega, pero sin darlo por seguro', () => {
+    const r = renglones('183657717', '4094011111110', '291231')
+    r[0] = r[0].replace('183657717', '183657718')
+    expect(leerDatos(r, '')).toMatchObject({ cic: '183657718', seguro: false })
+  })
+  it('no toma como nombre un renglón lleno de números', () => {
+    const [uno, dos] = renglones('183657717', '4094011111110', '361231')
+    const frente = 'NOMBRE\nGOMEZ\nVELAZQUEZ\nMARGARITA\nDOMICILIO\nVICTORIA 25'
+    expect(leerDatos([uno, dos, '7012<0AM351Z31<11MEX'], frente)?.nombre).toBe(
+      'GOMEZ VELAZQUEZ MARGARITA',
+    )
+  })
+  it('solo con el frente da lo que alcanza, sin decir que es un modelo anterior', () => {
+    expect(
+      leerDatos([], 'INSTITUTO NACIONAL ELECTORAL\nVIGENCIA\nGMVLMR80070501M100\n2019 - 2029'),
+    ).toMatchObject({
+      documento: 'ine',
+      clave: 'GMVLMR80070501M100',
+      vence: '2029-12-31',
+      cic: '',
+    })
+  })
+})
+
+describe('otros documentos', () => {
+  it('modelos A, B y C: clave de elector, emisión y OCR, no el folio', () => {
+    const texto = `INSTITUTO FEDERAL ELECTORAL
+REGISTRO FEDERAL DE ELECTORES
+NOMBRE
+GOMEZ
+VELAZQUEZ
+MARGARITA
+DOMICILIO
+FOLIO 0606010112345 AÑO DE REGISTRO 1991 02
+CLAVE DE ELECTOR GMVLMR80070501M000
+0122081809202`
+    expect(leerDatos([], texto)).toMatchObject({
+      documento: 'ine_anterior',
+      nombre: 'GOMEZ VELAZQUEZ MARGARITA',
+      clave: 'GMVLMR80070501M000',
+      emision: '02',
+      ocr: '0122081809202',
+    })
+  })
+  it('pasaporte: nombre y vencimiento', () => {
+    const datos = leerDatos(
+      [
+        'P<MEXGOMEZ<VELAZQUEZ<<MARGARITA<<<<<<<<<<<<<',
+        `G123456780MEX800705${control('800705')}F291231${control('291231')}<<<<<<`,
+      ],
+      '',
+    )
+    expect(datos).toMatchObject({
+      documento: 'pasaporte',
+      nombre: 'GOMEZ VELAZQUEZ MARGARITA',
+      vence: '2029-12-31',
+      seguro: true,
+    })
+  })
+  it('si no se lee nada útil devuelve null', () => {
+    expect(leerDatos(['X7<'], 'manchas . , ~')).toBeNull()
+  })
+})
+
+describe('nombre leído de una foto', () => {
+  it('perdona una letra mal leída, no otro nombre', () => {
+    expect(casiMismoNombre('COMEZ VELAZQUEZ MARGARLTA', 'Margarita Gómez Velázquez')).toBe(true)
+    expect(casiMismoNombre('LOPEZ RUIZ CARMEN', 'Margarita Gómez Velázquez')).toBe(false)
+    expect(casiMismoNombre('LUIS GOMEZ DIAZ', 'Laura Gómez Díaz')).toBe(false)
+  })
+})

@@ -15,6 +15,7 @@ import {
   quitarDocumento,
   tamanoLegible,
   type Documento,
+  type TipoDocumento,
 } from './documentos'
 import { CancelarSolicitud } from './CancelarSolicitud'
 import { MarcoRegistro } from './MarcoRegistro'
@@ -29,6 +30,9 @@ import styles from './RegistroNegocio.module.css'
 /** Clave nueva para cada aviso, así se vuelve a animar aunque repita el texto. */
 let avisos = 0
 const nuevaClave = () => ++avisos
+
+/** Se bajan ya hechos (recibo, SAT): en archivo se leen mejor y traen su QR. */
+const SIN_CAMARA: TipoDocumento[] = ['comprobante_domicilio', 'constancia_fiscal']
 
 export function DocumentosPage() {
   const { client } = useAuth()
@@ -111,8 +115,8 @@ export function DocumentosPage() {
           <header className={`${styles.tarjeta} ${d.cabecera}`}>
             <h1>Sube tus documentos</h1>
             <p className={styles.atenuado}>
-              Súbelos desde tu equipo o escanéalos con la cámara. Los revisamos en 24 a 48 horas y
-              solo los ve nuestro equipo.
+              Sube cada uno en PDF o foto; tu identificación también la puedes escanear. Los
+              revisamos en 24 a 48 horas y solo los ve nuestro equipo.
             </p>
           </header>
 
@@ -209,16 +213,18 @@ export function DocumentosPage() {
                         tipo="documento"
                         onSubido={(ruta, archivo) => void subido(doc, ruta, archivo)}
                         accion={
-                          <Escanear
-                            que={{ tipo: doc.tipo }}
-                            titulo={info.titulo}
-                            carpeta={carpetaDocumentos(negocio.id)}
-                            onSubido={(ruta, archivo) => subido(doc, ruta, archivo)}
-                            alTerminarEnTelefono={() => {
-                              setReemplazando(null)
-                              void recargar()
-                            }}
-                          />
+                          SIN_CAMARA.includes(doc.tipo) ? undefined : (
+                            <Escanear
+                              que={{ tipo: doc.tipo }}
+                              titulo={info.titulo}
+                              carpeta={carpetaDocumentos(negocio.id)}
+                              onSubido={(ruta, archivo) => subido(doc, ruta, archivo)}
+                              alTerminarEnTelefono={() => {
+                                setReemplazando(null)
+                                void recargar()
+                              }}
+                            />
+                          )
                         }
                       />
                       {reemplazando === doc.tipo && (
