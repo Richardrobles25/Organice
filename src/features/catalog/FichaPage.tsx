@@ -96,12 +96,15 @@ function Contenido({ ficha, slug }: { ficha: Ficha; slug: string }) {
   const [elegido, setElegido] = useState(
     () =>
       (
+        ficha.servicios.find((x) => x.id === parametros.get('servicio')) ??
         ficha.servicios.find((x) => x.categoria === parametros.get('categoria')) ??
         ficha.servicios[0]
       )?.id,
   )
   const [fecha, setFecha] = useState(busqueda.fecha)
   const [turno, setTurno] = useState<TurnoDia>()
+  // El día elegido está más allá de lo que el proveedor abre.
+  const [sinAbrir, setSinAbrir] = useState(false)
   const [invitados, setInvitados] = useState(busqueda.invitados ?? 150)
   const [visor, setVisor] = useState<number>()
   // Bloque A4 · Si se abre desde el Armador (?evento=…) la fecha y los invitados son los de esa
@@ -259,6 +262,7 @@ function Contenido({ ficha, slug }: { ficha: Ficha; slug: string }) {
                   setTurno(undefined)
                 }}
                 onTurno={setTurno}
+                onSinAbrir={setSinAbrir}
               />
             </section>
           )}
@@ -287,6 +291,7 @@ function Contenido({ ficha, slug }: { ficha: Ficha; slug: string }) {
               servicio={servicio}
               fecha={fecha}
               turno={turno}
+              sinAbrir={sinAbrir}
               invitados={Math.min(invitados, servicio.capacityMax ?? 5000)}
               onInvitados={setInvitados}
             />
@@ -419,11 +424,12 @@ type PropsResumen = {
   servicio: Servicio
   fecha: string
   turno?: TurnoDia
+  sinAbrir: boolean
   invitados: number
   onInvitados: (invitados: number) => void
 }
 
-function Resumen({ servicio, fecha, turno, invitados, onInvitados }: PropsResumen) {
+function Resumen({ servicio, fecha, turno, sinAbrir, invitados, onInvitados }: PropsResumen) {
   const navegar = useNavigate()
   // Si se toca "Apartar" sin fecha o turno, se dice qué falta.
   const [falta, setFalta] = useState(false)
@@ -452,7 +458,7 @@ function Resumen({ servicio, fecha, turno, invitados, onInvitados }: PropsResume
         <a href="#disponibilidad">
           <span>Fecha del evento</span>
           {fecha
-            ? `${formatDate(fecha)}${turno ? ` · ${turno.shift_name.toLowerCase()}` : ' · elige un turno'}`
+            ? `${formatDate(fecha)}${turno ? ` · ${turno.shift_name.toLowerCase()}` : sinAbrir ? ' · todavía no abre' : ' · elige un turno'}`
             : 'Elige tu fecha en el calendario'}
         </a>
         <div>
@@ -510,7 +516,9 @@ function Resumen({ servicio, fecha, turno, invitados, onInvitados }: PropsResume
       </Button>
       {falta && !listo ? (
         <p className={s.nota} role="alert">
-          {fecha ? 'Elige un turno' : 'Elige la fecha y el turno'} en el calendario para apartar.
+          {sinAbrir
+            ? 'Ese día todavía no abre. Elige otro para apartar o pide que te avisemos.'
+            : `${fecha ? 'Elige un turno' : 'Elige la fecha y el turno'} en el calendario para apartar.`}
         </p>
       ) : (
         <p className={s.nota}>Todavía no se cobra nada: en el siguiente paso confirmas.</p>

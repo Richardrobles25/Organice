@@ -15,7 +15,22 @@ export function estadoPorDia(turnos: TurnoDia[]): Record<string, DayStatus> {
           ? 'partial'
           : estados.includes('ocupado')
             ? 'busy'
-            : 'unavailable'
+            : estados.includes('sin_abrir')
+              ? 'unopened'
+              : 'unavailable'
   }
   return dias
+}
+
+/** El día está más allá de lo que el proveedor abre. */
+export const diaSinAbrir = (turnos: TurnoDia[], dia: string) =>
+  turnos.some((t) => t.day === dia && t.state === 'sin_abrir')
+
+/** Aviso cuando hay fechas que el proveedor todavía no abre; `undefined` si no hay ninguna. */
+export function avisoSinAbrir(turnos: TurnoDia[]): string | undefined {
+  const sinAbrir = turnos.filter((t) => t.state === 'sin_abrir')
+  if (!sinAbrir.length) return undefined
+  return sinAbrir.length === turnos.filter((t) => t.state !== 'pasado').length
+    ? 'Este proveedor todavía no abre estas fechas.'
+    : 'Este proveedor todavía no abre algunas de estas fechas.'
 }

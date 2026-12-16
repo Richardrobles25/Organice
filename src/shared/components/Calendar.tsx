@@ -1,13 +1,14 @@
 import { monthWeeks, toIsoDay } from './calendar-dates'
 import styles from './Calendar.module.css'
 
-export type DayStatus = 'available' | 'partial' | 'busy' | 'unavailable'
+export type DayStatus = 'available' | 'partial' | 'busy' | 'unavailable' | 'unopened'
 
 const STATUS_LABEL: Record<DayStatus, string> = {
   available: 'Libre (día y noche)',
   partial: 'Un turno libre',
   busy: 'Ocupado',
   unavailable: 'No disponible',
+  unopened: 'Todavía no abre',
 }
 
 const WEEKDAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
@@ -24,10 +25,21 @@ type Props = {
   onMonthChange?: (year: number, month: number) => void
   /** `false` para solo elegir una fecha: sin puntos de color ni leyenda de disponibilidad. */
   showStatus?: boolean
+  /** Deja elegir también los días que el proveedor todavía no abre. */
+  selectUnopened?: boolean
 }
 
 export function Calendar(props: Props) {
-  const { year, month, days, selected, onSelect, onMonthChange, showStatus = true } = props
+  const {
+    year,
+    month,
+    days,
+    selected,
+    onSelect,
+    onMonthChange,
+    showStatus = true,
+    selectUnopened,
+  } = props
   const first = new Date(year, month, 1)
   const monthName = first.toLocaleDateString('es-MX', { month: 'long' })
   const title = `${monthName.charAt(0).toUpperCase()}${monthName.slice(1)} ${year}`
@@ -71,7 +83,10 @@ export function Calendar(props: Props) {
                 if (!date) return <td key={j} />
                 const iso = toIsoDay(date)
                 const status = days[iso]
-                const open = status === 'available' || status === 'partial'
+                const open =
+                  status === 'available' ||
+                  status === 'partial' ||
+                  (selectUnopened && status === 'unopened')
                 const isEnd = selected && (iso === selected.from || iso === selected.to)
                 const inRange = selected && iso >= selected.from && iso <= selected.to
                 const label = date.toLocaleDateString('es-MX', {
@@ -105,12 +120,15 @@ export function Calendar(props: Props) {
       </table>
       {showStatus && (
         <ul className={styles.legend}>
-          {(Object.keys(STATUS_LABEL) as DayStatus[]).map((s) => (
-            <li key={s}>
-              <span className={styles.dot} data-status={s} aria-hidden="true" />
-              {STATUS_LABEL[s]}
-            </li>
-          ))}
+          {(Object.keys(STATUS_LABEL) as DayStatus[])
+            // Solo se explica si hay fechas así a la vista.
+            .filter((s) => s !== 'unopened' || Object.values(days).includes(s))
+            .map((s) => (
+              <li key={s}>
+                <span className={styles.dot} data-status={s} aria-hidden="true" />
+                {STATUS_LABEL[s]}
+              </li>
+            ))}
         </ul>
       )}
     </div>

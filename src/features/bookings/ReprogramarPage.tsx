@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useAuth } from '@/features/auth'
+import { avisoSinAbrir, estadoPorDia } from '@/features/catalog/estados'
 import { Alert, Button, Calendar, toIsoDay } from '@/shared/components'
-import type { DayStatus } from '@/shared/components'
 import { formatDate, formatDayMonth, todayIn } from '@/shared/lib/formato'
 import { calendarioServicio, leerReservas, pedirCambio, type Reserva, type TurnoDia } from './api'
 import { Marco } from './Marco'
@@ -15,24 +15,6 @@ import s from './Reservas.module.css'
 const mesDe = (dia: string) => {
   const [anio, mes] = dia.split('-').map(Number)
   return { anio, mes: mes - 1 }
-}
-
-function estadoPorDia(turnos: TurnoDia[]): Record<string, DayStatus> {
-  const porDia = new Map<string, TurnoDia['state'][]>()
-  for (const t of turnos) porDia.set(t.day, [...(porDia.get(t.day) ?? []), t.state])
-  const dias: Record<string, DayStatus> = {}
-  for (const [dia, estados] of porDia) {
-    const libres = estados.filter((e) => e === 'libre').length
-    dias[dia] =
-      libres === estados.length
-        ? 'available'
-        : libres > 0
-          ? 'partial'
-          : estados.includes('ocupado')
-            ? 'busy'
-            : 'unavailable'
-  }
-  return dias
 }
 
 export function ReprogramarPage() {
@@ -100,6 +82,7 @@ function Reprogramar() {
   const libresDelDia = lista.filter((t) => t.day === dia && t.state === 'libre')
   const elegido = libresDelDia.find((t) => t.shift_id === turno)
   const hoy = mesDe(todayIn())
+  const sinAbrir = avisoSinAbrir(lista)
 
   async function enviar() {
     setEnviando(true)
@@ -150,6 +133,11 @@ function Reprogramar() {
                 if (anio * 12 + m >= hoy.anio * 12 + hoy.mes) setMes({ anio, mes: m })
               }}
             />
+            {sinAbrir && (
+              <p className={s.nota} role="status">
+                {sinAbrir}
+              </p>
+            )}
           </section>
           <section className={s.tarjeta} aria-labelledby="turno-nuevo">
             <h2 id="turno-nuevo">Turno</h2>

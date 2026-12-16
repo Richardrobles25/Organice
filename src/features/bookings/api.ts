@@ -193,7 +193,7 @@ export type TurnoDia = {
   shift_name: string
   start_time: string
   end_time: string
-  state: 'libre' | 'ocupado' | 'cerrado' | 'pasado'
+  state: 'libre' | 'ocupado' | 'cerrado' | 'pasado' | 'sin_abrir'
 }
 
 export async function calendarioServicio(

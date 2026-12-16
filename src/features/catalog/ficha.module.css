@@ -645,3 +645,51 @@
     padding: 14px 24px;
   }
 }
+
+/* Fechas que el proveedor todavía no abre. */
+.meses + .avisame,
+.meses + .sinAbrir {
+  margin: var(--espacio-4) 0 0;
+  padding: var(--espacio-3) var(--espacio-4);
+  background: var(--color-fondo-claro);
+  border-radius: 12px;
+  font-size: 14px;
+  animation: var(--anim-aparecer) var(--mov-medio) var(--curva-suave);
+}
+
+.avisame {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-3);
+  align-items: center;
+}
+.avisame p {
+  flex: 1 1 260px;
+  animation: var(--anim-aparecer) var(--mov-medio) var(--curva-suave);
+}
+.avisame button {
+  min-height: 44px;
+  padding: 0 20px;
+  background: var(--color-tinta);
+  border: 1.5px solid var(--color-tinta);
+  border-radius: var(--radio-pildora);
+  font: inherit;
+  font-weight: 600;
+  color: var(--color-blanco);
+  cursor: pointer;
+  transition:
+    background var(--mov-medio) var(--curva-suave),
+    color var(--mov-medio) var(--curva-suave),
+    transform var(--mov-rapido) var(--curva-suave);
+}
+.avisame button[aria-pressed='true'] {
+  background: var(--color-blanco);
+  color: var(--color-tinta);
+}
+.avisame button:active {
+  transform: scale(0.97);
+}
+.avisame button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}

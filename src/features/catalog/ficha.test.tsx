@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { routes } from '@/app/routes'
 import { AuthProvider } from '@/features/auth'
 import type { TurnoDia } from './api'
-import { estadoPorDia } from './estados'
+import { avisoSinAbrir, estadoPorDia } from './estados'
 
 const DIA = '2031-03-10'
 const turno = (day: string, id: string, state: TurnoDia['state']): TurnoDia => ({
@@ -48,16 +48,24 @@ const servicio = {
   service_addons: [],
 }
 
-function abrir(ruta: string, datos: { providers: unknown }) {
+function abrir(
+  ruta: string,
+  datos: { providers: unknown; turnos?: TurnoDia[]; esperas?: string[]; sesion?: boolean },
+) {
   const filas: Record<string, unknown> = {
     providers: datos.providers,
     services: [servicio],
+    date_waits: (datos.esperas ?? []).map((day) => ({ day })),
     media: [{ id: 'f1', url: 'https://fotos.test/1.jpg', service_id: 's1' }],
   }
-  const rpc = vi.fn((nombre: string) =>
+  const rpc = vi.fn((nombre: string, args?: { p_wait?: boolean }) =>
     Promise.resolve({
       data:
-        nombre === 'service_calendar' ? [turno(DIA, 'm', 'ocupado'), turno(DIA, 'v', 'libre')] : [],
+        nombre === 'service_calendar'
+          ? (datos.turnos ?? [turno(DIA, 'm', 'ocupado'), turno(DIA, 'v', 'libre')])
+          : nombre === 'wait_date'
+            ? args?.p_wait
+            : [],
       error: null,
     }),
   )
@@ -73,16 +81,19 @@ function abrir(ruta: string, datos: { providers: unknown }) {
     rpc,
     from,
     auth: {
-      getSession: vi.fn().mockResolvedValue({ data: { session: null } }),
+      getSession: vi.fn().mockResolvedValue({
+        data: { session: datos.sesion ? { user: { id: 'u1', user_metadata: {} } } : null },
+      }),
       onAuthStateChange: vi.fn(() => ({ data: { subscription: { unsubscribe: vi.fn() } } })),
     },
   } as unknown as SupabaseClient
+  const router = createMemoryRouter(routes, { initialEntries: [ruta] })
   render(
     <AuthProvider client={client}>
-      <RouterProvider router={createMemoryRouter(routes, { initialEntries: [ruta] })} />
+      <RouterProvider router={router} />
     </AuthProvider>,
   )
-  return rpc
+  return Object.assign(rpc, { router })
 }
 
 describe('RF-021 · color de cada día', () => {
@@ -98,6 +109,14 @@ describe('RF-021 · color de cada día', () => {
         turno('d', 'm', 'pasado'),
       ]),
     ).toEqual({ a: 'available', b: 'partial', c: 'busy', d: 'unavailable' })
+  })
+
+  it('una fecha que el proveedor no abre no sale como ocupada, y se explica', () => {
+    const turnos = [turno('2031-03-10', 'm', 'ocupado'), turno('2031-03-11', 'm', 'sin_abrir')]
+    expect(estadoPorDia(turnos)).toEqual({ '2031-03-10': 'busy', '2031-03-11': 'unopened' })
+    expect(avisoSinAbrir(turnos)).toBe('Este proveedor todavía no abre algunas de estas fechas.')
+    expect(avisoSinAbrir(turnos.slice(1))).toBe('Este proveedor todavía no abre estas fechas.')
+    expect(avisoSinAbrir(turnos.slice(0, 1))).toBeUndefined()
   })
 })
 
@@ -174,5 +193,40 @@ describe('RF-020 · ficha', () => {
     expect(
       await screen.findByRole('heading', { name: 'Este negocio no está disponible' }),
     ).toBeInTheDocument()
+  })
+})
+
+describe('RF-064 · "Avísame cuando abra"', () => {
+  const cerrado = [turno(DIA, 'm', 'sin_abrir'), turno('2031-03-11', 'm', 'sin_abrir')]
+  const ruta = `/negocio/salon-uno?categoria=salones&fecha=${DIA}`
+
+  it('pide el aviso y lo quita con el mismo botón', async () => {
+    const rpc = abrir(ruta, { providers: negocio, turnos: cerrado, sesion: true })
+    const boton = await screen.findByRole('button', { name: 'Avísame cuando abra' })
+    await waitFor(() => expect(boton).toBeEnabled())
+    expect(screen.getByText(/todavía no abre el 10 de marzo/)).toBeInTheDocument()
+    expect(screen.queryByText('Turnos del 10 de marzo')).not.toBeInTheDocument()
+    await userEvent.click(boton)
+    expect(rpc).toHaveBeenCalledWith('wait_date', { p_service: 's1', p_day: DIA, p_wait: true })
+    expect(await screen.findByText(/Te avisaremos cuando abra el 10 de marzo/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Ya no me avises' }))
+    expect(rpc).toHaveBeenCalledWith('wait_date', { p_service: 's1', p_day: DIA, p_wait: false })
+    expect(await screen.findByRole('button', { name: 'Avísame cuando abra' })).toBeEnabled()
+  })
+
+  it('recuerda las que ya esperaba y deja elegir otro día sin abrir', async () => {
+    abrir(ruta, { providers: negocio, turnos: cerrado, sesion: true, esperas: [DIA] })
+    expect(await screen.findByRole('button', { name: 'Ya no me avises' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /11 de marzo.*Todavía no abre/ }))
+    expect(screen.getByText(/11\/03\/2031 · todavía no abre/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Avísame cuando abra' })).toBeInTheDocument()
+  })
+
+  it('sin sesión, lleva a iniciarla y guarda a dónde volver', async () => {
+    const rpc = abrir(ruta, { providers: negocio, turnos: cerrado })
+    await userEvent.click(await screen.findByRole('button', { name: 'Avísame cuando abra' }))
+    expect(rpc.router.state.location.pathname).toBe('/iniciar-sesion')
+    expect(rpc.router.state.location.state).toEqual({ desde: `${ruta}&servicio=s1` })
+    expect(rpc).not.toHaveBeenCalledWith('wait_date', expect.anything())
   })
 })

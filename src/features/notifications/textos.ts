@@ -1,4 +1,4 @@
-import { formatDate, todayIn } from '@/shared/lib/formato'
+import { formatDate, formatDayMonth, todayIn } from '@/shared/lib/formato'
 
 // Qué dice y a dónde lleva cada notificación según su tipo. Los tipos los escribe la base
 // (`private.avisar` y las funciones de administración).
@@ -115,6 +115,18 @@ export function presentar({ type, data }: Pick<Notificacion, 'type' | 'data'>): 
         texto: `${reserva} sigue igual.`,
         enlace: comoProveedor,
       }
+    case 'fecha_abierta': {
+      const dia = dato('dia')
+      const varias = Number(data.fechas) > 1
+      return {
+        titulo:
+          varias || !dia
+            ? `${dato('negocio') ?? 'Un proveedor'} ya abrió fechas que esperabas`
+            : `${dato('negocio') ?? 'Un proveedor'} ya abrió el ${formatDayMonth(dia)}`,
+        texto: 'Apártala pronto: se la queda quien aparte primero.',
+        enlace,
+      }
+    }
     case 'resena_respondida':
       return { titulo: 'El proveedor respondió tu reseña', enlace: comoCliente }
     default:

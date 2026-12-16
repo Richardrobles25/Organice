@@ -1,0 +1,557 @@
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import type { Session, SupabaseClient } from '@supabase/supabase-js'
+import { createMemoryRouter, RouterProvider } from 'react-router'
+import { describe, expect, it, vi } from 'vitest'
+import { routes } from '@/app/routes'
+import { AuthProvider } from '@/features/auth'
+import {
+  bloqueables,
+  esDia,
+  opcionesHasta,
+  proximaFecha,
+  fechasEntre,
+  ocupacion,
+  rangoDe,
+  resumenDia,
+  semanaDe,
+  sumarMeses,
+  textoCierre,
+  textoConflictos,
+  textoSemana,
+  type Agenda,
+  type Celda,
+  type Cierre,
+  type FechaAnual,
+} from './agenda'
+
+const SESION = {
+  user: { id: 'p1', email: 'salon@ejemplo.test', user_metadata: { full_name: 'Carmen' } },
+} as unknown as Session
+
+const negocio = {
+  id: 'n1',
+  name: 'Salón Las Jacarandas',
+  description: null,
+  state: 'Nayarit',
+  municipality: 'Tepic',
+  colonia: null,
+  time_zone: 'America/Mazatlan',
+  status: 'aprobado',
+  submitted_at: '2026-12-01T00:00:00Z',
+  categorias: ['salones'],
+  whatsapp: null,
+  person_type: 'fisica',
+}
+
+const celda = (turno: string, o: Partial<Celda> = {}): Celda => ({
+  turno,
+  pasado: false,
+  total: 1,
+  libres: 1,
+  reservas: [],
+  bloqueos: [],
+  ...o,
+})
+
+const ESPECIALES: Record<string, Celda[]> = {
+  '2099-02-13': [celda('t1'), celda('t2', { libres: 0, reservas: ['r1'] })],
+  '2099-02-20': [celda('t1'), celda('t2', { libres: 0, reservas: ['r2'] })],
+  '2099-02-09': [
+    celda('t1', { libres: 0, bloqueos: ['b1'] }),
+    celda('t2', { libres: 0, bloqueos: ['b1'] }),
+  ],
+  '2099-02-11': [celda('t1'), celda('t2', { libres: 0, bloqueos: ['b2'] })],
+}
+
+const VENTANA = {
+  meses: 12,
+  hasta: '2100-02-01',
+  abiertas: [] as string[],
+  esperan: [] as Agenda['ventana']['esperan'],
+}
+
+const ANUALES: FechaAnual[] = [
+  {
+    id: null,
+    clave: 'anio_nuevo',
+    nombre: 'Año Nuevo',
+    grupo: 'oficial',
+    mes: null,
+    dia: null,
+    proxima: '2100-01-01',
+    activo: false,
+    hasta: null,
+  },
+  {
+    id: 'y1',
+    clave: 'navidad',
+    nombre: 'Navidad',
+    grupo: 'oficial',
+    mes: null,
+    dia: null,
+    proxima: '2099-12-25',
+    activo: true,
+    hasta: null,
+  },
+]
+
+function agenda(o: Partial<Agenda> = {}): Agenda {
+  const { desde, hasta } = rangoDe('2099-02')
+  const reserva = {
+    folio: 'R-1001',
+    servicio: 'Renta del salón',
+    turno: 'Noche',
+    inicio: '18:00',
+    fin: '01:00',
+    invitados: 150,
+    anticipo: 1000,
+  }
+  return {
+    hoy: '2099-02-01',
+    turnos: [
+      { id: 't1', nombre: 'Mañana', inicio: '10:00', fin: '15:00' },
+      { id: 't2', nombre: 'Noche', inicio: '18:00', fin: '01:00' },
+    ],
+    servicios: [{ id: 's1', nombre: 'Renta del salón' }],
+    dias: fechasEntre(desde, hasta).map((dia) => ({
+      dia,
+      turnos: ESPECIALES[dia] ?? [celda('t1'), celda('t2')],
+    })),
+    reservas: [
+      {
+        ...reserva,
+        id: 'r1',
+        status: 'anticipo_pagado',
+        cliente: 'Ana G.',
+        tipoEvento: 'boda',
+        dia: '2099-02-13',
+        pagado: 1000,
+      },
+      {
+        ...reserva,
+        id: 'r2',
+        status: 'confirmada',
+        cliente: 'Luis T.',
+        tipoEvento: 'xv_anos',
+        dia: '2099-02-20',
+        pagado: 0,
+      },
+    ],
+    bloqueos: [
+      {
+        id: 'b1',
+        tipo: 'cerrado',
+        motivo: 'Vacaciones',
+        turno: null,
+        servicio: null,
+        semanal: false,
+        anual: false,
+        juntos: 3,
+      },
+      {
+        id: 'b2',
+        tipo: 'vendido_fuera',
+        motivo: null,
+        turno: 't2',
+        servicio: null,
+        semanal: false,
+        anual: false,
+        juntos: 1,
+      },
+    ],
+    cierres: [],
+    ventana: VENTANA,
+    anuales: ANUALES,
+    ...o,
+  }
+}
+
+const cierre = (o: Partial<Cierre>): Cierre => ({
+  id: 'c1',
+  tipo: 'cerrado',
+  motivo: null,
+  servicio: null,
+  turno: null,
+  desde: '2099-02-08',
+  hasta: '2099-02-10',
+  fechas: 3,
+  semana: [],
+  ...o,
+})
+
+function abrir(ruta = '/proveedor/calendario?dia=2099-02-13', respuestas = {}) {
+  const todas: Record<string, unknown> = {
+    mi_negocio: [negocio],
+    calendario_proveedor: agenda(),
+    block_dates: {
+      blocked: [{ blockId: 'x', date: '2099-02-13' }],
+      conflicts: [],
+      already: [],
+    },
+    block_weekly: { groupId: 'g', conflicts: [] },
+    unblock_dates: 1,
+    booking_window: VENTANA,
+    set_booking_window: { ...VENTANA, meses: 3, hasta: '2099-05-01' },
+    open_dates: VENTANA,
+    list_yearly_closures: ANUALES,
+    save_yearly_closures: { guardadas: 3, conflicts: [] },
+    ...respuestas,
+  }
+  const rpc = vi.fn((nombre: string) => {
+    const r = todas[nombre] ?? []
+    return Promise.resolve(
+      r instanceof Error
+        ? { data: null, error: { message: r.message, code: 'ORINV' } }
+        : { data: r, error: null },
+    )
+  })
+  const client = {
+    auth: {
+      getSession: vi.fn().mockResolvedValue({ data: { session: SESION } }),
+      onAuthStateChange: vi.fn(() => ({ data: { subscription: { unsubscribe: vi.fn() } } })),
+      signOut: vi.fn(),
+    },
+    rpc,
+    from: () => ({ select: () => ({ eq: () => Promise.resolve({ data: [], error: null }) }) }),
+  } as unknown as SupabaseClient
+  const router = createMemoryRouter(routes, { initialEntries: [ruta] })
+  render(
+    <AuthProvider client={client}>
+      <RouterProvider router={router} />
+    </AuthProvider>,
+  )
+  return { rpc, router }
+}
+
+describe('Reglas del calendario', () => {
+  it('cuenta fechas, semanas y meses sin saltarse ninguno', () => {
+    expect(rangoDe('2027-02')).toEqual({ desde: '2027-02-01', hasta: '2027-02-28' })
+    expect(rangoDe('2027-05')).toEqual({ desde: '2027-04-26', hasta: '2027-06-06' })
+    expect(semanaDe('2027-02-14')[0]).toBe('2027-02-08')
+    expect(sumarMeses('2027-01-31', 1)).toBe('2027-02-28')
+    expect(sumarMeses('2026-12-01', 1)).toBe('2027-01-01')
+    expect(fechasEntre('2027-02-27', '2027-03-02')).toHaveLength(4)
+    expect(esDia('2027-02-31')).toBe(false)
+    expect(esDia('hola')).toBe(false)
+  })
+
+  it('resume cada día: reservado, sin pago, bloqueado o bloqueado en parte', () => {
+    const a = agenda()
+    const dia = (d: string) => a.dias.find((x) => x.dia === d)!
+    expect(resumenDia(a, dia('2099-02-13')).estado).toBe('reservado')
+    expect(resumenDia(a, dia('2099-02-20')).estado).toBe('sin_pago')
+    expect(resumenDia(a, dia('2099-02-09')).estado).toBe('bloqueado')
+    expect(resumenDia(a, dia('2099-02-11'))).toMatchObject({ estado: 'libre', parcial: true })
+    expect(bloqueables(dia('2099-02-13')).map((t) => t.turno)).toEqual(['t1'])
+    expect(ocupacion(a, '2099-02')).toMatchObject({
+      dias: 28,
+      ocupados: 3,
+      reservados: 1,
+      pendientes: 1,
+      bloqueados: 1,
+    })
+  })
+
+  it('describe los cierres y los choques en español', () => {
+    expect(textoCierre(cierre({}))).toBe('08 feb al 10 feb')
+    expect(textoCierre(cierre({ hasta: '2099-02-08', fechas: 1 }))).toBe('08 feb')
+    expect(textoCierre(cierre({ hasta: '2099-02-20', fechas: 3 }))).toBe(
+      '3 fechas, del 08 feb al 20 feb',
+    )
+    expect(textoCierre(cierre({ semana: [1, 2], hasta: null, fechas: 0 }))).toBe(
+      'Cada lunes y martes',
+    )
+    expect(textoSemana(semanaDe('2027-02-14'))).toBe('08 al 14 feb 2027')
+    expect(textoSemana(semanaDe('2027-03-31'))).toBe('29 mar al 04 abr 2027')
+    expect(textoConflictos(['2099-02-13'])).toBe('El 13 de febrero ya tiene reserva')
+    expect(textoConflictos(['2099-02-13', '2099-02-20'])).toBe(
+      'El 13 de febrero y el 20 de febrero ya tienen reserva',
+    )
+  })
+})
+
+describe('Fechas de cada año', () => {
+  it('calcula la próxima vez y las opciones de duración', () => {
+    expect(proximaFecha(12, 25, '2026-12-16')).toBe('2026-12-25')
+    expect(proximaFecha(5, 10, '2026-12-16')).toBe('2027-05-10')
+    expect(proximaFecha(2, 29, '2026-12-16')).toBe('2027-02-28')
+    expect(opcionesHasta({ proxima: '2027-05-10', hasta: 2030 }).map((o) => o.texto)).toEqual([
+      'Solo 2027',
+      '2 años (hasta 2028)',
+      '3 años (hasta 2029)',
+      '4 años (hasta 2030)',
+      '5 años (hasta 2031)',
+    ])
+  })
+
+  it('elige festivos por un año o siempre, y agrega un día propio', async () => {
+    const { rpc } = abrir()
+    expect(await screen.findByText('Cada año')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Editar' }))
+    const v = within(screen.getByRole('dialog'))
+    expect(v.getByRole('checkbox', { name: /Navidad/ })).toBeChecked()
+    await userEvent.click(v.getByRole('checkbox', { name: /Año Nuevo/ }))
+    await userEvent.selectOptions(v.getByLabelText('Hasta cuándo: Año Nuevo'), 'Solo 2100')
+
+    await userEvent.type(v.getByLabelText('Nombre'), 'Aniversario')
+    await userEvent.selectOptions(v.getByLabelText('Mes'), 'junio')
+    await userEvent.selectOptions(v.getByLabelText('Día'), '3')
+    // Sin tocar "Agregar" no se pierde: avisa.
+    await userEvent.click(v.getByRole('button', { name: 'Guardar 2 fechas' }))
+    expect(v.getByText(/Toca “Agregar” para incluir “Aniversario”/)).toBeInTheDocument()
+    await userEvent.click(v.getByRole('button', { name: 'Agregar' }))
+    expect(v.getByRole('checkbox', { name: /Aniversario.*03 jun 2099/ })).toBeChecked()
+
+    await userEvent.click(v.getByRole('button', { name: 'Guardar 3 fechas' }))
+    expect(rpc).toHaveBeenCalledWith('save_yearly_closures', {
+      p_provider: 'n1',
+      p_items: [
+        { id: null, clave: 'anio_nuevo', nombre: 'Año Nuevo', mes: null, dia: null, hasta: 2100 },
+        { id: 'y1', clave: 'navidad', nombre: 'Navidad', mes: null, dia: null, hasta: null },
+        { id: null, clave: null, nombre: 'Aniversario', mes: 6, dia: 3, hasta: null },
+      ],
+    })
+    expect(await screen.findByText('Tus fechas de cada año quedaron guardadas')).toBeInTheDocument()
+  })
+
+  it('al quitar una desde el calendario pregunta si solo ese año o todos', async () => {
+    const { rpc } = abrir('/proveedor/calendario?dia=2099-02-09', {
+      calendario_proveedor: agenda({
+        bloqueos: agenda().bloqueos.map((b) => ({ ...b, anual: true, motivo: 'Mi día' })),
+      }),
+    })
+    await userEvent.click(await screen.findByRole('button', { name: 'Quitar bloqueo: Mi día' }))
+    const v = within(screen.getByRole('dialog'))
+    expect(v.getByRole('button', { name: 'Quitarla de todos los años' })).toBeInTheDocument()
+    await userEvent.click(v.getByRole('button', { name: 'Solo el 09 feb 2099' }))
+    expect(rpc).toHaveBeenCalledWith('unblock_dates', { p_block: 'b1', p_group: false })
+  })
+})
+
+describe('Pantalla del calendario (RF-064)', () => {
+  it('mes: muestra las reservas y bloqueos, y el detalle del día elegido', async () => {
+    abrir()
+    expect(
+      await screen.findByRole('button', { name: /13 de febrero.*Reservado.*Ana G\./ }),
+    ).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: /20 de febrero.*Sin pago/ })).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: /9 de febrero.*Bloqueado, Vacaciones/ }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ver reserva' })).toHaveAttribute(
+      'href',
+      '/proveedor/reservas/r1',
+    )
+    expect(screen.getByText('3 de 28 días')).toBeInTheDocument()
+  })
+
+  it('en un día con reserva solo bloquea los horarios que quedan libres', async () => {
+    const { rpc } = abrir()
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Bloquear lo que queda libre' }),
+    )
+    const bloqueos = rpc.mock.calls.filter(([n]) => n === 'block_dates')
+    expect(bloqueos).toEqual([
+      ['block_dates', expect.objectContaining({ p_dates: ['2099-02-13'], p_shift: 't1' })],
+    ])
+    expect(await screen.findByText('Bloqueaste lo que quedaba libre')).toBeInTheDocument()
+  })
+
+  it('bloquear varias fechas: manda el rango y avisa de la que ya tiene reserva', async () => {
+    const { rpc } = abrir('/proveedor/calendario?dia=2099-02-12', {
+      block_dates: {
+        blocked: [
+          { blockId: 'x', date: '2099-02-12' },
+          { blockId: 'y', date: '2099-02-14' },
+        ],
+        conflicts: ['2099-02-13'],
+        already: [],
+      },
+    })
+    const abrirVentana = screen.findByRole('button', { name: 'Bloquear fechas' })
+    await waitFor(async () => expect(await abrirVentana).toBeEnabled())
+    await userEvent.click(await abrirVentana)
+    const v = within(screen.getByRole('dialog', { name: 'Bloquear fechas' }))
+    await userEvent.click(v.getByRole('button', { name: '12 de febrero de 2099' }))
+    await userEvent.click(v.getByRole('button', { name: '14 de febrero de 2099' }))
+    await userEvent.type(v.getByLabelText(/Motivo/), 'Vacaciones')
+    await userEvent.click(v.getByRole('button', { name: 'Bloquear 3 fechas' }))
+    expect(rpc).toHaveBeenCalledWith('block_dates', {
+      p_provider: 'n1',
+      p_dates: ['2099-02-12', '2099-02-13', '2099-02-14'],
+      p_shift: null,
+      p_service: null,
+      p_kind: 'cerrado',
+      p_reason: 'Vacaciones',
+    })
+    expect(await screen.findByText('2 fechas bloqueadas')).toBeInTheDocument()
+    expect(screen.getByText(/El 13 de febrero ya tiene reserva/)).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
+  it('cerrar cada semana pide al menos un día', async () => {
+    const { rpc } = abrir()
+    const boton = await screen.findByRole('button', { name: 'Bloquear fechas' })
+    await waitFor(() => expect(boton).toBeEnabled())
+    await userEvent.click(boton)
+    const v = within(screen.getByRole('dialog'))
+    await userEvent.click(v.getByRole('button', { name: 'Cada semana' }))
+    await userEvent.click(v.getByRole('button', { name: 'Guardar cierre' }))
+    expect(v.getByText('Elige al menos un día de la semana.')).toBeInTheDocument()
+    await userEvent.click(v.getByRole('button', { name: 'lunes' }))
+    await userEvent.click(v.getByRole('button', { name: 'Guardar cierre' }))
+    expect(rpc).toHaveBeenCalledWith('block_weekly', expect.objectContaining({ p_weekdays: [1] }))
+    expect(await screen.findByText('Cierre semanal guardado')).toBeInTheDocument()
+  })
+
+  it('si la base lo rechaza, la ventana sigue abierta con el motivo', async () => {
+    abrir(undefined, { block_dates: new Error('Primero da de alta tus horarios') })
+    const boton = await screen.findByRole('button', { name: 'Bloquear fechas' })
+    await waitFor(() => expect(boton).toBeEnabled())
+    await userEvent.click(boton)
+    const v = within(screen.getByRole('dialog'))
+    await userEvent.click(v.getByRole('button', { name: 'Bloquear fecha' }))
+    expect(await v.findByText('Primero da de alta tus horarios')).toBeInTheDocument()
+    expect(v.getByRole('button', { name: 'Bloquear fecha' })).toBeEnabled()
+  })
+
+  it('día: marca un horario como vendido por fuera', async () => {
+    const { rpc } = abrir('/proveedor/calendario?dia=2099-02-13&vista=dia')
+    const manana = within(await screen.findByRole('region', { name: 'Mañana' }))
+    await userEvent.click(manana.getByRole('button', { name: 'Lo vendí fuera de ORGANICE' }))
+    expect(rpc).toHaveBeenCalledWith(
+      'block_dates',
+      expect.objectContaining({ p_dates: ['2099-02-13'], p_shift: 't1', p_kind: 'vendido_fuera' }),
+    )
+    expect(await screen.findByText('Horario bloqueado')).toBeInTheDocument()
+    const noche = within(screen.getByRole('region', { name: 'Noche' }))
+    expect(noche.queryByRole('button')).not.toBeInTheDocument()
+  })
+
+  it('quitar unas vacaciones pregunta si solo ese día o todas', async () => {
+    const { rpc } = abrir('/proveedor/calendario?dia=2099-02-09')
+    await userEvent.click(await screen.findByRole('button', { name: 'Quitar bloqueo: Vacaciones' }))
+    const v = within(screen.getByRole('dialog', { name: '¿Quitar este bloqueo?' }))
+    expect(rpc).not.toHaveBeenCalledWith('unblock_dates', expect.anything())
+    expect(v.getByRole('button', { name: 'Solo el 09 feb' })).toBeInTheDocument()
+    await userEvent.click(v.getByRole('button', { name: 'Las 3 fechas' }))
+    expect(rpc).toHaveBeenCalledWith('unblock_dates', { p_block: 'b1', p_group: true })
+  })
+
+  it('un bloqueo suelto se quita sin preguntar', async () => {
+    const { rpc } = abrir('/proveedor/calendario?dia=2099-02-11')
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Quitar bloqueo: Vendido fuera' }),
+    )
+    expect(rpc).toHaveBeenCalledWith('unblock_dates', { p_block: 'b2', p_group: false })
+    expect(await screen.findByText('Bloqueo quitado')).toBeInTheDocument()
+  })
+
+  it('cambiar de mes pide el otro mes y no enseña datos del anterior', async () => {
+    const { rpc, router } = abrir()
+    await screen.findByRole('link', { name: 'Ver reserva' })
+    await userEvent.click(screen.getByRole('button', { name: 'Mes siguiente' }))
+    expect(router.state.location.search).toContain('dia=2099-03-01')
+    expect(rpc).toHaveBeenCalledWith(
+      'calendario_proveedor',
+      expect.objectContaining({ p_from: '2099-02-23', p_to: '2099-04-05' }),
+    )
+  })
+
+  it('más allá del límite, los días salen "Sin abrir" y se puede abrir uno o todo el mes', async () => {
+    const { rpc } = abrir('/proveedor/calendario?dia=2099-02-25', {
+      booking_window: {
+        ...VENTANA,
+        hasta: '2099-02-22',
+        abiertas: ['2099-02-27'],
+        esperan: [{ dia: '2099-02-25', personas: 3 }],
+      },
+    })
+    expect(
+      await screen.findByRole('button', { name: /25 de febrero.*Sin abrir, 3 esperan/ }),
+    ).toBeInTheDocument()
+    expect(screen.getByText(/3 personas esperan esta fecha/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /25 feb 2099.*3 esperan/ })).toBeInTheDocument()
+    // La que abrió a mano sí está libre.
+    expect(screen.getByRole('button', { name: /27 de febrero.*Libre/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Bloquear esta fecha' })).not.toBeInTheDocument()
+    expect(screen.getByText(/recibes reservas hasta el 22 de febrero de 2099/)).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Abrir esta fecha' }))
+    expect(rpc).toHaveBeenCalledWith('open_dates', {
+      p_provider: 'n1',
+      p_dates: ['2099-02-25'],
+      p_open: true,
+    })
+    expect(await screen.findByText('Fecha abierta')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: /Abrir 5 fechas de febrero/ }))
+    expect(rpc).toHaveBeenCalledWith(
+      'open_dates',
+      expect.objectContaining({
+        p_dates: ['2099-02-23', '2099-02-24', '2099-02-25', '2099-02-26', '2099-02-28'],
+      }),
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Cerrarla' }))
+    expect(rpc).toHaveBeenCalledWith(
+      'open_dates',
+      expect.objectContaining({ p_dates: ['2099-02-27'], p_open: false }),
+    )
+  })
+
+  it('cambia con cuántos meses de anticipación recibe reservas', async () => {
+    const { rpc } = abrir()
+    const meses = await screen.findByLabelText('Te pueden apartar')
+    expect(meses).toHaveValue('12')
+    await userEvent.selectOptions(meses, '3')
+    expect(rpc).toHaveBeenCalledWith('set_booking_window', { p_provider: 'n1', p_months: 3 })
+    expect(await screen.findByText('Recibes reservas hasta 3 meses antes')).toBeInTheDocument()
+    expect(screen.getByText(/hasta el 1 de mayo de 2099/)).toBeInTheDocument()
+  })
+
+  it('al tocar el nombre del mes se salta a otro mes y año', async () => {
+    const { rpc, router } = abrir()
+    await userEvent.click(await screen.findByRole('button', { name: 'Febrero 2099' }))
+    const panel = within(screen.getByRole('dialog', { name: 'Elegir mes y año' }))
+    expect(panel.getByRole('button', { name: 'febrero 2099' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await userEvent.click(panel.getByRole('button', { name: 'Año siguiente' }))
+    await userEvent.click(panel.getByRole('button', { name: 'octubre 2100' }))
+    expect(router.state.location.search).toContain('dia=2100-10-01')
+    expect(rpc).toHaveBeenCalledWith(
+      'calendario_proveedor',
+      expect.objectContaining({ p_from: '2100-09-27' }),
+    )
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    // Esc lo cierra sin moverse.
+    await userEvent.click(screen.getByRole('button', { name: 'Octubre 2100' }))
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(router.state.location.search).toContain('dia=2100-10-01')
+  })
+
+  it('al cambiar de mes no deja números del anterior y conserva el panel mientras carga', async () => {
+    abrir()
+    await screen.findByRole('heading', { name: 'Ocupación del mes' })
+    const tabla = screen.getByRole('table')
+    for (const boton of ['Mes siguiente', 'Mes siguiente', 'Mes anterior']) {
+      await userEvent.click(screen.getByRole('button', { name: boton }))
+      expect(screen.getByRole('heading', { name: 'Ocupación del mes' })).toBeInTheDocument()
+    }
+    // Es la misma tabla (no se vuelve a dibujar) y cada cuadro lleva un solo número.
+    expect(screen.getByRole('table')).toBe(tabla)
+    const numeros = [...tabla.querySelectorAll('td button')].map((b) =>
+      [...b.querySelectorAll('strong')].map((x) => x.textContent).join('+'),
+    )
+    expect(numeros).toEqual(Array.from({ length: 31 }, (_, i) => String(i + 1)))
+  })
+
+  it('si no carga, lo dice y deja reintentar', async () => {
+    abrir(undefined, { calendario_proveedor: new Error('caída') })
+    expect(await screen.findByText('No pudimos cargar tu calendario.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Intentar de nuevo' })).toBeInTheDocument()
+  })
+})
