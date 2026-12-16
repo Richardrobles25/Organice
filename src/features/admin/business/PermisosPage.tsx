@@ -115,10 +115,13 @@ function Permisos({ alCambiar }: { alCambiar: () => void }) {
               {abierto &&
                 n.servicios.map((x) => (
                   <div key={x.nombre} className={s.grupoServicio}>
-                    <h4>
-                      {x.nombre}
-                      {x.lugar && <small>{x.lugar}</small>}
-                    </h4>
+                    <div className={s.servicioCabeza}>
+                      <h4>
+                        {x.nombre}
+                        {x.lugar && <small>{x.lugar}</small>}
+                      </h4>
+                      <span>{contar(x.permisos.length, 'permiso')}</span>
+                    </div>
                     <ul>
                       {x.permisos.map((p) => (
                         <PermisoFila
