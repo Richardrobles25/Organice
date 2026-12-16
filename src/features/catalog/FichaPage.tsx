@@ -1,6 +1,6 @@
-import { aMiFiesta, PanelFiesta } from '@/features/planner'
+import { aMiFiesta, CompararNegocio, PanelFiesta, VentanaComparar } from '@/features/planner'
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useAuth } from '@/features/auth'
 import { VisorFotos } from '@/features/media'
 import {
@@ -79,7 +79,7 @@ export function FichaPage() {
             <Link to="/">Ir al inicio</Link>
           </div>
         ) : (
-          <Contenido key={slug} ficha={actual.ficha} />
+          <Contenido key={slug} ficha={actual.ficha} slug={slug} />
         )}
       </main>
       <PieDePagina />
@@ -87,8 +87,10 @@ export function FichaPage() {
   )
 }
 
-function Contenido({ ficha }: { ficha: Ficha }) {
-  const [parametros] = useSearchParams()
+function Contenido({ ficha, slug }: { ficha: Ficha; slug: string }) {
+  const [parametros, setParametros] = useSearchParams()
+  const lugar = useLocation()
+  const navegar = useNavigate()
   // Si se llega desde una búsqueda, se conserva el servicio de esa categoría y la fecha.
   const [busqueda] = useState(() => leerBusqueda(parametros))
   const [elegido, setElegido] = useState(
@@ -106,6 +108,19 @@ function Contenido({ ficha }: { ficha: Ficha }) {
   // fiesta: no se elige fecha aquí, solo se agrega el servicio a la fiesta.
   const evento = parametros.get('evento')
   const servicio = ficha.servicios.find((x) => x.id === elegido)
+  // RF-025 · La ventana de comparar va en la dirección, para que "atrás" la cierre sin salir de aquí.
+  const comparando = parametros.get('comparar') === '1'
+  const abrirComparar = () => {
+    const p = new URLSearchParams(parametros)
+    p.set('comparar', '1')
+    setParametros(p, { preventScrollReset: true, state: { comparando: true } })
+  }
+  const cerrarComparar = () => {
+    if ((lugar.state as { comparando?: boolean } | null)?.comparando) return void navegar(-1)
+    const p = new URLSearchParams(parametros)
+    p.delete('comparar')
+    setParametros(p, { replace: true, preventScrollReset: true })
+  }
   // Primero las fotos del servicio elegido.
   const fotos = [...ficha.fotos].sort(
     (a, b) => Number(b.serviceId === elegido) - Number(a.serviceId === elegido),
@@ -276,6 +291,14 @@ function Contenido({ ficha }: { ficha: Ficha }) {
               onInvitados={setInvitados}
             />
           )}
+          {servicio && (
+            <CompararNegocio
+              negocio={slug}
+              className={s.caja}
+              categoria={servicio.categoria}
+              onAbrir={abrirComparar}
+            />
+          )}
           <Organizador nombre={ficha.name} />
           <section className={s.caja}>
             <h2>Políticas</h2>
@@ -309,6 +332,22 @@ function Contenido({ ficha }: { ficha: Ficha }) {
         </aside>
       </div>
 
+      {servicio && comparando && (
+        <VentanaComparar
+          negocio={slug}
+          categoria={servicio.categoria}
+          fecha={fecha}
+          invitados={invitados}
+          onFecha={(f) => {
+            setFecha(f)
+            setTurno(undefined)
+          }}
+          onInvitados={(n) => setInvitados(n ?? 150)}
+          evento={evento}
+          enEvento={parametros.get('desde') === 'evento'}
+          onCerrar={cerrarComparar}
+        />
+      )}
       {servicio && !evento && (
         <Sugeridos
           categoria={servicio.categoria as Categoria}

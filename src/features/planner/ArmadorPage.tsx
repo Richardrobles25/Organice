@@ -31,6 +31,7 @@ import {
 import s from './armador.module.css'
 import { AvisoFiesta } from './AvisoFiesta'
 import { CampoFecha } from './CampoFecha'
+import { aComparar } from './comparador'
 import { useCambio } from './useCambio'
 
 // Bloque A4 · RF-027, RF-029 y RF-030 · Armador de fiesta (Figma · "Armador · tu evento",
@@ -425,25 +426,36 @@ export function Servicios({
           )}
         </p>
       ) : (
-        <ul className={s.opciones} key={clave}>
-          {negocios.map((n, i) => (
-            <li key={n.provider_id} style={{ '--i': Math.min(i, 8) } as React.CSSProperties}>
-              {/* La misma tarjeta del inicio: abre la ficha del proveedor, ya con esta fiesta. */}
-              <ProviderCard
-                name={n.provider_name}
-                detail={[n.capacity_max && `Hasta ${n.capacity_max} invitados`, n.colonia]
-                  .filter(Boolean)
-                  .join(' · ')}
-                href={`/negocio/${n.provider_slug}?${new URLSearchParams({ evento: evento.id, categoria, ...(enEvento && { desde: 'evento' }) })}`}
-                price={dinero(n.total)}
-                unit="tu fiesta"
-                rating={n.rating_avg ?? undefined}
-                photo={n.photo ?? undefined}
-                status={n.puesto ? { label: '✓ En tu fiesta' } : undefined}
-              />
-            </li>
-          ))}
-        </ul>
+        <>
+          {/* RF-025 · Comparar lo libre de esta categoría para la fiesta. */}
+          {negocios.length > 1 && (
+            <Link
+              className={s.compararOpciones}
+              to={aComparar({ categoria, evento: evento.id, enEvento })}
+            >
+              Comparar opciones
+            </Link>
+          )}
+          <ul className={s.opciones} key={clave}>
+            {negocios.map((n, i) => (
+              <li key={n.provider_id} style={{ '--i': Math.min(i, 8) } as React.CSSProperties}>
+                {/* La misma tarjeta del inicio: abre la ficha del proveedor, ya con esta fiesta. */}
+                <ProviderCard
+                  name={n.provider_name}
+                  detail={[n.capacity_max && `Hasta ${n.capacity_max} invitados`, n.colonia]
+                    .filter(Boolean)
+                    .join(' · ')}
+                  href={`/negocio/${n.provider_slug}?${new URLSearchParams({ evento: evento.id, categoria, ...(enEvento && { desde: 'evento' }) })}`}
+                  price={dinero(n.total)}
+                  unit="tu fiesta"
+                  rating={n.rating_avg ?? undefined}
+                  photo={n.photo ?? undefined}
+                  status={n.puesto ? { label: '✓ En tu fiesta' } : undefined}
+                />
+              </li>
+            ))}
+          </ul>
+        </>
       )}
 
       {!enEvento && (
