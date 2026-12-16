@@ -25,7 +25,7 @@ import {
 // Beige si quedan menos de 2 horas, rojo si ya venció.
 
 type Filtro = 'mios' | 'sin_asignar' | 'por_vencer' | 'abiertos' | 'todos'
-const COLUMNAS = 'minmax(0, 1.6fr) minmax(0, 1fr) 100px minmax(0, 1fr) 150px 130px 40px'
+const COLUMNAS = 'minmax(0, 1.5fr) minmax(0, 1.2fr) 80px minmax(0, 0.9fr) 140px 124px 32px'
 
 export function CasosPage() {
   return (
@@ -144,10 +144,12 @@ function Casos() {
                 </span>
                 <span role="cell">{CANAL[c.canal]}</span>
                 <span role="cell">{c.responsable_nombre ?? 'Sin asignar'}</span>
-                <span role="cell">{c.estado === 'abierto' ? formatDateTime(c.vence) : ''}</span>
+                <span role="cell">
+                  {c.estado === 'abierto' ? formatDateTime(c.vence) : 'Sin plazo'}
+                </span>
                 <span role="cell">
                   <span
-                    className={b.estado}
+                    className={p ? b.estado : `${b.estado} ${t.plano}`}
                     data-estado={
                       p === 'vencido' ? 'suspendido' : p === 'por_vencer' ? 'pendiente' : undefined
                     }

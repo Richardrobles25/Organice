@@ -1,0 +1,588 @@
+/* RF-085 · Permisos y Solicitudes en tres columnas (Figma · "Soporte · Revisión de permisos"): la cola
+   por negocio y servicio, el documento y la decisión. Cada columna tiene su propio scroll. */
+.columnas {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  height: 100%;
+}
+
+.mensaje {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-3);
+  align-items: center;
+  justify-content: center;
+  min-height: 60vh;
+  padding: var(--espacio-5);
+  text-align: center;
+  color: var(--color-secundario);
+}
+
+/* ------------------------------------------------------------ Cola */
+.cola {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--color-blanco);
+  border-right: 1px solid var(--color-borde);
+}
+
+.cola > header {
+  padding: 20px 18px 14px;
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.cola h1 {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.cola > header p {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--color-secundario);
+}
+
+.cola input {
+  width: 100%;
+  height: 38px;
+  padding: 0 12px;
+  margin: 12px 0 10px;
+  background: var(--color-fondo-claro);
+  border: 1px solid var(--color-borde);
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.filtros {
+  gap: 6px;
+}
+
+.filtros button {
+  padding: 5px 10px;
+  font-size: 12px;
+}
+
+.negocios {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.negocios > section {
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.sinResultados {
+  padding: var(--espacio-5) 18px;
+  font-size: 14px;
+  color: var(--color-secundario);
+}
+
+.negocio {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 13px 18px;
+  background: none;
+  border: 0;
+  text-align: left;
+  cursor: pointer;
+}
+
+.negocio:hover,
+.servicio li button:hover {
+  background: var(--color-fondo-claro);
+}
+
+.negocio:focus-visible,
+.servicio li button:focus-visible {
+  border-radius: 10px;
+  outline-offset: -3px;
+}
+
+.negocio strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 18px;
+}
+
+.negocio small {
+  font-size: 12px;
+  color: var(--color-secundario);
+}
+
+.negocio svg {
+  flex: none;
+  transition: transform var(--mov-rapido) var(--curva-suave);
+}
+
+.negocio[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+
+/* Cada servicio, en su recuadro blanco sobre gris: nombre y cuántos, y debajo sus permisos. */
+.servicios {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  background: var(--color-fondo-claro);
+  border-top: 1px solid var(--color-borde);
+}
+
+.servicio {
+  overflow: hidden;
+  background: var(--color-blanco);
+  border: 1px solid var(--color-borde);
+  border-radius: 12px;
+}
+
+.servicio h2 {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--color-borde);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 18px;
+}
+
+.servicio h2 small {
+  flex: none;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--color-secundario);
+}
+
+.servicio ul {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.servicio li button {
+  display: block;
+  width: 100%;
+  padding: 10px 14px 10px 11px;
+  background: none;
+  border: 0;
+  border-left: 3px solid transparent;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-secundario);
+  text-align: left;
+  cursor: pointer;
+}
+
+.servicio li + li {
+  border-top: 1px solid var(--color-borde);
+}
+
+.servicio li small {
+  display: block;
+  font-size: 12px;
+  color: var(--color-atenuado);
+}
+
+.servicio li button[aria-current] {
+  background: var(--color-fondo-claro);
+  border-left-color: var(--color-tinta);
+  font-weight: 600;
+  color: var(--color-tinta);
+}
+
+.servicio li small[data-marca='aprobado'] {
+  color: var(--color-tinta);
+}
+
+.servicio li small[data-marca='rechazado'] {
+  color: var(--color-ocupado);
+}
+
+.nota {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-secundario);
+}
+
+/* Solo en celular: ahí la solicitud se abre aparte. */
+.verDatos {
+  display: none;
+}
+
+/* ------------------------------------------------------------ Documento */
+.permiso {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  min-height: 0;
+}
+
+.detalle {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-height: 0;
+  padding: 28px 32px 24px;
+  overflow-y: auto;
+}
+
+.volver,
+.grande,
+.saltar {
+  padding: 0;
+  background: none;
+  border: 0;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.volver {
+  display: none;
+}
+
+.titulo {
+  display: flex;
+  gap: 16px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.titulo h2 {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 30px;
+}
+
+.titulo span {
+  flex: none;
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
+.documento {
+  display: flex;
+  flex: 1 0 440px;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--color-blanco);
+  border: 1px solid var(--color-borde);
+  border-radius: 14px;
+}
+
+.documento > div:first-child {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--color-borde);
+  font-size: 13px;
+}
+
+.documento strong {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.grande {
+  flex: none;
+}
+
+/* ------------------------------------------------------------ Decisión */
+.decision {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  padding: 24px 22px;
+  overflow-y: auto;
+  background: var(--color-blanco);
+  border-left: 1px solid var(--color-borde);
+}
+
+.decision > * {
+  flex: none;
+}
+
+.decision > form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.decision h3,
+.decision legend {
+  padding: 0;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.decision > ul {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 0 16px 16px;
+  margin: 0;
+  border-bottom: 1px solid var(--color-borde);
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
+.decision fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.decision legend {
+  margin-bottom: 10px;
+}
+
+.decision fieldset label {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border: 1px solid var(--color-borde);
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 18px;
+  cursor: pointer;
+}
+
+.decision fieldset label:has(:checked) {
+  background: var(--color-fondo-claro);
+  border-color: var(--color-tinta);
+  box-shadow: inset 0 0 0 0.5px var(--color-tinta);
+}
+
+.decision input[type='radio'] {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 1px 0 0;
+  accent-color: var(--color-tinta);
+}
+
+.decision small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  color: var(--color-secundario);
+}
+
+/* "Está bien" y "Por corregir" de cada documento. */
+.marcas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.marcas button {
+  min-height: 42px;
+  padding: 0 10px;
+  background: var(--color-blanco);
+  border: 1px solid var(--color-borde);
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.marcas button:hover {
+  border-color: var(--color-tinta);
+}
+
+.marcas button[aria-pressed='true'] {
+  background: var(--color-fondo-claro);
+  border-color: var(--color-tinta);
+  box-shadow: inset 0 0 0 0.5px var(--color-tinta);
+}
+
+.marcas button[data-tipo='rechazado'][aria-pressed='true'] {
+  border-color: var(--color-ocupado);
+  box-shadow: inset 0 0 0 0.5px var(--color-ocupado);
+  color: var(--color-ocupado);
+}
+
+.pendiente {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.pendiente .saltar {
+  align-self: flex-start;
+}
+
+.decision label[data-no] {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* Quién es el negocio, en tres bloques: lo principal en tinta y lo demás debajo, en gris. */
+.ficha {
+  container-type: inline-size;
+}
+
+.ficha dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 24px;
+  margin: 0;
+}
+
+.ficha div:nth-child(3) {
+  grid-column: 1 / -1;
+}
+
+.ficha dt {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-secundario);
+}
+
+.ficha dd {
+  margin: 2px 0 0;
+  overflow-wrap: break-word;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-secundario);
+}
+
+.ficha dt + dd {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--color-tinta);
+}
+
+@container (width >= 660px) {
+  .ficha dl {
+    grid-template-columns: none;
+    grid-auto-columns: auto;
+    grid-auto-flow: column;
+    justify-content: space-between;
+  }
+
+  .ficha div:nth-child(3) {
+    grid-column: auto;
+  }
+}
+
+.enviar {
+  width: 100%;
+  min-height: 44px;
+  font-size: 14px;
+}
+
+.saltar {
+  align-self: center;
+}
+
+.decision p {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-secundario);
+}
+
+.decision .aviso {
+  padding-top: 14px;
+  border-top: 1px solid var(--color-borde);
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-tinta);
+}
+
+.decision .aviso[data-tipo='error'] {
+  color: var(--color-ocupado);
+}
+
+/* Con menos ancho, la decisión va debajo del documento. */
+@media (width < 1200px) {
+  .permiso {
+    display: block;
+    overflow-y: auto;
+  }
+
+  .detalle {
+    overflow: visible;
+  }
+
+  .decision {
+    margin: 0 32px 32px;
+    border: 1px solid var(--color-borde);
+    border-radius: 14px;
+  }
+}
+
+/* En celular, primero la cola y, al tocar un permiso, su documento y la decisión. */
+@media (width < 900px) {
+  .columnas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cola {
+    border-right: 0;
+  }
+
+  .columnas[data-viendo] .cola,
+  .columnas:not([data-viendo]) :is(.permiso, .enBlanco) {
+    display: none;
+  }
+
+  .verDatos {
+    display: block;
+    align-self: flex-start;
+    padding: 0;
+    background: none;
+    border: 0;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: underline;
+  }
+
+  .volver {
+    display: block;
+    align-self: flex-start;
+  }
+
+  .detalle {
+    padding: 20px 16px;
+  }
+
+  .titulo h2 {
+    font-size: 20px;
+    line-height: 26px;
+  }
+
+  .documento {
+    flex-basis: 360px;
+  }
+
+  .decision {
+    margin: 0 16px 24px;
+    padding: 18px 16px;
+  }
+}

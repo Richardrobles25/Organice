@@ -4,9 +4,10 @@ import { useAuth } from '@/features/auth'
 import { CargaArchivos, VerDocumento, VisorFotos } from '@/features/media'
 import { TextField } from '@/shared/components'
 import { fotoChica } from '@/shared/lib/archivos'
-import { formatDayMonth, formatMoney } from '@/shared/lib/formato'
+import { formatDate, formatDayMonth, formatMoney, todayIn } from '@/shared/lib/formato'
 import {
   agregarFoto,
+  capturarPermiso,
   carpetaPermisos,
   fotosDelServicio,
   guardarPermiso,
@@ -23,6 +24,7 @@ import {
   type Requisito,
   type Servicio,
 } from './api'
+import { DatosPermiso } from './DatosPermiso'
 import {
   anticipo,
   comision,
@@ -355,6 +357,7 @@ export function SeccionPermisos({
   >([])
   const [faltaDir, setFaltaDir] = useState<string | null>(null)
   const [guardandoDir, setGuardandoDir] = useState(false)
+  const [editando, setEditando] = useState<string>()
 
   useEffect(() => {
     let vigente = true
@@ -593,6 +596,17 @@ export function SeccionPermisos({
                 </p>
                 {r.emisor && <span>{r.emisor}</span>}
                 {r.archivo && <span className={a.archivo}>{r.archivo}</span>}
+                {r.titular && r.estado !== 'correcciones' && (
+                  <span>
+                    {[
+                      r.folio && `Folio ${r.folio}`,
+                      `a nombre de ${r.titular}`,
+                      r.vence ? `vence el ${formatDate(r.vence)}` : 'no vence',
+                    ]
+                      .filter(Boolean)
+                      .join(', ')}
+                  </span>
+                )}
                 {r.nota && <span className={a.notaError}>{r.nota}</span>}
               </div>
               <span className={a.estado} data-estado={r.estado ?? 'falta'}>
@@ -613,6 +627,25 @@ export function SeccionPermisos({
                   />
                 </div>
               ) : null}
+              {r.permiso && r.estado === 'en_revision' && (!r.titular || editando === r.id) && (
+                <div className={a.datosPermiso}>
+                  <p>
+                    {r.titular
+                      ? 'Escríbelos como vienen en el documento.'
+                      : 'Escribe lo que dice el documento para que lo revisemos más rápido.'}
+                  </p>
+                  <DatosPermiso
+                    inicial={r}
+                    minimo={todayIn()}
+                    alGuardar={async (datos) => {
+                      await capturarPermiso(client, r.permiso!, datos)
+                      setEditando(undefined)
+                      await recargar()
+                    }}
+                    alCancelar={r.titular ? () => setEditando(undefined) : undefined}
+                  />
+                </div>
+              )}
               {r.ruta && (
                 <div className={a.accionesPermiso}>
                   <VerDocumento
@@ -621,6 +654,11 @@ export function SeccionPermisos({
                     nombre={r.archivo}
                     className={a.enlace}
                   />
+                  {r.titular && r.estado === 'en_revision' && editando !== r.id && (
+                    <button type="button" className={a.enlace} onClick={() => setEditando(r.id)}>
+                      Corregir datos
+                    </button>
+                  )}
                   {r.estado !== 'aprobado' && r.estado !== 'correcciones' && (
                     <button type="button" className={a.enlace} onClick={() => void quitar(r)}>
                       Quitar

@@ -402,6 +402,21 @@
   grid-column: 1 / -1;
 }
 
+.datosPermiso {
+  display: flex;
+  flex-direction: column;
+  grid-column: 1 / -1;
+  gap: 12px;
+  padding: 16px;
+  background: var(--color-fondo-claro);
+  border-radius: 14px;
+}
+
+.datosPermiso > p {
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
 .accionesPermiso {
   display: flex;
   grid-column: 1 / -1;
@@ -769,4 +784,64 @@
   color: var(--color-tinta);
   text-decoration: underline;
   cursor: pointer;
+}
+
+/* "¡Tu servicio fue aprobado!" arriba de "Tus servicios". */
+.festejo {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 32px;
+  background: var(--color-blanco);
+  border: 1px solid var(--color-borde);
+  border-radius: 24px;
+}
+
+.festejo h2 {
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 34px;
+}
+
+.festejo ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.festejo li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 56px;
+  padding: 8px 16px 8px 8px;
+  border: 1px solid var(--color-borde);
+  border-radius: 14px;
+  font-size: 15px;
+}
+
+.festejo li strong:first-child {
+  padding-left: 8px;
+}
+
+.festejo img {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+@media (width < 700px) {
+  .festejo {
+    padding: 24px;
+  }
+
+  .festejo h2 {
+    font-size: 24px;
+    line-height: 30px;
+  }
 }

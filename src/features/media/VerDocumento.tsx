@@ -53,10 +53,60 @@ function Ventana({
   nombre,
   alCerrar,
 }: Pick<Props, 'ruta' | 'titulo' | 'nombre'> & { alCerrar: () => void }) {
+  const cerrar = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    cerrar.current?.focus()
+    const alTeclear = (e: KeyboardEvent) => e.key === 'Escape' && alCerrar()
+    document.addEventListener('keydown', alTeclear)
+    const antes = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.removeEventListener('keydown', alTeclear)
+      document.body.style.overflow = antes
+    }
+  }, [alCerrar])
+
+  return createPortal(
+    <div
+      className={s.visor}
+      role="dialog"
+      aria-modal="true"
+      aria-label={titulo}
+      onClick={(e) => e.target === e.currentTarget && alCerrar()}
+    >
+      <div className={s.arriba}>
+        <span className={s.titulo}>
+          {titulo}
+          {nombre && ` · ${nombre}`}
+        </span>
+        <button ref={cerrar} type="button" className={s.cerrar} onClick={alCerrar}>
+          Cerrar
+        </button>
+      </div>
+      <div className={s.escenario}>
+        <div className={s.documento} onClick={(e) => e.target === e.currentTarget && alCerrar()}>
+          <Contenido ruta={ruta} titulo={titulo} />
+        </div>
+      </div>
+    </div>,
+    document.body,
+  )
+}
+
+/** El documento a la vista dentro de la página, sin ventana (la revisión de permisos del equipo). */
+export function VistaDocumento({ ruta, titulo }: Pick<Props, 'ruta' | 'titulo'>) {
+  return (
+    <div className={s.vista}>
+      <Contenido key={ruta} ruta={ruta} titulo={titulo} />
+    </div>
+  )
+}
+
+function Contenido({ ruta, titulo }: Pick<Props, 'ruta' | 'titulo'>) {
   const { client } = useAuth()
   const [archivo, setArchivo] = useState<Archivo>()
   const [error, setError] = useState<string>()
-  const cerrar = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     let vigente = true
@@ -80,60 +130,24 @@ function Ventana({
     }
   }, [client, ruta])
 
-  useEffect(() => {
-    cerrar.current?.focus()
-    const alTeclear = (e: KeyboardEvent) => e.key === 'Escape' && alCerrar()
-    document.addEventListener('keydown', alTeclear)
-    const antes = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => {
-      document.removeEventListener('keydown', alTeclear)
-      document.body.style.overflow = antes
-    }
-  }, [alCerrar])
-
   // Los celulares no muestran bien un PDF dentro de la página.
   const pdfAparte =
     navigator.pdfViewerEnabled === false || !!window.matchMedia?.('(hover: none)')?.matches
 
-  return createPortal(
-    <div
-      className={s.visor}
-      role="dialog"
-      aria-modal="true"
-      aria-label={titulo}
-      onClick={(e) => e.target === e.currentTarget && alCerrar()}
-    >
-      <div className={s.arriba}>
-        <span className={s.titulo}>
-          {titulo}
-          {nombre && ` · ${nombre}`}
-        </span>
-        <button ref={cerrar} type="button" className={s.cerrar} onClick={alCerrar}>
-          Cerrar
-        </button>
-      </div>
-      <div className={s.escenario}>
-        <div className={s.documento} onClick={(e) => e.target === e.currentTarget && alCerrar()}>
-          {error ? (
-            <p role="alert">{error}</p>
-          ) : !archivo ? (
-            <p aria-busy="true">Abriendo…</p>
-          ) : !archivo.pdf ? (
-            <img src={archivo.url} alt={titulo} className={s.foto} />
-          ) : pdfAparte ? (
-            <p>
-              Tu celular abre los PDF aparte.{' '}
-              <a href={archivo.url} target="_blank" rel="noreferrer">
-                Abrir el PDF
-              </a>
-            </p>
-          ) : (
-            <iframe src={archivo.url} title={titulo} />
-          )}
-        </div>
-      </div>
-    </div>,
-    document.body,
+  return error ? (
+    <p role="alert">{error}</p>
+  ) : !archivo ? (
+    <p aria-busy="true">Abriendo…</p>
+  ) : !archivo.pdf ? (
+    <img src={archivo.url} alt={titulo} className={s.foto} />
+  ) : pdfAparte ? (
+    <p>
+      Tu celular abre los PDF aparte.{' '}
+      <a href={archivo.url} target="_blank" rel="noreferrer">
+        Abrir el PDF
+      </a>
+    </p>
+  ) : (
+    <iframe src={archivo.url} title={titulo} />
   )
 }

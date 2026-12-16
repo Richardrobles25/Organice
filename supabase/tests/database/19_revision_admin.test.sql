@@ -1,7 +1,7 @@
 -- Bloque B1 · RF-085: administración revisa negocios y permisos.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(18);
+select plan(20);
 
 create function pg_temp.cuenta(n int) returns uuid language sql as $$
   insert into auth.users (instance_id, id, aud, role, email, raw_user_meta_data, created_at, updated_at)
@@ -101,6 +101,16 @@ select is((select count(*) from public.audit_logs
 select is((select count(*) from public.notifications n2 join c on n2.user_id = c.dueno
            where n2.type in ('negocio_aprobado', 'permiso_aprobado')), 3::bigint,
   'el dueño recibe el aviso del negocio y de cada permiso');
+
+select is((select count(*) from public.notifications n2 join c on n2.user_id = c.dueno
+           where n2.type = 'servicio_aprobado' and n2.data ->> 'servicio_id' = (select id::text from s)),
+  1::bigint, 'y un solo aviso de que su servicio se publicó');
+
+-- Si se vuelve a aprobar un permiso de un servicio ya publicado, no se repite el aviso.
+update public.provider_permits set status = 'en_revision' where provider_id = (select id from n);
+update public.provider_permits set status = 'aprobado' where provider_id = (select id from n);
+select is((select count(*) from public.notifications n2 join c on n2.user_id = c.dueno
+           where n2.type = 'servicio_aprobado'), 1::bigint, 'el aviso del servicio no se repite');
 
 select * from finish();
 rollback;

@@ -169,32 +169,34 @@ html {
   }
 }
 
+/* En el panel del equipo (`.org-modulo`) no hay fundido de toda la pantalla: solo entra lo de `main`. */
+
 /* Entrada de los elementos: cada bloque de la pantalla (título, galería, secciones…) sube y
    aparece uno tras otro. También vale para lo que llega después, al terminar de cargar.
    `:where()` deja la regla sin peso: si un bloque ya trae su propia animación, gana la suya.
    Al terminar no queda ningún `transform`, así que lo fijo a la ventana no se descoloca. */
-:where(.org-pantalla main) > * {
+:where(.org-pantalla main, .org-modulo main) > * {
   animation: org-entrada 520ms var(--curva-suave) backwards;
   animation-delay: calc(var(--mov-escalon) * var(--turno, 5));
 }
 
-:where(.org-pantalla main) > :nth-child(1) {
+:where(.org-pantalla main, .org-modulo main) > :nth-child(1) {
   --turno: 0;
 }
 
-:where(.org-pantalla main) > :nth-child(2) {
+:where(.org-pantalla main, .org-modulo main) > :nth-child(2) {
   --turno: 1;
 }
 
-:where(.org-pantalla main) > :nth-child(3) {
+:where(.org-pantalla main, .org-modulo main) > :nth-child(3) {
   --turno: 2;
 }
 
-:where(.org-pantalla main) > :nth-child(4) {
+:where(.org-pantalla main, .org-modulo main) > :nth-child(4) {
   --turno: 3;
 }
 
-:where(.org-pantalla main) > :nth-child(5) {
+:where(.org-pantalla main, .org-modulo main) > :nth-child(5) {
   --turno: 4;
 }
 

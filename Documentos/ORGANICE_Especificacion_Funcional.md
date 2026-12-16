@@ -1082,6 +1082,15 @@ Panel interno para el equipo de ORGANICE para operar y supervisar la plataforma.
 - Vista de documentos subidos (solo administración y el dueño los abren).
 - Botones: aprobar, rechazar (con motivo), solicitar más info (correcciones), por solicitud y por cada documento.
 - Aprobar un negocio crea la notificación "¡Tu negocio fue aprobado!" (RF-056); aprobar los permisos obligatorios de un servicio lo publica y lo avisa.
+- **Servicio aprobado** (15/12/2026): mientras el proveedor no haya visto el aviso, al iniciar sesión entra directo a "Servicios" con "¡Tu servicio fue aprobado!" y confeti; si le aprobaron varios, salen todos en una sola felicitación. Si venía de otra pantalla (por ejemplo, apartando una fecha), regresa a ella y lo ve al abrir "Servicios".
+- La lista de permisos por revisar va agrupada por negocio (primero el que lleva más tiempo esperando) y, dentro, por servicio. Cada negocio se abre y se cierra, con buscador y filtro de obligatorios y opcionales; el documento se ve en medio, la decisión va a la derecha y, al decidir, se pasa al siguiente.
+- **Solicitudes usa el mismo formato que Permisos** (15/12/2026): cada negocio se abre en la cola con sus documentos. Cada documento se marca "Está bien" o "Por corregir" y se pasa al siguiente; con todos marcados se aprueba, se piden correcciones o se rechaza. Con algo por corregir o sin documentos no se puede aprobar. Se puede rechazar sin terminar, con motivo.
+- **Comprobación sin costo** (15/12/2026, decisión de Ricardo: no se paga un servicio de validación):
+  - El proveedor escribe, al subir cada permiso, el folio, a nombre de quién está y cuándo vence (o que no vence). Si no lo hizo, lo captura el equipo al revisar. Estos datos no detienen la publicación, pero lo vencido no se puede enviar ni aprobar.
+  - El sistema dice si está vigente, si el nombre coincide con el negocio o su dueño, si otro negocio usó el mismo folio y a dónde lleva el código QR. Solo se enlazan páginas oficiales (`gob.mx` e `ine.mx`).
+  - En los documentos del negocio, el equipo copia lo que dice el documento en cajas de texto y se compara al momento: nombre y año de vencimiento de la INE, y fecha del comprobante de domicilio (menos de 3 meses). La INE se consulta además en la página del INE (pide captcha, la resuelve la persona) y lo escrito no se guarda ni se manda.
+  - La constancia fiscal se consulta sola en el SAT: se lee su QR y el servidor (función `constancia-sat`) abre esa página pública y regresa solo nombre, RFC y situación, que se comparan con el negocio. No se guarda nada. No es una API oficial: si el QR no se lee, se copian el idCIF y el RFC del documento y se consulta igual con "Verificar en el SAT"; si el SAT no contesta, se puede reintentar o abrir su página. Falta que un abogado confirme este uso y que el aviso de privacidad lo mencione.
+  - Nada de esto prueba que un documento sea auténtico: decide una persona. Las licencias municipales y los dictámenes de Protección Civil se confirman con la dependencia.
 - Edición de la tabla de requisitos por categoría (RF-062).
 - Cada decisión queda en la bitácora.
 - Envío automático de email según decisión.

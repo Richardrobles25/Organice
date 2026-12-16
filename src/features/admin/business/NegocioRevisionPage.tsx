@@ -13,15 +13,18 @@ import {
   type Decision,
   type NegocioRevision,
 } from './api'
+import { SE_COMPRUEBA } from './comprobar'
+import { ComprobarDocumento } from './ComprobarDocumento'
 import { MarcoAdmin } from './MarcoAdmin'
 import { PermisoFila } from './PermisoFila'
 import { SaludNegocio } from './SaludNegocio'
 import { NotasInternas } from '../notas/NotasInternas'
 import s from './Admin.module.css'
+import c from './Comprobar.module.css'
 
 // Bloque B1 · RF-085 · Revisar un negocio: sus datos, sus documentos (cada uno se puede marcar
 // "Bien" o "Por corregir") y la decisión: aprobar, pedir correcciones o rechazar, con una nota que
-// ve el proveedor. A la derecha, sus servicios y los permisos que subió.
+// ve el proveedor. Abajo, los permisos que subió, por lugar; a la derecha, sus servicios.
 //
 // Pieza 1.11: abajo, las notas del equipo; a la derecha, la salud del negocio (no se publica).
 
@@ -48,6 +51,7 @@ function Revision({ alCambiar }: { alCambiar: () => void }) {
   const [n, setN] = useState<NegocioRevision>()
   const [marcas, setMarcas] = useState<Record<string, 'aprobado' | 'rechazado'>>({})
   const [nota, setNota] = useState('')
+  const [comprobando, setComprobando] = useState<string>()
   const [enviando, setEnviando] = useState<Decision | null>(null)
   const [aviso, setAviso] = useState<{ tipo: 'success' | 'error'; texto: string; clave: number }>()
   const avisar = (tipo: 'success' | 'error', texto: string) =>
@@ -82,6 +86,19 @@ function Revision({ alCambiar }: { alCambiar: () => void }) {
   if (!n) return <div className={s.cargando} aria-busy="true" />
 
   const porCorregir = Object.values(marcas).filter((m) => m === 'rechazado').length
+  // Los permisos de un lugar (licencia, Protección Civil) van con el nombre de sus servicios.
+  const gruposPermisos = [...new Set(n.permisos.map((p) => p.lugar ?? ''))]
+    .sort((a, b) => Number(!a) - Number(!b))
+    .map((lugar) => ({
+      lugar,
+      titulo: !lugar
+        ? 'Permisos sin lugar fijo'
+        : n.servicios
+            .filter((x) => x.lugar === lugar)
+            .map((x) => x.nombre)
+            .join(', ') || 'Lugar sin servicio',
+      permisos: n.permisos.filter((p) => (p.lugar ?? '') === lugar),
+    }))
   const enRevision = n.status === 'pendiente' && !!n.enviado
 
   async function decidir(decision: Decision) {
@@ -191,12 +208,25 @@ function Revision({ alCambiar }: { alCambiar: () => void }) {
                         {d.nombre ?? 'Documento'} · subido el {formatDate(d.subido)}
                       </span>
                     </div>
-                    <VerDocumento
-                      ruta={d.ruta}
-                      titulo={info?.titulo ?? d.tipo}
-                      nombre={d.nombre}
-                      className={s.enlace}
-                    />
+                    <div className={s.enlaces}>
+                      {SE_COMPRUEBA.includes(d.tipo) && (
+                        <button
+                          type="button"
+                          className={s.enlace}
+                          aria-label={`Comprobar: ${info?.titulo ?? d.tipo}`}
+                          aria-expanded={comprobando === d.id}
+                          onClick={() => setComprobando((x) => (x === d.id ? undefined : d.id))}
+                        >
+                          Comprobar
+                        </button>
+                      )}
+                      <VerDocumento
+                        ruta={d.ruta}
+                        titulo={info?.titulo ?? d.tipo}
+                        nombre={d.nombre}
+                        className={s.enlace}
+                      />
+                    </div>
                     <div className={s.marca} role="radiogroup" aria-label={info?.titulo ?? d.tipo}>
                       {(['aprobado', 'rechazado'] as const).map((m) => (
                         <button
@@ -211,6 +241,18 @@ function Revision({ alCambiar }: { alCambiar: () => void }) {
                         </button>
                       ))}
                     </div>
+                    {comprobando === d.id && (
+                      <div className={c.panel}>
+                        <ComprobarDocumento
+                          tipo={d.tipo}
+                          ruta={d.ruta}
+                          idNegocio={n.id}
+                          persona={n.tipoPersona}
+                          negocio={n.nombre}
+                          dueno={n.dueno}
+                        />
+                      </div>
+                    )}
                   </li>
                 )
               })}
@@ -260,6 +302,35 @@ function Revision({ alCambiar }: { alCambiar: () => void }) {
               </div>
             </section>
           )}
+
+          {gruposPermisos.length > 0 && (
+            <section className={s.tarjeta}>
+              <h2>Permisos de sus servicios</h2>
+              {gruposPermisos.map((g) => (
+                <div key={g.lugar} className={s.grupoServicio}>
+                  <div className={s.servicioCabeza}>
+                    <h3>
+                      {g.titulo}
+                      {g.lugar && <small>{g.lugar}</small>}
+                    </h3>
+                  </div>
+                  <ul>
+                    {g.permisos.map((p) => (
+                      <PermisoFila
+                        key={p.id}
+                        p={p}
+                        alCambiar={() => {
+                          void cargar()
+                          alCambiar()
+                        }}
+                        alAviso={avisar}
+                      />
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </section>
+          )}
         </div>
 
         <aside className={s.lateral}>
@@ -283,26 +354,6 @@ function Revision({ alCambiar }: { alCambiar: () => void }) {
                       {ESTADO_SERVICIO[x.estado] ?? x.estado}
                     </span>
                   </li>
-                ))}
-              </ul>
-            )}
-          </section>
-          <section className={s.tarjeta}>
-            <h2>Permisos de sus servicios</h2>
-            {n.permisos.length === 0 ? (
-              <p className={s.atenuado}>No ha subido permisos.</p>
-            ) : (
-              <ul className={s.lista}>
-                {n.permisos.map((p) => (
-                  <PermisoFila
-                    key={p.id}
-                    p={p}
-                    alCambiar={() => {
-                      void cargar()
-                      alCambiar()
-                    }}
-                    alAviso={avisar}
-                  />
                 ))}
               </ul>
             )}
