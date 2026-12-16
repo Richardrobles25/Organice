@@ -4,7 +4,7 @@ select plan(10);
 
 select is(
   (select count(*)::int from pg_tables where schemaname = 'public'),
-  94, 'están las 94 tablas del modelo (76 + bloqueos del calendario, fechas abiertas, avísame y fechas de cada año + permisos por servicio + paquetes + equipo interno + notas internas + avisos + reportes y casos + intentos de contacto + video del rostro)');
+  95, 'están las 95 tablas del modelo (76 + bloqueos del calendario, fechas abiertas, avísame y fechas de cada año + permisos por servicio + paquetes + equipo interno + notas internas + avisos + reportes y casos + intentos de contacto + video del rostro + escaneos)');
 select is(
   (select count(*)::int from pg_class
      where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity),
