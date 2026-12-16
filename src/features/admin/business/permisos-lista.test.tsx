@@ -47,28 +47,37 @@ async function abrir() {
   )
   await screen.findByRole('heading', { name: 'Permisos · 3' })
 }
+async function elegirPrimero() {
+  await userEvent.click(screen.getByRole('button', { name: /^Negocio a/ }))
+  await userEvent.click(screen.getByRole('button', { name: 'Permiso 1' }))
+}
 const viendo = (nombre: string) => screen.findByRole('img', { name: nombre })
 
-it('RF-085 · abre el primer permiso y los negocios se abren con sus servicios', async () => {
+it('RF-085 · empieza en blanco, y vuelve a estarlo al cerrar el negocio', async () => {
   await abrir()
-  expect(await viendo('Permiso 1')).toBeInTheDocument()
+  expect(screen.getByText(/Elige un permiso de la lista/)).toBeInTheDocument()
+  expect(screen.queryByRole('img')).toBeNull()
   const b = screen.getByRole('region', { name: 'Negocio b' })
   expect(within(b).queryByRole('button', { name: 'Permiso 3' })).toBeNull()
   await userEvent.click(within(b).getByRole('button', { name: /^Negocio b/ }))
-  expect(within(b).getByRole('heading', { name: 'Taquiza' })).toBeInTheDocument()
+  expect(within(b).getByRole('heading', { name: /Taquiza/ })).toBeInTheDocument()
   await userEvent.click(within(b).getByRole('button', { name: 'Permiso 3' }))
   expect(await viendo('Permiso 3')).toBeInTheDocument()
+  await userEvent.click(within(b).getByRole('button', { name: /^Negocio b/ }))
+  expect(screen.queryByRole('img')).toBeNull()
 })
 
 it('RF-085 · busca sin acentos', async () => {
   await abrir()
   await userEvent.type(screen.getByRole('searchbox', { name: 'Buscar permisos' }), 'jardin')
   expect(screen.getByRole('heading', { name: 'Permisos · 1' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Permiso 1' })).toBeInTheDocument()
   expect(screen.queryByRole('region', { name: 'Negocio b' })).toBeNull()
 })
 
 it('RF-085 · al decidir pasa solo al siguiente, también de otro negocio', async () => {
   await abrir()
+  await elegirPrimero()
   await userEvent.click(screen.getByRole('button', { name: 'Aprobar permiso' }))
   expect(revisar).toHaveBeenLastCalledWith(CLIENTE, '1', 'aprobado', '')
   expect(await viendo('Permiso 2')).toBeInTheDocument()
@@ -89,6 +98,7 @@ it('RF-085 · al decidir pasa solo al siguiente, también de otro negocio', asyn
 it('RF-085 · si falla al aprobar, lo dice y no avanza', async () => {
   revisar.mockRejectedValueOnce(new Error('No se pudo guardar.'))
   await abrir()
+  await elegirPrimero()
   await userEvent.click(screen.getByRole('button', { name: 'Aprobar permiso' }))
   expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo guardar.')
   expect(await viendo('Permiso 1')).toBeInTheDocument()

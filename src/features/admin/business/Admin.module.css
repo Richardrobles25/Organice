@@ -380,6 +380,8 @@
 
 .campoNota textarea,
 .corregir textarea {
+  min-height: 92px; /* al achicarla no se corta el texto */
+  max-height: 320px;
   padding: 12px 14px;
   border: 1.5px solid var(--color-borde);
   border-radius: var(--radio-campo);

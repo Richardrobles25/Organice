@@ -13,7 +13,7 @@ import s from './Permisos.module.css'
 
 // Bloque B1 · RF-085 · Permisos de servicios por revisar (licencias, Protección Civil, aviso
 // sanitario…), en tres columnas (Figma · "Soporte · Revisión de permisos"): a la izquierda la cola,
-// por negocio y servicio; en medio el documento a la vista; a la derecha la decisión. Al decidir se
+// por negocio y servicio (empieza cerrada y sin nada elegido); en medio el documento a la vista; a la derecha la decisión. Al decidir se
 // pasa solo al siguiente. Al aprobar los obligatorios de un servicio, se publica solo.
 
 const FILTROS = { todos: 'Todos', obligatorios: 'Obligatorios', opcionales: 'Opcionales' } as const
@@ -76,7 +76,7 @@ function Permisos({ alCambiar }: { alCambiar: () => void }) {
     )
   }, [lista, busqueda, filtro])
   const orden = negocios.flatMap((n) => n.servicios.flatMap((x) => x.permisos))
-  const actual = orden.find((p) => p.id === elegido) ?? orden[0]
+  const actual = orden.find((p) => p.id === elegido)
 
   // Al pasar al siguiente, su renglón se acerca si no se ve.
   useEffect(() => {
@@ -88,19 +88,24 @@ function Permisos({ alCambiar }: { alCambiar: () => void }) {
     setElegido(p.id)
     setAbiertos((x) => ({ ...x, [p.negocio ?? '']: true }))
   }
-  /** El que sigue en la cola; después del último, el primero. */
-  function pasar() {
-    const i = orden.indexOf(actual)
-    const otro = orden[i + 1] ?? orden[0]
-    if (otro && otro !== actual) {
-      // El negocio que se deja atrás se cierra; la cola queda corta.
-      if (otro.negocio !== actual.negocio)
-        setAbiertos((x) => ({ ...x, [actual.negocio ?? '']: false }))
-      elegir(otro)
+  /** Pasa al que sigue en la cola; después del último, al primero. */
+  function pasar(desde: PermisoAdmin) {
+    const otro = orden[orden.indexOf(desde) + 1] ?? orden[0]
+    if (otro === desde) return setElegido(undefined)
+    // El negocio que se deja atrás se cierra; la cola queda corta.
+    if (otro.negocio !== desde.negocio) setAbiertos((x) => ({ ...x, [desde.negocio ?? '']: false }))
+    elegir(otro)
+  }
+  function abrirOCerrar(negocio: string, abierto: boolean) {
+    setAbiertos((x) => ({ ...x, [negocio]: !abierto }))
+    // Al cerrar el negocio que se estaba viendo, la derecha queda en blanco.
+    if (abierto && actual?.negocio === negocio) {
+      setElegido(undefined)
+      setAviso(undefined)
     }
   }
 
-  async function decidir(decision: Decision, nota: string) {
+  async function decidir(actual: PermisoAdmin, decision: Decision, nota: string) {
     setAviso(undefined)
     try {
       await revisarPermiso(client, actual.id, decision, nota)
@@ -108,7 +113,7 @@ function Permisos({ alCambiar }: { alCambiar: () => void }) {
       setAviso({ tipo: 'error', texto: (err as Error).message })
       return
     }
-    pasar()
+    pasar(actual)
     setLista((l) => l?.filter((x) => x.id !== actual.id))
     setAviso({
       tipo: 'bien',
@@ -136,7 +141,7 @@ function Permisos({ alCambiar }: { alCambiar: () => void }) {
     )
 
   return (
-    <div className={s.columnas} data-viendo={viendo || undefined}>
+    <div className={s.columnas} data-viendo={(viendo && !!actual) || undefined}>
       <div className={s.cola}>
         <header>
           <h1>Permisos · {orden.length}</h1>
@@ -166,14 +171,15 @@ function Permisos({ alCambiar }: { alCambiar: () => void }) {
             <p className={s.sinResultados}>No encontramos permisos con esa búsqueda.</p>
           )}
           {negocios.map((n) => {
-            const abierto = abiertos[n.negocio] ?? n.negocio === actual.negocio
+            // Al buscar, si quedan pocos negocios ya salen abiertos.
+            const abierto = abiertos[n.negocio] ?? (busqueda.trim() !== '' && negocios.length <= 3)
             return (
               <section key={n.negocio} aria-label={n.nombre}>
                 <button
                   type="button"
                   className={s.negocio}
                   aria-expanded={abierto}
-                  onClick={() => setAbiertos((x) => ({ ...x, [n.negocio]: !abierto }))}
+                  onClick={() => abrirOCerrar(n.negocio, abierto)}
                 >
                   <span>
                     <strong>{n.nombre}</strong>
@@ -191,48 +197,58 @@ function Permisos({ alCambiar }: { alCambiar: () => void }) {
                     />
                   </svg>
                 </button>
-                {abierto &&
-                  n.servicios.map((x) => (
-                    <div key={x.nombre} className={s.servicio}>
-                      <h2>{x.nombre}</h2>
-                      <ul>
-                        {x.permisos.map((p) => (
-                          <li key={p.id}>
-                            <button
-                              type="button"
-                              aria-current={p === actual || undefined}
-                              onClick={() => {
-                                setAviso(undefined)
-                                elegir(p)
-                                setViendo(true)
-                              }}
-                            >
-                              {p.requisito}
-                              {!p.obligatorio && <small>Opcional</small>}
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  ))}
+                {abierto && (
+                  <div className={s.servicios}>
+                    {n.servicios.map((x) => (
+                      <div key={x.nombre} className={s.servicio}>
+                        <h2>
+                          <span>{x.nombre}</span>
+                          <small>{contar(x.permisos.length, 'permiso')}</small>
+                        </h2>
+                        <ul>
+                          {x.permisos.map((p) => (
+                            <li key={p.id}>
+                              <button
+                                type="button"
+                                aria-current={p === actual || undefined}
+                                onClick={() => {
+                                  setAviso(undefined)
+                                  elegir(p)
+                                  setViendo(true)
+                                }}
+                              >
+                                {p.requisito}
+                                {!p.obligatorio && <small>Opcional</small>}
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </section>
             )
           })}
         </div>
       </div>
-      {actual && (
+      {actual ? (
         <Permiso
           key={actual.id}
           p={actual}
           aviso={aviso}
           hayOtro={orden.length > 1}
-          alDecidir={decidir}
+          alDecidir={(decision, nota) => decidir(actual, decision, nota)}
           alSaltar={() => {
             setAviso(undefined)
-            pasar()
+            pasar(actual)
           }}
           alVolver={() => setViendo(false)}
         />
+      ) : (
+        <div className={`${s.mensaje} ${s.enBlanco}`}>
+          <p>Elige un permiso de la lista para ver su documento.</p>
+        </div>
       )}
     </div>
   )
