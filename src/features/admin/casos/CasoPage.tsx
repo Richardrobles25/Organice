@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { useAuth } from '@/features/auth'
-import { Alert, Button } from '@/shared/components'
+import { Alert, Button, Select } from '@/shared/components'
 import { formatDateTime } from '@/shared/lib/formato'
 import { MarcoAdmin } from '../business/MarcoAdmin'
 import b from '../business/Admin.module.css'
@@ -195,31 +195,33 @@ function UnCaso() {
           <div className={t.acciones}>
             <label className={t.campoTexto}>
               Qué vas a guardar
-              <select value={tipo} onChange={(x) => setTipo(x.target.value as typeof tipo)}>
-                <option value="respuesta">
-                  Respuesta para {primerNombre} (le llega en Notificaciones)
-                </option>
-                <option value="nota">Nota interna (solo el equipo)</option>
-                <option value="mensaje">Lo que volvió a escribir la persona</option>
-              </select>
+              <Select
+                variante="compacto"
+                value={tipo}
+                options={[
+                  {
+                    value: 'respuesta',
+                    label: `Respuesta para ${primerNombre} (le llega en Notificaciones)`,
+                  },
+                  { value: 'nota', label: 'Nota interna (solo el equipo)' },
+                  { value: 'mensaje', label: 'Lo que volvió a escribir la persona' },
+                ]}
+                onChange={setTipo}
+              />
             </label>
             {tipo === 'respuesta' && guardadas.length > 0 && (
               <label className={t.campoTexto}>
                 Usar una respuesta guardada
-                <select
+                <Select
+                  variante="compacto"
                   value=""
-                  onChange={(x) => {
-                    const g = guardadas.find((r) => r.id === x.target.value)
+                  placeholder="Elegir…"
+                  options={guardadas.map((x) => ({ value: x.id, label: x.titulo }))}
+                  onChange={(id) => {
+                    const g = guardadas.find((r) => r.id === id)
                     if (g) setTexto(g.texto)
                   }}
-                >
-                  <option value="">Elegir…</option>
-                  {guardadas.map((g) => (
-                    <option key={g.id} value={g.id}>
-                      {g.titulo}
-                    </option>
-                  ))}
-                </select>
+                />
               </label>
             )}
             <label className={t.campoTexto}>
@@ -246,24 +248,24 @@ function UnCaso() {
 
             <label className={t.campoTexto}>
               Responsable
-              <select
+              <Select
+                variante="compacto"
                 value={caso.responsable ?? ''}
                 disabled={trabajando}
-                onChange={(x) =>
+                options={[
+                  { value: '', label: 'Sin asignar' },
+                  ...responsables.map((r) => ({
+                    value: r.id,
+                    label: (r.nombre ?? 'Sin nombre') + (r.id === yo ? ' (yo)' : ''),
+                  })),
+                ]}
+                onChange={(id) =>
                   void hacer(
-                    () => asignar(client, caso.id, x.target.value || null),
+                    () => asignar(client, caso.id, id || null),
                     'Cambiaste el responsable.',
                   )
                 }
-              >
-                <option value="">Sin asignar</option>
-                {responsables.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.nombre ?? 'Sin nombre'}
-                    {r.id === yo ? ' (yo)' : ''}
-                  </option>
-                ))}
-              </select>
+              />
             </label>
             {caso.estado !== 'resuelto' ? (
               <Button

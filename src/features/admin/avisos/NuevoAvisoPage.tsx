@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useAuth } from '@/features/auth'
-import { Alert, Button, TextField } from '@/shared/components'
+import { Alert, Button, TextField, Select } from '@/shared/components'
 import { MarcoAdmin } from '../business/MarcoAdmin'
 import b from '../business/Admin.module.css'
 import t from '../comun/Tabla.module.css'
@@ -155,13 +155,12 @@ function NuevoAviso() {
             {audiencia === 'categoria' && (
               <label className={t.campoTexto} style={{ marginTop: 12 }}>
                 Categoría
-                <select value={categoria ?? ''} onChange={(x) => setCategoria(x.target.value)}>
-                  {categorias.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.nombre}
-                    </option>
-                  ))}
-                </select>
+                <Select
+                  variante="compacto"
+                  value={categoria ?? ''}
+                  options={categorias.map((x) => ({ value: x.id, label: x.nombre }))}
+                  onChange={setCategoria}
+                />
               </label>
             )}
           </section>

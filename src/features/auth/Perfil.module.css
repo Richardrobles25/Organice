@@ -160,15 +160,9 @@
   font-weight: 500;
 }
 
-.campoSelect select {
-  height: 52px;
-  padding: 0 var(--espacio-4);
-  background: var(--color-blanco);
-  border: 1.5px solid var(--color-borde);
-  border-radius: var(--radio-campo);
-  font: inherit;
-  font-size: 16px;
-  color: var(--color-tinta);
+.campoSelect button[role='combobox'] {
+  min-height: 52px;
+  border-width: 1.5px;
 }
 
 .chips {
@@ -293,16 +287,6 @@
   from {
     transform: scale(0.88);
   }
-}
-
-/* Flecha propia a 16 px de la orilla (la del navegador queda pegada al borde). */
-.campoSelect select {
-  appearance: none;
-  padding-right: 44px;
-  background: var(--color-blanco)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%236b6d75' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E")
-    no-repeat right 16px center;
-  cursor: pointer;
 }
 
 /* Mi cuenta · Privacidad (derechos ARCO) */

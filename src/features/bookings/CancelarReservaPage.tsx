@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useAuth } from '@/features/auth'
-import { Alert, Button, Checkbox } from '@/shared/components'
+import { Alert, Button, Checkbox, Select } from '@/shared/components'
 import { formatDate, formatMoney } from '@/shared/lib/formato'
 import { activa, cancelarReserva, leerReservas, type Reserva } from './api'
 import { Marco } from './Marco'
@@ -129,11 +129,11 @@ function Cancelar() {
             <h2 id="que-paso">Cuéntanos qué pasó</h2>
             <label className={s.campo}>
               Motivo de la cancelación
-              <select value={motivo} onChange={(e) => setMotivo(e.target.value)}>
-                {MOTIVOS.map((m) => (
-                  <option key={m}>{m}</option>
-                ))}
-              </select>
+              <Select
+                value={motivo}
+                options={MOTIVOS.map((m) => ({ value: m, label: m }))}
+                onChange={setMotivo}
+              />
             </label>
             <label className={s.campo}>
               Comentarios (opcional)

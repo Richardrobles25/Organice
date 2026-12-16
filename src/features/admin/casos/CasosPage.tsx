@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useAuth } from '@/features/auth'
-import { Alert, Button, TextField } from '@/shared/components'
+import { Alert, Button, TextField, Select } from '@/shared/components'
 import { formatDateTime } from '@/shared/lib/formato'
 import { MarcoAdmin } from '../business/MarcoAdmin'
 import b from '../business/Admin.module.css'
@@ -212,20 +212,24 @@ function NuevoCaso({ alCancelar }: { alCancelar: () => void }) {
         />
         <label className={t.campoTexto}>
           Canal
-          <select value={canal} onChange={(x) => setCanal(x.target.value as Canal)}>
-            {(Object.keys(CANAL) as Canal[]).map((k) => (
-              <option key={k} value={k}>
-                {CANAL[k]}
-              </option>
-            ))}
-          </select>
+          <Select
+            variante="compacto"
+            value={canal}
+            options={(Object.keys(CANAL) as Canal[]).map((k) => ({ value: k, label: CANAL[k] }))}
+            onChange={setCanal}
+          />
         </label>
         <label className={t.campoTexto}>
           Prioridad
-          <select value={prioridad} onChange={(x) => setPrioridad(x.target.value as Prioridad)}>
-            <option value="normal">Normal · responder en 24 h</option>
-            <option value="urgente">Urgente · responder en 4 h</option>
-          </select>
+          <Select
+            variante="compacto"
+            value={prioridad}
+            options={[
+              { value: 'normal', label: 'Normal · responder en 24 h' },
+              { value: 'urgente', label: 'Urgente · responder en 4 h' },
+            ]}
+            onChange={setPrioridad}
+          />
         </label>
         <label className={t.campoTexto}>
           Lo que escribió o dijo la persona

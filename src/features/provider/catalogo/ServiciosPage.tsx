@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '@/features/auth'
+import { Select } from '@/shared/components'
 import { fotoChica } from '@/shared/lib/archivos'
 import { formatMoney } from '@/shared/lib/formato'
 import { MarcoProveedor } from '../inicio/MarcoProveedor'
@@ -173,28 +174,29 @@ function Servicios({ negocio }: { negocio: MiNegocio }) {
               value={busqueda}
               onChange={(x) => setBusqueda(x.target.value)}
             />
-            <select
+            <Select
               aria-label="Categoría"
               value={categoria}
-              onChange={(x) => setCategoria(x.target.value)}
-            >
-              <option value="todas">Todas las categorías</option>
-              {categoriasConServicios.map((c) => (
-                <option key={c.slug} value={c.slug}>
-                  {c.nombre}
-                </option>
-              ))}
-            </select>
-            <select
+              options={[
+                { value: 'todas', label: 'Todas las categorías' },
+                ...categoriasConServicios.map((c) => ({
+                  value: c.slug as string,
+                  label: c.nombre,
+                })),
+              ]}
+              onChange={setCategoria}
+            />
+            <Select
               aria-label="Orden"
               value={orden}
-              onChange={(x) => setOrden(x.target.value as Orden)}
-            >
-              <option value="recientes">Más recientes primero</option>
-              <option value="precio-menor">Precio: menor a mayor</option>
-              <option value="precio-mayor">Precio: mayor a menor</option>
-              <option value="nombre">Nombre (A a Z)</option>
-            </select>
+              options={[
+                { value: 'recientes', label: 'Más recientes primero' },
+                { value: 'precio-menor', label: 'Precio: menor a mayor' },
+                { value: 'precio-mayor', label: 'Precio: mayor a menor' },
+                { value: 'nombre', label: 'Nombre (A a Z)' },
+              ]}
+              onChange={setOrden}
+            />
           </div>
           <div className={a.chips} role="group" aria-label="Estado">
             {ESTADOS.map(([id, texto]) => (

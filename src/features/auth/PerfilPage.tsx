@@ -1,6 +1,14 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Navigate, NavLink, useLocation } from 'react-router'
-import { Alert, AppHeader, Button, Checkbox, TextField, PhoneField } from '@/shared/components'
+import {
+  Alert,
+  AppHeader,
+  Button,
+  Checkbox,
+  TextField,
+  PhoneField,
+  Select,
+} from '@/shared/components'
 import avatarVacio from './assets/avatar-grande.svg'
 import puntoVerde from './assets/punto-verde.svg'
 import { useAuth } from './AuthProvider'
@@ -390,9 +398,12 @@ function Perfil({
               </div>
               <div className={styles.campoSelect}>
                 <label htmlFor="idioma">Idioma</label>
-                <select id="idioma" name="idioma" defaultValue="es-MX">
-                  <option value="es-MX">Español (México)</option>
-                </select>
+                <Select
+                  id="idioma"
+                  value="es-MX"
+                  options={[{ value: 'es-MX', label: 'Español (México)' }]}
+                  onChange={() => undefined}
+                />
               </div>
             </div>
 
