@@ -257,6 +257,8 @@ function Permiso({
   const [vencido, setVencido] = useState(false)
   const corregir = decision === 'correcciones'
 
+  // La calle en grande y lo demás de la dirección debajo.
+  const [calle, ...resto] = (p.lugar ?? '').split(', ')
   return (
     <div className={s.permiso}>
       <div className={s.detalle}>
@@ -267,34 +269,29 @@ function Permiso({
           <h2>{p.requisito}</h2>
           <span>{p.obligatorio ? 'Obligatorio' : 'Opcional'}</span>
         </div>
-        <dl className={s.datos}>
-          <div>
-            <dt>Negocio</dt>
-            <dd>
-              <Link to={`/admin/negocios/${p.negocio}`}>{p.nombreNegocio}</Link>
-            </dd>
-          </div>
-          <div>
-            <dt>Servicio</dt>
-            <dd>{p.servicios || 'Sin servicio todavía'}</dd>
-          </div>
-          {p.emisor && (
+        <div className={s.ficha}>
+          <dl>
             <div>
-              <dt>{p.obligatorio ? 'Emite' : 'Sobre este permiso'}</dt>
-              <dd>{p.emisor}</dd>
+              <dt>Negocio</dt>
+              <dd>
+                <Link to={`/admin/negocios/${p.negocio}`}>{p.nombreNegocio}</Link>
+              </dd>
+              <dd>{p.servicios || 'Sin servicio todavía'}</dd>
             </div>
-          )}
-          {p.lugar && (
+            {p.lugar && (
+              <div>
+                <dt>Aplica a</dt>
+                <dd>{calle}</dd>
+                {resto.length > 0 && <dd>{resto.join(', ')}</dd>}
+              </div>
+            )}
             <div>
-              <dt>Aplica a</dt>
-              <dd>{p.lugar}</dd>
+              <dt>{!p.emisor ? 'Subido' : p.obligatorio ? 'Emite' : 'Sobre este permiso'}</dt>
+              <dd>{p.emisor || formatDate(p.subido)}</dd>
+              {p.emisor && <dd>Subido el {formatDate(p.subido)}</dd>}
             </div>
-          )}
-          <div>
-            <dt>Subido</dt>
-            <dd>{formatDate(p.subido)}</dd>
-          </div>
-        </dl>
+          </dl>
+        </div>
         <div className={s.documento}>
           <div>
             <strong>{p.archivo ?? 'Documento'}</strong>

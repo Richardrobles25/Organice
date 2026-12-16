@@ -268,25 +268,6 @@
   color: var(--color-secundario);
 }
 
-.datos {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: 12px 24px;
-  margin: 0;
-}
-
-.datos dt {
-  font-size: 12px;
-  color: var(--color-secundario);
-}
-
-.datos dd {
-  margin: 2px 0 0;
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 19px;
-}
-
 .documento {
   display: flex;
   flex: 1 0 440px;
@@ -472,7 +453,7 @@
   margin: 0;
 }
 
-.ficha div:last-child {
+.ficha div:nth-child(3) {
   grid-column: 1 / -1;
 }
 
@@ -499,11 +480,13 @@
 
 @container (width >= 660px) {
   .ficha dl {
-    grid-template-columns: repeat(3, auto);
+    grid-template-columns: none;
+    grid-auto-columns: auto;
+    grid-auto-flow: column;
     justify-content: space-between;
   }
 
-  .ficha div:last-child {
+  .ficha div:nth-child(3) {
     grid-column: auto;
   }
 }
@@ -592,10 +575,6 @@
   .titulo h2 {
     font-size: 20px;
     line-height: 26px;
-  }
-
-  .datos {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .documento {
