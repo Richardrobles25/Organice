@@ -42,6 +42,8 @@ grant select on c, n, inv to authenticated;
 grant insert on n, inv to authenticated;
 
 -- Un negocio con su solicitud enviada, para revisarlo.
+-- Sin el video del rostro, que tiene sus propias pruebas (41).
+update public.app_settings set value = jsonb_set(value, '{video_rostro}', 'false') where key = 'interruptores';
 set local role authenticated;
 select pg_temp.como((select cliente from c));
 insert into n select public.guardar_negocio('Salón Equipo', array['mobiliario'], 'Nayarit', 'Tepic', null,

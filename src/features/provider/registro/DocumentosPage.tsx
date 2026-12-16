@@ -160,7 +160,18 @@ export function DocumentosPage() {
                     </span>
                   </div>
 
-                  {doc.ruta && !mostrarCarga && (
+                  {doc.tipo === 'video_rostro' && (
+                    <div className={d.archivo}>
+                      <span className={d.nombre}>
+                        {doc.ruta ? 'Ya está grabado' : 'Toma menos de un minuto'}
+                      </span>
+                      <Link className={d.boton} to="/proveedor/registro/rostro">
+                        {doc.ruta ? 'Grabar otra vez' : 'Grabar video'}
+                      </Link>
+                    </div>
+                  )}
+
+                  {doc.ruta && !mostrarCarga && doc.tipo !== 'video_rostro' && (
                     <div className={d.archivo}>
                       <span className={d.nombre}>
                         {doc.nombre} {doc.tamano ? `· ${tamanoLegible(doc.tamano)}` : ''}
@@ -189,7 +200,7 @@ export function DocumentosPage() {
                     </div>
                   )}
 
-                  {mostrarCarga && (
+                  {mostrarCarga && doc.tipo !== 'video_rostro' && (
                     <>
                       <CargaArchivos
                         cubeta="privado"

@@ -6,7 +6,13 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 // esté apagado. Si no se pueden leer, todo se toma como encendido.
 
 export type Interruptor =
-  'pagos_oxxo' | 'pagos_spei' | 'registro_proveedores' | 'reservas' | 'invitaciones' | 'chat'
+  | 'pagos_oxxo'
+  | 'pagos_spei'
+  | 'registro_proveedores'
+  | 'video_rostro'
+  | 'reservas'
+  | 'invitaciones'
+  | 'chat'
 
 let leidos: Promise<Record<string, boolean>> | undefined
 

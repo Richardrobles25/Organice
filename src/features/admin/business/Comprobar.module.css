@@ -119,3 +119,15 @@
 .panel > .campos {
   max-width: 420px;
 }
+
+/* El video del rostro y, a un lado si cabe, su comparación. */
+.conVideo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 20px;
+  align-items: start;
+}
+
+.conVideo video {
+  max-height: 420px;
+}

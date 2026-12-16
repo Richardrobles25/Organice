@@ -26,6 +26,8 @@ grant select on c, n, s to authenticated;
 grant insert on n, s to authenticated;
 
 -- El dueño registra su negocio, sube sus 3 documentos y envía la solicitud.
+-- Sin el video del rostro, que tiene sus propias pruebas (41).
+update public.app_settings set value = jsonb_set(value, '{video_rostro}', 'false') where key = 'interruptores';
 set local role authenticated;
 select pg_temp.como((select dueno from c));
 insert into n select public.guardar_negocio('Salón Revisión', array['salones'], 'Nayarit', 'Tepic', null,

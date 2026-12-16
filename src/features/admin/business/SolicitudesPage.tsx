@@ -4,6 +4,7 @@ import { useAuth } from '@/features/auth'
 import { VerDocumento, VistaDocumento } from '@/features/media'
 import { nombreCategoria } from '@/features/provider/catalogo/servicio'
 import { DOCUMENTOS } from '@/features/provider/registro/documentos'
+import { limpiarRostros } from '@/features/provider/rostro/api'
 import { Button } from '@/shared/components'
 import { formatDate } from '@/shared/lib/formato'
 import {
@@ -19,6 +20,7 @@ import { NegocioEnCola } from './Cola'
 import { normalizar, SE_COMPRUEBA } from './comprobar'
 import { ComprobarDocumento } from './ComprobarDocumento'
 import { MarcoAdmin } from './MarcoAdmin'
+import { CompararRostro, VistaVideo } from './VideoRostro'
 import e from '../team/Equipo.module.css'
 import a from './Admin.module.css'
 import c from './Comprobar.module.css'
@@ -39,6 +41,10 @@ const titulo = (d: DocumentoAdmin) =>
 
 const QUE_REVISAR: Record<string, string[]> = {
   identificacion: ['Se ve por los dos lados y se lee bien', 'La foto y los datos no están tapados'],
+  video_rostro: [
+    'Es una persona frente a la cámara, no una foto ni una pantalla',
+    'Es la misma de la identificación',
+  ],
   comprobante_domicilio: ['El domicilio se lee completo', 'Está en la zona del negocio'],
   constancia_fiscal: [
     'Es la constancia completa, no solo la cédula',
@@ -123,6 +129,8 @@ function Solicitudes({ alCambiar }: { alCambiar: () => void }) {
   const inicial = params.get('negocio')
   useEffect(() => {
     let vigente = true
+    // También borra los videos de solicitudes que llevan 30 días paradas.
+    void limpiarRostros(client)
     leerSolicitudes(client).then(
       (l) => {
         if (!vigente) return
@@ -186,6 +194,7 @@ function Solicitudes({ alCambiar }: { alCambiar: () => void }) {
       setAviso({ tipo: 'error', texto: (err as Error).message })
       return
     }
+    void limpiarRostros(client)
     // Si el proveedor corrige, sus documentos se vuelven a marcar desde cero.
     setMarcas((m) =>
       Object.fromEntries(
@@ -338,15 +347,21 @@ function Solicitudes({ alCambiar }: { alCambiar: () => void }) {
               <div className={s.documento}>
                 <div>
                   <strong>{d.nombre ?? 'Documento'}</strong>
-                  <VerDocumento
-                    ruta={d.ruta}
-                    titulo={titulo(d)}
-                    nombre={d.nombre}
-                    texto="Ver en grande"
-                    className={s.grande}
-                  />
+                  {d.tipo !== 'video_rostro' && (
+                    <VerDocumento
+                      ruta={d.ruta}
+                      titulo={titulo(d)}
+                      nombre={d.nombre}
+                      texto="Ver en grande"
+                      className={s.grande}
+                    />
+                  )}
                 </div>
-                <VistaDocumento ruta={d.ruta} titulo={titulo(d)} />
+                {d.tipo === 'video_rostro' ? (
+                  <VistaVideo key={d.ruta} ruta={d.ruta} />
+                ) : (
+                  <VistaDocumento ruta={d.ruta} titulo={titulo(d)} />
+                )}
               </div>
             ) : (
               <p className={a.atenuado}>Este negocio todavía no sube documentos.</p>
@@ -361,6 +376,18 @@ function Solicitudes({ alCambiar }: { alCambiar: () => void }) {
                     <li key={t}>{t}</li>
                   ))}
                 </ul>
+                {d.tipo === 'video_rostro' && (
+                  <>
+                    <h3>Comprobación</h3>
+                    <CompararRostro
+                      documento={d.id}
+                      ruta={d.ruta}
+                      identificacion={
+                        negocio.documentos.find((x) => x.tipo === 'identificacion')?.ruta
+                      }
+                    />
+                  </>
+                )}
                 {SE_COMPRUEBA.includes(d.tipo) && (
                   <>
                     <h3>Comprobación</h3>

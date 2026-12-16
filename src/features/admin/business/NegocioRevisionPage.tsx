@@ -6,6 +6,7 @@ import { Alert, Button } from '@/shared/components'
 import { formatDate } from '@/shared/lib/formato'
 import { nombreCategoria } from '@/features/provider/catalogo/servicio'
 import { DOCUMENTOS } from '@/features/provider/registro/documentos'
+import { limpiarRostros } from '@/features/provider/rostro/api'
 import {
   ESTADOS,
   leerNegocioRevision,
@@ -18,6 +19,7 @@ import { ComprobarDocumento } from './ComprobarDocumento'
 import { MarcoAdmin } from './MarcoAdmin'
 import { PermisoFila } from './PermisoFila'
 import { SaludNegocio } from './SaludNegocio'
+import { CompararRostro, VistaVideo } from './VideoRostro'
 import { NotasInternas } from '../notas/NotasInternas'
 import s from './Admin.module.css'
 import c from './Comprobar.module.css'
@@ -112,6 +114,7 @@ function Revision({ alCambiar }: { alCambiar: () => void }) {
     setEnviando(decision)
     try {
       await revisarNegocio(client, id, decision, nota, decision === 'falta_info' ? marcas : {})
+      void limpiarRostros(client)
       setNota('')
       await cargar()
       alCambiar()
@@ -200,6 +203,7 @@ function Revision({ alCambiar }: { alCambiar: () => void }) {
             <ul className={s.documentos}>
               {n.documentos.map((d) => {
                 const info = DOCUMENTOS[d.tipo as keyof typeof DOCUMENTOS]
+                const esVideo = d.tipo === 'video_rostro'
                 return (
                   <li key={d.id}>
                     <div className={s.datos}>
@@ -209,23 +213,25 @@ function Revision({ alCambiar }: { alCambiar: () => void }) {
                       </span>
                     </div>
                     <div className={s.enlaces}>
-                      {SE_COMPRUEBA.includes(d.tipo) && (
+                      {(esVideo || SE_COMPRUEBA.includes(d.tipo)) && (
                         <button
                           type="button"
                           className={s.enlace}
-                          aria-label={`Comprobar: ${info?.titulo ?? d.tipo}`}
+                          aria-label={`${esVideo ? 'Ver y comparar' : 'Comprobar'}: ${info?.titulo ?? d.tipo}`}
                           aria-expanded={comprobando === d.id}
                           onClick={() => setComprobando((x) => (x === d.id ? undefined : d.id))}
                         >
-                          Comprobar
+                          {esVideo ? 'Ver y comparar' : 'Comprobar'}
                         </button>
                       )}
-                      <VerDocumento
-                        ruta={d.ruta}
-                        titulo={info?.titulo ?? d.tipo}
-                        nombre={d.nombre}
-                        className={s.enlace}
-                      />
+                      {!esVideo && (
+                        <VerDocumento
+                          ruta={d.ruta}
+                          titulo={info?.titulo ?? d.tipo}
+                          nombre={d.nombre}
+                          className={s.enlace}
+                        />
+                      )}
                     </div>
                     <div className={s.marca} role="radiogroup" aria-label={info?.titulo ?? d.tipo}>
                       {(['aprobado', 'rechazado'] as const).map((m) => (
@@ -241,7 +247,19 @@ function Revision({ alCambiar }: { alCambiar: () => void }) {
                         </button>
                       ))}
                     </div>
-                    {comprobando === d.id && (
+                    {comprobando === d.id && esVideo && (
+                      <div className={`${c.panel} ${c.campos} ${c.conVideo}`}>
+                        <VistaVideo ruta={d.ruta} />
+                        <CompararRostro
+                          documento={d.id}
+                          ruta={d.ruta}
+                          identificacion={
+                            n.documentos.find((x) => x.tipo === 'identificacion')?.ruta
+                          }
+                        />
+                      </div>
+                    )}
+                    {comprobando === d.id && !esVideo && (
                       <div className={c.panel}>
                         <ComprobarDocumento
                           tipo={d.tipo}

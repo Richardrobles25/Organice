@@ -53,7 +53,7 @@ El Dueño de ORGANICE ve y hace todo lo que ven Soporte y Finanzas juntos, más 
 | `provider_reviews(proveedor)` | Todos | Reseñas publicadas |
 | `guardar_negocio(nombre, categorías, estado, municipio, colonia, zona horaria, WhatsApp, descripción, completo, tipo de persona)` | Cualquier cuenta activa | Paso 1 del registro (RF-056): crea o actualiza su borrador. Si la cuenta era de cliente, recibe también el rol de proveedor (misma cuenta, dos modos; nunca `admin`). Ya enviada la solicitud no se cambia desde aquí |
 | `mi_negocio()` | Cualquier cuenta | Su negocio (borrador, en revisión o aprobado): retoma el registro y decide a dónde lleva el enlace "Hazte proveedor" del encabezado y si el menú de cuenta lleva el interruptor "Modo proveedor" |
-| `mis_documentos()` | Dueño del negocio | Paso 2 del registro (RF-056): los documentos del negocio que le tocan, subidos o no: INE, comprobante y constancia fiscal; si es persona moral, también acta constitutiva y poder del representante. Las licencias van con cada servicio |
+| `mis_documentos()` | Dueño del negocio | Paso 2 del registro (RF-056): los documentos del negocio que le tocan, subidos o no: INE, video del rostro (si su interruptor está encendido), comprobante y constancia fiscal; si es persona moral, también acta constitutiva y poder del representante. Las licencias van con cada servicio |
 | `guardar_documento(tipo, ruta, nombre, tamaño)`, `quitar_documento(tipo)` | Dueño del negocio, con la solicitud sin enviar o con correcciones | Registra o quita un archivo ya subido a `privado/proveedores/<negocio>/documentos/`; devuelve la ruta del archivo anterior para borrarlo |
 | `enviar_solicitud()` | Dueño del negocio | Envía la solicitud (pide el paso 1 completo y todos los documentos); después ya no se cambian los documentos |
 | `cancelar_solicitud()` | Dueño de un negocio no aprobado | "Cancelar solicitud" (RF-056): borra su negocio (categorías, contacto y documentos) y le quita el rol de proveedor. La app borra antes los archivos del cubo privado, porque después la carpeta ya no es suya. Aprobado o suspendido, no |
@@ -69,6 +69,10 @@ El Dueño de ORGANICE ve y hace todo lo que ven Soporte y Finanzas juntos, más 
 | `admin_revisar_permiso(permiso, decisión, nota)` | Soporte | Aprueba o pide corrección (con nota) de un permiso de servicio; al aprobar el último obligatorio, el servicio se publica solo. Avisa al dueño y queda en `audit_logs` |
 | `admin_comprobar_permiso(permiso)` | Soporte (`aprobar_negocios`) | Folio, nombre y vencimiento de un permiso, el nombre del negocio y del dueño para compararlos, si ya venció y qué otros negocios usaron el mismo folio. Migración `20261215000005` |
 | Función de servidor `constancia-sat` | Soporte (`aprobar_negocios`, lo revisa `admin_negocio`) | Consulta en el SAT la constancia fiscal de un negocio con el enlace de su QR. Solo visita esa página del SAT y solo regresa nombre, RFC y situación; no guarda ni anota nada |
+| `rostro_iniciar(version)`, `rostro_estado()` | Dueño del negocio | Guarda el permiso para usar su video y crea un código de 20 minutos y un solo uso con 3 movimientos al azar (máximo 20 al día); el segundo dice si ya lo abrió o terminó el teléfono. Migración `20261216000001` |
+| `rostro_abrir(codigo)` | Quien tenga el código, también sin sesión | Nombre del negocio y movimientos que debe hacer. El código se guarda cifrado en un solo sentido, no tal cual |
+| `admin_video_rostro(documento)` | Soporte (`aprobar_negocios`) | Cuándo se grabó, qué movimientos se pidieron y si ya se borró |
+| Función de servidor `video-rostro` | Quien tenga el código para subir; `limpiar`, cualquiera (la base decide qué borrar) | Da el permiso de subida, revisa que el video llegó y borra los que ya no se ocupan. Usa `rostro_ruta`, `rostro_terminar`, `rostro_por_borrar` y `rostro_borrado`, que solo el servidor puede llamar |
 | `admin_datos_permiso(permiso, folio, titular, vence)` | Soporte (`aprobar_negocios`) | Completa o corrige esos datos leyendo el documento, solo en revisión; queda en `audit_logs` |
 | `fijar_comision(negocio, tasa, motivo)` | Dueño de ORGANICE | Pone la comisión propia de un negocio (de 0 a la general) o la quita (`tasa` vacía); lo marca como fundador y guarda en `audit_logs` el antes, el después y el motivo. Track A cobra con `private.comision_de(negocio)` |
 | `testimonios(límite)` | Todos, incluso sin cuenta | Testimonios del registro (RF-001, RF-043): reseñas publicadas de 4 o 5 estrellas, máximo 12; de quien la escribió solo el nombre, la inicial del apellido y su foto de perfil, sin proveedor ni reserva |
@@ -165,6 +169,7 @@ Acordado con Nicolás el 02/12/2026. Migración `20261202000002_almacenamiento.s
 | `publico` (fotos JPG, PNG, WebP; máximo 10 MB) | Cualquiera, con el enlace | `proveedores/<negocio>/…` | El dueño del negocio |
 | | | `usuarios/<cuenta>/…` (foto de perfil) | Esa misma cuenta |
 | `privado` (fotos y PDF; máximo 10 MB) | El dueño y Soporte (Finanzas solo la constancia fiscal) | `proveedores/<negocio>/documentos/…` | El dueño del negocio |
+| `identidad` (video MP4 o WebM; máximo 10 MB) | Solo Soporte (`aprobar_negocios`); ni el proveedor | `<negocio>/…` | Solo el servidor (`video-rostro`) |
 
 - Una foto en `publico` todavía no aparece en la app: se muestra cuando su fila de `media` está aprobada. El nombre del archivo es un uuid, así que su enlace no se adivina.
 - Para agregar carpetas (adjuntos del chat, invitaciones) se suma una política con el mismo patrón: una función `private.carpeta_de_…` que revise que la carpeta es de quien sube.

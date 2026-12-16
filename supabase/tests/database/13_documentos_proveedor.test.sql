@@ -24,16 +24,16 @@ set local role authenticated;
 select pg_temp.como((select pasteleria from c));
 select public.guardar_negocio('Pastelería Docs', array['pasteleria'], 'Nayarit', 'Tepic', null,
   'America/Mazatlan', '3115550102', null);
-select is((select count(*) from public.mis_documentos()), 3::bigint,
-  'a una pastelería se le piden 3 documentos');
+select is((select count(*) from public.mis_documentos()), 4::bigint,
+  'a una pastelería se le piden 3 documentos y el video del rostro');
 
 -- Empresa (persona moral): además acta constitutiva y poder del representante.
 select pg_temp.como((select empresa from c));
 select public.guardar_negocio('Banquetes SA', array['catering'], 'Nayarit', 'Tepic', null,
   'America/Mazatlan', '3115550103', null, true, 'moral');
 select is((select array_agg(tipo) from public.mis_documentos()),
-  array['identificacion', 'comprobante_domicilio', 'constancia_fiscal', 'acta_constitutiva', 'poder_representante'],
-  'a una empresa se le piden 5 documentos');
+  array['identificacion', 'video_rostro', 'comprobante_domicilio', 'constancia_fiscal', 'acta_constitutiva', 'poder_representante'],
+  'a una empresa se le piden 5 documentos y el video del rostro');
 select throws_ok($$ select public.guardar_negocio('X', array['catering'], 'Nayarit', 'Tepic', null,
   'America/Mazatlan', '3115550103', null, true, 'otra') $$, '22023', null, 'el tipo de persona solo es física o moral');
 
@@ -42,8 +42,8 @@ select pg_temp.como((select salon from c));
 select public.guardar_negocio('Salón Docs', array['salones'], 'Nayarit', 'Tepic', null,
   'America/Mazatlan', '3115550101', null);
 select is((select array_agg(tipo) from public.mis_documentos()),
-  array['identificacion', 'comprobante_domicilio', 'constancia_fiscal'],
-  'a un salón por su cuenta se le piden 3, en orden (sin licencia)');
+  array['identificacion', 'video_rostro', 'comprobante_domicilio', 'constancia_fiscal'],
+  'a un salón por su cuenta se le piden 3 y el video, en orden (sin licencia)');
 
 create temp table n as select id from public.providers where name = 'Salón Docs';
 reset role;
@@ -66,11 +66,15 @@ select is(public.guardar_documento('identificacion',
 select is((select nombre from public.mis_documentos() where tipo = 'identificacion'), 'ine-nueva.pdf',
   'queda solo el nuevo');
 
-select throws_ok($$ select public.enviar_solicitud() $$, '22023', 'Faltan 2 documentos',
+select throws_ok($$ select public.enviar_solicitud() $$, '22023', 'Faltan 3 documentos',
   'no se envía con documentos pendientes');
 
 select public.guardar_documento(t, 'proveedores/' || (select id from n) || '/documentos/' || t || '.pdf', t || '.pdf', 100)
   from unnest(array['comprobante_domicilio', 'constancia_fiscal']) t;
+-- El video del rostro tiene sus propias pruebas (41): aquí se apaga con su interruptor.
+reset role;
+update public.app_settings set value = jsonb_set(value, '{video_rostro}', 'false') where key = 'interruptores';
+set local role authenticated;
 select isnt(public.enviar_solicitud(), null, 'con todo, se envía la solicitud');
 
 select isnt((select submitted_at from public.providers where id = (select id from n)), null,

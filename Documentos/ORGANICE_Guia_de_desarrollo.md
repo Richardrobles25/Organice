@@ -236,7 +236,7 @@ Encriptación de datos sensibles; protección contra ataques y límites de petic
 #### Track B – Proveedor, administración y plataforma
 
 **B1 · Alta y perfil del proveedor** — RF-056, 057, 059, 060, 061, 062, 063, 085
-Registro de proveedor en dos niveles (propuesta del 02/12/2026): el negocio es la marca, con tipo de persona y documentos de identidad y fiscales; cada servicio pide los permisos de su categoría al publicarlo (lista editable por administración). Editor de perfil; galería; videos; catálogo; precios; aprobación por admin del negocio y de los permisos; aviso, confeti y recorrido guiado al aprobarse.
+Registro de proveedor en dos niveles (propuesta del 02/12/2026): el negocio es la marca, con tipo de persona y documentos de identidad y fiscales; cada servicio pide los permisos de su categoría al publicarlo (lista editable por administración). Editor de perfil; galería; videos; catálogo; precios; aprobación por admin del negocio y de los permisos; aviso, confeti y recorrido guiado al aprobarse. Para comprobar documentos (16/12/2026): constancia fiscal en el SAT y video del rostro comparado con la identificación; faltan domicilio, acta constitutiva, poder y pasaporte (tabla de RF-057).
 *Terminado cuando:* un proveedor se registra, lo aprueba el admin y aparece en `get_provider_public`; un servicio de salón no se publica hasta que el admin aprueba su licencia, y uno de mobiliario se publica al guardar.
 
 **B2 · Calendario** — RF-064, 065, 066, 067
@@ -299,7 +299,7 @@ Son los únicos momentos en que se prueban juntos. Si uno llega antes, sigue con
 - [ ] **Registrar la marca en el IMPI** — proteger el nombre. *Necesario antes de:* Beta.
 - [ ] **Definir figura legal y RFC** (persona física con actividad empresarial o S.A.S.) — Stripe, Conekta y el PAC la piden. *Necesario antes de:* Integración I-2.
 - [ ] **Contratar PAC para CFDI 4.0** y definir quién factura qué (comisión vs. servicio del proveedor) — RF-036 y RF-092. *Necesario antes de:* Bloque A6.
-- [ ] **Aviso de privacidad, términos y condiciones, política de cookies** (revisados por abogado) — LFPDPPP. *Necesario antes de:* Beta.
+- [ ] **Aviso de privacidad, términos y condiciones, política de cookies** (revisados por abogado) — LFPDPPP. Incluye el permiso para usar el video del rostro de los proveedores, que es un dato sensible (RF-057). *Necesario antes de:* Beta.
 - [ ] **Contrato marco para proveedores** — RF-058. *Necesario antes de:* Bloque B5.
 - [ ] **Aprobación de plantillas de WhatsApp Business por Meta** — RF-104 (tarda días). *Necesario antes de:* Bloque B4.
 - [ ] **Mover el panel del equipo a su subdominio** (`admin.` del dominio propio) con Cloudflare Access, que solo deja pasar los correos del equipo (gratis hasta 50 personas). *Necesario antes de:* dar acceso a alguien de Soporte o Finanzas que no sea de los dueños.
