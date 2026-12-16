@@ -89,7 +89,9 @@
 }
 
 .estado {
+  flex: none;
   justify-self: start;
+  white-space: nowrap;
   padding: 3px 10px;
   border-radius: var(--radio-pildora);
   font-size: 12px;
@@ -445,23 +447,6 @@
   color: var(--color-tinta);
 }
 
-.permiso {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 14px 16px;
-  background: var(--color-blanco);
-  border: 1px solid var(--color-borde);
-  border-radius: 16px;
-}
-
-.permisoCabeza {
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
-  justify-content: space-between;
-}
-
 .corregir {
   display: flex;
   flex-direction: column;
@@ -601,7 +586,8 @@
 }
 
 .grupoNegocio h3 button:focus-visible {
-  outline-offset: -4px;
+  border-radius: 14px;
+  outline-offset: -6px;
 }
 
 .grupoNegocio h3 svg {
@@ -621,33 +607,45 @@
   color: var(--color-secundario);
 }
 
-/* Cada servicio, en su bloque y separado del siguiente. */
-.grupoServicio {
-  margin: 0 24px 20px;
-  overflow: hidden;
-  border: 1px solid var(--color-borde);
-  border-radius: 14px;
+/* Al abrir un negocio, sus servicios son tarjetas blancas sobre el gris de la página. */
+.serviciosPermisos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-4);
+  padding: var(--espacio-4) var(--espacio-5) var(--espacio-5);
+  background: var(--color-fondo-claro);
+  border-top: 1px solid var(--color-borde);
 }
 
-.grupoServicio:last-child {
-  margin-bottom: 24px;
+.grupoServicio {
+  container-type: inline-size;
+  background: var(--color-blanco);
+  border: 1px solid var(--color-borde);
+  border-radius: 14px;
 }
 
 .servicioCabeza {
   display: flex;
   gap: 16px;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
-  padding: 14px 20px;
-  background: color-mix(in srgb, var(--color-beige) 55%, var(--color-blanco));
+  padding: var(--espacio-4) 20px var(--espacio-3);
 }
 
-.servicioCabeza h4 {
+.servicioCabeza :is(h3, h4) {
   min-width: 0;
   margin: 0;
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 600;
-  line-height: 22px;
+  line-height: 24px;
+}
+
+.servicioCabeza small {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 20px;
+  color: var(--color-secundario);
 }
 
 .servicioCabeza > span {
@@ -667,10 +665,7 @@
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 12px 24px;
   align-items: center;
-  padding: 16px 0;
-}
-
-.permisoRenglon + .permisoRenglon {
+  padding: 14px 0;
   border-top: 1px solid var(--color-borde);
 }
 
@@ -703,23 +698,25 @@
     padding: 12px 16px;
   }
 
-  .grupoServicio {
-    margin: 0 12px 16px;
-  }
-
-  .grupoServicio:last-child {
-    margin-bottom: 12px;
+  .serviciosPermisos {
+    padding: 12px;
   }
 
   .servicioCabeza {
-    padding: 12px 14px;
+    padding: 14px 14px 10px;
   }
 
   .grupoServicio ul {
     padding: 0 14px;
   }
 
-  .barraRevision,
+  .barraRevision {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Donde no caben el nombre y los botones en un renglón, los botones van debajo. */
+@container (width < 640px) {
   .permisoRenglon {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -746,13 +743,25 @@
     padding: 0 16px 14px 46px;
   }
 
-  .barraRevision > .acciones > .enlace,
-  .permisoRenglon > .acciones > .enlace {
+  .barraRevision > .acciones > .enlace {
     flex: 1 0 100%;
     text-align: left;
   }
 
-  .barraRevision > .acciones > button:not(.enlace),
+  .barraRevision > .acciones > button:not(.enlace) {
+    flex: 1;
+    padding: 0 8px;
+    white-space: nowrap;
+  }
+}
+
+/* Y si tampoco caben juntos, el enlace va en su renglón y los dos botones, parejos, debajo. */
+@container (width < 440px) {
+  .permisoRenglon > .acciones > .enlace:has(~ button) {
+    flex: 1 0 100%;
+    text-align: left;
+  }
+
   .permisoRenglon > .acciones > button:not(.enlace) {
     flex: 1;
     padding: 0 8px;

@@ -193,29 +193,31 @@ function Permisos({ alCambiar }: { alCambiar: () => void }) {
                         Revisar
                       </Button>
                     </header>
-                    {abierto &&
-                      n.servicios.map((x) => (
-                        <div key={x.nombre} className={s.grupoServicio}>
-                          <div className={s.servicioCabeza}>
-                            <h4>
-                              {x.nombre}
-                              {x.lugar && <small>{x.lugar}</small>}
-                            </h4>
-                            <span>{contar(x.permisos.length, 'permiso')}</span>
+                    {abierto && (
+                      <div className={s.serviciosPermisos}>
+                        {n.servicios.map((x) => (
+                          <div key={x.nombre} className={s.grupoServicio}>
+                            <div className={s.servicioCabeza}>
+                              <h4>
+                                {x.nombre}
+                                {x.lugar && <small>{x.lugar}</small>}
+                              </h4>
+                              <span>{contar(x.permisos.length, 'permiso')}</span>
+                            </div>
+                            <ul>
+                              {x.permisos.map((p) => (
+                                <PermisoFila
+                                  key={p.id}
+                                  p={p}
+                                  alCambiar={() => quitar(p)}
+                                  alAviso={avisar}
+                                />
+                              ))}
+                            </ul>
                           </div>
-                          <ul>
-                            {x.permisos.map((p) => (
-                              <PermisoFila
-                                key={p.id}
-                                p={p}
-                                enLista
-                                alCambiar={() => quitar(p)}
-                                alAviso={avisar}
-                              />
-                            ))}
-                          </ul>
-                        </div>
-                      ))}
+                        ))}
+                      </div>
+                    )}
                   </section>
                 )
               })}
