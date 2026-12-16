@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '@/features/auth'
-import { Alert } from '@/shared/components'
+import { Alert, Select } from '@/shared/components'
 import { formatDateTime } from '@/shared/lib/formato'
 import { MarcoAdmin } from '../business/MarcoAdmin'
 import b from '../business/Admin.module.css'
@@ -55,14 +55,14 @@ function Bitacora() {
         </div>
         <label className={s.filtro}>
           <span>Acción</span>
-          <select value={accion} onChange={(e) => setAccion(e.target.value)}>
-            <option value="">Todas</option>
-            {Object.entries(ACCIONES).map(([clave, texto]) => (
-              <option key={clave} value={clave}>
-                {texto}
-              </option>
-            ))}
-          </select>
+          <Select
+            value={accion}
+            options={[
+              { value: '', label: 'Todas' },
+              ...Object.entries(ACCIONES).map(([clave, texto]) => ({ value: clave, label: texto })),
+            ]}
+            onChange={setAccion}
+          />
         </label>
       </header>
       {error && <Alert type="error" title="No pudimos cargar la bitácora." />}

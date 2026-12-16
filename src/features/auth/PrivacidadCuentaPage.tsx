@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, Navigate, NavLink, useLocation } from 'react-router'
-import { Alert, AppHeader, Button } from '@/shared/components'
+import { Alert, AppHeader, Button, Select } from '@/shared/components'
 import { formatDate } from '@/shared/lib/formato'
 import { useAuth } from './AuthProvider'
 import { MENU_CUENTA, NAVEGACION } from './menuCuenta'
@@ -140,17 +140,12 @@ export function PrivacidadCuentaPage() {
             <h2>Nueva solicitud</h2>
             <div className={styles.campoSelect}>
               <label htmlFor="derecho">Qué quieres hacer</label>
-              <select
+              <Select
                 id="derecho"
                 value={derecho}
-                onChange={(e) => setDerecho(e.target.value as Derecho)}
-              >
-                {DERECHOS.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.nombre}
-                  </option>
-                ))}
-              </select>
+                options={DERECHOS.map((x) => ({ value: x.id, label: x.nombre }))}
+                onChange={setDerecho}
+              />
               <p className={styles.nota}>{elegido.que}</p>
             </div>
             <label className={styles.campoArea}>

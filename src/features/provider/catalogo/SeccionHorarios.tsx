@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '@/features/auth'
-import { TextField } from '@/shared/components'
+import { TextField, Select } from '@/shared/components'
 import {
   faltaEnHorario,
   guardarHorario,
@@ -224,21 +224,18 @@ function Formulario({
       <div className={e.excepcionFechas}>
         <label className={e.selector}>
           <span>Horario</span>
-          <select
+          <Select
             value={otro ? OTRO : datos.nombre}
+            placeholder="Elige uno"
+            options={[
+              ...nombres.map((n) => ({ value: n as string, label: n as string })),
+              { value: OTRO, label: 'Otro' },
+            ]}
             onChange={(v) => {
-              const esOtro = v.target.value === OTRO
-              cambiar({ nombre: esOtro ? '' : v.target.value }, esOtro)
+              const esOtro = v === OTRO
+              cambiar({ nombre: esOtro ? '' : v }, esOtro)
             }}
-          >
-            <option value="" disabled>
-              Elige uno
-            </option>
-            {nombres.map((n) => (
-              <option key={n}>{n}</option>
-            ))}
-            <option value={OTRO}>Otro</option>
-          </select>
+          />
         </label>
         <TextField
           label={salon ? 'Entregas el lugar' : 'Empiezas'}

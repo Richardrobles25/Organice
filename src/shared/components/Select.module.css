@@ -5,6 +5,7 @@
   justify-content: space-between;
   min-width: 0;
   font: inherit;
+  font-weight: 400;
   color: var(--color-tinta);
   text-align: left;
   cursor: pointer;

@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useAuth } from '@/features/auth'
 import { Marco } from '@/features/bookings/Marco'
 import { CATEGORIAS, type Categoria } from '@/features/search/busqueda'
-import { Alert, Button, ProviderCard } from '@/shared/components'
+import { Alert, Button, ProviderCard, Select } from '@/shared/components'
 import { ContractError, type PaymentMethod } from '@/shared/contracts'
 import { formatDate, formatMoney, todayIn } from '@/shared/lib/formato'
 import {
@@ -165,13 +165,11 @@ export function TuEvento({
       <div className={s.tarjeta}>
         <label className={s.campo}>
           Tipo de evento
-          <select value={f.tipo} onChange={(e) => cambiar({ tipo: e.target.value })}>
-            {TIPOS.map((t) => (
-              <option key={t.valor} value={t.valor}>
-                {t.nombre}
-              </option>
-            ))}
-          </select>
+          <Select
+            value={f.tipo}
+            options={TIPOS.map((x) => ({ value: x.valor, label: x.nombre }))}
+            onChange={(tipo) => cambiar({ tipo })}
+          />
         </label>
         <CampoFecha valor={f.fecha} hoy={hoy} onCambio={(fecha) => cambiar({ fecha })} />
         <label className={s.campo}>
@@ -656,13 +654,11 @@ export function Resumen({
           {conPago && (
             <label className={s.campo}>
               Cómo vas a pagar
-              <select value={forma} onChange={(e) => setForma(e.target.value as PaymentMethod)}>
-                {FORMAS.map((f) => (
-                  <option key={f.id} value={f.id}>
-                    {f.nombre}
-                  </option>
-                ))}
-              </select>
+              <Select
+                value={forma}
+                options={FORMAS.map((x) => ({ value: x.id, label: x.nombre }))}
+                onChange={setForma}
+              />
             </label>
           )}
         </section>

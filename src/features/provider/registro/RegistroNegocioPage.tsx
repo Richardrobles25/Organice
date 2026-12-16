@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Navigate, useNavigate } from 'react-router'
 import { esCuentaProveedor, useAuth } from '@/features/auth'
-import { Alert, Button, PhoneField, TextField } from '@/shared/components'
+import { Alert, Button, PhoneField, TextField, Select } from '@/shared/components'
 import { MEXICO_TIME_ZONES, type MexicoTimeZone } from '@/shared/lib/formato'
 import foto from '@/features/auth/assets/foto-verificar.jpg'
 import { guardarNegocio, leerMiNegocio, type Negocio } from './api'
@@ -279,11 +279,11 @@ export function RegistroNegocioPage() {
             <div className={styles.fila}>
               <label className={styles.selector}>
                 <span>Estado</span>
-                <select value={negocio.estado} onChange={(e) => cambiar('estado', e.target.value)}>
-                  {ESTADOS.map((e) => (
-                    <option key={e.nombre}>{e.nombre}</option>
-                  ))}
-                </select>
+                <Select
+                  value={negocio.estado}
+                  options={ESTADOS.map((x) => ({ value: x.nombre, label: x.nombre }))}
+                  onChange={(v) => cambiar('estado', v)}
+                />
               </label>
               <TextField
                 label="Municipio"
@@ -321,19 +321,14 @@ export function RegistroNegocioPage() {
                     no se mueve al cambiar la ubicación. */}
               <label className={styles.selector}>
                 <span>Zona horaria de tu agenda</span>
-                <select
+                <Select
                   value={negocio.zonaHoraria}
-                  onChange={(e) => {
+                  options={MEXICO_TIME_ZONES.map((x) => ({ value: x.id, label: x.label }))}
+                  onChange={(v: MexicoTimeZone) => {
                     setZonaManual(true)
-                    cambiar('zonaHoraria', e.target.value as MexicoTimeZone)
+                    cambiar('zonaHoraria', v)
                   }}
-                >
-                  {MEXICO_TIME_ZONES.map((z) => (
-                    <option key={z.id} value={z.id}>
-                      {z.label}
-                    </option>
-                  ))}
-                </select>
+                />
               </label>
             </div>
 

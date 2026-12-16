@@ -98,7 +98,8 @@ describe('RF-067 · ¿En qué horarios rentas?', () => {
     const alEditar = await abrir()
     await userEvent.click(screen.getByRole('button', { name: 'Cambiar Noche' }))
     expect(alEditar).toHaveBeenLastCalledWith(true)
-    await userEvent.selectOptions(screen.getByLabelText('Horario'), 'Tarde')
+    await userEvent.click(screen.getByLabelText('Horario'))
+    await userEvent.click(screen.getByRole('option', { name: 'Tarde' }))
     for (const [campo, valor] of [
       ['Entregas el lugar', '15:00'],
       ['Te lo regresan', '02:00'],
@@ -121,12 +122,14 @@ describe('RF-067 · ¿En qué horarios rentas?', () => {
     await userEvent.click(screen.getByRole('button', { name: '+ Agregar horario' }))
     const selector = screen.getByLabelText('Horario')
     // Mañana y Noche ya los usa.
-    expect(
-      within(selector)
-        .getAllByRole('option')
-        .map((o) => o.textContent),
-    ).toEqual(['Elige uno', 'Tarde', 'Día completo', 'Otro'])
-    await userEvent.selectOptions(selector, 'Otro')
+    expect(selector).toHaveTextContent('Elige uno')
+    await userEvent.click(selector)
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
+      'Tarde',
+      'Día completo',
+      'Otro',
+    ])
+    await userEvent.click(screen.getByRole('option', { name: 'Otro' }))
     await userEvent.type(screen.getByLabelText('¿Cómo se llama?'), 'Tornaboda')
     await userEvent.type(screen.getByLabelText('Entregas el lugar'), '02:00')
     await userEvent.type(screen.getByLabelText('Te lo regresan'), '06:00')

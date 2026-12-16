@@ -528,7 +528,6 @@
 }
 
 .campo textarea,
-.campo select,
 .campo input {
   padding: 12px 14px;
   background: var(--color-blanco);
@@ -538,6 +537,11 @@
   font-size: 15px;
   font-weight: 400;
   color: var(--color-tinta);
+}
+
+.campo button[role='combobox'] {
+  border-radius: 12px;
+  font-size: 15px;
 }
 
 .campo textarea {

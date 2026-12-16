@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '@/features/auth'
 import { CargaArchivos, VerDocumento, VisorFotos } from '@/features/media'
-import { TextField } from '@/shared/components'
+import { TextField, Select } from '@/shared/components'
 import { fotoChica } from '@/shared/lib/archivos'
 import { formatDate, formatDayMonth, formatMoney, todayIn } from '@/shared/lib/formato'
 import { Escanear } from '../escaner/Escanear'
@@ -522,15 +522,12 @@ export function SeccionPermisos({
             />
             <label className={e.selector}>
               <span>Estado</span>
-              <select
+              <Select
                 value={s.direccion.estado}
-                onChange={(x) => cambiarDir({ estado: x.target.value })}
-              >
-                <option value="">Elige el estado</option>
-                {ESTADOS.map((x) => (
-                  <option key={x.nombre}>{x.nombre}</option>
-                ))}
-              </select>
+                placeholder="Elige el estado"
+                options={ESTADOS.map((x) => ({ value: x.nombre, label: x.nombre }))}
+                onChange={(estado) => cambiarDir({ estado })}
+              />
             </label>
           </div>
           <div className={a.pieDireccion}>
@@ -923,13 +920,11 @@ function FilaExcepcion({
         {!sinDias && (
           <label className={e.selector}>
             <span>Días</span>
-            <select value={x.dias} onChange={(v) => cambiar({ dias: v.target.value })}>
-              {opcionesDias.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.texto}
-                </option>
-              ))}
-            </select>
+            <Select
+              value={x.dias}
+              options={opcionesDias.map((d) => ({ value: d.id, label: d.texto }))}
+              onChange={(dias) => cambiar({ dias })}
+            />
           </label>
         )}
       </div>
@@ -1003,16 +998,11 @@ export function SeccionPrecios({
         <div className={e.fila}>
           <label className={e.selector}>
             <span>Cobras</span>
-            <select
+            <Select
               value={s.unidad}
-              onChange={(x) => cambiar({ unidad: x.target.value as Unidad })}
-            >
-              {UNIDADES.map((u) => (
-                <option key={u.id} value={u.id}>
-                  {u.texto}
-                </option>
-              ))}
-            </select>
+              options={UNIDADES.map((x) => ({ value: x.id, label: x.texto }))}
+              onChange={(unidad: Unidad) => cambiar({ unidad })}
+            />
           </label>
           {horas && (
             <TextField

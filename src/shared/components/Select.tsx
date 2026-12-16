@@ -88,6 +88,9 @@ export function Select<V extends string | number>({
       const ancho = document.documentElement.clientWidth
       const alto = window.innerHeight
       l.style.minWidth = `${r.width}px`
+      // Del ancho del campo; solo los campos angostos pueden tener una lista más ancha.
+      l.style.maxWidth = r.width >= 240 ? `${r.width}px` : ''
+      l.style.left = `${MARGEN}px`
       const abajo = alto - r.bottom - MARGEN * 2
       const arriba = r.top - MARGEN * 2
       const haciaArriba = abajo < Math.min(l.scrollHeight, ALTO_MAXIMO) && arriba > abajo

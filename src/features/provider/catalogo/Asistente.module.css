@@ -627,7 +627,7 @@
 }
 
 .busqueda input,
-.busqueda select {
+.busqueda button[role='combobox'] {
   height: 48px;
   padding: 0 18px;
   background: var(--color-blanco);
@@ -748,16 +748,6 @@
     font-size: 28px;
     line-height: 34px;
   }
-}
-
-/* Flecha propia a 16 px de la orilla (la del navegador queda pegada al borde). */
-.busqueda select {
-  appearance: none;
-  padding-right: 44px;
-  background: var(--color-blanco)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%236b6d75' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E")
-    no-repeat right 16px center;
-  cursor: pointer;
 }
 
 /* Borrador recuperado del navegador (RF-062). */

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useAuth } from '@/features/auth'
-import { Alert, Button } from '@/shared/components'
+import { Alert, Button, Select } from '@/shared/components'
 import { ContractError, type PaymentMethod } from '@/shared/contracts'
 import { formatDate, formatMoney, todayIn } from '@/shared/lib/formato'
 import {
@@ -195,15 +195,17 @@ function Apartar() {
             <h2 id="para-evento">¿Para qué evento es?</h2>
             <label className={s.campo}>
               Evento
-              <select value={evento} onChange={(e) => setEvento(e.target.value)}>
-                <option value="nuevo">Un evento nuevo</option>
-                {eventos.map((e) => (
-                  <option key={e.id} value={e.id}>
-                    {e.nombre ?? 'Mi evento'}
-                    {e.fecha ? ` · ${formatDate(e.fecha)}` : ''}
-                  </option>
-                ))}
-              </select>
+              <Select
+                value={evento}
+                options={[
+                  { value: 'nuevo', label: 'Un evento nuevo' },
+                  ...eventos.map((e) => ({
+                    value: e.id,
+                    label: (e.nombre ?? 'Mi evento') + (e.fecha ? ` · ${formatDate(e.fecha)}` : ''),
+                  })),
+                ]}
+                onChange={setEvento}
+              />
             </label>
             {evento === 'nuevo' && (
               <label className={s.campo}>
@@ -278,13 +280,11 @@ function Apartar() {
             {conPago && (
               <label className={s.campo}>
                 {pronto ? 'Cómo vas a pagar' : 'Cómo vas a pagar el anticipo'}
-                <select value={forma} onChange={(e) => setForma(e.target.value as PaymentMethod)}>
-                  {FORMAS.map((f) => (
-                    <option key={f.id} value={f.id}>
-                      {f.nombre} · {f.plazo}
-                    </option>
-                  ))}
-                </select>
+                <Select
+                  value={forma}
+                  options={FORMAS.map((f) => ({ value: f.id, label: `${f.nombre} · ${f.plazo}` }))}
+                  onChange={setForma}
+                />
               </label>
             )}
           </section>

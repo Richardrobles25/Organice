@@ -141,7 +141,9 @@ describe('RegistroNegocioPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Catering' }))
     await userEvent.type(screen.getByLabelText('Municipio'), 'Bahía de Banderas')
     await userEvent.type(screen.getByLabelText('WhatsApp del negocio'), '3115550198')
-    expect(screen.getByLabelText('Zona horaria de tu agenda')).toHaveValue('America/Bahia_Banderas')
+    expect(screen.getByLabelText('Zona horaria de tu agenda')).toHaveTextContent(
+      'Bahía de Banderas, Nayarit',
+    )
 
     await userEvent.click(screen.getByRole('button', { name: 'Continuar' }))
     await waitFor(() =>
