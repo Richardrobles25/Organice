@@ -82,7 +82,16 @@ describe('Paso 2 · documentos', () => {
   it('con algo por corregir no deja enviar hasta cambiarlo', async () => {
     abrir((nombre) =>
       nombre === 'mi_negocio'
-        ? { data: [{ ...negocio('2026-12-03T18:12:00Z'), status: 'falta_info' }], error: null }
+        ? {
+            data: [
+              {
+                ...negocio('2026-12-03T18:12:00Z'),
+                status: 'falta_info',
+                review_note: 'INE o pasaporte: Se ve borrosa.',
+              },
+            ],
+            error: null,
+          }
         : {
             data: TIPOS.map((t, i) => ({
               ...doc(t, true),
@@ -92,6 +101,7 @@ describe('Paso 2 · documentos', () => {
           },
     )
     expect(await screen.findByText('2 de 3 listos')).toBeInTheDocument()
+    expect(screen.getByText('Se ve borrosa.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Enviar solicitud' })).toBeDisabled()
     expect(screen.getByText(/cambies lo que está por corregir/)).toBeInTheDocument()
   })
