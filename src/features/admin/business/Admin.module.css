@@ -495,12 +495,11 @@
   }
 }
 
-/* Permisos por revisar: cada negocio en su tarjeta y, dentro, cada servicio. */
+/* Permisos por revisar: una tarjeta por negocio que se abre y se cierra; dentro, cada servicio es
+   una franja y sus permisos, renglones separados por una línea. */
 .grupoNegocio {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  padding: 20px;
+  flex: none; /* con muchos servicios crece la página, no se corta la tarjeta */
+  overflow: hidden;
   background: var(--color-blanco);
   border: 1px solid var(--color-borde);
   border-radius: 20px;
@@ -508,31 +507,141 @@
 
 .grupoNegocio > header {
   display: flex;
-  gap: 12px;
-  align-items: baseline;
+  gap: 16px;
+  align-items: center;
   justify-content: space-between;
+  padding-right: 24px;
+}
+
+.grupoNegocio > header > a {
+  flex: none;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-tinta);
 }
 
 .grupoNegocio h3 {
+  flex: 1;
+  min-width: 0;
   margin: 0;
-  font-size: 18px;
-  font-weight: 600;
 }
 
-.grupoServicio {
+.grupoNegocio h3 button {
   display: flex;
-  flex-direction: column;
-  gap: 10px;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  padding: 20px 24px;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 26px;
+  color: var(--color-tinta);
+  text-align: left;
+  cursor: pointer;
+}
+
+.grupoNegocio h3 button:focus-visible {
+  outline-offset: -4px;
+}
+
+.grupoNegocio h3 svg {
+  flex: none;
+  transition: transform var(--mov-rapido) var(--curva-suave);
+}
+
+.grupoNegocio h3 button[aria-expanded='true'] svg {
+  transform: rotate(90deg);
+}
+
+.grupoNegocio small {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 20px;
+  color: var(--color-secundario);
 }
 
 .grupoServicio h4 {
   margin: 0;
+  padding: 12px 24px;
+  background: var(--color-fondo-claro);
   font-size: 15px;
   font-weight: 600;
+  line-height: 22px;
 }
 
-@media (width < 700px) {
-  .grupoNegocio {
+.grupoServicio ul {
+  padding: 0 24px;
+  margin: 0;
+  list-style: none;
+}
+
+.permisoRenglon {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px 24px;
+  align-items: center;
+  padding: 16px 0;
+}
+
+.permisoRenglon + .permisoRenglon {
+  border-top: 1px solid var(--color-borde);
+}
+
+.permisoRenglon .datos strong {
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.permisoRenglon .acciones {
+  gap: 16px;
+}
+
+.permisoRenglon .acciones > button:not(.enlace) {
+  min-height: 40px;
+  padding: 0 18px;
+  font-size: 14px;
+}
+
+.permisoRenglon .notaPrevia,
+.permisoRenglon .corregir {
+  grid-column: 1 / -1;
+}
+
+@media (width < 1000px) {
+  .grupoNegocio > header {
+    padding-right: 16px;
+  }
+
+  .grupoNegocio h3 button {
     padding: 16px;
+    font-size: 18px;
+  }
+
+  .grupoServicio h4 {
+    padding: 12px 16px;
+  }
+
+  .grupoServicio ul {
+    padding: 0 16px;
+  }
+
+  .permisoRenglon {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* En celular, el enlace va en su renglón y los dos botones, parejos, debajo. */
+@media (width < 600px) {
+  .permisoRenglon > .acciones > .enlace {
+    flex: 1 0 100%;
+    text-align: left;
+  }
+
+  .permisoRenglon > .acciones > button:not(.enlace) {
+    flex: 1;
   }
 }

@@ -5,7 +5,9 @@ export type GrupoNegocio = {
   negocio: string
   nombre: string
   permisos: number
-  servicios: { nombre: string; permisos: PermisoAdmin[] }[]
+  /** Cuándo subió el permiso que lleva más tiempo esperando. */
+  desde: string
+  servicios: { nombre: string; lugar: string | null; permisos: PermisoAdmin[] }[]
 }
 
 const SIN_SERVICIO = 'Sin servicio todavía'
@@ -16,10 +18,17 @@ const SIN_SERVICIO = 'Sin servicio todavía'
  * salón en dos turnos) sale una sola vez, con los nombres de todos.
  */
 export function agruparPermisos(lista: PermisoAdmin[]): GrupoNegocio[] {
-  const negocios = new Map<string, { nombre: string; servicios: Map<string, PermisoAdmin[]> }>()
+  const negocios = new Map<
+    string,
+    { nombre: string; desde: string; servicios: Map<string, PermisoAdmin[]> }
+  >()
   for (const p of lista) {
     const id = p.negocio ?? ''
-    const grupo = negocios.get(id) ?? { nombre: p.nombreNegocio ?? 'Negocio', servicios: new Map() }
+    const grupo = negocios.get(id) ?? {
+      nombre: p.nombreNegocio ?? 'Negocio',
+      desde: p.subido,
+      servicios: new Map(),
+    }
     negocios.set(id, grupo)
     const servicio = p.servicios || SIN_SERVICIO
     grupo.servicios.set(servicio, [...(grupo.servicios.get(servicio) ?? []), p])
@@ -27,9 +36,14 @@ export function agruparPermisos(lista: PermisoAdmin[]): GrupoNegocio[] {
   return [...negocios].map(([negocio, g]) => ({
     negocio,
     nombre: g.nombre,
+    desde: g.desde,
     permisos: [...g.servicios.values()].reduce((n, x) => n + x.length, 0),
     servicios: [...g.servicios]
-      .map(([nombre, permisos]) => ({ nombre, permisos }))
+      .map(([nombre, permisos]) => ({
+        nombre,
+        lugar: permisos.find((p) => p.lugar)?.lugar ?? null,
+        permisos,
+      }))
       .sort(
         (a, b) =>
           Number(a.nombre === SIN_SERVICIO) - Number(b.nombre === SIN_SERVICIO) ||

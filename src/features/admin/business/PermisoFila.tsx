@@ -17,10 +17,13 @@ const ESTADO_PERMISO: Record<PermisoAdmin['status'], string> = {
 
 export function PermisoFila({
   p,
+  enLista = false,
   alCambiar,
   alAviso,
 }: {
   p: PermisoAdmin
+  /** En "Permisos por revisar": un renglón sin caja; el lugar y el estado ya los dice la lista. */
+  enLista?: boolean
   alCambiar: () => void
   alAviso: (tipo: 'success' | 'error', texto: string) => void
 }) {
@@ -50,22 +53,26 @@ export function PermisoFila({
   }
 
   return (
-    <li className={s.permiso}>
+    <li className={enLista ? s.permisoRenglon : s.permiso}>
       <div className={s.permisoCabeza}>
         <div className={s.datos}>
           <strong>{p.requisito}</strong>
           <span>
-            {[p.obligatorio ? 'Obligatorio' : 'Opcional', p.emisor, p.lugar]
+            {[p.obligatorio ? 'Obligatorio' : 'Opcional', p.emisor, !enLista && p.lugar]
               .filter(Boolean)
               .join(' · ')}
           </span>
-          <span>
-            {p.archivo ?? 'Documento'} · subido el {formatDate(p.subido)}
-          </span>
+          {!enLista && (
+            <span>
+              {p.archivo ?? 'Documento'} · subido el {formatDate(p.subido)}
+            </span>
+          )}
         </div>
-        <span className={s.estado} data-estado={p.status}>
-          {ESTADO_PERMISO[p.status]}
-        </span>
+        {!enLista && (
+          <span className={s.estado} data-estado={p.status}>
+            {ESTADO_PERMISO[p.status]}
+          </span>
+        )}
       </div>
       {p.nota && p.status === 'correcciones' && <p className={s.notaPrevia}>Nota: {p.nota}</p>}
       <div className={s.acciones}>
