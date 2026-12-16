@@ -115,3 +115,16 @@ export async function cancelarSolicitud(client: SupabaseClient, negocio: string)
   if (error) throw error
   void limpiarRostros(client)
 }
+
+/** Una nota por documento, en un solo texto: "INE o pasaporte: se ve borrosa", un renglón cada una. */
+export const juntarNotas = (notas: { titulo: string; nota: string }[]) =>
+  notas.map((x) => `${x.titulo}: ${x.nota.replace(/\s+/g, ' ').trim()}`).join('\n')
+
+/** Lo que el equipo pidió corregir de un documento, si lo escribió aparte. */
+export function notaDe(nota: string | null | undefined, titulo: string): string | undefined {
+  const inicio = `${titulo}: `
+  return nota
+    ?.split('\n')
+    .find((r) => r.startsWith(inicio))
+    ?.slice(inicio.length)
+}

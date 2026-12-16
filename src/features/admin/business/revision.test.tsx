@@ -152,22 +152,30 @@ describe('Administración · revisión', () => {
     })
   })
 
-  it('con algo por corregir no se aprueba: pide la nota y manda los documentos marcados', async () => {
+  it('cada documento por corregir lleva su nota y se mandan juntas', async () => {
     const rpc = abrir('/admin/solicitudes?negocio=n1')
     await screen.findByRole('heading', { name: 'INE o pasaporte' })
+    expect(screen.queryByLabelText('¿Qué tiene que corregir?')).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: 'Por corregir' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Está bien' }))
+    // Se queda en el documento, con su cuadro a la vista y el botón todavía apagado.
+    await userEvent.type(screen.getByLabelText('¿Qué tiene que corregir?'), 'Se ve borrosa.')
+    expect(screen.getByRole('button', { name: 'Pedir correcciones' })).toBeDisabled()
+
+    await userEvent.click(screen.getByRole('button', { name: /^Ver Constancia/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Por corregir' }))
     expect(screen.getByRole('radio', { name: /^Aprobar/ })).toBeDisabled()
+    expect(screen.getByText(/Falta escribir qué tiene que corregir/)).toBeInTheDocument()
     const enviar = screen.getByRole('button', { name: 'Pedir correcciones' })
     expect(enviar).toBeDisabled()
-    await userEvent.type(screen.getByLabelText('¿Qué tiene que corregir?'), 'La INE se ve borrosa.')
+    await userEvent.type(screen.getByLabelText('¿Qué tiene que corregir?'), 'Falta una hoja.')
     await userEvent.click(enviar)
     await waitFor(() =>
       expect(rpc).toHaveBeenCalledWith('admin_revisar_negocio', {
         p_negocio: 'n1',
         p_decision: 'falta_info',
-        p_nota: 'La INE se ve borrosa.',
-        p_documentos: { d1: 'rechazado', d2: 'aprobado' },
+        p_nota:
+          'INE o pasaporte: Se ve borrosa.\nConstancia de situación fiscal (RFC): Falta una hoja.',
+        p_documentos: { d1: 'rechazado', d2: 'rechazado' },
       }),
     )
   })

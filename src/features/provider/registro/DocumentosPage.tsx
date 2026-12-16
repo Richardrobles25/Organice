@@ -12,6 +12,7 @@ import {
   enviarSolicitud,
   guardarDocumento,
   leerDocumentos,
+  notaDe,
   quitarDocumento,
   tamanoLegible,
   type Documento,
@@ -166,6 +167,13 @@ export function DocumentosPage() {
                       {rechazado ? 'Por corregir' : doc.ruta ? 'Listo' : 'Falta'}
                     </span>
                   </div>
+
+                  {rechazado && notaDe(negocio.nota, info.titulo) && (
+                    <div className={d.notaRevision}>
+                      <strong>Qué corregir</strong>
+                      <span>{notaDe(negocio.nota, info.titulo)}</span>
+                    </div>
+                  )}
 
                   {doc.tipo === 'video_rostro' && (
                     <div className={d.archivo}>

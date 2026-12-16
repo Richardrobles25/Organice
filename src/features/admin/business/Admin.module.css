@@ -300,6 +300,7 @@
 }
 
 .notaPrevia {
+  white-space: pre-line;
   padding: 10px 14px;
   background: var(--color-beige);
   border-radius: 12px;

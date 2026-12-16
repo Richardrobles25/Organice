@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router'
 import { useAuth } from '@/features/auth'
 import { VerDocumento, VistaDocumento } from '@/features/media'
 import { nombreCategoria } from '@/features/provider/catalogo/servicio'
-import { DOCUMENTOS } from '@/features/provider/registro/documentos'
+import { DOCUMENTOS, juntarNotas } from '@/features/provider/registro/documentos'
 import { limpiarRostros } from '@/features/provider/rostro/api'
 import { Button } from '@/shared/components'
 import { formatDate } from '@/shared/lib/formato'
@@ -54,6 +54,16 @@ const QUE_REVISAR: Record<string, string[]> = {
   poder_representante: ['Es notarial', 'Nombra a la persona de la identificación'],
 }
 
+const EJEMPLO: Record<string, string> = {
+  identificacion: 'Ej. La INE se ve borrosa; súbela otra vez por los dos lados.',
+  video_rostro: 'Ej. Está muy oscuro; grábalo de nuevo con más luz.',
+  comprobante_domicilio: 'Ej. Tiene más de 3 meses; sube uno reciente.',
+  constancia_fiscal: 'Ej. Falta la hoja con el código QR; súbela completa.',
+}
+
+/** Letras que pide la base en una nota. */
+const MINIMO = 5
+
 export function SolicitudesPage() {
   const [version, setVersion] = useState(0)
   return (
@@ -76,6 +86,8 @@ function Solicitudes({ alCambiar }: { alCambiar: () => void }) {
   const [documento, setDocumento] = useState<string>()
   // Se conservan al cambiar de solicitud, para retomarla donde iba.
   const [marcas, setMarcas] = useState<Record<string, Marca>>({})
+  /** Qué corregir de cada documento, mientras se revisa. */
+  const [notas, setNotas] = useState<Record<string, string>>({})
   const [aviso, setAviso] = useState<Aviso>()
   // En celular se ve una parte a la vez: la cola o el documento.
   const [viendo, setViendo] = useState(false)
@@ -170,8 +182,8 @@ function Solicitudes({ alCambiar }: { alCambiar: () => void }) {
   function marcar(n: NegocioRevision, d: DocumentoAdmin, marca: Marca) {
     const nuevas = { ...marcas, [d.id]: marca }
     setMarcas(nuevas)
-    // Cambiar una marca que ya tenía no mueve de documento.
-    if (marcas[d.id]) return
+    // Por corregir se queda aquí para escribir la nota; cambiar una marca que ya tenía tampoco mueve.
+    if (marca === 'rechazado' || marcas[d.id]) return
     // Pasa al siguiente sin marcar; si ya no hay, se queda para decidir.
     const i = n.documentos.indexOf(d)
     const sigue = [...n.documentos.slice(i + 1), ...n.documentos.slice(0, i)].find(
@@ -198,11 +210,10 @@ function Solicitudes({ alCambiar }: { alCambiar: () => void }) {
     }
     void limpiarRostros(client)
     // Si el proveedor corrige, sus documentos se vuelven a marcar desde cero.
-    setMarcas((m) =>
-      Object.fromEntries(
-        Object.entries(m).filter(([id]) => !n.documentos.some((d) => d.id === id)),
-      ),
-    )
+    const sinEste = <T,>(m: Record<string, T>) =>
+      Object.fromEntries(Object.entries(m).filter(([id]) => !n.documentos.some((d) => d.id === id)))
+    setMarcas(sinEste)
+    setNotas(sinEste)
     const otra = visibles[visibles.findIndex((x) => x.id === n.id) + 1] ?? visibles[0]
     if (otra && otra.id !== n.id) void abrir(otra.id)
     else cerrar()
@@ -419,6 +430,18 @@ function Solicitudes({ alCambiar }: { alCambiar: () => void }) {
                     </button>
                   ))}
                 </div>
+                {marcas[d.id] === 'rechazado' && (
+                  <label className={a.campoNota}>
+                    <span>¿Qué tiene que corregir?</span>
+                    <textarea
+                      rows={3}
+                      maxLength={300}
+                      value={notas[d.id] ?? ''}
+                      placeholder={EJEMPLO[d.tipo] ?? 'Ej. Se ve borroso; súbelo otra vez.'}
+                      onChange={(ev) => setNotas((x) => ({ ...x, [d.id]: ev.target.value }))}
+                    />
+                  </label>
+                )}
               </section>
             )}
             <DecisionSolicitud
@@ -430,7 +453,7 @@ function Solicitudes({ alCambiar }: { alCambiar: () => void }) {
               alVer={setDocumento}
               porCorregir={negocio.documentos
                 .filter((x) => marcas[x.id] === 'rechazado')
-                .map(titulo)}
+                .map((x) => ({ id: x.id, titulo: titulo(x), nota: (notas[x.id] ?? '').trim() }))}
               alDecidir={(decision, nota) => decidir(negocio, decision, nota)}
             />
             {aviso && <AvisoDecision aviso={aviso} />}
@@ -516,7 +539,7 @@ function DecisionSolicitud({
   n: NegocioRevision
   /** Documentos sin marcar. */
   faltan: { id: string; titulo: string }[]
-  porCorregir: string[]
+  porCorregir: { id: string; titulo: string; nota: string }[]
   alVer: (documento: string) => void
   alDecidir: (decision: Decision, nota: string) => Promise<void>
 }) {
@@ -526,6 +549,7 @@ function DecisionSolicitud({
   const faltan = sinMarcar.length
   const puedeAprobar = !faltan && !porCorregir.length && n.documentos.length > 0
   // Lo que toca según las marcas, mientras no se elija otra cosa.
+  const sinNota = porCorregir.filter((x) => x.nota.length < MINIMO)
   const propuesta: Decision = puedeAprobar ? 'aprobado' : 'falta_info'
   const decision = elegida === 'aprobado' && !puedeAprobar ? propuesta : (elegida ?? propuesta)
 
@@ -535,8 +559,7 @@ function DecisionSolicitud({
         <h3>Decisión</h3>
         {porCorregir.length > 0 && (
           <p className={s.sinMandar} role="status">
-            Todavía no se le avisa al proveedor. Termina de marcar, escribe la nota y pica “Pedir
-            correcciones”.
+            Todavía no se le avisa al proveedor. Marca lo que falta y pica “Pedir correcciones”.
           </p>
         )}
         <p>
@@ -553,11 +576,19 @@ function DecisionSolicitud({
             </li>
           ))}
         </ul>
+        {porCorregir.length > 0 && (
+          <Button className={s.enviar} disabled>
+            Pedir correcciones
+          </Button>
+        )}
         <button type="button" className={s.saltar} onClick={() => setElegida('rechazado')}>
           Rechazar sin terminar
         </button>
       </div>
     )
+
+  // Con documentos por corregir, cada uno lleva su nota arriba; si no, una para toda la solicitud.
+  const porDocumento = decision === 'falta_info' && porCorregir.length > 0
 
   const opciones: { id: Decision; texto: string; ayuda: string; no?: boolean }[] = [
     {
@@ -575,7 +606,7 @@ function DecisionSolicitud({
     {
       id: 'falta_info',
       texto: 'Pedir correcciones',
-      ayuda: porCorregir.join(', ') || 'Con nota; el proveedor la ve',
+      ayuda: porCorregir.map((x) => x.titulo).join(', ') || 'Con nota; el proveedor la ve',
       no: !!faltan,
     },
     { id: 'rechazado', texto: 'Rechazar', ayuda: 'Con motivo; el proveedor lo ve' },
@@ -586,9 +617,10 @@ function DecisionSolicitud({
       onSubmit={(ev) => {
         ev.preventDefault()
         setEnviando(true)
-        void alDecidir(decision, decision === 'aprobado' ? '' : nota).finally(() =>
-          setEnviando(false),
-        )
+        void alDecidir(
+          decision,
+          decision === 'aprobado' ? '' : porDocumento ? juntarNotas(porCorregir) : nota,
+        ).finally(() => setEnviando(false))
       }}
     >
       <fieldset disabled={enviando}>
@@ -609,7 +641,23 @@ function DecisionSolicitud({
           </label>
         ))}
       </fieldset>
-      {decision !== 'aprobado' && (
+      {porDocumento && sinNota.length > 0 && (
+        <div className={s.pendiente}>
+          <p className={s.sinMandar} role="status">
+            Falta escribir qué tiene que corregir en:
+          </p>
+          <ul>
+            {sinNota.map((x) => (
+              <li key={x.id}>
+                <button type="button" className={s.saltar} onClick={() => alVer(x.id)}>
+                  {x.titulo}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {decision !== 'aprobado' && !porDocumento && (
         <label className={a.campoNota}>
           <span>
             {decision === 'rechazado' ? '¿Por qué se rechaza?' : '¿Qué tiene que corregir?'}
@@ -631,7 +679,9 @@ function DecisionSolicitud({
         type="submit"
         className={s.enviar}
         loading={enviando}
-        disabled={decision !== 'aprobado' && nota.trim().length < 5}
+        disabled={
+          porDocumento ? sinNota.length > 0 : decision !== 'aprobado' && nota.trim().length < MINIMO
+        }
       >
         {decision === 'aprobado'
           ? 'Aprobar negocio'
