@@ -150,6 +150,13 @@ erDiagram
   services ||--o{ service_resources : ""
   resources ||--o{ service_resources : ""
   providers ||--o{ shifts : ""
+  providers ||--o{ calendar_blocks : ""
+  providers ||--o{ provider_open_dates : ""
+  providers ||--o{ yearly_closures : ""
+  services ||--o{ date_waits : ""
+  profiles ||--o{ date_waits : ""
+  calendar_blocks ||--o{ resource_slots : ""
+  calendar_blocks ||--o{ availability : ""
   resources ||--o{ availability : ""
   shifts ||--o{ availability : ""
   resources ||--o{ resource_slots : ""
@@ -163,8 +170,12 @@ erDiagram
 | `resources` | B | Lo que se puede ocupar: un salón, un jardín, un equipo de catering. Si un proveedor puede atender 2 eventos a la vez, tiene 2 recursos. | provider_id, name, active | 64, 68 |
 | `service_resources` | B | Qué recursos sirven para cada servicio. | service_id, resource_id | 62, 64 |
 | `shifts` | B | Turnos que define cada proveedor, para todo su negocio. `name` es Mañana, Tarde, Noche, Día completo u otro que él escribe; si `end_time` no es mayor que `start_time`, termina al día siguiente. Al aprobarse el negocio nace con dos: Mañana (10:00-15:00) y Noche (18:00-01:00). | provider_id, name, start_time, end_time | 21, 67 |
-| `availability` | B | Bloqueos recurrentes y cierres (p. ej. cerrado los lunes). | resource_id, weekday, shift_id, from_date, to_date | 64 |
-| `resource_slots` | Compartida | Cada rango de tiempo ocupado. Solo se escribe por funciones (RPC). | resource_id, during (tstzrange)<br>kind (reserva, apartado_temporal, bloqueo, externo)<br>booking_id, expires_at | 13, 21, 31, 32, 64, 68, 70 |
+| `availability` | B | Bloqueos recurrentes y cierres (p. ej. cerrado los lunes). | resource_id, weekday, shift_id, from_date, to_date, block_id | 64 |
+| `resource_slots` | Compartida | Cada rango de tiempo ocupado. Solo se escribe por funciones (RPC). | resource_id, during (tstzrange)<br>kind (reserva, apartado_temporal, bloqueo, externo)<br>booking_id, block_id, expires_at | 13, 21, 31, 32, 64, 68, 70 |
+| `calendar_blocks` | B | Lo que el proveedor bloquea: una fila por fecha o por día de la semana. Lo guardado junto comparte `group_id`. El motivo es privado; se usa solo con funciones (RPC). | provider_id, group_id, service_id, kind (cerrado, vendido_fuera), reason, day, weekday, from_date, to_date, shift_id, yearly | 64 |
+| `provider_open_dates` | B | Fechas sueltas que el proveedor abre más allá de `providers.booking_window_months` (meses de anticipación, 12 de inicio). Se usa solo con funciones (RPC). | provider_id, day | 64 |
+| `date_waits` | B | Clientes que esperan una fecha que el proveedor no abre ("Avísame cuando abra"). Se borra al avisar o cuando la fecha pasa. | user_id, service_id, day | 64 |
+| `yearly_closures` | B | Días que un negocio no trabaja cada año: un festivo (`holiday`) o uno propio (`month`, `day`). Crea `calendar_blocks` con `yearly` para los próximos 5 años; una tarea diaria agrega los que siguen. | provider_id, holiday, name, month, day, to_year (vacío = siempre), filled_until | 64 |
 | `calendar_connections` | B | Google Calendar e iCal. Los tokens van cifrados. | provider_id, type, tokens_enc, ical_url, sync_minutes, last_sync_at | 65, 66 |
 | `external_events` | B | Eventos importados; si chocan con una reserva se marcan y se avisa. | connection_id, external_id, during, conflict | 65, 66 |
 

@@ -1,0 +1,114 @@
+// RF-064 · Funciones de la base del calendario (20261217000001_calendario_proveedor.sql).
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { aError } from '@/features/bookings/api'
+import type { Agenda, Bloqueo, FechaAnual, Ventana } from './agenda'
+
+async function rpc<T>(client: SupabaseClient, nombre: string, args: Record<string, unknown>) {
+  const { data, error } = await client.rpc(nombre, args)
+  if (error) throw aError(error)
+  return data as T
+}
+
+export async function leerAgenda(
+  client: SupabaseClient,
+  negocio: string,
+  desde: string,
+  hasta: string,
+  servicio: string | null,
+): Promise<Agenda> {
+  const [a, ventana, anuales] = await Promise.all([
+    rpc<Omit<Agenda, 'ventana' | 'anuales'>>(client, 'calendario_proveedor', {
+      p_provider: negocio,
+      p_from: desde,
+      p_to: hasta,
+      p_service: servicio,
+    }),
+    rpc<Ventana>(client, 'booking_window', { p_provider: negocio }),
+    rpc<FechaAnual[]>(client, 'list_yearly_closures', { p_provider: negocio }),
+  ])
+  return {
+    ...a,
+    ventana,
+    anuales,
+    reservas: a.reservas.map((r) => ({
+      ...r,
+      anticipo: Number(r.anticipo),
+      pagado: Number(r.pagado),
+    })),
+  }
+}
+
+export type DatosBloqueo = {
+  fechas: string[]
+  turno: string | null
+  servicio: string | null
+  tipo: Bloqueo['tipo']
+  motivo: string
+}
+export type ResultadoBloqueo = {
+  blocked: { blockId: string; date: string }[]
+  /** Ya tienen una reserva: no se tocaron. */
+  conflicts: string[]
+  /** Ya estaban bloqueadas. */
+  already: string[]
+}
+
+export const bloquearFechas = (client: SupabaseClient, negocio: string, d: DatosBloqueo) =>
+  rpc<ResultadoBloqueo>(client, 'block_dates', {
+    p_provider: negocio,
+    p_dates: d.fechas,
+    p_shift: d.turno,
+    p_service: d.servicio,
+    p_kind: d.tipo,
+    p_reason: d.motivo.trim() || null,
+  })
+
+export type DatosSemanal = {
+  dias: number[]
+  turno: string | null
+  servicio: string | null
+  hasta: string | null
+  motivo: string
+}
+/** `groupId` null si ya existía. `conflicts`: reservas que ya había en esos días (se conservan). */
+export const cerrarCadaSemana = (client: SupabaseClient, negocio: string, d: DatosSemanal) =>
+  rpc<{ groupId: string | null; conflicts: string[] }>(client, 'block_weekly', {
+    p_provider: negocio,
+    p_weekdays: d.dias,
+    p_shift: d.turno,
+    p_service: d.servicio,
+    p_from: null,
+    p_to: d.hasta,
+    p_reason: d.motivo.trim() || null,
+  })
+
+/** Con `todas`, quita también lo que se bloqueó junto. Devuelve cuántos quitó. */
+export const quitarBloqueo = (client: SupabaseClient, id: string, todas: boolean) =>
+  rpc<number>(client, 'unblock_dates', { p_block: id, p_group: todas })
+
+// ------------------------------------------------------------ Hasta cuándo recibe reservas
+export const cambiarAnticipacion = (client: SupabaseClient, negocio: string, meses: number) =>
+  rpc<Ventana>(client, 'set_booking_window', { p_provider: negocio, p_months: meses })
+
+/** Abre fechas más allá del límite o las vuelve a cerrar. */
+export const abrirFechas = (
+  client: SupabaseClient,
+  negocio: string,
+  fechas: string[],
+  abrir: boolean,
+) => rpc<Ventana>(client, 'open_dates', { p_provider: negocio, p_dates: fechas, p_open: abrir })
+
+// ------------------------------------------------------------ Fechas de cada año
+/** Guarda la lista completa: lo que no venga se quita. */
+export const guardarAnuales = (client: SupabaseClient, negocio: string, fechas: FechaAnual[]) =>
+  rpc<{ guardadas: number; conflicts: string[] }>(client, 'save_yearly_closures', {
+    p_provider: negocio,
+    p_items: fechas.map(({ id, clave, nombre, mes, dia, hasta }) => ({
+      id,
+      clave,
+      nombre,
+      mes,
+      dia,
+      hasta,
+    })),
+  })

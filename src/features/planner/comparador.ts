@@ -8,7 +8,13 @@ import type { Elegido } from './armador'
 /** Figma: el negocio que se está viendo y hasta 3 más. */
 export const MAXIMO = 4
 
-export type Turno = { id: string; nombre: string; libre: boolean; total: number | null }
+export type Turno = {
+  id: string
+  nombre: string
+  libre: boolean
+  sinAbrir?: boolean
+  total: number | null
+}
 
 export type Columna = {
   id: string
@@ -54,6 +60,8 @@ function estado(c: Columna): Celda {
   if (c.puesto?.booking_id) return { texto: 'Ya lo apartaste', tipo: 'libre' }
   if (!c.turnos) return NADA
   const libres = c.turnos.filter((t) => t.libre).map((t) => t.nombre.toLowerCase())
+  if (!libres.length && c.turnos.some((t) => t.sinAbrir))
+    return { texto: 'Todavía no abre esa fecha', tipo: 'ocupado' }
   if (!libres.length) return { texto: 'No está libre', tipo: 'ocupado' }
   return {
     texto: `Libre: ${libres.length > 1 ? `${libres.slice(0, -1).join(', ')} y ${libres.at(-1)}` : libres[0]}`,

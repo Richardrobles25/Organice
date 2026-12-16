@@ -3,7 +3,8 @@ import { useAuth } from '@/features/auth'
 import { Alert, Calendar, toIsoDay } from '@/shared/components'
 import { formatDayMonth, todayIn } from '@/shared/lib/formato'
 import { calendario, type TurnoDia } from './api'
-import { estadoPorDia } from './estados'
+import { Avisame } from './Avisame'
+import { avisoSinAbrir, diaSinAbrir, estadoPorDia } from './estados'
 import s from './ficha.module.css'
 
 type Props = {
@@ -12,6 +13,8 @@ type Props = {
   turno: string
   onFecha: (fecha: string) => void
   onTurno: (turno: TurnoDia) => void
+  /** Dice si el día elegido todavía no abre. */
+  onSinAbrir: (sinAbrir: boolean) => void
 }
 
 const hora = (t: string) => t.slice(0, 5)
@@ -21,7 +24,7 @@ const mesDe = (dia: string) => {
 }
 
 /** RF-021 · Calendario del servicio y los turnos del día elegido. */
-export function Disponibilidad({ servicio, fecha, turno, onFecha, onTurno }: Props) {
+export function Disponibilidad({ servicio, fecha, turno, onFecha, onTurno, onSinAbrir }: Props) {
   const { client } = useAuth()
   const [mes, setMes] = useState(() => mesDe(fecha || todayIn()))
   const [carga, setCarga] = useState<{ clave: string; turnos?: TurnoDia[] }>()
@@ -46,6 +49,13 @@ export function Disponibilidad({ servicio, fecha, turno, onFecha, onTurno }: Pro
   const actual = carga?.clave === clave ? carga : undefined
   const delDia = actual?.turnos?.filter((t) => t.day === fecha) ?? []
   const esteMes = mesDe(todayIn())
+  // Solo se sabe del día elegido mientras su mes está a la vista.
+  const cerrado = diaSinAbrir(delDia, fecha)
+  const sinAbrir = avisoSinAbrir(actual?.turnos ?? [])
+  const visto = delDia.length > 0
+  useEffect(() => {
+    if (visto) onSinAbrir(cerrado)
+  }, [visto, cerrado, onSinAbrir])
 
   return (
     <>
@@ -61,6 +71,7 @@ export function Disponibilidad({ servicio, fecha, turno, onFecha, onTurno }: Pro
           days={estadoPorDia(actual?.turnos ?? [])}
           selected={fecha ? { from: fecha, to: fecha } : undefined}
           onSelect={onFecha}
+          selectUnopened
           onMonthChange={(anio, m) => {
             // No se retrocede a meses que ya pasaron.
             if (anio * 12 + m >= esteMes.anio * 12 + esteMes.mes) setMes({ anio, mes: m })
@@ -72,9 +83,19 @@ export function Disponibilidad({ servicio, fecha, turno, onFecha, onTurno }: Pro
           days={estadoPorDia(actual?.turnos ?? [])}
           selected={fecha ? { from: fecha, to: fecha } : undefined}
           onSelect={onFecha}
+          selectUnopened
         />
       </div>
-      {fecha && delDia.length > 0 && (
+      {cerrado ? (
+        <Avisame servicio={servicio} dia={fecha} />
+      ) : (
+        sinAbrir && (
+          <p key={sinAbrir} className={s.sinAbrir} role="status">
+            {sinAbrir} Toca una y te avisamos cuando la abra.
+          </p>
+        )
+      )}
+      {fecha && visto && !cerrado && (
         <fieldset className={s.turnos}>
           <legend>Turnos del {formatDayMonth(fecha)}</legend>
           {delDia.map((t) => (

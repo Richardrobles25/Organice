@@ -150,6 +150,7 @@ async function columnaSuelta(
     id: t.shift_id,
     nombre: t.shift_name,
     libre: t.state === 'libre',
+    sinAbrir: t.state === 'sin_abrir',
     total: cuentas.get(t.shift_id)?.totalPorDia ?? null,
   }))
   // El más barato de los que se leyeron.

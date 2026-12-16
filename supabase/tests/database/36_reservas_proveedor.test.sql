@@ -3,6 +3,8 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(37);
+-- Aquí se usan fechas lejanas: se quita el límite de anticipación (se prueba en 41_anticipacion).
+create or replace function private.fecha_abierta(p_provider uuid, p_day date) returns boolean language sql as 'select true';
 
 create function pg_temp.cuenta(n int) returns uuid language sql as $$
   insert into auth.users (instance_id, id, aud, role, email, email_confirmed_at, created_at, updated_at)

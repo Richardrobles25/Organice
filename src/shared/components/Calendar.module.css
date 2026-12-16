@@ -132,6 +132,16 @@
   background: var(--color-no-disponible);
 }
 
+/* El proveedor aún no recibe reservas para esa fecha: no está ocupada. */
+.day[data-status='unopened']:not([data-selected]) {
+  color: var(--color-atenuado);
+}
+
+.day[data-status='unopened'] .dot,
+.dot[data-status='unopened'] {
+  border: 1.5px solid var(--color-no-disponible);
+}
+
 .day[data-selected='end'][data-status='available'] .dot {
   background: var(--color-blanco);
 }

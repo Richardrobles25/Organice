@@ -130,7 +130,7 @@ export type TurnoDia = {
   shift_name: string
   start_time: string
   end_time: string
-  state: 'libre' | 'ocupado' | 'cerrado' | 'pasado'
+  state: 'libre' | 'ocupado' | 'cerrado' | 'pasado' | 'sin_abrir'
 }
 
 export async function calendario(
@@ -146,4 +146,32 @@ export async function calendario(
   })
   if (error) throw error
   return (data ?? []) as TurnoDia[]
+}
+
+// ------------------------------------------------------------ RF-064 · "Avísame cuando abra"
+/** Fechas sin abrir de este servicio que espera quien tiene la sesión. */
+export async function misEsperas(client: SupabaseClient, servicio: string): Promise<string[]> {
+  const { data, error } = await client.from('date_waits').select('day').eq('service_id', servicio)
+  if (error) throw error
+  return (data ?? []).map((x) => x.day as string)
+}
+
+/** Pide o quita el aviso. Devuelve si quedó esperando. */
+export async function esperarFecha(
+  client: SupabaseClient,
+  servicio: string,
+  dia: string,
+  esperar: boolean,
+): Promise<boolean> {
+  const { data, error } = await client.rpc('wait_date', {
+    p_service: servicio,
+    p_day: dia,
+    p_wait: esperar,
+  })
+  // Los errores con código OR… ya vienen escritos para leerse.
+  if (error)
+    throw new Error(
+      error.code?.startsWith('OR') ? error.message : 'Revisa tu internet e inténtalo de nuevo.',
+    )
+  return data as boolean
 }

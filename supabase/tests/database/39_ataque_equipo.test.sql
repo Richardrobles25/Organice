@@ -3,6 +3,8 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(48);
+-- Aquí se usan fechas lejanas: se quita el límite de anticipación (se prueba en 41_anticipacion).
+create or replace function private.fecha_abierta(p_provider uuid, p_day date) returns boolean language sql as 'select true';
 
 create function pg_temp.como(quien uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', quien, 'role', 'authenticated')::text, true)

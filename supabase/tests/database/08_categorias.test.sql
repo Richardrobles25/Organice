@@ -2,6 +2,8 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(8);
+-- Aquí se usan fechas lejanas: se quita el límite de anticipación (se prueba en 41_anticipacion).
+create or replace function private.fecha_abierta(p_provider uuid, p_day date) returns boolean language sql as 'select true';
 
 -- Una categoría propia de la prueba para controlar el precio y el contador sin depender del seed.
 insert into auth.users (instance_id, id, aud, role, email, created_at, updated_at)
