@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createMemoryRouter, RouterProvider } from 'react-router'
@@ -115,11 +115,14 @@ describe('RF-020 · ficha', () => {
     expect(screen.getByText('$9,800')).toBeInTheDocument()
     // Lo que todavía no es real va marcado.
     expect(screen.getByRole('heading', { name: 'Reseñas Ejemplo' })).toBeInTheDocument()
-    expect(rpc).toHaveBeenCalledWith('service_calendar', {
-      p_service: 's1',
-      p_from: '2031-03-01',
-      p_to: '2031-04-30',
-    })
+    // El calendario se pide un instante después de pintar la ficha.
+    await waitFor(() =>
+      expect(rpc).toHaveBeenCalledWith('service_calendar', {
+        p_service: 's1',
+        p_from: '2031-03-01',
+        p_to: '2031-04-30',
+      }),
+    )
 
     expect(await screen.findByRole('button', { name: /Matutino.*Apartado/ })).toBeDisabled()
     await userEvent.click(screen.getByRole('button', { name: /Vespertino.*Libre/ }))

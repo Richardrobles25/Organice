@@ -167,3 +167,118 @@ export async function apartarTodo(client: SupabaseClient, evento: string, forma?
   if (error) throw aError(error)
   return data as CreatedBookings
 }
+
+// ------------------------------------------------------------ RF-028 · Checklist
+export type Tarea = {
+  id: string
+  title: string
+  essential: boolean
+  category: string | null
+  due_date: string | null
+  done_at: string | null
+  /** 'reserva' si la palomeó una reserva (no se desmarca a mano). */
+  done_by: 'persona' | 'reserva' | null
+  source: 'plantilla' | 'propia'
+  /** Con qué se cumplió, como "Salón Las Jacarandas · confirmado". */
+  detail: string | null
+}
+
+export type EventoChecklist = {
+  id: string
+  nombre: string | null
+  tipo: string | null
+  fecha: string | null
+  zona: string
+  avisos: boolean
+}
+
+export async function leerEventoChecklist(
+  client: SupabaseClient,
+  id: string,
+): Promise<EventoChecklist | null> {
+  const { data, error } = await client
+    .from('events')
+    .select('id, name, type, date, time_zone, task_reminders')
+    .eq('id', id)
+    .maybeSingle()
+  if (error) throw aError(error)
+  if (!data) return null
+  const f = data as {
+    id: string
+    name: string | null
+    type: string | null
+    date: string | null
+    time_zone: string
+    task_reminders: boolean
+  }
+  return {
+    id: f.id,
+    nombre: f.name,
+    tipo: f.type,
+    fecha: f.date,
+    zona: f.time_zone,
+    avisos: f.task_reminders,
+  }
+}
+
+export async function leerChecklist(client: SupabaseClient, evento: string): Promise<Tarea[]> {
+  const { data, error } = await client.rpc('checklist', { p_event: evento })
+  if (error) throw aError(error)
+  return (data ?? []) as Tarea[]
+}
+
+export async function usarPlantilla(client: SupabaseClient, evento: string, tipo: string) {
+  const { error } = await client.rpc('usar_plantilla', { p_event: evento, p_type: tipo })
+  if (error) throw aError(error)
+}
+
+export async function marcar(client: SupabaseClient, tarea: string, lista: boolean) {
+  const { error } = await client
+    .from('event_tasks')
+    .update({ done_at: lista ? new Date().toISOString() : null })
+    .eq('id', tarea)
+  if (error) throw aError(error)
+}
+
+export async function nuevaTarea(
+  client: SupabaseClient,
+  evento: string,
+  datos: { titulo: string; esencial: boolean; fecha: string | null },
+) {
+  const { error } = await client.from('event_tasks').insert({
+    event_id: evento,
+    title: datos.titulo,
+    essential: datos.esencial,
+    due_date: datos.fecha,
+  })
+  if (error) throw aError(error)
+}
+
+export async function quitarTarea(client: SupabaseClient, tarea: string) {
+  const { error } = await client.from('event_tasks').delete().eq('id', tarea)
+  if (error) throw aError(error)
+}
+
+export async function cambiarAvisos(client: SupabaseClient, evento: string, avisos: boolean) {
+  const { error } = await client.from('events').update({ task_reminders: avisos }).eq('id', evento)
+  if (error) throw aError(error)
+}
+
+export type TareaPlantilla = { titulo: string; esencial: boolean }
+
+/** Las tareas que trae una plantilla, para enseñarlas antes de usarla. */
+export async function leerPlantilla(
+  client: SupabaseClient,
+  tipo: string,
+): Promise<TareaPlantilla[]> {
+  const { data, error } = await client
+    .from('event_templates')
+    .select('items')
+    .eq('event_type', tipo)
+    .maybeSingle()
+  if (error) throw aError(error)
+  return ((data as { items: TareaPlantilla[] } | null)?.items ?? []).map((i) => ({
+    titulo: i.titulo,
+    esencial: i.esencial,
+  }))
+}

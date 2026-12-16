@@ -1,5 +1,6 @@
 // Bloque A4 · Armador de fiesta: lo que no depende de la pantalla ni de la base.
 import { CATEGORIAS, MAX_INVITADOS, type Categoria } from '@/features/search/busqueda'
+import type { Opcion } from './api'
 
 export const TIPOS = [
   { valor: 'xv', nombre: 'XV años' },
@@ -112,7 +113,21 @@ export function cuentas(elegidos: Elegido[], presupuesto: number | null) {
   }
 }
 
-/** Dirección del paso de servicios de una fiesta, en la categoría dada. */
-export function aMiFiesta(evento: string, categoria?: string) {
+/**
+ * Dirección para seguir eligiendo servicios de una fiesta, en la categoría dada: la pantalla del
+ * evento si se venía de ahí, o el paso 2 del Armador.
+ */
+export function aMiFiesta(evento: string, categoria?: string, enEvento = false) {
+  if (enEvento)
+    return `/eventos/${evento}/servicios${categoria ? `?${new URLSearchParams({ categoria })}` : ''}`
   return `/armar/${evento}?${new URLSearchParams({ paso: '2', ...(categoria ? { categoria } : {}) })}`
+}
+
+/** Lo que se acaba de agregar o quitar desde la ficha; viaja al Armador para avisarlo ahí. */
+export type CambioFiesta = {
+  tipo: 'agregado' | 'quitado'
+  negocio: string
+  foto: string | null
+  /** Para poder deshacer; falta si el servicio ya no está libre. */
+  opcion?: Opcion
 }

@@ -1,4 +1,4 @@
-import { ArmadorPage } from '@/features/planner'
+import { ArmadorPage, ChecklistPage, ComparadorPage, ServiciosEventoPage } from '@/features/planner'
 import {
   InicioAdmin,
   NegocioRevisionPage,
@@ -103,6 +103,8 @@ export const routes: RouteObject[] = [
   { path: '/notificaciones', element: <NotificacionesPage /> },
   { path: '/armar', element: <ArmadorPage /> },
   { path: '/armar/:id', element: <ArmadorPage /> },
+  // Bloque A4 · Comparador (RF-025)
+  { path: '/comparar', element: <ComparadorPage /> },
   { path: '/reservar', element: <ApartarPage /> },
   { path: '/reservas', element: <MisReservasPage /> },
   { path: '/reservas/:id', element: <ReservaPage /> },
@@ -110,6 +112,8 @@ export const routes: RouteObject[] = [
   { path: '/reservas/:id/reprogramar', element: <ReprogramarPage /> },
   { path: '/cuenta/eventos', element: <MisEventosPage /> },
   { path: '/eventos/:id', element: <EventoPage /> },
+  { path: '/eventos/:id/checklist', element: <ChecklistPage /> },
+  { path: '/eventos/:id/servicios', element: <ServiciosEventoPage /> },
   // Bloque B1 · Página para proveedores y registro de su negocio (RF-056)
   { path: '/proveedores', element: <CaptacionPage /> },
   { path: '/proveedor/registro', element: <RegistroNegocioPage /> },
