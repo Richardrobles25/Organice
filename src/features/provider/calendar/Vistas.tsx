@@ -7,19 +7,23 @@ import {
   diaSemana,
   estaAbierta,
   estadoCelda,
+  eventosDe,
   esperanDia,
   fechasEntre,
   juntar,
   NOMBRE_ESTADO,
+  numeroWhatsapp,
   reservasDe,
   resumenDia,
   semanaDe,
   sinPago,
   textoBloqueo,
+  textoHorario,
   type Agenda,
   type Bloqueo,
   type Celda,
   type Estado,
+  type EventoPropio,
   type ReservaAgenda,
 } from './agenda'
 import s from './calendario.module.css'
@@ -27,6 +31,7 @@ import s from './calendario.module.css'
 // RF-064 · Vistas de mes, semana y día (Figma · "Calendario · vista mensual, semanal y diaria").
 
 const titulo = (r: ReservaAgenda) => `${tipoEvento(r.tipoEvento)} · ${r.cliente}`
+const tituloEvento = (e: EventoPropio) => `${e.titulo} · ${e.cliente}`
 const nombreTurno = (a: Agenda, id: string | null) => a.turnos.find((t) => t.id === id)?.nombre
 
 export function Etiqueta({ estado }: { estado: Estado }) {
@@ -94,11 +99,14 @@ export function VistaMes({
               const r = agenda && info && resumenDia(agenda, info)
               const esperan = agenda ? esperanDia(agenda.ventana, d) : 0
               // Lo que se lee dentro del cuadro (en celular solo queda el color).
+              const suyos = [
+                ...(r?.reservas.map(titulo) ?? []),
+                ...(r?.eventos.map(tituloEvento) ?? []),
+              ]
               const texto = !r
                 ? ''
-                : r.reservas.length
-                  ? titulo(r.reservas[0]) +
-                    (r.reservas.length > 1 ? ` +${r.reservas.length - 1}` : '')
+                : suyos.length
+                  ? suyos[0] + (suyos.length > 1 ? ` +${suyos.length - 1}` : '')
                   : r.estado === 'bloqueado'
                     ? r.bloqueos[0]
                       ? textoBloqueo(r.bloqueos[0])
@@ -141,6 +149,7 @@ export function VistaMes({
 // ------------------------------------------------------------ Semana
 function ContenidoCelda({ agenda, dia, celda }: { agenda: Agenda; dia: string; celda: Celda }) {
   const reservas = reservasDe(agenda, celda.reservas)
+  const eventos = eventosDe(agenda, dia, celda.turno)
   const bloqueos = bloqueosDe(agenda, celda.bloqueos)
   const estado = estadoCelda(agenda, dia, celda)
   const resto = celda.total > 1 && celda.libres > 0 && celda.libres < celda.total
@@ -149,9 +158,20 @@ function ContenidoCelda({ agenda, dia, celda }: { agenda: Agenda; dia: string; c
       <>
         <strong>{titulo(reservas[0])}</strong>
         <small>
-          {reservas.length > 1
-            ? `y ${reservas.length - 1} más`
+          {reservas.length + eventos.length > 1
+            ? `y ${reservas.length + eventos.length - 1} más`
             : `${reservas[0].invitados} invitados${sinPago(reservas[0]) ? ' · sin pago' : ''}`}
+        </small>
+      </>
+    )
+  if (eventos.length)
+    return (
+      <>
+        <strong>{tituloEvento(eventos[0])}</strong>
+        <small>
+          {eventos.length > 1
+            ? `y ${eventos.length - 1} más`
+            : `${eventos[0].inicio} a ${eventos[0].fin}`}
         </small>
       </>
     )
@@ -270,16 +290,22 @@ export function VistaDia({
   onBloquear,
   onQuitar,
   onAbrir,
+  onAgregar,
+  onEditar,
 }: {
   agenda: Agenda
   dia: string
   /** Guardando algo: los botones esperan. */
   ocupado: boolean
-  onBloquear: (turno: string, tipo: Bloqueo['tipo']) => void
+  onBloquear: (turno: string) => void
   onQuitar: (b: Bloqueo) => void
   onAbrir: (fechas: string[], abrir: boolean) => void
+  onAgregar: (turno: string) => void
+  onEditar: (e: EventoPropio) => void
 }) {
   const celdas = agenda.dias.find((d) => d.dia === dia)?.turnos ?? []
+  // Los que no caen en ningún horario (una visita a media tarde) van aparte.
+  const sueltos = eventosDe(agenda, dia).filter((e) => e.turnos.length === 0)
   return (
     <div className={s.horarios}>
       <Apertura agenda={agenda} dia={dia} ocupado={ocupado} onAbrir={onAbrir} />
@@ -288,6 +314,7 @@ export function VistaDia({
         if (!t) return null
         const estado = estadoCelda(agenda, dia, c)
         const reservas = reservasDe(agenda, c.reservas)
+        const eventos = eventosDe(agenda, dia, c.turno)
         const bloqueos = bloqueosDe(agenda, c.bloqueos)
         return (
           <section key={c.turno} className={s.tarjeta} aria-label={t.nombre}>
@@ -318,6 +345,9 @@ export function VistaDia({
                 </Link>
               </div>
             ))}
+            {eventos.map((e) => (
+              <FilaEvento key={e.id} agenda={agenda} e={e} ocupado={ocupado} onEditar={onEditar} />
+            ))}
             {!c.pasado && reservas.length > 0 && c.libres > 0 && agenda.servicios.length > 1 && (
               <p className={s.atenuado}>
                 Para bloquear el espacio que queda, elige arriba un solo servicio.
@@ -326,29 +356,143 @@ export function VistaDia({
             {bloqueos.map((b) => (
               <FilaBloqueo key={b.id} agenda={agenda} b={b} ocupado={ocupado} onQuitar={onQuitar} />
             ))}
-            {!c.pasado && estado === 'libre' && c.libres > 0 && reservas.length === 0 && (
+            {!c.pasado && c.libres > 0 && (
               <div className={s.botones}>
                 <button
                   type="button"
                   className={s.contorno}
                   disabled={ocupado}
-                  onClick={() => onBloquear(c.turno, 'cerrado')}
+                  aria-label={`Agregar evento: ${t.nombre}`}
+                  onClick={() => onAgregar(c.turno)}
                 >
-                  Bloquear este horario
+                  Agregar evento
                 </button>
-                <button
-                  type="button"
-                  className={s.claro}
-                  disabled={ocupado}
-                  onClick={() => onBloquear(c.turno, 'vendido_fuera')}
-                >
-                  Lo vendí fuera de ORGANICE
-                </button>
+                {estado === 'libre' && (
+                  <button
+                    type="button"
+                    className={s.claro}
+                    disabled={ocupado}
+                    onClick={() => onBloquear(c.turno)}
+                  >
+                    Bloquear este horario
+                  </button>
+                )}
               </div>
             )}
           </section>
         )
       })}
+      {sueltos.length > 0 && (
+        <section className={s.tarjeta} aria-label="Otras horas">
+          <h3>Otras horas</h3>
+          {sueltos.map((e) => (
+            <FilaEvento key={e.id} agenda={agenda} e={e} ocupado={ocupado} onEditar={onEditar} />
+          ))}
+        </section>
+      )}
+    </div>
+  )
+}
+
+function FilaEvento({
+  agenda,
+  e,
+  ocupado,
+  onEditar,
+}: {
+  agenda: Agenda
+  e: EventoPropio
+  ocupado: boolean
+  onEditar: (e: EventoPropio) => void
+}) {
+  return (
+    <div className={s.filaReserva}>
+      <div>
+        <strong>{tituloEvento(e)}</strong>
+        <small>
+          {[
+            'Evento tuyo',
+            textoHorario(agenda, e),
+            e.invitados && `${e.invitados} invitados`,
+            e.lugar,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        </small>
+      </div>
+      <button
+        type="button"
+        className={s.contorno}
+        disabled={ocupado}
+        aria-label={`Ver o editar: ${tituloEvento(e)}`}
+        onClick={() => onEditar(e)}
+      >
+        Ver o editar
+      </button>
+    </div>
+  )
+}
+
+/** Todo lo de un evento propio, en el panel del día elegido. */
+export function FichaEvento({
+  agenda,
+  e,
+  ocupado,
+  onEditar,
+}: {
+  agenda: Agenda
+  e: EventoPropio
+  ocupado: boolean
+  onEditar: (e: EventoPropio) => void
+}) {
+  const datos: [string, string | null | undefined][] = [
+    ['Horario', textoHorario(agenda, e)],
+    ['Servicio', agenda.servicios.length > 1 ? e.servicio : null],
+    ['Lugar', e.lugar],
+    ['Invitados', e.invitados?.toString()],
+    ['Precio', e.precio === null ? null : dinero(e.precio)],
+    ['Teléfono', e.telefono],
+  ]
+  return (
+    <div className={s.reserva}>
+      <strong>{tituloEvento(e)}</strong>
+      <dl>
+        {datos
+          .filter(([, v]) => v)
+          .map(([k, v]) => (
+            <div key={k}>
+              <dt>{k}</dt>
+              <dd>{v}</dd>
+            </div>
+          ))}
+      </dl>
+      {e.notas && <p className={s.notas}>{e.notas}</p>}
+      <div className={s.botones}>
+        {e.telefono && (
+          <>
+            <a className={s.claro} href={`tel:${e.telefono.replace(/[^\d+]/g, '')}`}>
+              Llamar
+            </a>
+            <a
+              className={s.claro}
+              href={`https://wa.me/${numeroWhatsapp(e.telefono)}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              WhatsApp
+            </a>
+          </>
+        )}
+        <button
+          type="button"
+          className={s.contorno}
+          disabled={ocupado}
+          aria-label={`Editar evento: ${tituloEvento(e)}`}
+          onClick={() => onEditar(e)}
+        >
+          Editar
+        </button>
+      </div>
     </div>
   )
 }

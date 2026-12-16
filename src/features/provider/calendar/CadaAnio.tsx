@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Alert } from '@/shared/components'
+import { Alert, Select } from '@/shared/components'
 import {
   diasDelMes,
   fechaCorta,
@@ -117,20 +117,17 @@ export function CadaAnio({
                   </span>
                 </label>
                 {f.activo && (
-                  <select
+                  <Select
+                    variante="compacto"
+                    className={s.hasta}
                     aria-label={`Hasta cuándo: ${f.nombre}`}
-                    value={f.hasta ?? ''}
-                    onChange={(e) =>
-                      cambiar(f, { hasta: e.target.value ? Number(e.target.value) : null })
-                    }
-                  >
-                    <option value="">Siempre</option>
-                    {opcionesHasta(f).map((o) => (
-                      <option key={o.anio} value={o.anio}>
-                        {o.texto}
-                      </option>
-                    ))}
-                  </select>
+                    value={f.hasta ?? 0}
+                    options={[
+                      { value: 0, label: 'Siempre' },
+                      ...opcionesHasta(f).map((o) => ({ value: o.anio, label: o.texto })),
+                    ]}
+                    onChange={(v) => cambiar(f, { hasta: v || null })}
+                  />
                 )}
               </div>
             ))}
@@ -157,30 +154,25 @@ export function CadaAnio({
           </label>
           <label className={s.campo}>
             Día
-            <select value={dia} onChange={(e) => setDia(Number(e.target.value))}>
-              {Array.from({ length: diasDelMes(mes) }, (_, i) => (
-                <option key={i} value={i + 1}>
-                  {i + 1}
-                </option>
-              ))}
-            </select>
+            <Select
+              value={dia}
+              options={Array.from({ length: diasDelMes(mes) }, (_, i) => ({
+                value: i + 1,
+                label: String(i + 1),
+              }))}
+              onChange={setDia}
+            />
           </label>
           <label className={s.campo}>
             Mes
-            <select
+            <Select
               value={mes}
-              onChange={(e) => {
-                const m = Number(e.target.value)
+              options={MESES.map((m, i) => ({ value: i + 1, label: m }))}
+              onChange={(m) => {
                 setMes(m)
                 setDia((d) => Math.min(d, diasDelMes(m)))
               }}
-            >
-              {MESES.map((m, i) => (
-                <option key={m} value={i + 1}>
-                  {m}
-                </option>
-              ))}
-            </select>
+            />
           </label>
           <button type="button" className={s.contorno} onClick={agregar}>
             Agregar
