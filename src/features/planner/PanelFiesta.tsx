@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useAuth } from '@/features/auth'
-import { Button } from '@/shared/components'
+import { Alert, Button } from '@/shared/components'
 import { formatDate, formatMoney } from '@/shared/lib/formato'
 import {
   agregar,
@@ -12,7 +12,7 @@ import {
   type Borrador,
   type Opcion,
 } from './api'
-import { aMiFiesta, nombreTipo, type Elegido } from './armador'
+import { aMiFiesta, nombreTipo, type CambioFiesta, type Elegido } from './armador'
 import s from './armador.module.css'
 
 // Bloque A4 · RF-027 · La ficha de un proveedor abierta desde el Armador. En lugar de elegir fecha
@@ -37,7 +37,9 @@ export function PanelFiesta({ evento, servicio, className }: Props) {
   const [datos, setDatos] = useState<Datos>()
   const [fallo, setFallo] = useState(false)
   const [ocupado, setOcupado] = useState(false)
-  const volver = aMiFiesta(evento, servicio.categoria)
+  const [sinGuardar, setSinGuardar] = useState(false)
+  const [params] = useSearchParams()
+  const volver = aMiFiesta(evento, servicio.categoria, params.get('desde') === 'evento')
 
   useEffect(() => {
     let vigente = true
@@ -65,14 +67,24 @@ export function PanelFiesta({ evento, servicio, className }: Props) {
   const fiesta = actual?.fiesta
 
   async function cambiar() {
-    if (!actual) return
+    const { puesto, opcion } = actual ?? {}
+    const negocio = puesto ?? opcion
+    if (!negocio) return
     setOcupado(true)
+    setSinGuardar(false)
     try {
-      if (actual.puesto) await quitar(client, actual.puesto.item_id)
-      else if (actual.opcion) await agregar(client, evento, actual.opcion)
-      void navegar(volver)
+      if (puesto) await quitar(client, puesto.item_id)
+      else if (opcion) await agregar(client, evento, opcion)
+      // El Armador avisa qué se agregó o se quitó (AvisoFiesta).
+      const cambio: CambioFiesta = {
+        tipo: puesto ? 'quitado' : 'agregado',
+        negocio: negocio.provider_name,
+        foto: negocio.photo,
+        opcion,
+      }
+      void navegar(volver, { state: { cambio } })
     } catch {
-      setFallo(true)
+      setSinGuardar(true)
       setOcupado(false)
     }
   }
@@ -143,8 +155,11 @@ export function PanelFiesta({ evento, servicio, className }: Props) {
               )}
             </>
           )}
+          {sinGuardar && (
+            <Alert type="error" title="No pudimos guardar el cambio. Inténtalo de nuevo." />
+          )}
           <Link to={volver} className={s.enlace}>
-            Volver a mi fiesta
+            Seguir eligiendo servicios
           </Link>
           <p className={s.atenuado}>Todavía no se cobra nada: apartas todo junto en el resumen.</p>
         </div>

@@ -564,3 +564,48 @@
 .opciones > li {
   position: relative;
 }
+
+/* Agregar servicios desde un evento: ocupa el ancho de la página del evento. */
+.pagina[data-ancha] {
+  max-width: none;
+}
+
+.migas {
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
+.migas a {
+  color: inherit;
+}
+
+/* Lo elegido que falta apartar, siempre a la vista. */
+.porApartar {
+  position: sticky;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  z-index: 5;
+  display: flex;
+  gap: var(--espacio-4);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--espacio-3) var(--espacio-3) var(--espacio-3) var(--espacio-5);
+  background: var(--color-blanco);
+  border-radius: var(--radio-tarjeta);
+  box-shadow: var(--sombra-flotante);
+}
+
+.porApartar p {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 14px;
+}
+
+.porApartar span {
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
+.porApartar button {
+  flex: none;
+}

@@ -1,0 +1,571 @@
+/* Bloque A4 · RF-028 · Checklist (Figma · "Checklist del evento" y "Checklist · celular"). */
+.pagina {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-5);
+  width: 100%;
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+.cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-4);
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.cabecera h1 {
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.cabecera p {
+  margin-top: 6px;
+  font-size: 14px;
+  color: var(--color-secundario);
+}
+
+.cabecera p::first-letter {
+  text-transform: uppercase;
+}
+
+.botones {
+  display: flex;
+  gap: var(--espacio-3);
+  align-items: center;
+}
+
+.boton {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 20px;
+  background: var(--color-blanco);
+  border: 1.5px solid var(--color-tinta);
+  border-radius: var(--radio-pildora);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-tinta);
+  text-decoration: none;
+}
+
+.columnas {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: var(--espacio-4);
+  align-items: start;
+}
+
+.izquierda,
+.derecha {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-4);
+}
+
+.izquierda > *,
+.derecha > * {
+  animation: var(--anim-subir) 480ms var(--curva-suave) backwards;
+}
+
+.izquierda > :nth-child(2),
+.derecha > :nth-child(2) {
+  animation-delay: var(--mov-escalon);
+}
+
+.izquierda > :nth-child(3) {
+  animation-delay: calc(var(--mov-escalon) * 2);
+}
+
+.tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-3);
+  padding: var(--espacio-5);
+  background: var(--color-blanco);
+  border-radius: var(--radio-tarjeta);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 6%);
+}
+
+.tarjeta h2 {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+/* Plantilla y avance */
+.plantillas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-2);
+  align-items: center;
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
+.plantillas span {
+  margin-right: var(--espacio-1);
+}
+
+.plantillas button {
+  min-height: 34px;
+  padding: 0 14px;
+  background: var(--color-blanco);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-pildora);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-tinta);
+  cursor: pointer;
+  transition:
+    background-color var(--mov-medio) var(--curva-suave),
+    color var(--mov-medio),
+    transform var(--mov-rapido);
+}
+
+.plantillas button:active {
+  transform: scale(0.96);
+}
+
+.plantillas button[aria-pressed='true'] {
+  background: var(--color-tinta);
+  border-color: var(--color-tinta);
+  font-weight: 600;
+  color: var(--color-blanco);
+}
+
+.plantillas button:disabled {
+  cursor: progress;
+}
+
+.avance {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--espacio-2);
+  font-size: 14px;
+  color: var(--color-secundario);
+}
+
+.avance strong {
+  font-weight: 500;
+  color: var(--color-tinta);
+}
+
+.barra {
+  height: 8px;
+  overflow: hidden;
+  background: var(--color-borde);
+  border-radius: var(--radio-pildora);
+}
+
+.barra span {
+  display: block;
+  height: 100%;
+  background: var(--color-tinta);
+  border-radius: inherit;
+  transition: width var(--mov-lento) var(--curva-suave);
+}
+
+/* Tareas */
+.grupo {
+  display: flex;
+  gap: var(--espacio-3);
+  align-items: center;
+  padding-bottom: var(--espacio-3);
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.grupo small {
+  padding: 2px 10px;
+  background: var(--color-fondo-claro);
+  border-radius: var(--radio-pildora);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.tareas {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tareas li {
+  display: flex;
+  gap: var(--espacio-3);
+  align-items: center;
+  padding-block: var(--espacio-3);
+  animation: var(--anim-subir) 420ms var(--curva-suave) backwards;
+  animation-delay: calc(40ms * var(--i, 0));
+}
+
+.tareas li + li {
+  border-top: 1px solid var(--color-borde);
+}
+
+.casilla {
+  display: flex;
+  flex: 1;
+  gap: var(--espacio-3);
+  align-items: center;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.casilla input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--color-tinta);
+  cursor: pointer;
+  transition: transform var(--mov-medio) var(--curva-rebote);
+}
+
+.casilla input:checked {
+  transform: scale(1.08);
+}
+
+.casilla input:disabled {
+  cursor: default;
+}
+
+.texto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.texto strong {
+  /* Solo lo que mide el texto, para que la raya no pase de él. */
+  align-self: flex-start;
+  font-size: 15px;
+  font-weight: 600;
+  background: linear-gradient(currentcolor, currentcolor) left center / 0 1px no-repeat;
+  transition:
+    background-size var(--mov-medio) var(--curva-suave),
+    color var(--mov-medio);
+}
+
+/* La raya de "hecho" se dibuja de izquierda a derecha. */
+li[data-lista='true'] .texto strong {
+  font-weight: 400;
+  color: var(--color-atenuado);
+  background-size: 100% 1px;
+}
+
+.texto small {
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
+.texto small[data-atrasada] {
+  color: var(--color-ocupado);
+}
+
+.aviso {
+  display: inline-flex;
+  flex: none;
+  gap: 4px;
+  align-items: center;
+  font-size: 12px;
+  color: var(--color-secundario);
+}
+
+.quitar {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 50%;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--color-atenuado);
+  cursor: pointer;
+  opacity: 0;
+  transition:
+    opacity var(--mov-rapido),
+    background-color var(--mov-rapido);
+}
+
+.tareas li:hover .quitar,
+.quitar:focus-visible {
+  opacity: 1;
+}
+
+.quitar:hover {
+  background: var(--color-fondo-claro);
+  color: var(--color-tinta);
+}
+
+@media (hover: none) {
+  .quitar {
+    opacity: 1;
+  }
+}
+
+/* Recordatorios */
+.interruptor {
+  display: flex;
+  gap: var(--espacio-3);
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.interruptor input {
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 24px;
+  margin: 0;
+  background: var(--color-borde);
+  border-radius: var(--radio-pildora);
+  cursor: pointer;
+  appearance: none;
+  transition: background-color var(--mov-medio) var(--curva-suave);
+}
+
+.interruptor input::after {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  content: '';
+  background: var(--color-blanco);
+  border-radius: 50%;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 20%);
+  transition: transform var(--mov-medio) var(--curva-suave);
+}
+
+.interruptor input:checked {
+  background: var(--color-tinta);
+}
+
+.interruptor input:checked::after {
+  transform: translateX(16px);
+}
+
+.interruptor input:focus-visible {
+  outline: 2px solid var(--color-tinta);
+  outline-offset: 2px;
+}
+
+.atenuado {
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
+.atenuado a {
+  color: var(--color-tinta);
+}
+
+.siguiente {
+  padding-top: var(--espacio-3);
+  border-top: 1px solid var(--color-borde);
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
+.nota {
+  display: flex;
+  gap: var(--espacio-3);
+  padding: var(--espacio-4);
+  background: var(--color-beige);
+  border-radius: var(--radio-tarjeta);
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
+.nota strong {
+  display: block;
+  font-size: 14px;
+  color: var(--color-tinta);
+}
+
+/* Ventana "Agregar tarea" */
+.capa {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: var(--espacio-4);
+}
+
+.velo {
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / 35%);
+  animation: var(--anim-aparecer) var(--mov-medio);
+}
+
+.ventana {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-4);
+  width: min(440px, 100%);
+  padding: var(--espacio-5);
+  background: var(--color-blanco);
+  border-radius: var(--radio-tarjeta);
+  box-shadow: var(--sombra-flotante);
+  animation: checklist-ventana var(--mov-medio) var(--curva-suave);
+}
+
+@keyframes checklist-ventana {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+}
+
+.ventana h2 {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-2);
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
+.campo input {
+  min-height: 48px;
+  padding: 0 var(--espacio-4);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-campo);
+  font: inherit;
+  font-size: 16px;
+  color: var(--color-tinta);
+}
+
+.campo input:focus-visible {
+  border-color: var(--color-tinta);
+  outline: 2px solid var(--color-tinta);
+  outline-offset: 1px;
+}
+
+.acciones {
+  display: flex;
+  gap: var(--espacio-3);
+  justify-content: flex-end;
+}
+
+.vacio {
+  padding: var(--espacio-5);
+  background: var(--color-blanco);
+  border-radius: var(--radio-tarjeta);
+  font-size: 14px;
+  text-align: center;
+}
+
+.cargando {
+  height: 220px;
+  background: linear-gradient(90deg, #ececee 25%, #f6f6f7 50%, #ececee 75%);
+  background-size: 200% 100%;
+  border-radius: var(--radio-tarjeta);
+  animation: checklist-brillo 1.2s linear infinite;
+}
+
+@keyframes checklist-brillo {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (width <= 760px) {
+  .columnas {
+    grid-template-columns: 1fr;
+  }
+
+  .cabecera h1 {
+    font-size: 26px;
+  }
+
+  .botones {
+    width: 100%;
+    align-items: stretch;
+  }
+
+  .botones > * {
+    flex: 1;
+    justify-content: center;
+    padding-inline: 12px;
+    white-space: nowrap;
+  }
+
+  .aviso {
+    display: none;
+  }
+}
+
+/* Sin tareas todavía: invita a ver una plantilla o a agregar las propias. */
+.empezar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-3);
+  animation: var(--anim-crecer) 480ms var(--curva-suave) backwards;
+}
+
+.empezar .acciones {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+
+/* Lo que trae una plantilla, antes de usarla. */
+.vistaPrevia {
+  display: flex;
+  flex-direction: column;
+  max-height: min(320px, 45vh);
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-campo);
+}
+
+.vistaPrevia li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-3);
+  padding: 10px var(--espacio-4);
+  font-size: 14px;
+  animation: var(--anim-subir) 360ms var(--curva-suave) backwards;
+  animation-delay: calc(30ms * var(--i, 0));
+}
+
+.vistaPrevia li + li {
+  border-top: 1px solid var(--color-borde);
+}
+
+.vistaPrevia small {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--color-fondo-claro);
+  font-size: 12px;
+  color: var(--color-secundario);
+  white-space: nowrap;
+}
+
+.advertencia {
+  padding: var(--espacio-3) var(--espacio-4);
+  border-radius: var(--radio-campo);
+  background: color-mix(in srgb, var(--color-parcial) 14%, white);
+  font-size: 13px;
+  color: var(--color-tinta);
+}
