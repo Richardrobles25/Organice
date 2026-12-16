@@ -363,7 +363,7 @@ erDiagram
 | RF-005 | `profiles.phone_verified_at`; el código SMS lo maneja Supabase Auth |
 | RF-017 | Consulta sobre `services`, `reviews` y `bookings` |
 | RF-018 | Usa `providers.lat/lng` |
-| RF-025 | Solo interfaz (se apoya en `services` y `amenities`) |
+| RF-025 | Solo interfaz (se apoya en `services`, `prices` y `shifts`). Próximamente, cuando el proveedor los pueda capturar: tipo de espacio, estacionamiento y hora límite de música; y cuando existan chat y reseñas: tiempo de respuesta y número de reseñas |
 | RF-108 | Cifrado de Supabase y campos `*_enc` |
 | RF-110 | Configuración de seguridad y límites, sin tablas |
 | RF-111 | Respaldos de Supabase, sin tablas |

@@ -160,25 +160,19 @@ export function Resenas() {
   )
 }
 
-/** Chat (A5) y comparador (A4). */
+/** Chat (A5). */
 export function Organizador({ nombre }: { nombre: string }) {
   return (
-    <>
-      <section className={`${s.caja} ${s.organizador}`}>
-        <span className={s.sobre}>Organizado por</span>
-        <h2>{nombre}</h2>
-        {verEjemplos() && (
-          <p>
-            58 eventos realizados · responde en menos de 1 hora. <Ejemplo />
-          </p>
-        )}
-        <Button fullWidth>Enviar mensaje por el chat</Button>
-      </section>
-      <section className={s.caja}>
-        <Checkbox>Comparar este negocio</Checkbox>
-        <p className={s.nota}>Agrega hasta 3 y compáralos lado a lado.</p>
-      </section>
-    </>
+    <section className={`${s.caja} ${s.organizador}`}>
+      <span className={s.sobre}>Organizado por</span>
+      <h2>{nombre}</h2>
+      {verEjemplos() && (
+        <p>
+          58 eventos realizados · responde en menos de 1 hora. <Ejemplo />
+        </p>
+      )}
+      <Button fullWidth>Enviar mensaje por el chat</Button>
+    </section>
   )
 }
 

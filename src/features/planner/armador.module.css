@@ -565,6 +565,22 @@
   position: relative;
 }
 
+/* RF-025 · Entrada al comparador desde la lista de opciones. */
+.compararOpciones {
+  align-self: flex-end;
+  display: inline-grid;
+  place-content: center;
+  min-height: 40px;
+  padding: 0 18px;
+  background: var(--color-blanco);
+  border: 1.5px solid var(--color-tinta);
+  border-radius: var(--radio-pildora);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-tinta);
+  text-decoration: none;
+}
+
 /* Agregar servicios desde un evento: ocupa el ancho de la página del evento. */
 .pagina[data-ancha] {
   max-width: none;

@@ -1,4 +1,4 @@
-import { useLayoutEffect } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { Outlet, useLocation, useNavigationType } from 'react-router'
 
 // Transición entre pantallas: cada pantalla nueva aparece con un fundido corto en vez de cambiar
@@ -13,9 +13,13 @@ export function Pantalla() {
   const tipo = useNavigationType()
 
   // Una pantalla nueva empieza desde arriba (sin recorrido: ya entra con el fundido). Al volver
-  // atrás el navegador deja la página donde estaba.
+  // atrás el navegador deja la página donde estaba. Si solo cambia lo que va después de "?" (un
+  // filtro, una ventana encima) es la misma pantalla y no se mueve.
+  const anterior = useRef<string>(undefined)
   useLayoutEffect(() => {
-    if (tipo !== 'POP' && !hash) window.scrollTo({ top: 0, behavior: 'instant' })
+    const nueva = anterior.current !== pathname
+    anterior.current = pathname
+    if (nueva && tipo !== 'POP' && !hash) window.scrollTo({ top: 0, behavior: 'instant' })
   }, [pathname, tipo, hash])
 
   const propia = CON_TRANSICION_PROPIA.some((ruta) => pathname.startsWith(ruta))
