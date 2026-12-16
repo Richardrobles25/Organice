@@ -7,6 +7,7 @@ import { leerCatalogo, leerCuotas, type Servicio } from '../catalogo/api'
 import { CUOTAS_INICIALES, porciento } from '../catalogo/catalogo'
 import { marcarAprobadoVisto } from '../modo/modo'
 import { useCuentaProveedor } from '../modo/useCuentaProveedor'
+import { Festejo } from './Festejo'
 import b from './Bienvenida.module.css'
 
 // Bloque B1 · RF-056 · "¡Tu negocio fue aprobado!" (Figma · D04 · C2): se llega por el aviso o por
@@ -41,20 +42,6 @@ const PASOS = [
     href: '/proveedor/calendario',
   },
 ]
-
-// Piezas de confeti: posición final (x, y en px desde la palomita), color y giro.
-const COLORES = ['#8b6f4e', '#2f9e5b', '#e8a93d', '#d93b3b', '#17181a', '#8cb2e6']
-const CONFETI = Array.from({ length: 28 }, (_, i) => {
-  const angulo = (-170 + (160 * i) / 27) * (Math.PI / 180)
-  const distancia = 70 + ((i * 37) % 90)
-  return {
-    x: Math.round(Math.cos(angulo) * distancia * 1.6),
-    y: Math.round(Math.sin(angulo) * distancia * 0.8),
-    color: COLORES[i % COLORES.length],
-    giro: (i * 47) % 180,
-    redondo: i % 3 === 0,
-  }
-})
 
 export function BienvenidaPage() {
   const { client, session, loading } = useAuth()
@@ -99,30 +86,7 @@ export function BienvenidaPage() {
         <div className={b.columnas}>
           <div className={b.principal}>
             <section className={`${b.tarjeta} ${b.aprobado}`}>
-              <div className={b.marca}>
-                <span className={b.palomita} aria-hidden="true">
-                  ✓
-                </span>
-                <span className={b.confeti} aria-hidden="true">
-                  {CONFETI.map((c, i) => (
-                    <i
-                      key={i}
-                      style={
-                        {
-                          '--x': `${c.x}px`,
-                          '--y': `${c.y}px`,
-                          '--giro': `${c.giro}deg`,
-                          background: c.color,
-                          borderRadius: c.redondo ? '50%' : '2px',
-                          width: c.redondo ? 8 : i % 2 ? 12 : 6,
-                          height: c.redondo ? 8 : i % 2 ? 6 : 12,
-                          animationDelay: `${((i * 5) % 9) * 35}ms`,
-                        } as React.CSSProperties
-                      }
-                    />
-                  ))}
-                </span>
-              </div>
+              <Festejo />
               <h1>¡Tu negocio fue aprobado!</h1>
               <p className={b.atenuado}>
                 Ya tienes acceso a tu panel. Completa estos pasos y tu negocio aparecerá en las

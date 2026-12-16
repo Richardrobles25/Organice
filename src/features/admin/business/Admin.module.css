@@ -494,3 +494,45 @@
     grid-column: 1 / -1;
   }
 }
+
+/* Permisos por revisar: cada negocio en su tarjeta y, dentro, cada servicio. */
+.grupoNegocio {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 20px;
+  background: var(--color-blanco);
+  border: 1px solid var(--color-borde);
+  border-radius: 20px;
+}
+
+.grupoNegocio > header {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.grupoNegocio h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.grupoServicio {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.grupoServicio h4 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+@media (width < 700px) {
+  .grupoNegocio {
+    padding: 16px;
+  }
+}

@@ -1,0 +1,39 @@
+import type { PermisoAdmin } from './api'
+
+/** Permisos por revisar de un negocio, separados por los servicios a los que aplican. */
+export type GrupoNegocio = {
+  negocio: string
+  nombre: string
+  permisos: number
+  servicios: { nombre: string; permisos: PermisoAdmin[] }[]
+}
+
+const SIN_SERVICIO = 'Sin servicio todavía'
+
+/**
+ * Primero el negocio que lleva más tiempo esperando (la lista llega del permiso más antiguo al más
+ * nuevo) y, dentro, sus servicios de la A a la Z. Un permiso que comparten varios servicios (el mismo
+ * salón en dos turnos) sale una sola vez, con los nombres de todos.
+ */
+export function agruparPermisos(lista: PermisoAdmin[]): GrupoNegocio[] {
+  const negocios = new Map<string, { nombre: string; servicios: Map<string, PermisoAdmin[]> }>()
+  for (const p of lista) {
+    const id = p.negocio ?? ''
+    const grupo = negocios.get(id) ?? { nombre: p.nombreNegocio ?? 'Negocio', servicios: new Map() }
+    negocios.set(id, grupo)
+    const servicio = p.servicios || SIN_SERVICIO
+    grupo.servicios.set(servicio, [...(grupo.servicios.get(servicio) ?? []), p])
+  }
+  return [...negocios].map(([negocio, g]) => ({
+    negocio,
+    nombre: g.nombre,
+    permisos: [...g.servicios.values()].reduce((n, x) => n + x.length, 0),
+    servicios: [...g.servicios]
+      .map(([nombre, permisos]) => ({ nombre, permisos }))
+      .sort(
+        (a, b) =>
+          Number(a.nombre === SIN_SERVICIO) - Number(b.nombre === SIN_SERVICIO) ||
+          a.nombre.localeCompare(b.nombre, 'es', { numeric: true }),
+      ),
+  }))
+}

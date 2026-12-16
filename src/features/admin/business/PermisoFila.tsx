@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
 import { useAuth } from '@/features/auth'
 import { VerDocumento } from '@/features/media'
 import { Button } from '@/shared/components'
@@ -18,13 +17,10 @@ const ESTADO_PERMISO: Record<PermisoAdmin['status'], string> = {
 
 export function PermisoFila({
   p,
-  conNegocio = false,
   alCambiar,
   alAviso,
 }: {
   p: PermisoAdmin
-  /** En la lista general se muestra a qué negocio y servicios pertenece. */
-  conNegocio?: boolean
   alCambiar: () => void
   alAviso: (tipo: 'success' | 'error', texto: string) => void
 }) {
@@ -63,12 +59,6 @@ export function PermisoFila({
               .filter(Boolean)
               .join(' · ')}
           </span>
-          {conNegocio && (
-            <span>
-              <Link to={`/admin/negocios/${p.negocio}`}>{p.nombreNegocio}</Link>
-              {p.servicios ? ` · ${p.servicios}` : ''}
-            </span>
-          )}
           <span>
             {p.archivo ?? 'Documento'} · subido el {formatDate(p.subido)}
           </span>

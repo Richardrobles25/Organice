@@ -94,6 +94,7 @@ El Dueño de ORGANICE ve y hace todo lo que ven Soporte y Finanzas juntos, más 
 | `guardar_permiso(servicio, requisito, ruta, nombre, tamaño)`, `quitar_permiso(servicio, requisito)` | Dueño del servicio | Registra o quita un permiso (no se quita uno aprobado); devuelve la ruta anterior para borrarla |
 | `guardar_servicio(servicio, datos)` con `publicar` | Dueño del negocio | Sin los obligatorios subidos no deja publicar; con todos aprobados publica; si falta aprobar alguno queda "en revisión" y se publica solo cuando administración lo aprueba |
 | Disparador `providers_aviso_aprobado` | Solo la base (nadie lo llama) | Cuando administración aprueba un negocio, le escribe al dueño un aviso en `notifications` (categoría `sistema`, tipo `negocio_aprobado`) que abre "¡Tu negocio fue aprobado!" (`/proveedor/bienvenida`). Cuando exista `notify` (Track B), pasa por ahí |
+| Disparador `provider_permits_publicar` | Solo la base (nadie lo llama) | Al aprobarse el último permiso obligatorio publica los servicios que lo esperaban y le escribe al dueño un aviso por cada uno (`servicio_aprobado`), que abre "¡Tu servicio fue aprobado!" en `/proveedor/servicios`. Migración `20261215000004` |
 
 ## Equipo interno (pieza 1.11; RF-122 a RF-124)
 
