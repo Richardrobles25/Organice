@@ -332,39 +332,7 @@ function Solicitudes({ alCambiar }: { alCambiar: () => void }) {
                 </span>
               )}
             </div>
-            <dl className={s.datos}>
-              <div>
-                <dt>Negocio</dt>
-                <dd>
-                  <Link to={`/admin/negocios/${negocio.id}`}>{negocio.nombre}</Link>
-                </dd>
-              </div>
-              <div>
-                <dt>Dueño</dt>
-                <dd>{negocio.dueno || 'Sin nombre'}</dd>
-              </div>
-              <div>
-                <dt>Se registra como</dt>
-                <dd>{negocio.tipoPersona === 'moral' ? 'Empresa' : 'Persona física'}</dd>
-              </div>
-              <div>
-                <dt>Categorías</dt>
-                <dd>{negocio.categorias.map(nombreCategoria).join(', ') || 'Ninguna'}</dd>
-              </div>
-              <div>
-                <dt>Zona</dt>
-                <dd>
-                  {[negocio.municipio, negocio.estado].filter(Boolean).join(', ') || 'Sin zona'}
-                </dd>
-              </div>
-              <div>
-                <dt>Contacto</dt>
-                <dd className={s.contacto}>
-                  {negocio.correo}
-                  {negocio.whatsapp && <span>{negocio.whatsapp}</span>}
-                </dd>
-              </div>
-            </dl>
+            <FichaNegocio n={negocio} />
             {negocio.nota && <p className={a.notaPrevia}>Nota que le dejamos: {negocio.nota}</p>}
             {d ? (
               <div className={s.documento}>
@@ -463,6 +431,49 @@ function AvisoDecision({ aviso }: { aviso: Aviso }) {
 }
 
 /** Aprobar, pedir correcciones o rechazar la solicitud completa. */
+function FichaNegocio({ n }: { n: NegocioRevision }) {
+  const [usuario, dominio] = n.correo.split('@')
+  return (
+    <div className={s.ficha}>
+      <dl>
+        <div>
+          <dt>Negocio</dt>
+          <dd>
+            <Link to={`/admin/negocios/${n.id}`}>{n.nombre}</Link>
+          </dd>
+          <dd>
+            {[
+              n.categorias.map(nombreCategoria).join(', '),
+              [n.municipio, n.estado].filter(Boolean).join(', '),
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </dd>
+        </div>
+        <div>
+          <dt>Dueño</dt>
+          <dd>{n.dueno || 'Sin nombre'}</dd>
+          <dd>Se registra como {n.tipoPersona === 'moral' ? 'empresa' : 'persona física'}</dd>
+        </div>
+        <div>
+          <dt>Contacto</dt>
+          <dd>
+            {usuario}
+            {/* Si no cabe, se parte antes de la arroba y no a media palabra. */}
+            <wbr />
+            {dominio && `@${dominio}`}
+          </dd>
+          <dd>{n.whatsapp ? telefono(n.whatsapp) : 'Sin teléfono'}</dd>
+        </div>
+      </dl>
+    </div>
+  )
+}
+
+/** "+523115552026" o "3115552026" como "311 555 2026"; otros países se dejan igual. */
+const telefono = (t: string) =>
+  t.replace(/\s/g, '').replace(/^(?:\+?52)?(\d{3})(\d{3})(\d{4})$/, '$1 $2 $3')
+
 function DecisionSolicitud({
   n,
   faltan,

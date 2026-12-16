@@ -460,12 +460,52 @@
   cursor: default;
 }
 
-.contacto span {
-  display: block;
+/* Quién es el negocio, en tres bloques: lo principal en tinta y lo demás debajo, en gris. */
+.ficha {
+  container-type: inline-size;
 }
 
-.contacto {
-  overflow-wrap: anywhere;
+.ficha dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 24px;
+  margin: 0;
+}
+
+.ficha div:last-child {
+  grid-column: 1 / -1;
+}
+
+.ficha dt {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-secundario);
+}
+
+.ficha dd {
+  margin: 2px 0 0;
+  overflow-wrap: break-word;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-secundario);
+}
+
+.ficha dt + dd {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--color-tinta);
+}
+
+@container (width >= 660px) {
+  .ficha dl {
+    grid-template-columns: repeat(3, auto);
+    justify-content: space-between;
+  }
+
+  .ficha div:last-child {
+    grid-column: auto;
+  }
 }
 
 .enviar {
