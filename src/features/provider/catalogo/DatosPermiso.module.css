@@ -1,0 +1,36 @@
+/* RF-062 y RF-085 · Datos de un permiso. Los campos se acomodan al ancho: en fila con el proveedor,
+   uno debajo de otro en la columna de la revisión. */
+.datos {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+
+.datos .error {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-ocupado);
+}
+
+.acciones {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+
+.acciones > button:last-child:not(:first-child) {
+  padding: 0;
+  background: none;
+  border: 0;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}

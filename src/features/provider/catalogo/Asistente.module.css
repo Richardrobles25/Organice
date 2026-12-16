@@ -402,6 +402,21 @@
   grid-column: 1 / -1;
 }
 
+.datosPermiso {
+  display: flex;
+  flex-direction: column;
+  grid-column: 1 / -1;
+  gap: 12px;
+  padding: 16px;
+  background: var(--color-fondo-claro);
+  border-radius: 14px;
+}
+
+.datosPermiso > p {
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
 .accionesPermiso {
   display: flex;
   grid-column: 1 / -1;

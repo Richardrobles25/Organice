@@ -1,0 +1,75 @@
+// Bloque B1 · RF-085 · Comprobaciones gratis de los documentos: nombre, enlace del QR y RFC. Ayudan a
+// encontrar lo que no cuadra; ninguna prueba que un documento sea auténtico.
+
+/** Documentos del negocio que se pueden comprobar en una página oficial. */
+export const SE_COMPRUEBA = ['identificacion', 'constancia_fiscal']
+
+const IGNORAR = new Set('de del la las el los y sa cv sc sapi rl s a c v r l'.split(' '))
+
+const palabras = (t: string) =>
+  t
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((p) => p && !IGNORAR.has(p))
+
+/**
+ * ¿Es el mismo nombre, aunque uno venga más completo? "Carmen López" y "LÓPEZ GARCÍA CARMEN" sí;
+ * una sola palabra en común no basta.
+ */
+export function mismoNombre(a: string, b: string): boolean {
+  const [corto, largo] = [palabras(a), palabras(b)].sort((x, y) => x.length - y.length)
+  if (!corto.length || (corto.length === 1 && largo.length > 1)) return false
+  return corto.every((p) => largo.includes(p))
+}
+
+export type EnlaceQr =
+  | { tipo: 'oficial'; sitio: string; url: string }
+  | { tipo: 'ajeno'; sitio: string }
+  | { tipo: 'texto'; texto: string }
+
+/** A dónde lleva un QR. Oficial = https en gob.mx (SAT, COFEPRIS, estados, municipios) o ine.mx. */
+export function leerEnlace(contenido: string): EnlaceQr {
+  const texto = contenido.trim()
+  let url: URL
+  try {
+    url = new URL(/^www\./i.test(texto) ? `https://${texto}` : texto)
+  } catch {
+    return { tipo: 'texto', texto }
+  }
+  if (!/^https?:$/.test(url.protocol)) return { tipo: 'texto', texto }
+  const sitio = url.hostname.toLowerCase()
+  const oficial =
+    url.protocol === 'https:' &&
+    !url.username &&
+    !url.password &&
+    !url.port &&
+    /(^|\.)(gob|ine)\.mx$/.test(sitio)
+  return oficial ? { tipo: 'oficial', sitio, url: url.href } : { tipo: 'ajeno', sitio }
+}
+
+const VALORES = '0123456789ABCDEFGHIJKLMN&OPQRSTUVWXYZ Ñ'
+
+/** Revisa cómo está escrito un RFC (letras, fecha y dígito final). No dice si existe en el SAT. */
+export function revisarRfc(entrada: string, persona: 'fisica' | 'moral'): string | null {
+  const rfc = entrada.toUpperCase().replace(/[\s-]/g, '')
+  const largo = persona === 'moral' ? 12 : 13
+  if (rfc.length !== largo)
+    return `El RFC de una ${persona === 'moral' ? 'empresa' : 'persona física'} lleva ${largo} caracteres; este tiene ${rfc.length}.`
+  const partes = /^([A-ZÑ&]{3,4})(\d{2})(\d{2})(\d{2})[A-Z\d]{2}[\dA]$/.exec(rfc)
+  if (!partes) return 'No tiene la forma de un RFC. Revisa que esté completo.'
+  const [mes, dia] = [Number(partes[3]), Number(partes[4])]
+  // 2000 es bisiesto: acepta 29 de febrero, que es lo único que cambia con el año.
+  if (mes < 1 || mes > 12 || dia < 1 || dia > new Date(Date.UTC(2000, mes, 0)).getUTCDate())
+    return 'La fecha dentro del RFC no existe.'
+  const suma = [...rfc.slice(0, -1).padStart(12, ' ')].reduce(
+    (t, letra, i) => t + VALORES.indexOf(letra) * (13 - i),
+    0,
+  )
+  const resto = 11 - (suma % 11)
+  const digito = resto === 11 ? '0' : resto === 10 ? 'A' : String(resto)
+  return digito === rfc.at(-1)
+    ? null
+    : 'El último carácter no cuadra con los demás. Puede ser un error al copiarlo.'
+}

@@ -1,6 +1,7 @@
 // Bloque B1 · RF-095 · Administración de negocios: la comisión propia de cada negocio (proveedores
 // fundadores). Todo pasa por funciones de la base que revisan que la cuenta sea de administración.
 import type { SupabaseClient } from '@supabase/supabase-js'
+import type { DatosDePermiso } from '@/features/provider/catalogo/api'
 import { ErrorEquipo } from '../team/api'
 
 export type NegocioAdmin = {
@@ -239,4 +240,38 @@ export async function revisarPermiso(
     p_nota: nota,
   })
   if (error) throw new ErrorEquipo(error.message, error.code)
+}
+
+/** Datos de un permiso y contra qué compararlos (RF-085). */
+export type ComprobacionPermiso = DatosDePermiso & {
+  vencido: boolean
+  negocio: string
+  dueno: string
+  /** Otros negocios que usaron el mismo folio en el mismo tipo de documento. */
+  repetido: string[]
+}
+
+export async function comprobarPermiso(
+  client: SupabaseClient,
+  permiso: string,
+): Promise<ComprobacionPermiso> {
+  const { data, error } = await client.rpc('admin_comprobar_permiso', { p_permiso: permiso })
+  if (error) throw new ErrorEquipo(error.message, error.code)
+  return data as ComprobacionPermiso
+}
+
+/** El equipo completa o corrige los datos leyendo el documento; devuelve la comprobación. */
+export async function guardarDatosPermiso(
+  client: SupabaseClient,
+  permiso: string,
+  datos: DatosDePermiso,
+): Promise<ComprobacionPermiso> {
+  const { data, error } = await client.rpc('admin_datos_permiso', {
+    p_permiso: permiso,
+    p_folio: datos.folio,
+    p_titular: datos.titular,
+    p_vence: datos.vence,
+  })
+  if (error) throw new ErrorEquipo(error.message, error.code)
+  return data as ComprobacionPermiso
 }

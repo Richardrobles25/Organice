@@ -316,6 +316,12 @@
   flex: none;
 }
 
+.decision > form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
 .decision h3,
 .decision legend {
   padding: 0;
@@ -324,7 +330,7 @@
   font-weight: 600;
 }
 
-.decision ul {
+.decision > ul {
   display: flex;
   flex-direction: column;
   gap: 8px;

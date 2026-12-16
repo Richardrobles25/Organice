@@ -335,6 +335,11 @@
   border-radius: 14px;
 }
 
+.enlaces {
+  display: flex;
+  gap: 16px;
+}
+
 /* "Bien · Por corregir": dos píldoras. */
 .marca {
   display: inline-flex;

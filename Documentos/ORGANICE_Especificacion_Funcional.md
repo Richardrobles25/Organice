@@ -1084,6 +1084,11 @@ Panel interno para el equipo de ORGANICE para operar y supervisar la plataforma.
 - Aprobar un negocio crea la notificación "¡Tu negocio fue aprobado!" (RF-056); aprobar los permisos obligatorios de un servicio lo publica y lo avisa.
 - **Servicio aprobado** (15/12/2026): mientras el proveedor no haya visto el aviso, al iniciar sesión entra directo a "Servicios" con "¡Tu servicio fue aprobado!" y confeti; si le aprobaron varios, salen todos en una sola felicitación. Si venía de otra pantalla (por ejemplo, apartando una fecha), regresa a ella y lo ve al abrir "Servicios".
 - La lista de permisos por revisar va agrupada por negocio (primero el que lleva más tiempo esperando) y, dentro, por servicio. Cada negocio se abre y se cierra, con buscador y filtro de obligatorios y opcionales; el documento se ve en medio, la decisión va a la derecha y, al decidir, se pasa al siguiente.
+- **Comprobación sin costo** (15/12/2026, decisión de Ricardo: no se paga un servicio de validación):
+  - El proveedor escribe, al subir cada permiso, el folio, a nombre de quién está y cuándo vence (o que no vence). Si no lo hizo, lo captura el equipo al revisar. Estos datos no detienen la publicación, pero lo vencido no se puede enviar ni aprobar.
+  - El sistema dice si está vigente, si el nombre coincide con el negocio o su dueño, si otro negocio usó el mismo folio y a dónde lleva el código QR. Solo se enlazan páginas oficiales (`gob.mx` e `ine.mx`).
+  - En los documentos del negocio: la INE se consulta en la página del INE (pide captcha, la resuelve la persona) y la constancia fiscal con su QR del SAT. Se revisa que el RFC esté bien escrito. La INE y el RFC no se guardan en esta pantalla.
+  - Nada de esto prueba que un documento sea auténtico: decide una persona. Las licencias municipales y los dictámenes de Protección Civil se confirman con la dependencia.
 - Edición de la tabla de requisitos por categoría (RF-062).
 - Cada decisión queda en la bitácora.
 - Envío automático de email según decisión.

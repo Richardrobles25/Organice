@@ -13,6 +13,8 @@ import {
   type Decision,
   type NegocioRevision,
 } from './api'
+import { SE_COMPRUEBA } from './comprobar'
+import { ComprobarDocumento } from './ComprobarDocumento'
 import { MarcoAdmin } from './MarcoAdmin'
 import { PermisoFila } from './PermisoFila'
 import { SaludNegocio } from './SaludNegocio'
@@ -48,6 +50,7 @@ function Revision({ alCambiar }: { alCambiar: () => void }) {
   const [n, setN] = useState<NegocioRevision>()
   const [marcas, setMarcas] = useState<Record<string, 'aprobado' | 'rechazado'>>({})
   const [nota, setNota] = useState('')
+  const [comprobando, setComprobando] = useState<string>()
   const [enviando, setEnviando] = useState<Decision | null>(null)
   const [aviso, setAviso] = useState<{ tipo: 'success' | 'error'; texto: string; clave: number }>()
   const avisar = (tipo: 'success' | 'error', texto: string) =>
@@ -204,12 +207,25 @@ function Revision({ alCambiar }: { alCambiar: () => void }) {
                         {d.nombre ?? 'Documento'} · subido el {formatDate(d.subido)}
                       </span>
                     </div>
-                    <VerDocumento
-                      ruta={d.ruta}
-                      titulo={info?.titulo ?? d.tipo}
-                      nombre={d.nombre}
-                      className={s.enlace}
-                    />
+                    <div className={s.enlaces}>
+                      {SE_COMPRUEBA.includes(d.tipo) && (
+                        <button
+                          type="button"
+                          className={s.enlace}
+                          aria-label={`Comprobar: ${info?.titulo ?? d.tipo}`}
+                          aria-expanded={comprobando === d.id}
+                          onClick={() => setComprobando((x) => (x === d.id ? undefined : d.id))}
+                        >
+                          Comprobar
+                        </button>
+                      )}
+                      <VerDocumento
+                        ruta={d.ruta}
+                        titulo={info?.titulo ?? d.tipo}
+                        nombre={d.nombre}
+                        className={s.enlace}
+                      />
+                    </div>
                     <div className={s.marca} role="radiogroup" aria-label={info?.titulo ?? d.tipo}>
                       {(['aprobado', 'rechazado'] as const).map((m) => (
                         <button
@@ -224,6 +240,9 @@ function Revision({ alCambiar }: { alCambiar: () => void }) {
                         </button>
                       ))}
                     </div>
+                    {comprobando === d.id && (
+                      <ComprobarDocumento tipo={d.tipo} ruta={d.ruta} persona={n.tipoPersona} />
+                    )}
                   </li>
                 )
               })}

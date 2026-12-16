@@ -1,0 +1,88 @@
+/* RF-085 · Resultados de la comprobación: dato a la izquierda en gris, lo encontrado debajo. Solo lo
+   que no cuadra lleva color. */
+.comprobar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.cabeza {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.comprobar dl,
+.panel dl {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.comprobar dt,
+.panel dt {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-secundario);
+}
+
+.comprobar dd,
+.panel dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.comprobar small {
+  display: block;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-secundario);
+}
+
+.comprobar .alerta,
+.alerta {
+  color: var(--color-ocupado);
+}
+
+.enlace {
+  display: block;
+  width: fit-content;
+  padding: 0;
+  background: none;
+  border: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-tinta);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Debajo del renglón de un documento del negocio. */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  grid-column: 1 / -1;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-borde);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.panel > p,
+.rfc > p {
+  color: var(--color-secundario);
+}
+
+.rfc {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 420px;
+}

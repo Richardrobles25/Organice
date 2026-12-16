@@ -67,6 +67,8 @@ El Dueño de ORGANICE ve y hace todo lo que ven Soporte y Finanzas juntos, más 
 | `admin_solicitudes()`, `admin_negocio(negocio)`, `admin_permisos(estado)` | Soporte | Revisión (RF-085): solicitudes enviadas (por revisar y esperando correcciones), el detalle de un negocio con sus documentos, servicios y permisos, y los permisos por revisar. Los documentos se abren con enlaces firmados de 5 minutos del cubo privado |
 | `admin_revisar_negocio(negocio, decisión, nota, documentos)` | Soporte | Aprueba (todos sus documentos quedan aprobados), pide correcciones (marca qué documentos y deja una nota que ve el dueño en `mi_negocio().review_note`) o rechaza. Avisa al dueño y queda en `audit_logs` |
 | `admin_revisar_permiso(permiso, decisión, nota)` | Soporte | Aprueba o pide corrección (con nota) de un permiso de servicio; al aprobar el último obligatorio, el servicio se publica solo. Avisa al dueño y queda en `audit_logs` |
+| `admin_comprobar_permiso(permiso)` | Soporte (`aprobar_negocios`) | Folio, nombre y vencimiento de un permiso, el nombre del negocio y del dueño para compararlos, si ya venció y qué otros negocios usaron el mismo folio. Migración `20261215000005` |
+| `admin_datos_permiso(permiso, folio, titular, vence)` | Soporte (`aprobar_negocios`) | Completa o corrige esos datos leyendo el documento, solo en revisión; queda en `audit_logs` |
 | `fijar_comision(negocio, tasa, motivo)` | Dueño de ORGANICE | Pone la comisión propia de un negocio (de 0 a la general) o la quita (`tasa` vacía); lo marca como fundador y guarda en `audit_logs` el antes, el después y el motivo. Track A cobra con `private.comision_de(negocio)` |
 | `testimonios(límite)` | Todos, incluso sin cuenta | Testimonios del registro (RF-001, RF-043): reseñas publicadas de 4 o 5 estrellas, máximo 12; de quien la escribió solo el nombre, la inicial del apellido y su foto de perfil, sin proveedor ni reserva |
 | `my_client_rating()` | Usuario | Su promedio como cliente |
@@ -86,6 +88,8 @@ El Dueño de ORGANICE ve y hace todo lo que ven Soporte y Finanzas juntos, más 
 | `permit_requirements` | Todos leen los activos; solo Soporte crea y edita | Documentos legales por categoría: obligatorio u opcional, pregunta de sí o no que lo activa, si va por lugar, estado o municipio |
 | `provider_permits` | El dueño los ve; se escriben con `guardar_permiso` y `quitar_permiso`; Soporte los revisa (estado, nota) | Permisos de cada negocio, uno por requisito y lugar; el archivo va a `privado/proveedores/<negocio>/documentos/permisos/` |
 | `requisitos_servicio(servicio)` | Dueño del servicio | Lo que pide ese servicio según su categoría, respuestas y lugar, con lo ya subido |
+| `datos_permiso(permiso, folio, titular, vence)` | Dueño del negocio | Guarda lo que dice su documento mientras está en revisión; no acepta uno vencido |
+| Disparador `provider_permits_cuidar` | Solo la base (nadie lo llama) | Un archivo nuevo borra los datos del anterior; un permiso vencido no se puede aprobar |
 | `preguntas_categoria(categoría)` | Todos | Las preguntas de sí o no de una categoría |
 | `mis_lugares()` | Dueño del negocio | Lugares que ya usan sus servicios (texto). La app usa ahora `mis_direcciones()` |
 | `mis_direcciones()` | Dueño del negocio | Direcciones por campos que ya usan sus servicios, para reutilizarlas (y sus permisos) en otro servicio |

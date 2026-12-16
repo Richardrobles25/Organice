@@ -6,6 +6,7 @@ import { Button } from '@/shared/components'
 import { formatDate } from '@/shared/lib/formato'
 import { agruparPermisos } from './agrupar'
 import { leerPermisosPorRevisar, revisarPermiso, type PermisoAdmin } from './api'
+import { ComprobarPermiso } from './ComprobarPermiso'
 import { MarcoAdmin } from './MarcoAdmin'
 import e from '../team/Equipo.module.css'
 import a from './Admin.module.css'
@@ -13,8 +14,9 @@ import s from './Permisos.module.css'
 
 // Bloque B1 · RF-085 · Permisos de servicios por revisar (licencias, Protección Civil, aviso
 // sanitario…), en tres columnas (Figma · "Soporte · Revisión de permisos"): a la izquierda la cola,
-// por negocio y servicio (empieza cerrada y sin nada elegido); en medio el documento a la vista; a la derecha la decisión. Al decidir se
-// pasa solo al siguiente. Al aprobar los obligatorios de un servicio, se publica solo.
+// por negocio y servicio (empieza cerrada y sin nada elegido); en medio el documento a la vista; a la
+// derecha lo que el sistema comprobó y la decisión. Al decidir se pasa solo al siguiente. Al aprobar
+// los obligatorios de un servicio, se publica solo.
 
 const FILTROS = { todos: 'Todos', obligatorios: 'Obligatorios', opcionales: 'Opcionales' } as const
 type Filtro = keyof typeof FILTROS
@@ -272,6 +274,7 @@ function Permiso({
   const [decision, setDecision] = useState<Decision>('aprobado')
   const [nota, setNota] = useState('')
   const [enviando, setEnviando] = useState(false)
+  const [vencido, setVencido] = useState(false)
   const corregir = decision === 'correcciones'
 
   return (
@@ -327,88 +330,95 @@ function Permiso({
         </div>
       </div>
 
-      <form
-        className={s.decision}
-        onSubmit={(ev) => {
-          ev.preventDefault()
-          setEnviando(true)
-          void alDecidir(decision, corregir ? nota : '').finally(() => setEnviando(false))
-        }}
-      >
+      <div className={s.decision}>
         <h3>Qué revisar</h3>
         <ul>
-          <li>El nombre coincide con el negocio</li>
+          <li>Es el documento que pedimos y se lee bien</li>
           {p.lugar && <li>El domicilio coincide con el lugar del servicio</li>}
-          <li>Está vigente y se lee bien</li>
+          <li>Los datos de abajo son los del documento</li>
         </ul>
-        <fieldset disabled={enviando}>
-          <legend>Decisión</legend>
-          <label>
-            <input
-              type="radio"
-              name="decision"
-              checked={!corregir}
-              onChange={() => setDecision('aprobado')}
-            />
-            <span>
-              Aprobar
-              <small>
-                {p.obligatorio
-                  ? 'El servicio se publica al tener todos los obligatorios'
-                  : 'No detiene la publicación del servicio'}
-              </small>
-            </span>
-          </label>
-          <label>
-            <input
-              type="radio"
-              name="decision"
-              checked={corregir}
-              onChange={() => setDecision('correcciones')}
-            />
-            <span>
-              Pedir corrección
-              <small>Con nota; el proveedor la ve</small>
-            </span>
-          </label>
-        </fieldset>
-        {corregir && (
-          <label className={a.campoNota}>
-            <span>¿Qué tiene que corregir?</span>
-            <textarea
-              rows={3}
-              autoFocus
-              value={nota}
-              maxLength={300}
-              placeholder="Ej. La licencia está vencida; sube la vigente."
-              onChange={(ev) => setNota(ev.target.value)}
-            />
-          </label>
-        )}
-        <Button
-          type="submit"
-          className={s.enviar}
-          loading={enviando}
-          disabled={corregir && nota.trim().length < 5}
+        <ComprobarPermiso p={p} alComprobar={(c) => setVencido(c.vencido)} />
+        <form
+          onSubmit={(ev) => {
+            ev.preventDefault()
+            setEnviando(true)
+            void alDecidir(decision, corregir ? nota : '').finally(() => setEnviando(false))
+          }}
         >
-          {corregir ? 'Pedir corrección' : 'Aprobar permiso'}
-        </Button>
-        {hayOtro && (
-          <button type="button" className={s.saltar} disabled={enviando} onClick={alSaltar}>
-            Dejar para después
-          </button>
-        )}
-        <p>Le avisamos al proveedor y queda en la bitácora.</p>
-        {aviso && (
-          <p
-            className={s.aviso}
-            data-tipo={aviso.tipo}
-            role={aviso.tipo === 'error' ? 'alert' : 'status'}
+          <fieldset disabled={enviando}>
+            <legend>Decisión</legend>
+            <label>
+              <input
+                type="radio"
+                name="decision"
+                checked={!corregir}
+                onChange={() => setDecision('aprobado')}
+              />
+              <span>
+                Aprobar
+                <small>
+                  {p.obligatorio
+                    ? 'El servicio se publica al tener todos los obligatorios'
+                    : 'No detiene la publicación del servicio'}
+                </small>
+              </span>
+            </label>
+            <label>
+              <input
+                type="radio"
+                name="decision"
+                checked={corregir}
+                onChange={() => setDecision('correcciones')}
+              />
+              <span>
+                Pedir corrección
+                <small>Con nota; el proveedor la ve</small>
+              </span>
+            </label>
+          </fieldset>
+          {corregir && (
+            <label className={a.campoNota}>
+              <span>¿Qué tiene que corregir?</span>
+              <textarea
+                rows={3}
+                autoFocus
+                value={nota}
+                maxLength={300}
+                placeholder="Ej. La licencia está vencida; sube la vigente."
+                onChange={(ev) => setNota(ev.target.value)}
+              />
+            </label>
+          )}
+          <Button
+            type="submit"
+            className={s.enviar}
+            loading={enviando}
+            disabled={corregir ? nota.trim().length < 5 : vencido}
           >
-            {aviso.texto}
-          </p>
-        )}
-      </form>
+            {corregir ? 'Pedir corrección' : 'Aprobar permiso'}
+          </Button>
+          {vencido && !corregir && (
+            <p className={s.aviso} data-tipo="error">
+              Ya venció: pide la corrección para que suban el vigente.
+            </p>
+          )}
+          {hayOtro && (
+            <button type="button" className={s.saltar} disabled={enviando} onClick={alSaltar}>
+              Dejar para después
+            </button>
+          )}
+          <p>Le avisamos al proveedor y queda en la bitácora.</p>
+          {aviso && (
+            <p
+              className={s.aviso}
+              data-tipo={aviso.tipo}
+              role={aviso.tipo === 'error' ? 'alert' : 'status'}
+            >
+              {aviso.texto}
+            </p>
+          )}
+        </form>
+      </div>
     </div>
   )
 }
