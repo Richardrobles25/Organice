@@ -16,6 +16,7 @@ import {
 import { porUnidad } from './catalogo'
 import styles from './Catalogo.module.css'
 import a from './Asistente.module.css'
+import { ServiciosAprobados } from './ServiciosAprobados'
 
 // Bloque B1 · RF-062 · Tus servicios (Figma · D04 · D1 y D9): cada cosa que ofrece el negocio,
 // agrupada por categoría, con buscador, filtros de categoría y estado, y orden.
@@ -111,6 +112,7 @@ function Servicios({ negocio }: { negocio: MiNegocio }) {
 
   return (
     <section className={styles.catalogo}>
+      {servicios && <ServiciosAprobados servicios={servicios} />}
       <header className={styles.cabecera}>
         <div>
           <h1>Tus servicios</h1>

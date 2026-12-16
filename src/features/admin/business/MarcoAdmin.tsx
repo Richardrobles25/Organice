@@ -20,6 +20,9 @@ import s from './Admin.module.css'
 /** El `id` del módulo de la página (ver `team/modulos.ts`). */
 export type SeccionAdmin = string
 
+// Los números del menú se quedan al cambiar de módulo, mientras se vuelven a contar.
+let conteosRecordados = { solicitudes: 0, permisos: 0 }
+
 export function MarcoAdmin({
   seccion,
   version = 0,
@@ -35,7 +38,7 @@ export function MarcoAdmin({
 }) {
   const { client } = useAuth()
   const { cargandoSesion, session, permisos, conDosPasos } = usePanel()
-  const [conteos, setConteos] = useState({ solicitudes: 0, permisos: 0 })
+  const [conteos, setConteos] = useState(conteosRecordados)
   const [menuMovil, setMenuMovil] = useState(false)
   const revisa = !!permisos && conDosPasos === true && puede(permisos, 'aprobar_negocios')
   useCierrePorInactividad(client, session, !!permisos)
@@ -43,11 +46,13 @@ export function MarcoAdmin({
   useEffect(() => {
     if (!revisa) return
     Promise.all([leerSolicitudes(client), leerPermisosPorRevisar(client)]).then(
-      ([sol, per]) =>
-        setConteos({
+      ([sol, per]) => {
+        conteosRecordados = {
           solicitudes: sol.filter((x) => x.status === 'pendiente').length,
           permisos: per.length,
-        }),
+        }
+        setConteos(conteosRecordados)
+      },
       () => undefined,
     )
   }, [client, revisa, version])

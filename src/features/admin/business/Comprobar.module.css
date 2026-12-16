@@ -1,0 +1,133 @@
+/* RF-085 · Resultados de la comprobación: dato a la izquierda en gris, lo encontrado debajo. Solo lo
+   que no cuadra lleva color. */
+.comprobar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.cabeza {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.comprobar dl,
+.campos dl {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.comprobar dt,
+.campos dt {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-secundario);
+}
+
+.comprobar dd,
+.campos dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.comprobar small {
+  display: block;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-secundario);
+}
+
+.comprobar .alerta,
+.alerta {
+  color: var(--color-ocupado);
+}
+
+.enlace {
+  display: block;
+  width: fit-content;
+  padding: 0;
+  background: none;
+  border: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-tinta);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Cajas para copiar lo que dice el documento, con su resultado debajo. */
+.campos {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.campos > p {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-secundario);
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.campo .bien,
+.campo .alerta {
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.campo .bien {
+  color: var(--color-tinta);
+}
+
+.campo .alerta {
+  color: var(--color-ocupado);
+}
+
+.puntos {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 0 4px 16px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-secundario);
+}
+
+/* Debajo del renglón de un documento, en la ficha del negocio. */
+.panel {
+  grid-column: 1 / -1;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-borde);
+}
+
+.panel > .campos {
+  max-width: 420px;
+}
+
+/* El video del rostro y, a un lado si cabe, su comparación. */
+.conVideo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 20px;
+  align-items: start;
+}
+
+.conVideo video {
+  max-height: 420px;
+}

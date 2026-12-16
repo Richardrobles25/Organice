@@ -1,6 +1,7 @@
 /* Pieza 1.11 · Barra de una lista: título o filtros a la izquierda, páginas con flechas a la derecha. */
 .barra {
   display: flex;
+  flex: none; /* en una página larga no se aplasta */
   flex-wrap: wrap;
   gap: 12px;
   align-items: center;

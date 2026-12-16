@@ -3,7 +3,9 @@
 *Documento de referencia para desarrollo del sistema*
 **Marketplace de servicios para eventos y fiestas**
 
-Autor: Nicolás · Tepic, Nayarit · Abril 2026 · *Versión 1.6 (actualizada el 08/12/2026)*
+Autor: Nicolás · Tepic, Nayarit · Abril 2026 · *Versión 1.7 (actualizada el 16/12/2026)*
+
+> **Cambios de la versión 1.7:** el negocio graba un **video corto del rostro** al registrarse y el equipo lo compara con la foto de su identificación (decisión de Ricardo, 16/12/2026; RF-056, RF-057 y RF-085). Es un dato personal sensible: pide permiso aparte y se borra al aprobar. Se agrega en RF-057 la tabla de qué documentos ya se pueden comprobar y cuáles no. Falta que un abogado revise el permiso y el aviso de privacidad.
 
 > **Cambios de la versión 1.6:** nuevo requisito **RF-125 · Equipo del evento** (idea de Nicolás, 08/12/2026): cuando una fiesta tiene más de un proveedor, cada uno ve en su panel a los demás proveedores de esa fiesta para coordinarse sin que el cliente haga de mensajero. Se hace en tres etapas: la lista (con B3), el chat de grupo del evento y el programa del día (con A5).
 
@@ -661,7 +663,7 @@ Todas las funcionalidades diseñadas para los negocios que ofrecen servicios en 
 - **El negocio es la marca** (el perfil del proveedor): nombre con el que lo encuentran, categorías generales, zona, WhatsApp y descripción. Puede ser una empresa o **una persona por su cuenta**, con uno o varios servicios (por ejemplo, alguien que solo vende comida, o alguien que renta su salón y también mobiliario con su RFC personal). Los servicios se agregan después, cada uno por separado, desde "Mi negocio" (RF-062). En el paso 1 el título es "Da de alta tu negocio" y el nombre se pide como "¿Con qué nombre te van a encontrar?" (puede ser su nombre o el de su negocio).
 - **Tipo de persona** (paso 1): "¿Cómo ofreces tus servicios?" → *Por mi cuenta* (persona física, su propio RFC) o *Como empresa* (persona moral). Solo decide qué documentos se piden en el paso 2: en los dos casos se pueden ofrecer uno o varios servicios.
 - **Documentos del negocio** (paso 2, nivel 1 de verificación): comprueban quién es y quién recibe el dinero, no los permisos de lo que vende.
-  - Persona física: INE o pasaporte, constancia de situación fiscal (RFC) y comprobante de domicilio.
+  - Persona física: INE o pasaporte, video del rostro (RF-057), constancia de situación fiscal (RFC) y comprobante de domicilio.
   - Persona moral: lo mismo (la constancia es de la empresa) más acta constitutiva y poder del representante.
   - PDF, JPG o PNG hasta 10 MB; se guardan en almacenamiento privado que solo ven el dueño y administración. Uno por tipo (subir otro lo reemplaza). "Enviar solicitud" se activa con todos los documentos y el paso 1 completo; enviada, ya no se cambian hasta que administración pida correcciones.
   - Las licencias y avisos (salón, comida, etc.) **no** se piden aquí: van con cada servicio (RF-062).
@@ -685,6 +687,25 @@ Todas las funcionalidades diseñadas para los negocios que ofrecen servicios en 
   1. **Negocio** (al registrarse, RF-056): identidad y datos fiscales del dueño o de la empresa.
   2. **Servicio** (al publicarlo, RF-062): los permisos que pide su categoría.
 - Revisión manual de documentos por administrador.
+- **Video del rostro** (16/12/2026): lo graba la persona de la identificación (en una empresa, el representante).
+  - Antes de abrir la cámara se pide un permiso aparte, con casilla sin marcar; queda en `consents` con su versión.
+  - La pantalla muestra un óvalo que se pone verde cuando la cara está bien acomodada y pide **3 movimientos al azar** (voltear a un lado o al otro, abrir la boca, acercarse). Si la cara se va, aparece otra persona o pasan 45 segundos, vuelve a empezar. Al final la persona ve su video y decide usarlo o repetirlo. No graba sonido.
+  - En computadora se ofrece un **código QR** para grabarlo con el teléfono sin iniciar sesión: sirve 20 minutos y una sola vez, y la computadora avanza sola. También se puede usar la cámara de la computadora. Máximo 20 intentos al día.
+  - Solo lo ve quien aprueba negocios; ni el proveedor puede volver a abrirlo. Se borra al aprobar, al cancelar la solicitud, al grabar otro o si la solicitud lleva 30 días detenida. El borrado corre cuando alguien usa esas pantallas: **no hay todavía una tarea programada**.
+  - Se apaga y se enciende en Administración · Interruptores; apagado, el registro no lo pide.
+- **Qué se puede comprobar de cada documento** (al 16/12/2026):
+
+| Documento | Cómo se comprueba hoy | Estado |
+|---|---|---|
+| Constancia de situación fiscal | Consulta en el SAT con su QR, o con idCIF y RFC | Listo |
+| INE: que sea la misma persona | Video del rostro comparado con la foto | Listo, decide una persona |
+| INE: que esté vigente | El equipo la consulta en la página del INE (captcha) | A mano |
+| Pasaporte | Solo el video del rostro y la revisión a la vista | Pendiente |
+| Comprobante de domicilio | Solo la fecha (menos de 3 meses) | Pendiente |
+| Acta constitutiva | Solo a la vista | Pendiente |
+| Poder del representante | Solo a la vista | Pendiente |
+| Permisos de servicios (licencia, Protección Civil, aviso sanitario) | Vigencia, nombre, folio repetido y enlace del QR | A medias: se confirma con la dependencia |
+
 - Visita física opcional para validar existencia (proveedores Premium).
 - Badge de "Verificado" visible en la ficha del proveedor; "Permisos verificados" en los servicios que subieron también sus permisos opcionales (seguro, curso de manejo de alimentos).
 - Diferenciación visual entre verificado y no verificado.
@@ -1082,6 +1103,16 @@ Panel interno para el equipo de ORGANICE para operar y supervisar la plataforma.
 - Vista de documentos subidos (solo administración y el dueño los abren).
 - Botones: aprobar, rechazar (con motivo), solicitar más info (correcciones), por solicitud y por cada documento.
 - Aprobar un negocio crea la notificación "¡Tu negocio fue aprobado!" (RF-056); aprobar los permisos obligatorios de un servicio lo publica y lo avisa.
+- **Servicio aprobado** (15/12/2026): mientras el proveedor no haya visto el aviso, al iniciar sesión entra directo a "Servicios" con "¡Tu servicio fue aprobado!" y confeti; si le aprobaron varios, salen todos en una sola felicitación. Si venía de otra pantalla (por ejemplo, apartando una fecha), regresa a ella y lo ve al abrir "Servicios".
+- La lista de permisos por revisar va agrupada por negocio (primero el que lleva más tiempo esperando) y, dentro, por servicio. Cada negocio se abre y se cierra, con buscador y filtro de obligatorios y opcionales; el documento se ve en medio, la decisión va a la derecha y, al decidir, se pasa al siguiente.
+- **Solicitudes usa el mismo formato que Permisos** (15/12/2026): cada negocio se abre en la cola con sus documentos. Cada documento se marca "Está bien" o "Por corregir" y se pasa al siguiente; con todos marcados se aprueba, se piden correcciones o se rechaza. Con algo por corregir o sin documentos no se puede aprobar. Se puede rechazar sin terminar, con motivo.
+- **Comprobación sin costo** (15/12/2026, decisión de Ricardo: no se paga un servicio de validación):
+  - El proveedor escribe, al subir cada permiso, el folio, a nombre de quién está y cuándo vence (o que no vence). Si no lo hizo, lo captura el equipo al revisar. Estos datos no detienen la publicación, pero lo vencido no se puede enviar ni aprobar.
+  - El sistema dice si está vigente, si el nombre coincide con el negocio o su dueño, si otro negocio usó el mismo folio y a dónde lleva el código QR. Solo se enlazan páginas oficiales (`gob.mx` e `ine.mx`).
+  - En los documentos del negocio, el equipo copia lo que dice el documento en cajas de texto y se compara al momento: nombre y año de vencimiento de la INE, y fecha del comprobante de domicilio (menos de 3 meses). La INE se consulta además en la página del INE (pide captcha, la resuelve la persona) y lo escrito no se guarda ni se manda.
+  - La constancia fiscal se consulta sola en el SAT: se lee su QR y el servidor (función `constancia-sat`) abre esa página pública y regresa solo nombre, RFC y situación, que se comparan con el negocio. No se guarda nada. No es una API oficial: si el QR no se lee, se copian el idCIF y el RFC del documento y se consulta igual con "Verificar en el SAT"; si el SAT no contesta, se puede reintentar o abrir su página. Falta que un abogado confirme este uso y que el aviso de privacidad lo mencione.
+  - **Video del rostro** (16/12/2026): en Solicitudes se ve el video y, con la identificación, el sistema dice "Parece la misma persona", "No es claro, compáralas tú" o "No se parecen", si hizo los movimientos que se le pidieron y si la cara fue la misma todo el tiempo. La comparación se hace en el navegador de quien revisa: las caras no se mandan a otra empresa ni se guarda el resultado. Es una ayuda y se puede equivocar; nunca aprueba ni rechaza sola.
+  - Nada de esto prueba que un documento sea auténtico: decide una persona. Las licencias municipales y los dictámenes de Protección Civil se confirman con la dependencia.
 - Edición de la tabla de requisitos por categoría (RF-062).
 - Cada decisión queda en la bitácora.
 - Envío automático de email según decisión.

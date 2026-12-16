@@ -159,7 +159,8 @@ export function RegistroNegocioPage() {
                 <div>
                   <strong>Paso 2 · Documentos</strong>
                   <span>
-                    INE, constancia fiscal y comprobante de domicilio (y el acta, si eres empresa).
+                    INE, un video corto de tu cara, constancia fiscal y comprobante de domicilio (y
+                    el acta, si eres empresa).
                   </span>
                 </div>
               </li>

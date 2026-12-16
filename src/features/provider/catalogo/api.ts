@@ -266,7 +266,10 @@ export async function quitarFoto(client: SupabaseClient, foto: Foto) {
 
 export type EstadoPermiso = 'en_revision' | 'aprobado' | 'correcciones'
 
-export type Requisito = {
+/** Lo que dice un permiso. Con `titular` y sin `vence`, el documento no vence. */
+export type DatosDePermiso = { folio: string | null; titular: string | null; vence: string | null }
+
+export type Requisito = DatosDePermiso & {
   id: string
   codigo: string
   nombre: string
@@ -301,6 +304,9 @@ export async function requisitosDelServicio(
     archivo: (r.archivo as string | null) ?? null,
     estado: (r.estado as EstadoPermiso | null) ?? null,
     nota: (r.nota as string | null) ?? null,
+    folio: (r.folio as string | null) ?? null,
+    titular: (r.titular as string | null) ?? null,
+    vence: (r.vence as string | null) ?? null,
   }))
 }
 
@@ -347,6 +353,21 @@ export async function guardarPermiso(
   })
   if (error) throw error
   if (data) await client.storage.from('privado').remove([data as string])
+}
+
+/** Guarda folio, nombre y vencimiento de un permiso que está en revisión. */
+export async function capturarPermiso(
+  client: SupabaseClient,
+  permiso: string,
+  datos: DatosDePermiso,
+) {
+  const { error } = await client.rpc('datos_permiso', {
+    p_permiso: permiso,
+    p_folio: datos.folio,
+    p_titular: datos.titular,
+    p_vence: datos.vence,
+  })
+  if (error) throw error
 }
 
 export async function quitarPermiso(client: SupabaseClient, servicio: string, requisito: string) {

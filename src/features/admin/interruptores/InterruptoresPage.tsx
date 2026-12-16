@@ -29,6 +29,10 @@ const QUE: Record<Interruptor, { nombre: string; apaga: string }> = {
     nombre: 'Registro de proveedores',
     apaga: 'No se pueden registrar negocios nuevos',
   },
+  video_rostro: {
+    nombre: 'Video del rostro',
+    apaga: 'El registro de proveedores ya no pide el video',
+  },
   reservas: { nombre: 'Reservas nuevas', apaga: 'Nadie puede apartar; lo apartado sigue igual' },
   invitaciones: {
     nombre: 'Invitaciones digitales',

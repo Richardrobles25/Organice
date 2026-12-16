@@ -5,11 +5,15 @@ import { leerMisPermisos, permisosRecordados, type Permisos } from './api'
 // Pieza 1.11 · Quién está en el panel: sus permisos (`null` si no es del equipo) y si ya escribió su
 // código de dos pasos en esta sesión (`aal2`).
 
+// Cada pantalla del panel monta su propio marco: se recuerda el nivel de la sesión para que el menú
+// no desaparezca un momento al cambiar de módulo. La base lo vuelve a revisar en cada función.
+let recordado: { token: string; nivel: string } | undefined
+
 export function usePanel() {
   const { client, session, loading } = useAuth()
   const cuenta = session?.user.id
   const [leidos, setLeidos] = useState<{ cuenta: string; permisos: Permisos | null }>()
-  const [nivel, setNivel] = useState<{ token: string; nivel: string }>()
+  const [nivel, setNivel] = useState(recordado)
   const token = session?.access_token
 
   useEffect(() => {
@@ -28,7 +32,9 @@ export function usePanel() {
     if (!token) return
     let vigente = true
     client.auth.mfa.getAuthenticatorAssuranceLevel().then(({ data }) => {
-      if (vigente) setNivel({ token, nivel: data?.currentLevel ?? 'aal1' })
+      if (!vigente) return
+      recordado = { token, nivel: data?.currentLevel ?? 'aal1' }
+      setNivel(recordado)
     })
     return () => {
       vigente = false

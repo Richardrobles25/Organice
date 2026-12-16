@@ -1,0 +1,41 @@
+/* RF-085 · El video en el lugar del documento y las dos caras juntas en la comparación. */
+.video {
+  display: block;
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  object-fit: contain;
+  background: var(--color-banner);
+}
+
+.mensaje {
+  padding: var(--espacio-5);
+  font-size: 14px;
+  color: var(--color-secundario);
+}
+
+.caras {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding: 16px 16px 4px;
+}
+
+.caras figure {
+  margin: 0;
+}
+
+.caras img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 10px;
+}
+
+.caras figcaption {
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-secundario);
+}

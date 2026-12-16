@@ -1,0 +1,181 @@
+/* RF-057 · Video del rostro: una columna angosta, igual en computadora y en celular. */
+.hoja {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-5);
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+.hoja h1 {
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 34px;
+}
+
+.hoja p {
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--color-secundario);
+}
+
+.regresar {
+  width: fit-content;
+  font-size: 14px;
+  color: var(--color-secundario);
+  text-decoration: none;
+}
+
+.regresar:hover {
+  text-decoration: underline;
+}
+
+.puntos {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0 0 0 18px;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.permiso {
+  padding: var(--espacio-4);
+  background: var(--color-fondo-claro);
+  border-radius: var(--radio-campo);
+  font-size: 14px;
+}
+
+.botones {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-3);
+  width: 100%;
+}
+
+.qr {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: var(--espacio-5);
+  align-items: center;
+}
+
+.qr svg {
+  display: block;
+  width: 200px;
+  height: 200px;
+}
+
+.qr ol {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 0 var(--espacio-3);
+  padding-left: 18px;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.enlace {
+  align-self: center;
+  padding: 8px;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-tinta);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* ============================================================ Cámara */
+.grabadora {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-4);
+  align-items: center;
+  text-align: center;
+}
+
+.grabadora .indicacion {
+  min-height: 32px;
+  font-family: var(--fuente-texto);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 30px;
+  color: var(--color-tinta);
+}
+
+.camara {
+  position: relative;
+  width: min(100%, 360px, calc((100svh - 260px) * 0.75));
+  min-width: 220px;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  background: var(--color-banner);
+  border-radius: var(--radio-tarjeta);
+}
+
+.imagen {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.imagen[data-espejo] {
+  transform: scaleX(-1);
+}
+
+.camara svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.velo {
+  fill: rgb(23 24 26 / 55%);
+}
+
+.ovalo {
+  fill: none;
+  stroke: var(--color-blanco);
+  stroke-width: 4;
+  transition: stroke var(--mov-rapido) linear;
+}
+
+.camara[data-bien] .ovalo {
+  stroke: var(--color-disponible);
+  stroke-width: 6;
+}
+
+.avance {
+  min-height: 22px;
+}
+
+.grabadora .falla {
+  color: var(--color-ocupado);
+}
+
+/* ============================================================ Teléfono */
+.telefono {
+  min-height: 100svh;
+  padding: var(--espacio-5) 20px var(--espacio-6);
+  background: var(--color-blanco);
+}
+
+@media (max-width: 899px) {
+  .hoja h1 {
+    font-size: 24px;
+    line-height: 30px;
+  }
+}
+
+@media (max-width: 560px) {
+  .qr {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+}

@@ -92,6 +92,31 @@
   color: inherit;
 }
 
+/* Documento a la vista dentro de una página (VistaDocumento): llena el alto que le den. */
+.vista {
+  position: relative;
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-height: 0;
+  background: var(--color-fondo-claro);
+  font-size: 14px;
+  color: var(--color-secundario);
+}
+
+.vista > .foto,
+.vista > iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.vista a {
+  font-weight: 600;
+}
+
 .flecha {
   position: absolute;
   top: 50%;

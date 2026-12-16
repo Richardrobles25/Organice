@@ -100,6 +100,9 @@ function abrir(ruta: string) {
       mfa: mfaCon('aal2'),
     },
     rpc,
+    storage: {
+      from: () => ({ download: () => Promise.resolve({ data: null, error: new Error('x') }) }),
+    },
     from: () => ({ select: () => ({ eq: () => Promise.resolve({ data: [], error: null }) }) }),
   } as unknown as SupabaseClient
   const router = createMemoryRouter(routes, { initialEntries: [ruta] })
@@ -118,14 +121,69 @@ describe('Administración · revisión', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/admin/inicio'))
   })
 
-  it('las solicitudes por revisar aparecen con su dueño y un enlace para revisarlas', async () => {
+  it('las solicitudes empiezan en blanco y cada una se abre con sus documentos', async () => {
     abrir('/admin/solicitudes')
-    const fila = (await screen.findByText('Salón Las Palmas')).closest('li')!
-    expect(within(fila).getByText('Por revisar')).toBeInTheDocument()
-    expect(within(fila).getByRole('link', { name: 'Revisar' })).toHaveAttribute(
-      'href',
-      '/admin/negocios/n1',
+    const fila = await screen.findByRole('region', { name: 'Salón Las Palmas' })
+    expect(screen.getByText(/Elige una solicitud de la lista/)).toBeInTheDocument()
+    await userEvent.click(within(fila).getByRole('button', { name: /Salón Las Palmas/ }))
+    expect(await within(fila).findByRole('button', { name: /INE o pasaporte/ })).toHaveAttribute(
+      'aria-current',
     )
+    expect(screen.getByText('Falta marcar 2 documentos para decidir.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Aprobar negocio' })).toBeNull()
+    // Al cerrarla, la derecha vuelve a quedar en blanco.
+    await userEvent.click(within(fila).getByRole('button', { name: /Salón Las Palmas/ }))
+    expect(screen.getByText(/Elige una solicitud de la lista/)).toBeInTheDocument()
+  })
+
+  it('marcar un documento pasa al siguiente y, con todos bien, se aprueba', async () => {
+    const rpc = abrir('/admin/solicitudes?negocio=n1')
+    await screen.findByRole('heading', { name: 'INE o pasaporte' })
+    await userEvent.click(screen.getByRole('button', { name: 'Está bien' }))
+    expect(screen.getByRole('heading', { name: /Constancia/ })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Está bien' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Aprobar negocio' }))
+    expect(await screen.findByText('Aprobaste Salón Las Palmas.')).toBeInTheDocument()
+    expect(rpc).toHaveBeenCalledWith('admin_revisar_negocio', {
+      p_negocio: 'n1',
+      p_decision: 'aprobado',
+      p_nota: '',
+      p_documentos: {},
+    })
+  })
+
+  it('con algo por corregir no se aprueba: pide la nota y manda los documentos marcados', async () => {
+    const rpc = abrir('/admin/solicitudes?negocio=n1')
+    await screen.findByRole('heading', { name: 'INE o pasaporte' })
+    await userEvent.click(screen.getByRole('button', { name: 'Por corregir' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Está bien' }))
+    expect(screen.getByRole('radio', { name: /^Aprobar/ })).toBeDisabled()
+    const enviar = screen.getByRole('button', { name: 'Pedir correcciones' })
+    expect(enviar).toBeDisabled()
+    await userEvent.type(screen.getByLabelText('¿Qué tiene que corregir?'), 'La INE se ve borrosa.')
+    await userEvent.click(enviar)
+    await waitFor(() =>
+      expect(rpc).toHaveBeenCalledWith('admin_revisar_negocio', {
+        p_negocio: 'n1',
+        p_decision: 'falta_info',
+        p_nota: 'La INE se ve borrosa.',
+        p_documentos: { d1: 'rechazado', d2: 'aprobado' },
+      }),
+    )
+  })
+
+  it('compara al momento lo que se copia del documento, sin mandarlo', async () => {
+    const rpc = abrir('/admin/solicitudes?negocio=n1')
+    await screen.findByRole('heading', { name: 'INE o pasaporte' })
+    const nombre = screen.getByRole('textbox', { name: 'Nombre en el documento' })
+    await userEvent.type(nombre, 'LOPEZ RUIZ CARMEN')
+    expect(screen.getByText('Coincide con el dueño')).toBeInTheDocument()
+    await userEvent.clear(nombre)
+    await userEvent.type(nombre, 'Mario Peña')
+    expect(screen.getByText('No coincide con Carmen López')).toBeInTheDocument()
+    await userEvent.type(screen.getByRole('textbox', { name: 'Año en que vence' }), '2020')
+    expect(screen.getByText('Ya venció')).toBeInTheDocument()
+    expect(JSON.stringify(rpc.mock.calls)).not.toContain('Mario')
   })
 
   it('pedir correcciones pide una nota y manda los documentos marcados', async () => {

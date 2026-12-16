@@ -13,7 +13,7 @@
   gap: 12px;
   align-items: center;
   min-height: 52px;
-  padding: 0 20px;
+  padding: 9px 20px;
   border-top: 1px solid var(--color-borde);
   font-size: 14px;
   color: var(--color-secundario);
@@ -25,6 +25,7 @@
 
 .cab {
   min-height: 40px;
+  padding-block: 0;
   font-size: 12px;
   font-weight: 500;
 }
@@ -43,6 +44,24 @@
   white-space: nowrap;
 }
 
+/* Un título con enlace se lee completo: si no cabe, baja a otro renglón en vez de encimarse. */
+.principal > a {
+  width: fit-content;
+  max-width: 100%;
+  font-size: 14px;
+  line-height: 19px;
+}
+
+.principal > a strong {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+/* Estado sin fondo: alineado con el título de su columna. */
+.fila .plano {
+  padding-left: 0;
+}
+
 .principal small {
   overflow: hidden;
   font-size: 12px;
@@ -52,12 +71,12 @@
 }
 
 .ver {
-  font-weight: 600;
   color: var(--color-tinta);
   text-align: right;
   background: none;
   border: 0;
   font: inherit;
+  font-weight: 600;
   cursor: pointer;
   padding: 0;
 }

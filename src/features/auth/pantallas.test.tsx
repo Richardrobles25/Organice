@@ -97,7 +97,7 @@ describe('registro (RF-001)', () => {
           full_name: 'Ana Ramírez',
           account_type: 'usuario',
           terms_version: '1.0',
-          privacy_version: '1.0',
+          privacy_version: '1.1',
         },
       },
     })

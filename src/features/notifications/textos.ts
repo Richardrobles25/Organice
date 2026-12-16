@@ -50,6 +50,12 @@ export function presentar({ type, data }: Pick<Notificacion, 'type' | 'data'>): 
       return { titulo: `No aprobamos ${negocio}`, texto: dato('nota'), enlace }
     case 'permiso_aprobado':
       return { titulo: 'Aprobamos tu permiso', texto: permiso, enlace }
+    case 'servicio_aprobado':
+      return {
+        titulo: 'Aprobamos tu servicio',
+        texto: `${dato('servicio') ?? 'Tu servicio'} ya está publicado.`,
+        enlace,
+      }
     case 'permiso_correcciones':
       return { titulo: `${permiso} necesita correcciones`, texto: dato('nota'), enlace }
     case 'reserva_nueva':
