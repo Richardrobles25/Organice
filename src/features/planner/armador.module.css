@@ -609,3 +609,9 @@
 .porApartar button {
   flex: none;
 }
+
+@media (max-width: 899px) {
+  .cabecera h1 {
+    display: none;
+  }
+}

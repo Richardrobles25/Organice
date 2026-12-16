@@ -402,6 +402,46 @@
   grid-column: 1 / -1;
 }
 
+.accionesPermiso {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 16px;
+}
+
+/* Cada permiso es su propia zona para soltar el documento. */
+.soltarPermiso {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 12px 12px 18px;
+  border: 1.5px dashed var(--color-no-disponible);
+  outline: none;
+  font-size: 14px;
+  color: var(--color-secundario);
+  transition:
+    border-color var(--mov-rapido) var(--curva-suave),
+    background-color var(--mov-rapido) var(--curva-suave);
+}
+
+.soltarPermiso[data-encima] {
+  background: var(--color-fondo-claro);
+  border-color: var(--color-tinta);
+}
+
+/* En celular no se puede arrastrar: solo queda el botón. */
+@media (hover: none) {
+  .soltarPermiso {
+    padding: 0;
+    border: 0;
+  }
+
+  .soltarPermiso > p {
+    display: none;
+  }
+}
+
 .enlace {
   grid-column: 1 / -1;
   justify-self: start;

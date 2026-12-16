@@ -380,3 +380,18 @@
     animation: none;
   }
 }
+
+@media (max-width: 899px) {
+  .pagina {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .principal {
+    flex: 1;
+  }
+
+  .cabecera h1 {
+    display: none;
+  }
+}

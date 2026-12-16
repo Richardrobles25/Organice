@@ -18,7 +18,7 @@ insert into public.service_resources (service_id, resource_id)
 values ('9f900000-0000-4000-8000-000000000003', '9f900000-0000-4000-8000-000000000004');
 select private.crear_turnos_iniciales('9f900000-0000-4000-8000-000000000002');
 
--- Día +10: el vespertino vendido por fuera. Día +11: el proveedor no atiende.
+-- Día +10: la noche vendida por fuera. Día +11: el proveedor no atiende.
 insert into public.resource_slots (resource_id, during, kind)
 values ('9f900000-0000-4000-8000-000000000004',
   tstzrange((current_date + 10 + time '18:00') at time zone 'America/Mazatlan',
@@ -32,10 +32,10 @@ create function pg_temp.estados(p_dia date) returns text language sql as $$
 $$;
 
 set local role anon;
-select is(pg_temp.estados(current_date + 9), 'Matutino libre, Vespertino libre', 'día libre');
-select is(pg_temp.estados(current_date + 10), 'Matutino libre, Vespertino ocupado', 'un turno ocupado');
-select is(pg_temp.estados(current_date + 11), 'Matutino cerrado, Vespertino cerrado', 'día cerrado');
-select is(pg_temp.estados(current_date - 1), 'Matutino pasado, Vespertino pasado', 'día que ya pasó');
+select is(pg_temp.estados(current_date + 9), 'Mañana libre, Noche libre', 'día libre');
+select is(pg_temp.estados(current_date + 10), 'Mañana libre, Noche ocupado', 'un turno ocupado');
+select is(pg_temp.estados(current_date + 11), 'Mañana cerrado, Noche cerrado', 'día cerrado');
+select is(pg_temp.estados(current_date - 1), 'Mañana pasado, Noche pasado', 'día que ya pasó');
 select is((select count(*) from public.service_calendar('9f900000-0000-4000-8000-000000000003',
              current_date, current_date + 400)), 124::bigint, 'como máximo 62 días');
 reset role;

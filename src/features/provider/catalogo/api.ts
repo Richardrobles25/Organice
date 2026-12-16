@@ -2,7 +2,7 @@
 // (migraciones 20261203000001 y 20261203000005), fotos de cada servicio (tabla `media`) y permisos
 // por categoría (`requisitos_servicio`, `guardar_permiso`, …).
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { urlPublica } from '@/shared/lib/archivos'
+import { rutasDeFoto, urlPublica } from '@/shared/lib/archivos'
 import type { Direccion } from './servicio'
 import {
   CUOTAS_INICIALES,
@@ -259,7 +259,7 @@ export async function quitarFoto(client: SupabaseClient, foto: Foto) {
   if (error) throw error
   // El archivo también se borra (la ruta va después de "/publico/").
   const ruta = foto.url.split('/publico/')[1]
-  if (ruta) await client.storage.from('publico').remove([decodeURIComponent(ruta)])
+  if (ruta) await client.storage.from('publico').remove(rutasDeFoto(decodeURIComponent(ruta)))
 }
 
 // ============================================================ permisos por servicio (RF-057, RF-062)

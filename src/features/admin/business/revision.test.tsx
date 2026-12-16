@@ -154,13 +154,15 @@ describe('Administración · revisión', () => {
     )
   })
 
-  it('no deja aprobar con documentos marcados por corregir; aprobar un permiso lo manda', async () => {
+  it('con documentos por corregir no sale "Aprobar negocio"; aprobar un permiso lo manda', async () => {
     const rpc = abrir('/admin/negocios/n1')
     const ine = await screen.findByRole('radiogroup', { name: 'INE o pasaporte' })
+    expect(screen.getByRole('button', { name: 'Aprobar negocio' })).toBeInTheDocument()
     await userEvent.click(within(ine).getByRole('radio', { name: 'Por corregir' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Aprobar negocio' }))
-    expect(await screen.findByText(/Hay documentos marcados "Por corregir"/)).toBeInTheDocument()
-    expect(rpc).not.toHaveBeenCalledWith('admin_revisar_negocio', expect.anything())
+    expect(screen.queryByRole('button', { name: 'Aprobar negocio' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Pedir correcciones (1)' })).toBeInTheDocument()
+    await userEvent.click(within(ine).getByRole('radio', { name: 'Bien' }))
+    expect(screen.getByRole('button', { name: 'Aprobar negocio' })).toBeInTheDocument()
 
     const permiso = screen.getByText('Licencia de funcionamiento municipal').closest('li')!
     await userEvent.click(within(permiso).getByRole('button', { name: 'Aprobar' }))

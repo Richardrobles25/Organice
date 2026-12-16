@@ -36,7 +36,7 @@ export function CompartidosPage() {
 
   return (
     <div className={s.pagina}>
-      <Encabezado />
+      <Encabezado celular={{ titulo: 'Lista compartida' }} />
       <main className={s.principal}>
         <header className={s.cabecera}>
           <div>

@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { useAuth } from '@/features/auth'
+import { VerDocumento } from '@/features/media'
 import { Alert, Button } from '@/shared/components'
 import { formatDate } from '@/shared/lib/formato'
 import { nombreCategoria } from '@/features/provider/catalogo/servicio'
 import { DOCUMENTOS } from '@/features/provider/registro/documentos'
 import {
-  abrirDocumento,
   ESTADOS,
   leerNegocioRevision,
   revisarNegocio,
@@ -91,11 +91,6 @@ function Revision({ alCambiar }: { alCambiar: () => void }) {
         decision === 'rechazado'
           ? 'Escribe por qué se rechaza.'
           : 'Escribe qué tiene que corregir el proveedor.',
-      )
-    if (decision === 'aprobado' && porCorregir > 0)
-      return avisar(
-        'error',
-        'Hay documentos marcados "Por corregir": pide correcciones o desmárcalos.',
       )
     setEnviando(decision)
     try {
@@ -196,13 +191,12 @@ function Revision({ alCambiar }: { alCambiar: () => void }) {
                         {d.nombre ?? 'Documento'} · subido el {formatDate(d.subido)}
                       </span>
                     </div>
-                    <button
-                      type="button"
+                    <VerDocumento
+                      ruta={d.ruta}
+                      titulo={info?.titulo ?? d.tipo}
+                      nombre={d.nombre}
                       className={s.enlace}
-                      onClick={() => void abrirDocumento(client, d.ruta, (t) => avisar('error', t))}
-                    >
-                      Ver
-                    </button>
+                    />
                     <div className={s.marca} role="radiogroup" aria-label={info?.titulo ?? d.tipo}>
                       {(['aprobado', 'rechazado'] as const).map((m) => (
                         <button
@@ -245,25 +239,27 @@ function Revision({ alCambiar }: { alCambiar: () => void }) {
                 >
                   Rechazar solicitud
                 </button>
+                {/* Con algo por corregir no se puede aprobar: queda solo "Pedir correcciones". */}
                 <Button
-                  variant="secondary"
+                  variant={porCorregir ? 'primary' : 'secondary'}
                   loading={enviando === 'falta_info'}
                   disabled={!!enviando}
                   onClick={() => void decidir('falta_info')}
                 >
                   Pedir correcciones{porCorregir ? ` (${porCorregir})` : ''}
                 </Button>
-                <Button
-                  loading={enviando === 'aprobado'}
-                  disabled={!!enviando || !n.enviado}
-                  onClick={() => void decidir('aprobado')}
-                >
-                  Aprobar negocio
-                </Button>
+                {!porCorregir && (
+                  <Button
+                    loading={enviando === 'aprobado'}
+                    disabled={!!enviando || !n.enviado}
+                    onClick={() => void decidir('aprobado')}
+                  >
+                    Aprobar negocio
+                  </Button>
+                )}
               </div>
             </section>
           )}
-          <NotasInternas entidad="provider" id={id} className={s.tarjeta} />
         </div>
 
         <aside className={s.lateral}>
@@ -311,6 +307,7 @@ function Revision({ alCambiar }: { alCambiar: () => void }) {
               </ul>
             )}
           </section>
+          <NotasInternas entidad="provider" id={id} className={s.tarjeta} />
         </aside>
       </div>
     </>

@@ -69,7 +69,16 @@ export type Reserva = {
   cancelada_el: string | null
   cancelo: 'usuario' | 'proveedor' | 'admin' | 'sistema' | null
   motivo_cancelacion: string | null
-  cambio_pendiente: { id: string; fecha: string; turno: string | null } | null
+  /** Cambio esperando respuesta: de fecha (lo pide el cliente) o de invitados (lo propone el proveedor, B3). */
+  cambio_pendiente: {
+    id: string
+    fecha: string | null
+    turno: string | null
+    invitados?: number | null
+    invitadosAntes?: number | null
+    total?: number | null
+    pedidoPor?: 'cliente' | 'proveedor'
+  } | null
   telefono: string | null
   correo: string | null
 }
@@ -126,6 +135,14 @@ export function estadoReserva(r: Reserva): { texto: string; tono?: 'pendiente' |
 
 export async function cancelarReserva(client: SupabaseClient, id: string, motivo?: string) {
   return rpc<Cancellation>(client, 'cancel_booking', { p_booking: id, p_reason: motivo ?? null })
+}
+
+/** El cliente acepta o rechaza el cambio de invitados que le propone el proveedor (RF-072). */
+export async function responderCambio(client: SupabaseClient, cambio: string, acepta: boolean) {
+  return rpc<{ id: string; status: string }>(client, 'responder_cambio', {
+    p_change: cambio,
+    p_accept: acepta,
+  })
 }
 
 export async function pedirCambio(
@@ -328,6 +345,27 @@ export async function leerEventos(client: SupabaseClient): Promise<Evento[]> {
     reservado: num(e.reservado),
     por_pagar: num(e.por_pagar),
   }))
+}
+
+/** ¿El cliente deja que los proveedores de su fiesta se vean entre ellos? (RF-125) */
+export async function leerCoordinacion(client: SupabaseClient, evento: string): Promise<boolean> {
+  const { data, error } = await client
+    .from('events')
+    .select('providers_coordinate')
+    .eq('id', evento)
+    .single()
+  if (error) throw aError(error)
+  return data.providers_coordinate as boolean
+}
+
+export async function cambiarCoordinacion(client: SupabaseClient, evento: string, deja: boolean) {
+  const { error } = await client
+    .from('events')
+    .update({ providers_coordinate: deja })
+    .eq('id', evento)
+    .select('id')
+    .single()
+  if (error) throw aError(error)
 }
 
 export type Tarea = { id: string; title: string; essential: boolean; done_at: string | null }

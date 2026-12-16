@@ -22,7 +22,7 @@ const MOTIVOS = [
 
 export function CancelarReservaPage() {
   return (
-    <Marco activo="/reservas">
+    <Marco activo="/reservas" titulo="Cancelar reserva">
       <Cancelar />
     </Marco>
   )

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useAuth } from '@/features/auth'
-import { CargaArchivos } from '@/features/media'
+import { CargaArchivos, VerDocumento } from '@/features/media'
 import { Alert, Button, Icon } from '@/shared/components'
 import { olvidarMiNegocio } from '../modo/useCuentaProveedor'
 import { leerMiNegocio, type MiNegocio } from './api'
@@ -165,6 +165,12 @@ export function DocumentosPage() {
                       <span className={d.nombre}>
                         {doc.nombre} {doc.tamano ? `· ${tamanoLegible(doc.tamano)}` : ''}
                       </span>
+                      <VerDocumento
+                        ruta={doc.ruta}
+                        titulo={info.titulo}
+                        nombre={doc.nombre}
+                        className={d.boton}
+                      />
                       <button
                         type="button"
                         className={d.boton}

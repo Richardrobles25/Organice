@@ -1,5 +1,15 @@
-import { describe, expect, it } from 'vitest'
-import { errorDeArchivo, MAX_BYTES, medidasReducidas, rutaNueva } from './archivos'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import {
+  errorDeArchivo,
+  fotoChica,
+  MAX_BYTES,
+  medidasReducidas,
+  prepararFoto,
+  rutaNueva,
+  rutasDeFoto,
+  subirArchivo,
+} from './archivos'
 
 const archivo = (tipo: string, bytes: number) =>
   new File([new Uint8Array(bytes)], 'prueba', { type: tipo })
@@ -31,5 +41,146 @@ describe('carga de archivos', () => {
     const ruta = rutaNueva('proveedores/abc/', new Blob([], { type: 'image/webp' }))
     expect(ruta).toMatch(/^proveedores\/abc\/[0-9a-f-]{36}\.webp$/)
     expect(rutaNueva('x', new Blob([], { type: 'application/pdf' }))).toMatch(/\.pdf$/)
+  })
+})
+
+/** Navegador de mentira: foto de `ancho` x `alto`, con o sin WebP, y cuánto pesa cada formato. */
+function navegador({ ancho = 4000, alto = 3000, webp = true, png = 5_000_000 } = {}) {
+  vi.stubGlobal('createImageBitmap', async () => ({ width: ancho, height: alto, close() {} }))
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+    drawImage() {},
+    fillRect() {},
+  } as unknown as RenderingContext)
+  vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(function (
+    this: HTMLCanvasElement,
+    listo,
+    pedido,
+  ) {
+    const tipo = pedido === 'image/webp' && !webp ? 'image/png' : pedido!
+    const bytes = tipo === 'image/png' ? png : this.width * 100
+    listo(new Blob([new Uint8Array(bytes)], { type: tipo }))
+  })
+}
+
+function nube(falla = false) {
+  const cubeta = {
+    upload: vi.fn(async () => ({ error: falla ? new Error('no') : null })),
+    remove: vi.fn(async () => ({})),
+    createSignedUploadUrl: vi.fn(async () => ({ data: { signedUrl: 'x' }, error: null })),
+  }
+  return { cubeta, client: { storage: { from: () => cubeta } } as unknown as SupabaseClient }
+}
+
+function red(status = 200) {
+  const cabeceras: Record<string, string> = {}
+  vi.stubGlobal(
+    'XMLHttpRequest',
+    class {
+      status = status
+      upload = {}
+      onload = () => {}
+      open() {}
+      abort() {}
+      setRequestHeader(k: string, v: string) {
+        cabeceras[k] = v
+      }
+      send() {
+        this.onload()
+      }
+    },
+  )
+  return cabeceras
+}
+
+describe('fotos en dos tamaños', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  it('las tarjetas piden la versión chica; las fotos de antes se usan tal cual', () => {
+    expect(fotoChica('https://x/publico/a/123_g.webp')).toBe('https://x/publico/a/123_c.webp')
+    expect(fotoChica('https://x/publico/a/123.webp')).toBe('https://x/publico/a/123.webp')
+    expect(rutasDeFoto('a/123_g.jpeg')).toEqual(['a/123_g.jpeg', 'a/123_c.jpeg'])
+    expect(rutasDeFoto('a/123.webp')).toEqual(['a/123.webp'])
+  })
+
+  it('en Safari, que no crea WebP, una foto PNG pesada queda en JPG', async () => {
+    navegador({ webp: false })
+    const { grande, chica } = await prepararFoto(archivo('image/png', 6_000_000))
+    expect(grande.type).toBe('image/jpeg')
+    expect(grande.size).toBeLessThan(300_000)
+    expect(chica?.type).toBe('image/jpeg')
+  })
+
+  it('en Safari, un logo PNG ligero conserva su transparencia', async () => {
+    navegador({ webp: false, png: 20_000, ancho: 600, alto: 600 })
+    const { grande, chica } = await prepararFoto(archivo('image/png', 50_000))
+    expect(grande.type).toBe('image/png')
+    expect(chica).toBeNull()
+  })
+
+  it('sube las dos y pide guardarlas un año en el navegador', async () => {
+    navegador()
+    const cabeceras = red()
+    const { client, cubeta } = nube()
+    const ruta = await subirArchivo({
+      client,
+      cubeta: 'publico',
+      carpeta: 'p',
+      archivo: archivo('image/jpeg', 6_000_000),
+      tipo: 'foto',
+    })
+    expect(ruta).toMatch(/_g\.webp$/)
+    expect(cubeta.upload).toHaveBeenCalledWith(
+      fotoChica(ruta),
+      expect.any(Blob),
+      expect.objectContaining({ cacheControl: '31536000' }),
+    )
+    expect(cabeceras['cache-control']).toBe('max-age=31536000')
+  })
+
+  it('si la chica no se puede subir, la foto se guarda sin la marca', async () => {
+    navegador()
+    red()
+    const ruta = await subirArchivo({
+      client: nube(true).client,
+      cubeta: 'publico',
+      carpeta: 'p',
+      archivo: archivo('image/jpeg', 6_000_000),
+      tipo: 'foto',
+    })
+    expect(ruta).not.toContain('_g')
+  })
+
+  it('si la grande falla, borra la chica', async () => {
+    navegador()
+    red(500)
+    const { client, cubeta } = nube()
+    await expect(
+      subirArchivo({
+        client,
+        cubeta: 'publico',
+        carpeta: 'p',
+        archivo: archivo('image/jpeg', 6_000_000),
+        tipo: 'foto',
+      }),
+    ).rejects.toThrow(/No pudimos subir/)
+    expect(cubeta.remove).toHaveBeenCalledWith([expect.stringMatching(/_c\.webp$/)])
+  })
+
+  it('un documento privado ni se duplica ni se queda en el navegador', async () => {
+    navegador()
+    const cabeceras = red()
+    const { client, cubeta } = nube()
+    await subirArchivo({
+      client,
+      cubeta: 'privado',
+      carpeta: 'p',
+      archivo: archivo('image/jpeg', 6_000_000),
+      tipo: 'documento',
+    })
+    expect(cubeta.upload).not.toHaveBeenCalled()
+    expect(cabeceras['cache-control']).toBeUndefined()
   })
 })

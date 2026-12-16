@@ -23,7 +23,7 @@ const CATEGORIAS = [
 
 export function MisEventosPage() {
   return (
-    <Marco>
+    <Marco titulo="Mis eventos">
       <MisEventos />
     </Marco>
   )

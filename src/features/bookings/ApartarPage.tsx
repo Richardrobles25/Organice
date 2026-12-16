@@ -33,7 +33,7 @@ const FORMAS: { id: PaymentMethod; nombre: string; plazo: string }[] = [
 
 export function ApartarPage() {
   return (
-    <Marco>
+    <Marco titulo="Apartar fecha">
       <Apartar />
     </Marco>
   )

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { fotoChica } from '@/shared/lib/archivos'
 import s from './VisorFotos.module.css'
 
 // Visor de fotos en grande (compartido, `media`): fondo oscuro, flechas y teclado (← → Escape),
@@ -97,7 +98,7 @@ export function VisorFotos({
               aria-current={j === i || undefined}
               onClick={() => setI(j)}
             >
-              <img src={f.url} alt="" />
+              <img src={fotoChica(f.url)} alt="" />
             </button>
           ))}
         </div>

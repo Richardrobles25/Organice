@@ -1,6 +1,8 @@
 .alert {
   position: relative;
   overflow: hidden;
+  /* Con `overflow: hidden`, una columna flexible sin espacio lo aplastaría y cortaría el texto. */
+  min-height: fit-content;
   animation: var(--anim-bajar) var(--mov-medio) var(--curva-suave) both;
   display: flex;
   gap: var(--espacio-3);

@@ -28,6 +28,7 @@ import {
 import estilosFiltros from './filtros.module.css'
 import { Encabezado, Pestanas } from './Marco'
 import { ResultadosTexto } from './ResultadosTexto'
+import { BusquedaArriba } from './inicio/InicioCelular'
 import s from './search.module.css'
 
 // RF-013 · Resultados: solo proveedores libres en la fecha y con cupo.
@@ -52,7 +53,7 @@ export function ResultadosPage() {
   if (texto !== undefined) {
     return (
       <div className={s.pagina}>
-        <Encabezado />
+        <Encabezado celular={{ titulo: 'Búsqueda' }} />
         <main className={s.principal}>
           <ResultadosTexto texto={texto} />
         </main>
@@ -63,14 +64,20 @@ export function ResultadosPage() {
 
   return (
     <div className={s.pagina}>
-      <Encabezado />
+      <Encabezado celular={{ oculto: true }} />
+      {/* En celular, arriba la misma búsqueda en píldora del inicio (diseño propio). */}
+      <div className={s.arribaCelular}>
+        <BusquedaArriba busqueda={busqueda} categoria={busqueda.categoria} />
+      </div>
       <main className={s.principal}>
         <div className={s.cabecera}>
           {/* La clave reinicia el formulario cuando cambia la dirección. */}
-          <Buscador
-            key={`formulario-${aDireccion(busqueda)}`}
-            inicial={parametros.size ? busqueda : undefined}
-          />
+          <div className={s.soloEscritorio}>
+            <Buscador
+              key={`formulario-${aDireccion(busqueda)}`}
+              inicial={parametros.size ? busqueda : undefined}
+            />
+          </div>
           {completa && <Resultados busqueda={busqueda} />}
         </div>
         {!completa && (

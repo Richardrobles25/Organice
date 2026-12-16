@@ -20,7 +20,9 @@ import { Marco } from '@/features/bookings/Marco'
 import { leerElegidos, type Elegido } from '@/features/planner'
 import s from '@/features/bookings/Reservas.module.css'
 import { Alert, Button } from '@/shared/components'
+import { fotoChica } from '@/shared/lib/archivos'
 import { formatDate, formatMoney, todayIn } from '@/shared/lib/formato'
+import { Coordinacion } from './Coordinacion'
 
 // Bloque A2 · RF-047 · Un evento (Figma · "12 · Un evento" y "13 · Checklist"): sus reservas, cuánto
 // falta, lo reservado contra el presupuesto, el checklist y el chat del evento.
@@ -29,7 +31,7 @@ const dinero = (n: number) => formatMoney(n, { cents: false })
 
 export function EventoPage() {
   return (
-    <Marco>
+    <Marco titulo="Evento">
       <UnEvento />
     </Marco>
   )
@@ -139,7 +141,7 @@ function UnEvento() {
                 {pendientes.map((e) => (
                   <li key={e.item_id} className={s.reserva}>
                     {e.photo ? (
-                      <img className={s.foto} src={e.photo} alt="" />
+                      <img className={s.foto} src={fotoChica(e.photo)} alt="" loading="lazy" />
                     ) : (
                       <span className={s.foto} />
                     )}
@@ -185,7 +187,7 @@ function UnEvento() {
                   return (
                     <li key={r.id} className={s.reserva}>
                       {r.foto ? (
-                        <img className={s.foto} src={r.foto} alt="" />
+                        <img className={s.foto} src={fotoChica(r.foto)} alt="" loading="lazy" />
                       ) : (
                         <span className={s.foto} />
                       )}
@@ -301,6 +303,7 @@ function UnEvento() {
               Por pagar: {dinero(evento.por_pagar)}.
             </p>
           </section>
+          <Coordinacion key={id} evento={id} />
           <div className={s.aviso}>
             <strong>Chat del evento</strong>
             <span>

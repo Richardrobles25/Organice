@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '@/features/auth'
+import { fotoChica } from '@/shared/lib/archivos'
 import { formatMoney } from '@/shared/lib/formato'
 import { MarcoProveedor } from '../inicio/MarcoProveedor'
 import type { MiNegocio } from '../registro/api'
@@ -268,7 +269,7 @@ function Tarjeta({ s }: { s: Servicio }) {
   return (
     <article className={styles.tarjeta}>
       {s.foto ? (
-        <img className={styles.foto} src={s.foto} alt="" loading="lazy" />
+        <img className={styles.foto} src={fotoChica(s.foto)} alt="" loading="lazy" />
       ) : (
         <div className={styles.sinFoto} aria-hidden="true">
           Sin fotos

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useAuth } from '@/features/auth'
 import { borrarBorrador, haceCuanto, leerBorrador, useBorradorAutomatico } from './borrador'
@@ -101,6 +101,11 @@ function Asistente({ negocio }: { negocio: MiNegocio }) {
   // En el paso 6: null mientras se revisa, 'error' si no se pudo leer.
   const [revision, setRevision] = useState<Requisito[] | 'error' | null>(null)
   const [guardando, setGuardando] = useState(false)
+  // Un horario abierto sin guardar se perdería al seguir.
+  const horarioAbierto = useRef(false)
+  const alEditarHorario = useCallback((abierto: boolean) => {
+    horarioAbierto.current = abierto
+  }, [])
   const [confirmo, setConfirmo] = useState(false)
   const [aviso, setAviso] = useState<{ texto: string; clave: number }>()
   const error = (texto: string) => setAviso({ texto, clave: nuevaClave() })
@@ -200,6 +205,7 @@ function Asistente({ negocio }: { negocio: MiNegocio }) {
     }
     if (paso === 4) return ir(5)
     if (paso === 5) {
+      if (horarioAbierto.current) return error('Guarda o cancela el horario que estás escribiendo.')
       const falta = faltaEnTarifas(s!)
       if (falta) return error(falta)
       const r = revisarAnticipo(Number(s!.pct), precioBase(tarifas))
@@ -220,6 +226,7 @@ function Asistente({ negocio }: { negocio: MiNegocio }) {
   }
 
   async function guardarBorrador() {
+    if (horarioAbierto.current) return error('Guarda o cancela el horario que estás escribiendo.')
     if (s!.nombre.trim().length < 2) return error('Escribe el nombre del servicio para guardarlo.')
     const falta = faltaEnTarifas(s!, false)
     if (falta) return error(falta)
@@ -324,7 +331,15 @@ function Asistente({ negocio }: { negocio: MiNegocio }) {
                 alError={error}
               />
             )}
-            {paso === 5 && <SeccionPrecios s={s} cambiar={cambiar} servicio={id ?? undefined} />}
+            {paso === 5 && (
+              <SeccionPrecios
+                s={s}
+                cambiar={cambiar}
+                servicio={id ?? undefined}
+                negocio={negocio.id}
+                alEditarHorario={alEditarHorario}
+              />
+            )}
             {paso === 6 && (
               <section className={e.tarjeta}>
                 <h2>Revisa tu servicio</h2>

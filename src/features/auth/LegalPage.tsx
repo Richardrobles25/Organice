@@ -15,7 +15,7 @@ const NAVEGACION = [
 function Legal({ doc }: { doc: DocumentoLegal }) {
   return (
     <div className={styles.pagina}>
-      <AppHeader links={NAVEGACION} />
+      <AppHeader links={NAVEGACION} celular={{ titulo: doc.titulo }} />
       <div className={styles.cuerpo}>
         <nav className={styles.indice} aria-label="En esta página">
           <p className={styles.etiqueta}>EN ESTA PÁGINA</p>

@@ -141,3 +141,30 @@ describe('tamaño legible', () => {
     expect(tamanoLegible(null)).toBe('')
   })
 })
+
+describe('Cerrar sesión en el registro', () => {
+  it.each(['/proveedor/registro/documentos', '/proveedor/registro/revision'])(
+    'desde %s lleva a iniciar sesión al primer clic',
+    async (ruta) => {
+      const { client, router } = abrir(
+        (nombre) =>
+          nombre === 'mi_negocio'
+            ? {
+                data: [negocio(ruta.endsWith('revision') ? '2026-12-02T18:30:00Z' : null)],
+                error: null,
+              }
+            : { data: TIPOS.map((t) => doc(t, true)), error: null },
+        ruta,
+      )
+      const avisar = vi.mocked(client.auth.onAuthStateChange).mock.calls[0][0]
+      vi.mocked(client.auth.signOut).mockImplementation(async () => {
+        await avisar('SIGNED_OUT', null)
+        return { error: null }
+      })
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Mi cuenta' }))
+      await userEvent.click(screen.getByRole('menuitem', { name: 'Cerrar sesión' }))
+      await waitFor(() => expect(router.state.location.pathname).toBe('/iniciar-sesion'))
+    },
+  )
+})

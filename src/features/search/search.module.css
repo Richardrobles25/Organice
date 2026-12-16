@@ -356,3 +356,24 @@ select.valor {
     min-height: 52px;
   }
 }
+
+/* Diseño propio de celular: la píldora de búsqueda reemplaza al buscador de tres campos. */
+.arribaCelular {
+  display: none;
+}
+
+@media (max-width: 899px) {
+  .arribaCelular {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: block;
+    padding: calc(12px + env(safe-area-inset-top)) 16px 10px;
+    background: var(--color-blanco);
+    border-bottom: 1px solid var(--color-borde);
+  }
+
+  .soloEscritorio {
+    display: none;
+  }
+}

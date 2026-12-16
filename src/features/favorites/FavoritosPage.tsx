@@ -59,7 +59,7 @@ export function FavoritosPage() {
 
   return (
     <div className={s.pagina}>
-      <Encabezado />
+      <Encabezado celular={{ titulo: 'Favoritos', pestana: true }} />
       <main className={s.principal}>
         <header className={s.cabecera}>
           <div>

@@ -32,7 +32,7 @@ const PLANTILLAS = TIPOS
 export function ChecklistPage() {
   const { id = '' } = useParams()
   return (
-    <Marco>
+    <Marco titulo="Checklist">
       <Checklist key={id} id={id} />
     </Marco>
   )

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { useAuth } from '@/features/auth'
 import { Alert } from '@/shared/components'
+import { fotoChica } from '@/shared/lib/archivos'
 import { formatDate, formatDateTime, formatMoney, todayIn } from '@/shared/lib/formato'
 import {
   activa,
@@ -38,7 +39,9 @@ function detalleDe(r: Reserva) {
     return `${turno} · paga antes del ${formatDateTime(r.anticipo_vence, { timeZone: r.zona })} o la fecha se libera`
   if (r.proveedor_cancela_hasta && new Date(r.proveedor_cancela_hasta).getTime() > Date.now())
     return `${turno} · el proveedor puede cancelar sin costo hasta el ${formatDateTime(r.proveedor_cancela_hasta, { timeZone: r.zona })}`
-  if (r.cambio_pendiente)
+  if (r.cambio_pendiente?.pedidoPor === 'proveedor')
+    return `${turno} · el proveedor propone ${r.cambio_pendiente.invitados} invitados; respóndele`
+  if (r.cambio_pendiente?.fecha)
     return `${turno} · pediste cambiar al ${formatDate(r.cambio_pendiente.fecha)}`
   if (r.status === 'cancelada')
     return `${turno} · cancelada por ${r.cancelo === 'proveedor' ? 'el proveedor' : 'ti'}`
@@ -82,7 +85,7 @@ function descargarHistorial(reservas: Reserva[]) {
 
 export function MisReservasPage() {
   return (
-    <Marco activo="/reservas">
+    <Marco activo="/reservas" titulo="Mis reservas" pestana>
       <MisReservas />
     </Marco>
   )
@@ -225,7 +228,12 @@ function MisReservas() {
                         return (
                           <li key={r.id} className={s.reserva}>
                             {r.foto ? (
-                              <img className={s.foto} src={r.foto} alt="" />
+                              <img
+                                className={s.foto}
+                                src={fotoChica(r.foto)}
+                                alt=""
+                                loading="lazy"
+                              />
                             ) : (
                               <span className={s.foto} />
                             )}

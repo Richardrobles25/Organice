@@ -1,8 +1,13 @@
-import { useRef, useState, type DragEvent } from 'react'
+import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react'
 import { useAuth } from '@/features/auth'
-import { Button } from '@/shared/components'
+import { Alert, Button } from '@/shared/components'
 import { ACEPTA, subirArchivo, type Cubeta, type TipoArchivo } from '@/shared/lib/archivos'
-import { imagenesArrastradas, traerImagen } from './arrastrarDesdeWeb'
+import {
+  COMO_TRAERLA,
+  imagenesArrastradas,
+  NO_SE_PUDO_TRAER,
+  traerImagen,
+} from './arrastrarDesdeWeb'
 import styles from './CargaArchivos.module.css'
 
 // Carga de archivos (compartida, `media`; Figma · D04 · paso 2 documentos): zona para arrastrar o
@@ -23,11 +28,24 @@ type Props = {
   disabled?: boolean
   /** Solo el botón, sin la zona para arrastrar (p. ej. "Cambiar foto" en Mi perfil). */
   compacto?: boolean
+  /** Con `compacto`: la imagen actual (logo, portada). Sobre ella también se pueden soltar archivos. */
+  vista?: ReactNode
+  /** Con `vista`: qué hacer, arriba del botón ("Arrastra tu logo aquí…"). */
+  ayuda?: ReactNode
+  /** Con `vista`: otra acción junto al botón ("Quitar logo"). */
+  accion?: ReactNode
+  /** Texto de la zona para arrastrar, si el de siempre no dice qué imagen va ahí. */
+  textoZona?: string
+  /** Con `compacto`: acomodo de la vista y el botón. */
+  className?: string
   /** Cuántos archivos caben todavía (galería con máximo); los demás no se suben y se avisa. */
   restantes?: number
 }
 
 type EnCurso = { id: string; nombre: string; bytes: number; porcentaje: number; error?: string }
+
+/** El aviso de "no deja copiar" se quita solo: no hubo subida, así que no queda nada que resolver. */
+const AVISO_MS = 8000
 
 const peso = (bytes: number) =>
   bytes < 1024 * 1024
@@ -43,6 +61,11 @@ export function CargaArchivos({
   textoBoton = 'Subir archivo',
   disabled = false,
   compacto = false,
+  vista,
+  ayuda,
+  accion,
+  textoZona,
+  className,
   restantes = Infinity,
 }: Props) {
   const { client } = useAuth()
@@ -50,6 +73,9 @@ export function CargaArchivos({
   const cancelar = useRef(new Map<string, AbortController>())
   const [encima, setEncima] = useState(false)
   const [subidas, setSubidas] = useState<EnCurso[]>([])
+
+  // Uno solo aunque se suelten varias imágenes; el número cambia para que el tiempo vuelva a empezar.
+  const [avisoCopia, setAvisoCopia] = useState(0)
 
   const cambiar = (id: string, cambio: Partial<EnCurso>) =>
     setSubidas((s) => s.map((x) => (x.id === id ? { ...x, ...cambio } : x)))
@@ -106,14 +132,8 @@ export function CargaArchivos({
   async function desdeOtraPagina(direccion: string) {
     try {
       await subir(await traerImagen(direccion))
-    } catch (e) {
-      const nombre = direccion.startsWith('data:')
-        ? 'Imagen'
-        : direccion.split('/').pop() || 'Imagen'
-      setSubidas((s) => [
-        ...s,
-        { id: crypto.randomUUID(), nombre, bytes: 0, porcentaje: 0, error: (e as Error).message },
-      ])
+    } catch {
+      setAvisoCopia((n) => n + 1)
     }
   }
 
@@ -125,6 +145,32 @@ export function CargaArchivos({
     // Desde otra página no llega un archivo, solo la dirección de la imagen.
     const direcciones = imagenesArrastradas(e.dataTransfer)
     for (const d of caben(direcciones)) void desdeOtraPagina(d)
+  }
+
+  // Un archivo soltado fuera de la zona no debe abrirse en el navegador: se perdería lo que la
+  // persona llevaba escrito.
+  useEffect(() => {
+    const evitar = (e: globalThis.DragEvent) => {
+      if (e.defaultPrevented || !e.dataTransfer?.types.includes('Files')) return
+      e.preventDefault()
+      e.dataTransfer.dropEffect = 'none'
+    }
+    window.addEventListener('dragover', evitar)
+    window.addEventListener('drop', evitar)
+    return () => {
+      window.removeEventListener('dragover', evitar)
+      window.removeEventListener('drop', evitar)
+    }
+  }, [])
+
+  const zonaParaSoltar = {
+    'data-encima': encima || undefined,
+    onDragOver: (e: DragEvent) => {
+      e.preventDefault()
+      if (!disabled) setEncima(true)
+    },
+    onDragLeave: () => setEncima(false),
+    onDrop: soltar,
   }
 
   const campoArchivo = (
@@ -142,27 +188,35 @@ export function CargaArchivos({
     />
   )
 
+  const botonCompacto = (
+    <Button variant="secondary" disabled={disabled} onClick={() => entrada.current?.click()}>
+      {textoBoton}
+    </Button>
+  )
+
   return (
     <div className={styles.carga}>
       {compacto ? (
-        <div>
-          <Button variant="secondary" disabled={disabled} onClick={() => entrada.current?.click()}>
-            {textoBoton}
-          </Button>
+        <div
+          className={[vista && styles.compacta, className].filter(Boolean).join(' ') || undefined}
+          {...(vista ? zonaParaSoltar : undefined)}
+        >
+          {vista}
+          {vista ? (
+            <div className={styles.controles}>
+              {ayuda && <p>{ayuda}</p>}
+              <div className={styles.botones}>
+                {botonCompacto}
+                {accion}
+              </div>
+            </div>
+          ) : (
+            botonCompacto
+          )}
           {campoArchivo}
         </div>
       ) : (
-        <div
-          className={styles.zona}
-          data-encima={encima || undefined}
-          data-deshabilitada={disabled || undefined}
-          onDragOver={(e) => {
-            e.preventDefault()
-            setEncima(true)
-          }}
-          onDragLeave={() => setEncima(false)}
-          onDrop={soltar}
-        >
+        <div className={styles.zona} data-deshabilitada={disabled || undefined} {...zonaParaSoltar}>
           <svg
             width="22"
             height="22"
@@ -177,9 +231,11 @@ export function CargaArchivos({
             <path d="M12 16V4M7 9l5-5 5 5M5 20h14" />
           </svg>
           <p>
-            {multiple
-              ? 'Arrastra tus archivos aquí o elígelos desde tu equipo. También puedes arrastrar fotos desde otra página.'
-              : 'Arrastra el archivo aquí o elígelo desde tu equipo'}
+            {textoZona
+              ? textoZona
+              : multiple
+                ? 'Arrastra tus archivos aquí o elígelos desde tu equipo. También puedes arrastrar fotos desde otra página.'
+                : 'Arrastra el archivo aquí o elígelo desde tu equipo'}
           </p>
           <Button disabled={disabled} onClick={() => entrada.current?.click()}>
             {textoBoton}
@@ -188,6 +244,19 @@ export function CargaArchivos({
             {tipo === 'foto' ? 'JPG, PNG o WebP' : 'PDF, JPG, PNG o WebP'}, hasta 10 MB.
           </small>
           {campoArchivo}
+        </div>
+      )}
+
+      {avisoCopia > 0 && (
+        <div key={avisoCopia} className={styles.aviso}>
+          <Alert
+            type="warning"
+            title={NO_SE_PUDO_TRAER}
+            duracion={AVISO_MS}
+            onCerrar={() => setAvisoCopia(0)}
+          >
+            {COMO_TRAERLA}
+          </Alert>
         </div>
       )}
 

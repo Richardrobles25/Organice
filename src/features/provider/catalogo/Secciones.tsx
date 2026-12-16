@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '@/features/auth'
-import { CargaArchivos, VisorFotos } from '@/features/media'
+import { CargaArchivos, VerDocumento, VisorFotos } from '@/features/media'
 import { TextField } from '@/shared/components'
-import { formatMoney } from '@/shared/lib/formato'
+import { fotoChica } from '@/shared/lib/archivos'
+import { formatDayMonth, formatMoney } from '@/shared/lib/formato'
 import {
   agregarFoto,
   carpetaPermisos,
@@ -58,10 +59,11 @@ import {
   type Direccion,
   type Excepcion,
   type ServicioEnEdicion,
-  CAMPO_HORAS,
+  campoHoras,
   saldoValido,
   textoHoras,
 } from './servicio'
+import { SeccionHorarios } from './SeccionHorarios'
 import { ESTADOS } from '../registro/ubicacion'
 import styles from './Catalogo.module.css'
 import e from './EditarServicio.module.css'
@@ -270,7 +272,7 @@ export function SeccionFotos({
                 aria-label={`Ver foto ${i + 1} en grande`}
                 onClick={() => setViendo(i)}
               >
-                <img src={f.url} alt="" />
+                <img src={fotoChica(f.url)} alt="" loading="lazy" />
               </button>
               {f.principal ? (
                 <span className={e.principalFoto}>Principal</span>
@@ -560,8 +562,8 @@ export function SeccionPermisos({
           </p>
         ) : (
           <p className={styles.atenuado}>
-            Sube cada documento en PDF, JPG o PNG (hasta 10 MB). Solo los ve nuestro equipo. Un
-            permiso sirve para todos tus servicios a los que aplica.
+            Sube cada documento en PDF, JPG, PNG o WebP (hasta 10 MB). Solo los ve nuestro equipo.
+            Un permiso sirve para todos tus servicios a los que aplica.
           </p>
         )}
 
@@ -604,15 +606,28 @@ export function SeccionPermisos({
                     carpeta={carpetaPermisos(negocio)}
                     tipo="documento"
                     compacto
+                    className={a.soltarPermiso}
+                    vista={<p>Arrastra aquí el documento o elígelo desde tu equipo</p>}
                     textoBoton={r.ruta ? 'Subir de nuevo' : 'Subir'}
                     onSubido={(ruta, archivo) => void subido(r, ruta, archivo)}
                   />
                 </div>
-              ) : r.ruta && r.estado !== 'aprobado' ? (
-                <button type="button" className={a.enlace} onClick={() => void quitar(r)}>
-                  Quitar
-                </button>
               ) : null}
+              {r.ruta && (
+                <div className={a.accionesPermiso}>
+                  <VerDocumento
+                    ruta={r.ruta}
+                    titulo={r.nombre}
+                    nombre={r.archivo}
+                    className={a.enlace}
+                  />
+                  {r.estado !== 'aprobado' && r.estado !== 'correcciones' && (
+                    <button type="button" className={a.enlace} onClick={() => void quitar(r)}>
+                      Quitar
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
           ),
         )}
@@ -624,6 +639,8 @@ export function SeccionPermisos({
 
 // ============================================================ Precios y anticipo
 const pesos = (n: number) => formatMoney(n, { cents: false })
+/** Último día para pagar el saldo de un evento del 20 de junio: `15 de junio` con 5 días. */
+const limiteDeEjemplo = (dias: number) => formatDayMonth(new Date(Date.UTC(2027, 5, 20 - dias, 19)))
 const soloNumeros = (texto: string) => texto.replace(/\D/g, '').slice(0, 9)
 const conSigno = (monto: string) => (monto ? `$${Number(monto).toLocaleString('es-MX')}` : '')
 
@@ -902,15 +919,21 @@ export function SeccionPrecios({
   s,
   cambiar,
   servicio,
+  negocio,
+  alEditarHorario,
 }: {
   s: ServicioEnEdicion
   cambiar: Cambiar
+  negocio: string
+  /** Avisa si hay un horario abierto sin guardar. */
+  alEditarHorario?: (abierto: boolean) => void
   /** Para armar paquetes con los demás servicios del negocio. */
   servicio?: string
 }) {
   /** Mientras se escribe en pesos, ese texto manda; al salir, se vuelve a calcular del porcentaje. */
   const [montoEscrito, setMontoEscrito] = useState<string | null>(null)
   const cuotas = useCuotas()
+  const horas = campoHoras(s)
   const tarifas = tarifasDe(s)
   const base = precioBase(tarifas)
   const pctNum = Number(s.pct)
@@ -943,9 +966,9 @@ export function SeccionPrecios({
               ))}
             </select>
           </label>
-          {CAMPO_HORAS[s.unidad] && (
+          {horas && (
             <TextField
-              label={CAMPO_HORAS[s.unidad]!}
+              label={horas}
               inputMode="decimal"
               value={s.duracion}
               trailing={<span className={e.sufijo}>horas</span>}
@@ -965,6 +988,15 @@ export function SeccionPrecios({
           />
           <TeQueda monto={s.normal} cuotas={cuotas} />
         </div>
+
+        {s.tipo === 'principal' && (
+          <SeccionHorarios
+            negocio={negocio}
+            salon={s.categoria === 'salones'}
+            unidad={s.unidad}
+            alEditar={alEditarHorario}
+          />
+        )}
 
         <div className={e.excepciones}>
           <h3>Excepciones</h3>
@@ -1074,14 +1106,28 @@ export function SeccionPrecios({
             onChange={(x) => cambiar({ exige: x.target.checked })}
           />
         </label>
-        <TextField
-          label="El saldo se paga hasta"
-          inputMode="numeric"
-          value={s.saldoDias}
-          trailing={<span className={e.sufijo}>días antes del evento</span>}
-          error={saldoValido(s.saldoDias) ? undefined : 'De 1 a 30 días'}
-          onChange={(x) => cambiar({ saldoDias: x.target.value.replace(/[^\d]/g, '').slice(0, 2) })}
-        />
+        <div className={e.conAyuda}>
+          <TextField
+            label="El saldo se paga hasta"
+            inputMode="numeric"
+            value={s.saldoDias}
+            trailing={<span className={e.sufijo}>días antes del evento</span>}
+            error={saldoValido(s.saldoDias) ? undefined : 'De 1 a 30 días'}
+            onChange={(x) =>
+              cambiar({ saldoDias: x.target.value.replace(/[^\d]/g, '').slice(0, 2) })
+            }
+          />
+          <p className={styles.atenuado}>
+            El saldo es lo que falta por pagar después del anticipo.{' '}
+            {saldoValido(s.saldoDias) && (
+              <>
+                Por ejemplo, si el evento es el 20 de junio, el cliente lo paga a más tardar el{' '}
+                <strong>{limiteDeEjemplo(Number(s.saldoDias))}</strong>.{' '}
+              </>
+            )}
+            Si el cliente no lo paga a tiempo, la reserva se cancela.
+          </p>
+        </div>
         <div className={e.reembolso}>
           <strong>Reembolsable durante 7 días</strong>
           <span>
@@ -1123,7 +1169,7 @@ export function VistaCliente({
   return (
     <section className={`${e.tarjeta} ${e.vista}`}>
       {fotos[0] ? (
-        <img src={fotos[0].url} alt="" />
+        <img src={fotoChica(fotos[0].url)} alt="" />
       ) : (
         <div className={e.vistaSinFoto}>Tus fotos aparecerán aquí</div>
       )}

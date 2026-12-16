@@ -117,6 +117,14 @@
   border: 1px solid var(--color-borde);
 }
 
+.foto {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  object-fit: cover;
+  border-radius: var(--radio-pildora);
+}
+
 .avatar {
   display: grid;
   place-content: center;
@@ -158,6 +166,8 @@
 
 @media (max-width: 899px) {
   .header {
+    /* Sin enlaces solo quedan dos columnas: el logo y las acciones, pegadas a la derecha. */
+    grid-template-columns: auto 1fr;
     min-height: 64px;
     padding: 0 var(--espacio-4);
   }
@@ -234,6 +244,33 @@
   .soloCelular {
     display: grid;
   }
+}
+
+/* Con sesión: submenú de la campana, en el mismo lugar que el menú de cuenta. */
+.campana {
+  padding: 0;
+  border: 1.5px solid transparent;
+  cursor: pointer;
+}
+
+.campana[aria-expanded='true'] {
+  background: var(--color-blanco);
+  border-color: var(--color-tinta);
+}
+
+.menuAvisos {
+  position: absolute;
+  top: calc(100% - 6px);
+  right: 40px;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  width: 440px;
+  max-width: calc(100vw - 32px);
+  overflow: hidden;
+  background: var(--color-blanco);
+  border-radius: var(--radio-tarjeta);
+  box-shadow: var(--sombra-flotante);
 }
 
 /* Con sesión: menú de cuenta. */
@@ -355,7 +392,8 @@
 }
 
 @media (max-width: 899px) {
-  .menuCuenta {
+  .menuCuenta,
+  .menuAvisos {
     right: var(--espacio-4);
   }
 }
@@ -365,6 +403,17 @@
   gap: 10px;
   align-items: center;
   text-decoration: none;
+}
+
+.etiqueta {
+  display: inline-block;
+  text-decoration: none;
+  padding: 3px 10px;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-pildora);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-tinta);
 }
 
 /* En celular el logo se achica para que quepan la etiqueta y los botones. */
@@ -382,17 +431,10 @@
     padding: 2px 8px;
     font-size: 11px;
   }
-}
 
-.etiqueta {
-  display: inline-block;
-  text-decoration: none;
-  padding: 3px 10px;
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio-pildora);
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--color-tinta);
+  .header:has(.etiqueta) .actions {
+    gap: 8px;
+  }
 }
 
 /* Interruptor "Modo proveedor" arriba del menú de cuenta (negocio aprobado). */
@@ -460,4 +502,69 @@
 .menu a.hazte {
   color: #8b6f4e;
   font-weight: 600;
+}
+
+/* Escritorio angosto: todo se junta un poco para que quepan los enlaces, sin quitar ninguno. El
+   modo proveedor (con etiqueta y siete enlaces) lo necesita desde más ancho que el de cliente. */
+@media (900px <= width < 1100px) {
+  .header {
+    padding: 0 var(--espacio-5);
+  }
+
+  .logo img {
+    width: 120px;
+    height: 40px;
+  }
+
+  .links {
+    gap: 2px;
+  }
+
+  .links a {
+    padding: 0 var(--espacio-2);
+  }
+}
+
+@media (900px <= width < 1280px) {
+  .header:has(.etiqueta) {
+    padding: 0 var(--espacio-5);
+  }
+
+  .logo:has(.etiqueta) img {
+    width: 120px;
+    height: 40px;
+  }
+
+  .header:has(.etiqueta) .links {
+    gap: 2px;
+  }
+
+  .header:has(.etiqueta) .links a {
+    padding: 0 var(--espacio-2);
+    font-size: 14px;
+  }
+}
+
+/* Aquí los siete enlaces del proveedor ya no caben en la misma fila: bajan a una segunda. */
+@media (900px <= width < 1024px) {
+  .header:has(.etiqueta) {
+    grid-template-columns: auto 1fr;
+    row-gap: 0;
+    padding-top: var(--espacio-3);
+  }
+
+  .header:has(.etiqueta) .links {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    justify-content: space-between;
+  }
+}
+
+/* Celulares muy angostos: la etiqueta baja debajo del logo para dejar lugar a los botones. */
+@media (width < 360px) {
+  .logo:has(.etiqueta) {
+    flex-direction: column;
+    gap: 2px;
+    align-items: flex-start;
+  }
 }

@@ -65,7 +65,7 @@ export function FichaPage() {
 
   return (
     <div className={s.pagina}>
-      <Encabezado />
+      <Encabezado celular={{ titulo: '' }} />
       <main className={s.principal}>
         {!actual ? (
           <p role="status">Cargando…</p>
