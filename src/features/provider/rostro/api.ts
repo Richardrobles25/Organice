@@ -1,4 +1,4 @@
-// Bloque B1 · RF-057 · Video del rostro del representante (migración 20261216000001 y función de
+// Bloque B1 · RF-057 · Video del rostro del representante (migración 20261216000002 y función de
 // servidor `video-rostro`). El código vale 20 minutos y una sola vez.
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Movimiento } from './guia'
