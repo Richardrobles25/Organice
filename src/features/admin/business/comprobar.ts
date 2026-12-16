@@ -89,3 +89,7 @@ export function haceMeses(hoy: string, meses: number): string {
 /** ¿El QR es el de una constancia de situación fiscal? El servidor lo vuelve a revisar completo. */
 export const esConstanciaSat = (url: string) =>
   url.startsWith('https://siat.sat.gob.mx/app/qr/') && /[?&]D1=10&D2=1&D3=/.test(url)
+
+/** La misma dirección que lleva el QR, armada con los dos datos impresos en la constancia. */
+export const direccionConstancia = (idCif: string, rfc: string) =>
+  `https://siat.sat.gob.mx/app/qr/faces/pages/mobile/validadorqr.jsf?D1=10&D2=1&D3=${idCif}_${encodeURIComponent(rfc)}`

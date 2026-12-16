@@ -1,14 +1,11 @@
-import { useQr, type EstadoQr } from './usar-qr'
+import { useQr } from './usar-qr'
 import s from './Comprobar.module.css'
 
 // Bloque B1 · RF-085 · A dónde lleva el QR de un documento. Solo se puede abrir si es una página
 // oficial; un sitio ajeno se nombra, pero no se enlaza.
 
 export function EnlaceQr({ ruta }: { ruta: string }) {
-  return <TextoQr qr={useQr(ruta)} />
-}
-
-export function TextoQr({ qr }: { qr: EstadoQr }) {
+  const qr = useQr(ruta)
   if (qr === 'leyendo') return <span aria-busy="true">Buscando un QR…</span>
   if (qr === 'sin-qr') return <span>No encontramos un QR en el documento</span>
   if (qr === 'fallo') return <span>No pudimos leer el documento</span>

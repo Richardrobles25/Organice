@@ -40,7 +40,10 @@ const titulo = (d: DocumentoAdmin) =>
 const QUE_REVISAR: Record<string, string[]> = {
   identificacion: ['Se ve por los dos lados y se lee bien', 'La foto y los datos no están tapados'],
   comprobante_domicilio: ['El domicilio se lee completo', 'Está en la zona del negocio'],
-  constancia_fiscal: ['Es la constancia completa, no solo la cédula', 'Dice que está activo'],
+  constancia_fiscal: [
+    'Es la constancia completa, no solo la cédula',
+    'Trae el mismo nombre y RFC que contesta el SAT',
+  ],
   acta_constitutiva: ['Están todas las hojas', 'El nombre de la empresa es el de la constancia'],
   poder_representante: ['Es notarial', 'Nombra a la persona de la identificación'],
 }

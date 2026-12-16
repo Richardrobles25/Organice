@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { TextField } from '@/shared/components'
 import { formatDate, todayIn } from '@/shared/lib/formato'
-import { haceMeses, mismoNombre, revisarRfc } from './comprobar'
+import { haceMeses, mismoNombre } from './comprobar'
 import { ConstanciaSat } from './ConstanciaSat'
 import s from './Comprobar.module.css'
 
@@ -31,7 +31,6 @@ export function ComprobarDocumento({
   dueno: string
 }) {
   const [nombre, setNombre] = useState('')
-  const [rfc, setRfc] = useState('')
   const [anio, setAnio] = useState('')
   const [fecha, setFecha] = useState('')
   const hoy = todayIn()
@@ -52,7 +51,6 @@ export function ComprobarDocumento({
             : `No coincide con ${[dueno, negocio].filter(Boolean).join(' ni con ')}`),
     }
   }
-  const problemaRfc = rfc.trim().length >= 12 ? revisarRfc(rfc, persona) : null
   const limite = haceMeses(hoy, 3)
 
   const campoNombre = (
@@ -105,33 +103,6 @@ export function ComprobarDocumento({
           persona={persona}
           negocio={negocio}
           dueno={dueno}
-          aMano={
-            <>
-              <Campo
-                resultado={
-                  rfc.trim().length < 12
-                    ? null
-                    : problemaRfc
-                      ? { bien: false, texto: problemaRfc }
-                      : {
-                          bien: true,
-                          texto: 'Está bien escrito. Compáralo con el de la página del SAT',
-                        }
-                }
-              >
-                <TextField
-                  label="RFC"
-                  value={rfc}
-                  maxLength={16}
-                  autoComplete="off"
-                  spellCheck={false}
-                  placeholder="Escríbelo o pégalo"
-                  onChange={(e) => setRfc(e.target.value.toUpperCase())}
-                />
-              </Campo>
-              {campoNombre}
-            </>
-          }
         />
       )}
       {tipo === 'comprobante_domicilio' && (
@@ -157,7 +128,7 @@ export function ComprobarDocumento({
           />
         </Campo>
       )}
-      <p>Es solo para comparar: no guardamos estos datos.</p>
+      <p>Es solo para comparar: no guardamos nada de esto.</p>
     </div>
   )
 }

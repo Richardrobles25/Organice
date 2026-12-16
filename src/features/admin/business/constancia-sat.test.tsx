@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { expect, it, vi } from 'vitest'
 import { AuthProvider } from '@/features/auth'
@@ -86,7 +87,6 @@ function abrir(respuesta: unknown, enlace: unknown = { tipo: 'oficial', sitio: '
         persona="fisica"
         negocio="Salón Las Palmas"
         dueno="Carmen López"
-        aMano={<p>cajas</p>}
       />
     </AuthProvider>,
   )
@@ -97,36 +97,70 @@ const sat = (nombre: string, situacion = 'ACTIVO', rfc = 'LORC800101AB1') => ({
   error: null,
 })
 
+const forma = () => screen.queryByRole('form', { name: 'Verificar a mano' })
+
 it('muestra lo que contesta el SAT sin pedir que se escriba nada', async () => {
   const invoke = abrir(sat('CARMEN LOPEZ RUIZ'))
-  expect(await screen.findByText('Coincide con el dueño')).toBeInTheDocument()
+  expect(await screen.findByText('Todo coincide')).toBeInTheDocument()
   expect(screen.getByText('Activo')).toBeInTheDocument()
-  expect(screen.queryByText('cajas')).toBeNull()
+  expect(forma()).toBeNull()
   expect(invoke).toHaveBeenCalledWith('constancia-sat', { body: { negocio: 'n1', qr: QR } })
 })
 
-it('avisa si es de otra persona, está suspendida o es de una empresa', async () => {
+it('cuenta lo que no cuadra: otra persona, suspendida o de una empresa', async () => {
   abrir(sat('MARIO PEÑA', 'SUSPENDIDO', 'ABC010101AB1'))
-  expect(
-    await screen.findByText('No coincide con Carmen López ni con Salón Las Palmas'),
-  ).toBeInTheDocument()
-  expect(screen.getByText('Suspendido')).toHaveClass(/alerta/)
-  expect(screen.getByText(/Es de una empresa/)).toBeInTheDocument()
+  expect(await screen.findByText('Revisa 3 datos')).toBeInTheDocument()
+  expect(screen.getByText('No coincide')).toBeInTheDocument()
+  expect(screen.getByText('El negocio se registró como persona física.')).toBeInTheDocument()
+  expect(screen.getByText('Suspendido')).toBeInTheDocument()
 })
 
-it('avisa si el SAT no la tiene', async () => {
+it('si no se lee el QR, se verifica con el idCIF y el RFC del documento', async () => {
+  const invoke = abrir(sat('CARMEN LOPEZ RUIZ'), 'sin-qr')
+  expect(invoke).not.toHaveBeenCalled()
+  await userEvent.click(screen.getByRole('button', { name: 'Verificar en el SAT' }))
+  expect(screen.getByText('Copia el número completo.')).toBeInTheDocument()
+  expect(invoke).not.toHaveBeenCalled()
+
+  await userEvent.type(screen.getByRole('textbox', { name: 'idCIF' }), '123 4567 8901')
+  await userEvent.type(screen.getByRole('textbox', { name: 'RFC' }), 'ipn811229h26')
+  await userEvent.click(screen.getByRole('button', { name: 'Verificar en el SAT' }))
+  expect(await screen.findByText('Todo coincide')).toBeInTheDocument()
+  expect(forma()).toBeNull()
+  const enviado = invoke.mock.calls[0][1].body.qr
+  expect(enviado).toBe(`${BASE}?D1=10&D2=1&D3=12345678901_IPN811229H26`)
+  expect(direccionSat(enviado)).toBe(enviado)
+})
+
+it('un RFC mal copiado se avisa antes de consultar', async () => {
+  const invoke = abrir(null, 'sin-qr')
+  await userEvent.type(screen.getByRole('textbox', { name: 'idCIF' }), '12345678901')
+  await userEvent.type(screen.getByRole('textbox', { name: 'RFC' }), 'IPN811229H27')
+  await userEvent.click(screen.getByRole('button', { name: 'Verificar en el SAT' }))
+  expect(screen.getByText(/El último carácter no cuadra/)).toBeInTheDocument()
+  expect(invoke).not.toHaveBeenCalled()
+})
+
+it('si el SAT no la encuentra o no contesta, lo dice y deja escribir los datos', async () => {
   abrir({ data: { encontrada: false }, error: null })
-  expect(await screen.findByText(/El SAT no tiene una constancia/)).toBeInTheDocument()
+  expect(await screen.findByText(/no encontró los datos de este QR/)).toBeInTheDocument()
+  expect(forma()).toBeInTheDocument()
 })
 
-it('si el SAT no contesta o no hay QR, quedan las cajas para hacerlo a mano', async () => {
-  abrir({ data: null, error: new Error('502') })
+it('tras un fallo se puede volver a intentar con los mismos datos', async () => {
+  const invoke = abrir({ data: null, error: new Error('502') }, 'sin-qr')
+  await userEvent.type(screen.getByRole('textbox', { name: 'idCIF' }), '12345678901')
+  await userEvent.type(screen.getByRole('textbox', { name: 'RFC' }), 'IPN811229H26')
+  await userEvent.click(screen.getByRole('button', { name: 'Verificar en el SAT' }))
   expect(await screen.findByText(/El SAT no contestó/)).toBeInTheDocument()
-  expect(screen.getByText('cajas')).toBeInTheDocument()
+  invoke.mockResolvedValue(sat('CARMEN LOPEZ'))
+  await userEvent.click(screen.getByRole('button', { name: 'Verificar en el SAT' }))
+  expect(await screen.findByText('Todo coincide')).toBeInTheDocument()
+  expect(invoke).toHaveBeenCalledTimes(2)
 })
 
-it('no manda nada al servidor si el QR no es de una constancia', () => {
+it('no manda nada al servidor si el QR lleva a otro sitio', () => {
   const invoke = abrir(null, { tipo: 'ajeno', sitio: 'ejemplo.test' })
-  expect(screen.getByText('cajas')).toBeInTheDocument()
+  expect(screen.getByText(/lleva a ejemplo.test/)).toBeInTheDocument()
   expect(invoke).not.toHaveBeenCalled()
 })
