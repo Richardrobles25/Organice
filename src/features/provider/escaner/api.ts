@@ -1,4 +1,4 @@
-// Bloque B1 · RF-056 y RF-062 · Escanear desde el teléfono con un código QR (migración 20261217000001 y
+// Bloque B1 · RF-056 y RF-062 · Escanear desde el teléfono con un código QR (migración 20261217000005 y
 // función de servidor `escanear-documento`). El código vale 20 minutos y una sola vez.
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { prepararFoto } from '@/shared/lib/archivos'
