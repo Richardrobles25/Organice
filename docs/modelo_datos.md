@@ -157,6 +157,7 @@ erDiagram
   providers ||--o{ provider_open_dates : ""
   providers ||--o{ yearly_closures : ""
   providers ||--o{ own_events : ""
+  providers ||--o{ agenda_items : ""
   services ||--o{ date_waits : ""
   profiles ||--o{ date_waits : ""
   calendar_blocks ||--o{ resource_slots : ""
@@ -181,6 +182,7 @@ erDiagram
 | `date_waits` | B | Clientes que esperan una fecha que el proveedor no abre ("Avísame cuando abra"). Se borra al avisar o cuando la fecha pasa. | user_id, service_id, day | 64 |
 | `yearly_closures` | B | Días que un negocio no trabaja cada año: un festivo (`holiday`) o uno propio (`month`, `day`). Crea `calendar_blocks` con `yearly` para los próximos 5 años; una tarea diaria agrega los que siguen. | provider_id, holiday, name, month, day, to_year (vacío = siempre), filled_until | 64 |
 | `own_events` | B | Evento que el proveedor vendió fuera de ORGANICE, con los datos de su cliente. Ocupa **un** espacio del servicio en `resource_slots` (`own_event_id`), no todo el negocio. | provider_id, service_id, resource_id, day, during, shift_id, all_day, title, client_name, client_phone, place, guest_count, price, notes | 64 |
+| `agenda_items` | B | Cita (con hora) o pendiente (se marca hecho) del proveedor. **No** ocupa horario ni espacio. | provider_id, kind, title, day, start_time, end_time, client_name, client_phone, place, notes, done_at | 64 |
 | `calendar_connections` | B | Google Calendar e iCal. Los tokens van cifrados. | provider_id, type, tokens_enc, ical_url, sync_minutes, last_sync_at | 65, 66 |
 | `external_events` | B | Eventos importados; si chocan con una reserva se marcan y se avisa. | connection_id, external_id, during, conflict | 65, 66 |
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useSearchParams } from 'react-router'
 import { useAuth } from '@/features/auth'
@@ -33,6 +33,7 @@ import {
   type Cierre,
   type EventoPropio,
   type FechaAnual,
+  type Tarea,
   type Ventana as Anticipacion,
   type Vista,
 } from './agenda'
@@ -42,15 +43,19 @@ import {
   cambiarAnticipacion,
   cerrarCadaSemana,
   eliminarEvento,
+  eliminarTarea,
   guardarAnuales,
   guardarEvento,
+  guardarTarea,
   leerAgenda,
+  marcarTarea,
   quitarBloqueo,
 } from './api'
+import { Agregar, type Nota } from './Agregar'
 import { AltoSuave } from './AltoSuave'
 import { BloquearFechas, type ModoBloqueo } from './BloquearFechas'
-import { EventoForm, type EventoAbierto } from './EventoForm'
 import { SelectorMes } from './SelectorMes'
+import { Proximas, TareasDia } from './Tareas'
 import { Ventana } from './Ventana'
 import {
   Apertura,
@@ -115,8 +120,8 @@ function Calendario({ negocio, zona }: { negocio: string; zona: string }) {
   const [ocupado, setOcupado] = useState(false)
   // La pestaña con la que se abre la ventana de bloquear.
   const [bloqueando, setBloqueando] = useState<ModoBloqueo>()
-  // El evento propio que se está anotando o cambiando.
-  const [evento, setEvento] = useState<EventoAbierto>()
+  // El evento, la cita o el pendiente que se está anotando o cambiando.
+  const [nota, setNota] = useState<Nota>()
   const [porQuitar, setPorQuitar] = useState<PorQuitar>()
   const [aviso, setAviso] = useState<Aviso>()
 
@@ -275,6 +280,32 @@ function Calendario({ negocio, zona }: { negocio: string; zona: string }) {
       )
     })
 
+  // Se marca al instante en los meses ya leídos; si no se guarda, regresa como estaba.
+  const marcar = async (t: Tarea, hecho: boolean) => {
+    const poner = (h: boolean) =>
+      setLeidas((x) =>
+        Object.fromEntries(
+          Object.entries(x).map(([k, a]) => [
+            k,
+            { ...a, tareas: a.tareas.map((y) => (y.id === t.id ? { ...y, hecho: h } : y)) },
+          ]),
+        ),
+      )
+    poner(hecho)
+    try {
+      await marcarTarea(client, t.id, hecho)
+    } catch (e) {
+      poner(!hecho)
+      avisar('error', 'No se guardó', mensaje(e))
+    }
+  }
+  const editarEvento = (e: EventoPropio) => setNota({ tipo: 'evento', evento: e, dia: e.dia })
+  const tareas = {
+    ocupado,
+    onMarcar: (t: Tarea, hecho: boolean) => void marcar(t, hecho),
+    onEditar: (t: Tarea) => setNota({ tipo: t.tipo, tarea: t, dia: t.dia }),
+  }
+
   const pedirQuitar = (b: Bloqueo) => {
     if (!b.semanal && !b.anual && b.juntos === 1) return void quitar(b.id, false)
     setPorQuitar({ ...b, titulo: textoBloqueo(b), soloUno: !b.semanal })
@@ -347,10 +378,10 @@ function Calendario({ negocio, zona }: { negocio: string; zona: string }) {
           <button
             type="button"
             className={s.oscuro}
-            disabled={!general || general.servicios.length === 0}
-            onClick={() => setEvento({ dia })}
+            disabled={!general}
+            onClick={() => setNota({ tipo: general?.servicios.length ? 'evento' : 'cita', dia })}
           >
-            Agregar evento
+            Agregar
           </button>
         </div>
       </header>
@@ -472,9 +503,21 @@ function Calendario({ negocio, zona }: { negocio: string; zona: string }) {
                 ocupado={ocupado}
                 onBloquear={(t) => void bloquearTurno(t)}
                 onQuitar={pedirQuitar}
-                onAgregar={(t) => setEvento({ dia, turno: t })}
-                onEditar={(e) => setEvento({ evento: e, dia: e.dia })}
+                onAgregar={(t) => setNota({ tipo: 'evento', dia, turno: t })}
+                onEditar={editarEvento}
                 onAbrir={(f, si) => void abrir(f, si)}
+                tareas={
+                  (dia >= agenda.hoy || agenda.tareas.some((t) => t.dia === dia)) && (
+                    <section className={s.tarjeta}>
+                      <TareasDia
+                        agenda={agenda}
+                        dia={dia}
+                        onAgregar={() => setNota({ tipo: 'cita', dia })}
+                        {...tareas}
+                      />
+                    </section>
+                  )
+                }
               />
             )}
           </div>
@@ -486,12 +529,21 @@ function Calendario({ negocio, zona }: { negocio: string; zona: string }) {
                   dia={firme.dia}
                   ocupado={ocupado || !agenda}
                   onBloquear={(t) => void bloquearDia(t)}
-                  onEditar={(e) => setEvento({ evento: e, dia: e.dia })}
+                  onEditar={editarEvento}
                   onQuitar={pedirQuitar}
                   onAbrir={(f, si) => void abrir(f, si)}
                   onVer={() => ir({ vista: 'dia', dia })}
+                  tareas={
+                    <TareasDia
+                      agenda={firme.agenda}
+                      dia={firme.dia}
+                      onAgregar={() => setNota({ tipo: 'cita', dia: firme.dia })}
+                      {...tareas}
+                    />
+                  }
                 />
               )}
+              {general && <Proximas agenda={general} {...tareas} />}
               {vista === 'mes' && firme && (
                 <Ocupacion
                   agenda={firme.agenda}
@@ -527,13 +579,29 @@ function Calendario({ negocio, zona }: { negocio: string; zona: string }) {
         </div>
       )}
 
-      {evento && general && (
-        <EventoForm
+      {nota && general && (
+        <Agregar
           agenda={general}
-          abierto={evento}
+          nota={nota}
           servicio={servicio}
-          onCerrar={() => setEvento(undefined)}
-          onGuardar={async (d) => {
+          onCerrar={() => setNota(undefined)}
+          onTarea={async (d) => {
+            const t = await guardarTarea(client, negocio, d)
+            const nombre = t.tipo === 'cita' ? 'Cita' : 'Pendiente'
+            avisar(
+              'success',
+              `${nombre} ${d.id ? 'actualizad' : 'agregad'}${t.tipo === 'cita' ? 'a' : 'o'}`,
+              `${mayuscula(formatDateLong(t.dia))}${t.inicio ? `, ${t.inicio}` : ''}. Esa fecha se puede seguir apartando.`,
+            )
+            recargar()
+            if (t.dia !== dia) ir({ dia: t.dia })
+          }}
+          onEliminarTarea={async (t) => {
+            await eliminarTarea(client, t.id)
+            avisar('success', t.tipo === 'cita' ? 'Cita eliminada' : 'Pendiente eliminado')
+            recargar()
+          }}
+          onEvento={async (d) => {
             const e = await guardarEvento(client, negocio, d)
             avisar(
               'success',
@@ -544,7 +612,7 @@ function Calendario({ negocio, zona }: { negocio: string; zona: string }) {
             // Si quedó en otra fecha, el calendario va a ella.
             if (e.dia !== dia) ir({ dia: e.dia })
           }}
-          onEliminar={async (id) => {
+          onEliminarEvento={async (id) => {
             await eliminarEvento(client, id)
             avisar('success', 'Evento eliminado', 'Ese espacio quedó libre en tu calendario.')
             recargar()
@@ -560,7 +628,7 @@ function Calendario({ negocio, zona }: { negocio: string; zona: string }) {
           modo={bloqueando}
           onEvento={(d) => {
             setBloqueando(undefined)
-            setEvento({ dia: d })
+            setNota({ tipo: 'evento', dia: d })
           }}
           onAnuales={async (f) => {
             const r = await guardarAnuales(client, negocio, f)
@@ -675,6 +743,7 @@ function PanelDia({
   onAbrir,
   onEditar,
   onVer,
+  tareas,
 }: {
   agenda: Agenda
   dia: string
@@ -684,6 +753,8 @@ function PanelDia({
   onAbrir: (fechas: string[], abrir: boolean) => void
   onEditar: (e: EventoPropio) => void
   onVer: () => void
+  /** Citas y pendientes de ese día. */
+  tareas: ReactNode
 }) {
   const info = agenda.dias.find((d) => d.dia === dia)
   if (!info) return null
@@ -755,6 +826,7 @@ function PanelDia({
           <button type="button" className={s.claro} onClick={onVer}>
             Ver por horario
           </button>
+          {tareas}
         </div>
       </AltoSuave>
     </section>

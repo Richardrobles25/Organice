@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { formatDateLong, formatDayMonth } from '@/shared/lib/formato'
 import { dinero, tipoEvento } from '../reservas/reservas'
@@ -12,11 +13,12 @@ import {
   fechasEntre,
   juntar,
   NOMBRE_ESTADO,
-  numeroWhatsapp,
   reservasDe,
   resumenDia,
   semanaDe,
   sinPago,
+  tareasDe,
+  textoTareas,
   textoBloqueo,
   textoHorario,
   type Agenda,
@@ -26,6 +28,7 @@ import {
   type EventoPropio,
   type ReservaAgenda,
 } from './agenda'
+import { Contacto } from './Tareas'
 import s from './calendario.module.css'
 
 // RF-064 · Vistas de mes, semana y día (Figma · "Calendario · vista mensual, semanal y diaria").
@@ -53,6 +56,7 @@ export function Leyenda({ sinAbrir }: { sinAbrir: boolean }) {
             {NOMBRE_ESTADO[e]}
           </li>
         ))}
+      <li data-tareas="">Citas y pendientes</li>
     </ul>
   )
 }
@@ -98,6 +102,8 @@ export function VistaMes({
               const info = agenda?.dias.find((x) => x.dia === d)
               const r = agenda && info && resumenDia(agenda, info)
               const esperan = agenda ? esperanDia(agenda.ventana, d) : 0
+              const tareas = agenda ? tareasDe(agenda, d) : []
+              const faltan = tareas.filter((t) => !t.hecho).length
               // Lo que se lee dentro del cuadro (en celular solo queda el color).
               const suyos = [
                 ...(r?.reservas.map(titulo) ?? []),
@@ -128,13 +134,23 @@ export function VistaMes({
                     data-pasado={r?.pasado || undefined}
                     data-hoy={d === agenda?.hoy || undefined}
                     aria-pressed={d === elegido}
-                    aria-label={[formatDateLong(d), r && NOMBRE_ESTADO[r.estado], texto]
+                    aria-label={[
+                      formatDateLong(d),
+                      r && NOMBRE_ESTADO[r.estado],
+                      texto,
+                      textoTareas(tareas),
+                    ]
                       .filter(Boolean)
                       .join(', ')}
                     onClick={() => onElegir(d)}
                   >
                     <strong key={d}>{Number(d.slice(8))}</strong>
                     <span key={`${d}|${texto}`}>{texto}</span>
+                    {faltan > 0 && (
+                      <i key={`${d}t`} className={s.marca} aria-hidden="true">
+                        {faltan}
+                      </i>
+                    )}
                   </button>
                 </td>
               )
@@ -207,6 +223,7 @@ export function VistaSemana({
   onElegir: (dia: string) => void
 }) {
   const dias = semanaDe(dia).flatMap((d) => agenda.dias.filter((x) => x.dia === d))
+  const conTareas = dias.some((d) => tareasDe(agenda, d.dia).length > 0)
   // Celular: un día debajo de otro, cada uno con sus horarios.
   if (celular)
     return (
@@ -231,6 +248,7 @@ export function VistaSemana({
                   <ContenidoCelda agenda={agenda} dia={d.dia} celda={c} />
                 </button>
               ))}
+              <CeldaTareas agenda={agenda} dia={d.dia} onElegir={onElegir} />
             </div>
           </section>
         ))}
@@ -277,8 +295,48 @@ export function VistaSemana({
             })}
           </tr>
         ))}
+        {conTareas && (
+          <tr>
+            <th scope="row">Citas y pendientes</th>
+            {dias.map((d) => (
+              <td key={d.dia}>
+                <CeldaTareas agenda={agenda} dia={d.dia} onElegir={onElegir} />
+              </td>
+            ))}
+          </tr>
+        )}
       </tbody>
     </table>
+  )
+}
+
+function CeldaTareas({
+  agenda,
+  dia,
+  onElegir,
+}: {
+  agenda: Agenda
+  dia: string
+  onElegir: (dia: string) => void
+}) {
+  const lista = tareasDe(agenda, dia)
+  if (!lista.length) return null
+  return (
+    <button
+      type="button"
+      className={s.celda}
+      data-tareas=""
+      data-pasado={dia < agenda.hoy || undefined}
+      onClick={() => onElegir(dia)}
+    >
+      {lista.slice(0, 3).map((t) => (
+        <small key={t.id} data-hecho={t.hecho || undefined}>
+          {t.inicio && <strong>{t.inicio} </strong>}
+          {t.titulo}
+        </small>
+      ))}
+      {lista.length > 3 && <small>y {lista.length - 3} más</small>}
+    </button>
   )
 }
 
@@ -292,6 +350,7 @@ export function VistaDia({
   onAbrir,
   onAgregar,
   onEditar,
+  tareas,
 }: {
   agenda: Agenda
   dia: string
@@ -302,6 +361,8 @@ export function VistaDia({
   onAbrir: (fechas: string[], abrir: boolean) => void
   onAgregar: (turno: string) => void
   onEditar: (e: EventoPropio) => void
+  /** Citas y pendientes de ese día. */
+  tareas: ReactNode
 }) {
   const celdas = agenda.dias.find((d) => d.dia === dia)?.turnos ?? []
   // Los que no caen en ningún horario (una visita a media tarde) van aparte.
@@ -390,6 +451,7 @@ export function VistaDia({
           ))}
         </section>
       )}
+      {tareas}
     </div>
   )
 }
@@ -468,21 +530,7 @@ export function FichaEvento({
       </dl>
       {e.notas && <p className={s.notas}>{e.notas}</p>}
       <div className={s.botones}>
-        {e.telefono && (
-          <>
-            <a className={s.claro} href={`tel:${e.telefono.replace(/[^\d+]/g, '')}`}>
-              Llamar
-            </a>
-            <a
-              className={s.claro}
-              href={`https://wa.me/${numeroWhatsapp(e.telefono)}`}
-              target="_blank"
-              rel="noreferrer"
-            >
-              WhatsApp
-            </a>
-          </>
-        )}
+        {e.telefono && <Contacto telefono={e.telefono} />}
         <button
           type="button"
           className={s.contorno}

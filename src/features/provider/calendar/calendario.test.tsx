@@ -21,11 +21,13 @@ import {
   textoCierre,
   textoConflictos,
   textoSemana,
+  textoTareas,
   type Agenda,
   type Celda,
   type Cierre,
   type EventoPropio,
   type FechaAnual,
+  type Tarea,
 } from './agenda'
 
 const SESION = {
@@ -142,6 +144,7 @@ function agenda(o: Partial<Agenda> = {}): Agenda {
       },
     ],
     eventos: [],
+    tareas: [],
     bloqueos: [
       {
         id: 'b1',
@@ -190,6 +193,31 @@ const EVENTO: EventoPropio = {
   turnos: ['t2'],
 }
 
+const tarea = (o: Partial<Tarea> = {}): Tarea => ({
+  id: 'c1',
+  tipo: 'cita',
+  titulo: 'Degustación',
+  dia: '2099-02-13',
+  inicio: '11:00',
+  fin: null,
+  cliente: 'Rosa Pérez',
+  telefono: '311 123 4567',
+  lugar: null,
+  notas: null,
+  hecho: false,
+  ...o,
+})
+const pendiente = (o: Partial<Tarea> = {}) =>
+  tarea({
+    id: 'p1',
+    tipo: 'pendiente',
+    titulo: 'Cobrar saldo',
+    inicio: null,
+    cliente: null,
+    telefono: null,
+    ...o,
+  })
+
 const cierre = (o: Partial<Cierre>): Cierre => ({
   id: 'c1',
   tipo: 'cerrado',
@@ -219,6 +247,8 @@ function abrir(ruta = '/proveedor/calendario?dia=2099-02-13', respuestas = {}) {
     open_dates: VENTANA,
     list_yearly_closures: ANUALES,
     list_own_events: [],
+    list_agenda_items: [],
+    save_agenda_item: tarea(),
     save_own_event: EVENTO,
     delete_own_event: null,
     save_yearly_closures: { guardadas: 3, conflicts: [] },
@@ -376,7 +406,7 @@ describe('Eventos propios', () => {
   it('agrega uno con sus datos y lleva el calendario a su fecha', async () => {
     const { rpc, router } = abrir()
     await screen.findByRole('heading', { name: 'Ocupación del mes' })
-    await userEvent.click(screen.getByRole('button', { name: 'Agregar evento' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Agregar' }))
     const v = within(screen.getByRole('dialog', { name: 'Agregar evento' }))
     // Ese día la noche ya está reservada: propone la mañana.
     expect(v.getByLabelText('Horario')).toHaveTextContent(/^Mañana/)
@@ -443,6 +473,85 @@ describe('Eventos propios', () => {
     await userEvent.click(v.getByRole('button', { name: 'Guardar cambios' }))
     expect(await v.findByText(/ya está ocupado con una reserva/)).toBeInTheDocument()
     expect(v.getByLabelText('Cliente')).toHaveValue('Rosa Pérez')
+  })
+})
+
+describe('Citas y pendientes', () => {
+  it('no ocupan la fecha y se cuentan las que faltan', () => {
+    const a = agenda({ tareas: [tarea({ dia: '2099-02-17' })] })
+    const dia = a.dias.find((x) => x.dia === '2099-02-17')!
+    expect(resumenDia(a, dia).estado).toBe('libre')
+    expect(textoTareas([tarea(), pendiente(), pendiente()])).toBe('1 cita y 2 pendientes')
+    expect(textoTareas([pendiente({ hecho: true })])).toBe('')
+  })
+
+  it('agrega una cita desde la misma ventana y avisa de lo que ya hay ese día', async () => {
+    const { rpc } = abrir()
+    await screen.findByRole('heading', { name: 'Ocupación del mes' })
+    await userEvent.click(screen.getByRole('button', { name: 'Agregar' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Cita' }))
+    const v = within(screen.getByRole('dialog', { name: 'Agregar cita' }))
+    expect(v.getByText(/Ese día ya tienes: Boda de 18:00 a 01:00/i)).toBeInTheDocument()
+    await userEvent.click(v.getByRole('button', { name: 'Degustación' }))
+    await userEvent.click(v.getByRole('button', { name: 'Agregar cita' }))
+    expect(v.getByText('Pon la hora de la cita.')).toBeInTheDocument()
+    await userEvent.type(v.getByLabelText('Empieza'), '11:00')
+    await userEvent.click(v.getByRole('button', { name: 'Agregar cita' }))
+    expect(rpc).toHaveBeenCalledWith('save_agenda_item', {
+      p_provider: 'n1',
+      p_item: null,
+      p_data: {
+        tipo: 'cita',
+        titulo: 'Degustación',
+        dia: '2099-02-13',
+        inicio: '11:00',
+        fin: null,
+        cliente: null,
+        telefono: null,
+        lugar: null,
+        notas: null,
+      },
+    })
+    expect(await screen.findByText('Cita agregada')).toBeInTheDocument()
+  })
+
+  it('marca hecho un atrasado sin quitarlo de golpe', async () => {
+    const { rpc } = abrir(undefined, {
+      list_agenda_items: [pendiente({ dia: '2099-01-30' }), tarea()],
+    })
+    const sigue = within(await screen.findByRole('region', { name: 'Lo que sigue' }))
+    expect(sigue.getByText(/Atrasado · 30 ene/)).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: /13 de febrero.*Boda · Ana G\., 1 cita/ }),
+    ).toBeInTheDocument()
+    await userEvent.click(sigue.getByRole('checkbox', { name: /Cobrar saldo/ }))
+    expect(rpc).toHaveBeenCalledWith('set_agenda_item_done', { p_item: 'p1', p_done: true })
+    expect(sigue.getByRole('checkbox', { name: /Cobrar saldo/ })).toBeChecked()
+  })
+
+  it('si no se pudo marcar, regresa como estaba y lo dice', async () => {
+    abrir(undefined, {
+      list_agenda_items: [pendiente({ dia: '2099-02-20' })],
+      set_agenda_item_done: new Error('Ese pendiente ya no existe'),
+    })
+    const sigue = within(await screen.findByRole('region', { name: 'Lo que sigue' }))
+    await userEvent.click(sigue.getByRole('checkbox'))
+    expect(await screen.findByText('Ese pendiente ya no existe')).toBeInTheDocument()
+    expect(sigue.getByRole('checkbox')).not.toBeChecked()
+  })
+
+  it('para eliminar una cita pregunta antes', async () => {
+    const { rpc } = abrir('/proveedor/calendario?dia=2099-02-13&vista=dia', {
+      list_agenda_items: [tarea()],
+    })
+    // Sale en su día y en "Lo que sigue".
+    const [editar] = await screen.findAllByRole('button', { name: 'Editar cita: Degustación' })
+    await userEvent.click(editar)
+    const v = within(screen.getByRole('dialog', { name: 'Editar cita' }))
+    await userEvent.click(v.getByRole('button', { name: 'Eliminar cita' }))
+    expect(rpc).not.toHaveBeenCalledWith('delete_agenda_item', expect.anything())
+    await userEvent.click(v.getByRole('button', { name: 'Sí, eliminar' }))
+    expect(rpc).toHaveBeenCalledWith('delete_agenda_item', { p_item: 'c1' })
   })
 })
 

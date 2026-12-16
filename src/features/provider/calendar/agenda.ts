@@ -40,6 +40,21 @@ export type EventoPropio = {
   /** Los horarios del negocio en los que cae. */
   turnos: string[]
 }
+/** Una cita o un pendiente: no ocupa la fecha. */
+export type Tarea = {
+  id: string
+  tipo: 'cita' | 'pendiente'
+  titulo: string
+  dia: string
+  /** Las citas siempre tienen hora de inicio. */
+  inicio: string | null
+  fin: string | null
+  cliente: string | null
+  telefono: string | null
+  lugar: string | null
+  notas: string | null
+  hecho: boolean
+}
 export type Bloqueo = {
   id: string
   tipo: 'cerrado' | 'vendido_fuera'
@@ -111,6 +126,8 @@ export type Agenda = {
   dias: DiaAgenda[]
   reservas: ReservaAgenda[]
   eventos: EventoPropio[]
+  /** Las de estas fechas, más las atrasadas y las que siguen. */
+  tareas: Tarea[]
   bloqueos: Bloqueo[]
   cierres: Cierre[]
 }
@@ -177,6 +194,23 @@ export const bloqueosDe = (a: Agenda, ids: string[]) => a.bloqueos.filter((b) =>
 
 export const eventosDe = (a: Agenda, dia: string, turno?: string) =>
   a.eventos.filter((e) => e.dia === dia && (!turno || e.turnos.includes(turno)))
+
+/** Por fecha; en el mismo día, primero lo que no tiene hora. */
+export const ordenarTareas = (x: Tarea[]) =>
+  [...x].sort((a, b) => `${a.dia}${a.inicio ?? ''}`.localeCompare(`${b.dia}${b.inicio ?? ''}`))
+export const tareasDe = (a: Agenda, dia: string) =>
+  ordenarTareas(a.tareas.filter((t) => t.dia === dia))
+/** "11:00 a 12:30", "11:00" o nada. */
+export const textoHoras = (t: Tarea) => (t.fin ? `${t.inicio} a ${t.fin}` : t.inicio)
+/** "1 cita y 2 pendientes": lo que falta de ese día. */
+export function textoTareas(lista: Tarea[]): string {
+  const citas = lista.filter((t) => t.tipo === 'cita').length
+  const pendientes = lista.filter((t) => t.tipo === 'pendiente' && !t.hecho).length
+  return juntar([
+    ...(citas ? [`${citas} ${citas === 1 ? 'cita' : 'citas'}`] : []),
+    ...(pendientes ? [`${pendientes} ${pendientes === 1 ? 'pendiente' : 'pendientes'}`] : []),
+  ])
+}
 
 const unicos = (x: string[]) => [...new Set(x)]
 

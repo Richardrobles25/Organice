@@ -347,6 +347,11 @@
   overflow-clip-margin: 12px;
 }
 
+/* En la ventana, el pie llega hasta la orilla. */
+.ventana .alto {
+  overflow-clip-margin: 24px;
+}
+
 /* Cuenta también los márgenes de su contenido al medirse. */
 .alto > div {
   display: flow-root;
@@ -503,6 +508,7 @@
 }
 
 .dia {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -953,6 +959,158 @@
   animation: var(--anim-aparecer) var(--mov-medio) var(--curva-suave);
 }
 
+/* ---------- Citas y pendientes: no ocupan la fecha */
+.tareasDia {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-3);
+}
+
+.contenido .tareasDia {
+  padding-top: var(--espacio-4);
+  border-top: 1px solid var(--color-borde);
+}
+
+.tareasDia h4 {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.tareas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tarea {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-2);
+  align-items: center;
+  padding: 6px 8px 6px 14px;
+  background: var(--color-fondo-claro);
+  border-radius: 14px;
+  animation: var(--anim-aparecer) var(--mov-medio) var(--curva-suave);
+}
+
+.tarea > label,
+.tarea > div:not(.botones) {
+  display: flex;
+  flex: 1 1 140px;
+  gap: var(--espacio-3);
+  align-items: center;
+  min-width: 0;
+  min-height: 44px;
+}
+
+.tarea > label {
+  cursor: pointer;
+}
+
+.tarea input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--color-tinta);
+}
+
+/* Las citas no se marcan: un punto en el lugar de la casilla. */
+.tarea i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin: 0 6px;
+  background: var(--color-tinta);
+  border-radius: 50%;
+}
+
+.tarea span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  transition: opacity var(--mov-medio) var(--curva-suave);
+}
+
+.tarea strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: line-through transparent;
+  transition: text-decoration-color var(--mov-medio) var(--curva-suave);
+}
+
+.tarea[data-hecho] span {
+  opacity: 0.55;
+}
+
+.tarea[data-hecho] strong {
+  text-decoration-color: currentcolor;
+}
+
+.tarea[data-atrasado] small {
+  font-weight: 600;
+  color: var(--color-tinta);
+}
+
+.tarea .claro,
+.tarea .notas {
+  background: var(--color-blanco);
+}
+
+.tarea .notas,
+.tarea .botones {
+  flex: 1 1 100%;
+}
+
+/* Cuántas faltan ese día, en la esquina del cuadro. */
+.marca,
+.leyenda li[data-tareas]::before {
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  background: var(--color-tinta);
+  border-radius: 9px;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--color-blanco);
+}
+
+.marca {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  animation: var(--anim-aparecer) 320ms var(--curva-suave);
+}
+
+.leyenda li[data-tareas]::before {
+  content: '1';
+}
+
+.dia[data-estado='reservado'] .marca {
+  background: var(--color-blanco);
+  color: var(--color-tinta);
+}
+
+.celda[data-tareas] {
+  min-height: 0;
+  background: var(--color-fondo-claro);
+}
+
+.celda[data-tareas] small strong {
+  font-size: inherit;
+}
+
+.celda small[data-hecho] {
+  text-decoration: line-through;
+}
+
 /* ---------- Ventana */
 .capa {
   position: fixed;
@@ -1309,6 +1467,20 @@
   /* En un cuadro tan chico el texto no cabe: queda el color y el detalle sale abajo. */
   .dia span {
     display: none;
+  }
+
+  .marca {
+    top: 2px;
+    right: 2px;
+    min-width: 15px;
+    height: 15px;
+    padding: 0 3px;
+    font-size: 10px;
+  }
+
+  .semanaCel .celda[data-tareas] {
+    flex-flow: column;
+    align-items: flex-start;
   }
 
   .capa {
