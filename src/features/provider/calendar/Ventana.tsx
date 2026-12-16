@@ -7,10 +7,13 @@ const SALIDA_MS = 200 // igual que --mov-salida
 /** Ventana encima del calendario; en celular sube desde abajo. Se cierra con Esc o tocando afuera. */
 export function Ventana({
   titulo,
+  tocarAfuera = true,
   onCerrar,
   children,
 }: {
   titulo: string
+  /** Si tocar afuera la cierra. En formularios largos no, para no perder lo escrito. */
+  tocarAfuera?: boolean
   onCerrar: () => void
   /** Recibe la función que cierra con su animación. */
   children: (cerrar: () => void) => ReactNode
@@ -50,7 +53,7 @@ export function Ventana({
   const cerrar = () => setSaliendo(true)
   return createPortal(
     <div className={s.capa} data-saliendo={saliendo || undefined}>
-      <div className={s.velo} onClick={cerrar} aria-hidden="true" />
+      <div className={s.velo} onClick={tocarAfuera ? cerrar : undefined} aria-hidden="true" />
       <section
         ref={caja}
         className={s.ventana}

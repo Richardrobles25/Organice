@@ -1,6 +1,6 @@
 import { useId, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
-import { Button } from '@/shared/components'
+import { Button, Select } from '@/shared/components'
 import {
   aDireccion,
   CATEGORIAS,
@@ -57,18 +57,14 @@ export function Buscador({
           <label className={s.etiqueta} htmlFor={`${id}-que`}>
             ¿Qué necesitas?
           </label>
-          <select
+          <Select
+            variante="plano"
             id={`${id}-que`}
             className={s.valor}
             value={datos.categoria}
-            onChange={(e) => setDatos({ ...datos, categoria: e.target.value as Categoria })}
-          >
-            {CATEGORIAS.map((c) => (
-              <option key={c.slug} value={c.slug}>
-                {c.nombre}
-              </option>
-            ))}
-          </select>
+            options={CATEGORIAS.map((c) => ({ value: c.slug, label: c.nombre }))}
+            onChange={(categoria: Categoria) => setDatos({ ...datos, categoria })}
+          />
         </div>
         <SelectorFecha
           id={`${id}-cuando`}

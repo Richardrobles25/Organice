@@ -1,7 +1,7 @@
 // RF-064 · Funciones de la base del calendario (20261217000001_calendario_proveedor.sql).
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { aError } from '@/features/bookings/api'
-import type { Agenda, Bloqueo, FechaAnual, Ventana } from './agenda'
+import type { Agenda, Bloqueo, EventoPropio, FechaAnual, Ventana } from './agenda'
 
 async function rpc<T>(client: SupabaseClient, nombre: string, args: Record<string, unknown>) {
   const { data, error } = await client.rpc(nombre, args)
@@ -16,8 +16,8 @@ export async function leerAgenda(
   hasta: string,
   servicio: string | null,
 ): Promise<Agenda> {
-  const [a, ventana, anuales] = await Promise.all([
-    rpc<Omit<Agenda, 'ventana' | 'anuales'>>(client, 'calendario_proveedor', {
+  const [a, ventana, anuales, eventos] = await Promise.all([
+    rpc<Omit<Agenda, 'ventana' | 'anuales' | 'eventos'>>(client, 'calendario_proveedor', {
       p_provider: negocio,
       p_from: desde,
       p_to: hasta,
@@ -25,11 +25,18 @@ export async function leerAgenda(
     }),
     rpc<Ventana>(client, 'booking_window', { p_provider: negocio }),
     rpc<FechaAnual[]>(client, 'list_yearly_closures', { p_provider: negocio }),
+    rpc<EventoPropio[]>(client, 'list_own_events', {
+      p_provider: negocio,
+      p_from: desde,
+      p_to: hasta,
+      p_service: servicio,
+    }),
   ])
   return {
     ...a,
     ventana,
     anuales,
+    eventos,
     reservas: a.reservas.map((r) => ({
       ...r,
       anticipo: Number(r.anticipo),
@@ -112,3 +119,26 @@ export const guardarAnuales = (client: SupabaseClient, negocio: string, fechas: 
       hasta,
     })),
   })
+
+// ------------------------------------------------------------ Eventos propios
+export type DatosEvento = Pick<
+  EventoPropio,
+  'titulo' | 'cliente' | 'telefono' | 'dia' | 'lugar' | 'invitados' | 'precio' | 'notas'
+> & {
+  /** null = uno nuevo. */
+  id: string | null
+  servicio: string
+  /** Un horario, o `inicio` y `fin`, o nada: el día completo. */
+  turno: string | null
+  inicio: string | null
+  fin: string | null
+}
+export const guardarEvento = (
+  client: SupabaseClient,
+  negocio: string,
+  { id, ...datos }: DatosEvento,
+) =>
+  rpc<EventoPropio>(client, 'save_own_event', { p_provider: negocio, p_event: id, p_data: datos })
+
+export const eliminarEvento = (client: SupabaseClient, id: string) =>
+  rpc<null>(client, 'delete_own_event', { p_event: id })

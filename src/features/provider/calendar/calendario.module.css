@@ -68,12 +68,22 @@
   align-items: center;
 }
 
+/* Ancho fijo, donde cabe el texto más largo: las flechas no se mueven al cambiar de fecha. */
 .periodo h2 {
-  min-width: 190px;
+  flex: none;
+  width: 236px;
   font-size: 22px;
   font-weight: 600;
   text-align: center;
   animation: var(--anim-aparecer) var(--mov-medio) var(--curva-suave);
+}
+
+.periodo[data-vista='semana'] h2 {
+  width: 250px;
+}
+
+.periodo[data-vista='dia'] h2 {
+  width: 400px;
 }
 
 /* Sobre las tarjetas de abajo: si no, taparían el selector de mes. */
@@ -203,8 +213,8 @@
   color: var(--color-secundario);
 }
 
-.filtro select {
-  max-width: 240px;
+.filtro button {
+  width: 220px;
 }
 
 /* ---------- Botones */
@@ -430,6 +440,12 @@
   background: var(--color-tinta);
 }
 
+.estado[data-estado='propio']::before,
+.leyenda li[data-estado='propio']::before {
+  background: none;
+  border: 2.5px solid var(--color-tinta);
+}
+
 .estado[data-estado='sin_pago']::before,
 .leyenda li[data-estado='sin_pago']::before {
   background: var(--color-parcial);
@@ -548,6 +564,12 @@
   background: var(--color-fondo-claro);
   border-style: dashed;
   color: var(--color-secundario);
+}
+
+/* Tuyo: contorno oscuro; lo de ORGANICE va relleno. */
+.dia[data-estado='propio'],
+.celda[data-estado='propio'] {
+  border: 2.5px solid var(--color-tinta);
 }
 
 /* Solo una parte del día está bloqueada. */
@@ -841,6 +863,31 @@
   font-weight: 600;
 }
 
+.reserva dl div {
+  gap: var(--espacio-4);
+}
+
+.reserva dd {
+  min-width: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+/* Dos eventos el mismo día. */
+.reserva + .reserva {
+  padding-top: var(--espacio-4);
+  border-top: 1px solid var(--color-borde);
+}
+
+.notas {
+  padding: 12px 14px;
+  background: var(--color-fondo-claro);
+  border-radius: 14px;
+  font-size: 14px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
 .avance {
   height: 8px;
   overflow: hidden;
@@ -866,7 +913,8 @@
   list-style: none;
 }
 
-.proximas a {
+.proximas a,
+.proximas button {
   display: grid;
   grid-template-columns: 96px minmax(0, 1fr);
   gap: var(--espacio-2);
@@ -876,11 +924,21 @@
   text-decoration: none;
 }
 
+.proximas button {
+  width: 100%;
+  background: none;
+  border: 0;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
 .proximas strong {
   color: var(--color-tinta);
 }
 
-.proximas a:hover span {
+.proximas a:hover span,
+.proximas button:hover span {
   text-decoration: underline;
 }
 
@@ -982,9 +1040,7 @@
   color: var(--color-secundario);
 }
 
-.campo input,
-.campo select,
-.filtro select {
+.campo input {
   width: 100%;
   min-height: 48px;
   padding: 0 14px;
@@ -994,11 +1050,6 @@
   font: inherit;
   font-size: 16px;
   color: var(--color-tinta);
-}
-
-.filtro select {
-  min-height: 44px;
-  font-size: 14px;
 }
 
 .chips {
@@ -1025,6 +1076,37 @@
   background: var(--color-tinta);
   border-color: var(--color-tinta);
   color: var(--color-blanco);
+}
+
+/* ---------- Evento propio */
+.grupo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-3);
+}
+
+.dos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--espacio-3);
+}
+
+.dos .todo {
+  grid-column: 1 / -1;
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
+.campo textarea {
+  width: 100%;
+  padding: 12px 14px;
+  background: var(--color-blanco);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-campo);
+  font: inherit;
+  font-size: 16px;
+  color: var(--color-tinta);
+  resize: vertical;
 }
 
 /* ---------- Fechas de cada año */
@@ -1098,16 +1180,8 @@
   color: var(--color-secundario);
 }
 
-.anual select {
-  flex: 0 1 180px;
-  min-height: 44px;
-  padding: 0 10px;
-  background: var(--color-blanco);
-  border: 1px solid var(--color-borde);
-  border-radius: 12px;
-  font: inherit;
-  font-size: 14px;
-  color: var(--color-tinta);
+.anual .hasta {
+  flex: 0 1 190px;
   animation: var(--anim-aparecer) var(--mov-medio) var(--curva-suave);
 }
 
@@ -1176,6 +1250,8 @@
 
   .periodo {
     width: 100%;
+    /* Dos renglones: las fechas largas no mueven lo de abajo. */
+    min-height: 48px;
   }
 
   .selectorMes {
@@ -1191,8 +1267,9 @@
     margin-left: -138px;
   }
 
-  .periodo h2 {
+  .periodo[data-vista] h2 {
     flex: 1;
+    width: auto;
     min-width: 0;
     font-size: 17px;
   }
@@ -1201,8 +1278,9 @@
     width: 100%;
   }
 
-  .filtro select {
-    max-width: none;
+  .filtro button {
+    flex: 1;
+    width: auto;
   }
 
   .columnas {
@@ -1243,6 +1321,10 @@
     max-height: 92svh;
     padding: 20px 16px calc(24px + env(safe-area-inset-bottom));
     border-radius: 24px 24px 0 0;
+  }
+
+  .dos {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .pie {

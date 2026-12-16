@@ -19,6 +19,27 @@ export type ReservaAgenda = {
   anticipo: number
   pagado: number
 }
+/** Un evento que el proveedor vendió fuera de ORGANICE y anotó aquí. */
+export type EventoPropio = {
+  id: string
+  dia: string
+  titulo: string
+  cliente: string
+  telefono: string | null
+  lugar: string | null
+  invitados: number | null
+  precio: number | null
+  notas: string | null
+  servicioId: string | null
+  servicio: string | null
+  /** null = el día completo u otras horas. */
+  turnoId: string | null
+  completo: boolean
+  inicio: string
+  fin: string
+  /** Los horarios del negocio en los que cae. */
+  turnos: string[]
+}
 export type Bloqueo = {
   id: string
   tipo: 'cerrado' | 'vendido_fuera'
@@ -89,15 +110,17 @@ export type Agenda = {
   servicios: { id: string; nombre: string }[]
   dias: DiaAgenda[]
   reservas: ReservaAgenda[]
+  eventos: EventoPropio[]
   bloqueos: Bloqueo[]
   cierres: Cierre[]
 }
 export type Vista = 'mes' | 'semana' | 'dia'
-export type Estado = 'libre' | 'reservado' | 'sin_pago' | 'bloqueado' | 'sin_abrir'
+export type Estado = 'libre' | 'reservado' | 'propio' | 'sin_pago' | 'bloqueado' | 'sin_abrir'
 
 export const NOMBRE_ESTADO: Record<Estado, string> = {
   libre: 'Libre',
   reservado: 'Reservado',
+  propio: 'Evento tuyo',
   sin_pago: 'Sin pago',
   bloqueado: 'Bloqueado',
   sin_abrir: 'Sin abrir',
@@ -152,6 +175,9 @@ export const sinPago = (r: Pick<ReservaAgenda, 'status' | 'pagado'>) =>
 export const reservasDe = (a: Agenda, ids: string[]) => a.reservas.filter((r) => ids.includes(r.id))
 export const bloqueosDe = (a: Agenda, ids: string[]) => a.bloqueos.filter((b) => ids.includes(b.id))
 
+export const eventosDe = (a: Agenda, dia: string, turno?: string) =>
+  a.eventos.filter((e) => e.dia === dia && (!turno || e.turnos.includes(turno)))
+
 const unicos = (x: string[]) => [...new Set(x)]
 
 export const estaAbierta = (v: Ventana, dia: string) => dia <= v.hasta || v.abiertas.includes(dia)
@@ -161,24 +187,33 @@ export const esperanDia = (v: Ventana, dia: string) =>
 export const porAbrir = (a: Agenda, mes: string) =>
   a.dias.map((d) => d.dia).filter((d) => d.startsWith(mes) && !estaAbierta(a.ventana, d))
 
-function estadoDe(a: Agenda, dia: string, reservas: string[], cerrado: boolean): Estado {
+function estadoDe(
+  a: Agenda,
+  dia: string,
+  reservas: string[],
+  eventos: EventoPropio[],
+  cerrado: boolean,
+): Estado {
   if (reservas.length)
     return reservasDe(a, reservas).some((r) => !sinPago(r)) ? 'reservado' : 'sin_pago'
+  if (eventos.length) return 'propio'
   if (cerrado) return 'bloqueado'
   return estaAbierta(a.ventana, dia) ? 'libre' : 'sin_abrir'
 }
 
 export const estadoCelda = (a: Agenda, dia: string, c: Celda) =>
-  estadoDe(a, dia, c.reservas, c.total > 0 && c.libres === 0)
+  estadoDe(a, dia, c.reservas, eventosDe(a, dia, c.turno), c.total > 0 && c.libres === 0)
 
 export function resumenDia(a: Agenda, d: DiaAgenda) {
   const reservas = unicos(d.turnos.flatMap((t) => t.reservas))
   const bloqueos = unicos(d.turnos.flatMap((t) => t.bloqueos))
+  const eventos = eventosDe(a, d.dia)
   const conEspacio = d.turnos.filter((t) => t.total > 0)
   const cerrado = conEspacio.length > 0 && conEspacio.every((t) => t.libres === 0)
   return {
-    estado: estadoDe(a, d.dia, reservas, cerrado),
+    estado: estadoDe(a, d.dia, reservas, eventos, cerrado),
     reservas: reservasDe(a, reservas),
+    eventos,
     bloqueos: bloqueosDe(a, bloqueos),
     /** Hay algo bloqueado, pero todavía se puede apartar. */
     parcial: bloqueos.length > 0 && !cerrado,
@@ -190,6 +225,25 @@ export function resumenDia(a: Agenda, d: DiaAgenda) {
 export const bloqueables = (d: DiaAgenda) =>
   d.turnos.filter((t) => !t.pasado && t.libres > 0 && t.reservas.length === 0)
 
+/** Con qué horario abre un evento nuevo: el primero libre, si el día no está libre completo. */
+export function horarioLibre(a: Agenda, dia: string): string | undefined {
+  const t = a.dias.find((x) => x.dia === dia)?.turnos ?? []
+  if (t.length === 1) return t[0].turno
+  return t.every((x) => x.libres > 0) ? undefined : t.find((x) => x.libres > 0)?.turno
+}
+
+/** "18:00 a 01:00", con el nombre del horario o "Día completo". */
+export const textoHorario = (a: Agenda, e: EventoPropio) => {
+  const nombre = e.completo ? 'Día completo' : a.turnos.find((t) => t.id === e.turnoId)?.nombre
+  return `${nombre ? `${nombre} · ` : ''}${e.inicio} a ${e.fin}`
+}
+
+/** Para abrir WhatsApp: un número de 10 dígitos es de México. */
+export const numeroWhatsapp = (telefono: string) => {
+  const n = telefono.replace(/\D/g, '')
+  return n.length === 10 ? `52${n}` : n
+}
+
 export const textoBloqueo = (b: Pick<Bloqueo, 'tipo' | 'motivo'>) =>
   b.motivo ?? (b.tipo === 'vendido_fuera' ? 'Vendido fuera' : 'Cerrado')
 
@@ -199,13 +253,15 @@ export function ocupacion(a: Agenda, mes: string) {
   const cuenta = (e: Estado) => dias.filter((x) => x === e).length
   const reservados = cuenta('reservado')
   const pendientes = cuenta('sin_pago')
+  const propios = cuenta('propio')
   const bloqueados = cuenta('bloqueado')
   const sinAbrir = cuenta('sin_abrir')
   return {
     dias: dias.length,
-    ocupados: reservados + pendientes + bloqueados,
+    ocupados: reservados + pendientes + propios + bloqueados,
     reservados,
     pendientes,
+    propios,
     bloqueados,
     sinAbrir,
   }

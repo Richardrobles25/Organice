@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Alert, Calendar, type DayStatus } from '@/shared/components'
+import { Alert, Calendar, type DayStatus, Select } from '@/shared/components'
 import { formatDayMonth } from '@/shared/lib/formato'
 import {
   DIAS,
@@ -35,6 +35,7 @@ export function BloquearFechas({
   onFechas,
   onSemanal,
   onAnuales,
+  onEvento,
   onCerrar,
 }: {
   agenda: Agenda
@@ -46,6 +47,8 @@ export function BloquearFechas({
   onFechas: (d: DatosBloqueo) => Promise<void>
   onSemanal: (d: DatosSemanal) => Promise<void>
   onAnuales: (fechas: FechaAnual[]) => Promise<void>
+  /** Mejor anotarlo como evento, con los datos del cliente. */
+  onEvento: (dia: string) => void
   onCerrar: () => void
 }) {
   const { hoy, turnos, servicios } = agenda
@@ -198,26 +201,29 @@ export function BloquearFechas({
 
               <label className={s.campo}>
                 Horario
-                <select value={turno} onChange={(e) => setTurno(e.target.value)}>
-                  <option value="">El día completo</option>
-                  {turnos.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.nombre} ({t.inicio} a {t.fin})
-                    </option>
-                  ))}
-                </select>
+                <Select
+                  value={turno}
+                  options={[
+                    { value: '', label: 'El día completo' },
+                    ...turnos.map((t) => ({
+                      value: t.id,
+                      label: `${t.nombre} (${t.inicio} a ${t.fin})`,
+                    })),
+                  ]}
+                  onChange={setTurno}
+                />
               </label>
               {servicios.length > 1 && (
                 <label className={s.campo}>
                   Servicio
-                  <select value={servicio} onChange={(e) => setServicio(e.target.value)}>
-                    <option value="">Todos mis servicios</option>
-                    {servicios.map((x) => (
-                      <option key={x.id} value={x.id}>
-                        {x.nombre}
-                      </option>
-                    ))}
-                  </select>
+                  <Select
+                    value={servicio}
+                    options={[
+                      { value: '', label: 'Todos mis servicios' },
+                      ...servicios.map((x) => ({ value: x.id, label: x.nombre })),
+                    ]}
+                    onChange={setServicio}
+                  />
                 </label>
               )}
               {modo === 'fechas' && (
@@ -235,6 +241,14 @@ export function BloquearFechas({
                     onClick={() => setTipo('vendido_fuera')}
                   >
                     Lo vendí fuera de ORGANICE
+                  </button>
+                </div>
+              )}
+              {modo === 'fechas' && tipo === 'vendido_fuera' && (
+                <div className={s.apertura}>
+                  <p>¿Quieres guardar también el cliente, la hora y el precio?</p>
+                  <button type="button" className={s.claro} onClick={() => onEvento(rango.desde)}>
+                    Anotarlo como evento
                   </button>
                 </div>
               )}

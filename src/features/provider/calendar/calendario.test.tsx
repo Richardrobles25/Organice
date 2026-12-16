@@ -8,6 +8,8 @@ import { AuthProvider } from '@/features/auth'
 import {
   bloqueables,
   esDia,
+  horarioLibre,
+  numeroWhatsapp,
   opcionesHasta,
   proximaFecha,
   fechasEntre,
@@ -22,6 +24,7 @@ import {
   type Agenda,
   type Celda,
   type Cierre,
+  type EventoPropio,
   type FechaAnual,
 } from './agenda'
 
@@ -138,6 +141,7 @@ function agenda(o: Partial<Agenda> = {}): Agenda {
         pagado: 0,
       },
     ],
+    eventos: [],
     bloqueos: [
       {
         id: 'b1',
@@ -165,6 +169,25 @@ function agenda(o: Partial<Agenda> = {}): Agenda {
     anuales: ANUALES,
     ...o,
   }
+}
+
+const EVENTO: EventoPropio = {
+  id: 'e1',
+  dia: '2099-02-17',
+  titulo: 'Bautizo',
+  cliente: 'Rosa Pérez',
+  telefono: '311 123 4567',
+  lugar: 'Jardín Las Flores',
+  invitados: 90,
+  precio: 8500,
+  notas: 'Llegar a las 4',
+  servicioId: 's1',
+  servicio: 'Renta del salón',
+  turnoId: 't2',
+  completo: false,
+  inicio: '18:00',
+  fin: '01:00',
+  turnos: ['t2'],
 }
 
 const cierre = (o: Partial<Cierre>): Cierre => ({
@@ -195,6 +218,9 @@ function abrir(ruta = '/proveedor/calendario?dia=2099-02-13', respuestas = {}) {
     set_booking_window: { ...VENTANA, meses: 3, hasta: '2099-05-01' },
     open_dates: VENTANA,
     list_yearly_closures: ANUALES,
+    list_own_events: [],
+    save_own_event: EVENTO,
+    delete_own_event: null,
     save_yearly_closures: { guardadas: 3, conflicts: [] },
     ...respuestas,
   }
@@ -222,6 +248,12 @@ function abrir(ruta = '/proveedor/calendario?dia=2099-02-13', respuestas = {}) {
     </AuthProvider>,
   )
   return { rpc, router }
+}
+
+/** Abre un `Select` y toca una de sus opciones. */
+async function elegir(campo: HTMLElement, opcion: string) {
+  await userEvent.click(campo)
+  await userEvent.click(screen.getByRole('option', { name: opcion }))
 }
 
 describe('Reglas del calendario', () => {
@@ -292,11 +324,11 @@ describe('Fechas de cada año', () => {
     const v = within(screen.getByRole('dialog'))
     expect(v.getByRole('checkbox', { name: /Navidad/ })).toBeChecked()
     await userEvent.click(v.getByRole('checkbox', { name: /Año Nuevo/ }))
-    await userEvent.selectOptions(v.getByLabelText('Hasta cuándo: Año Nuevo'), 'Solo 2100')
+    await elegir(v.getByLabelText('Hasta cuándo: Año Nuevo'), 'Solo 2100')
 
     await userEvent.type(v.getByLabelText('Nombre'), 'Aniversario')
-    await userEvent.selectOptions(v.getByLabelText('Mes'), 'junio')
-    await userEvent.selectOptions(v.getByLabelText('Día'), '3')
+    await elegir(v.getByLabelText('Mes'), 'junio')
+    await elegir(v.getByLabelText('Día'), '3')
     // Sin tocar "Agregar" no se pierde: avisa.
     await userEvent.click(v.getByRole('button', { name: 'Guardar 2 fechas' }))
     expect(v.getByText(/Toca “Agregar” para incluir “Aniversario”/)).toBeInTheDocument()
@@ -326,6 +358,91 @@ describe('Fechas de cada año', () => {
     expect(v.getByRole('button', { name: 'Quitarla de todos los años' })).toBeInTheDocument()
     await userEvent.click(v.getByRole('button', { name: 'Solo el 09 feb 2099' }))
     expect(rpc).toHaveBeenCalledWith('unblock_dates', { p_block: 'b1', p_group: false })
+  })
+})
+
+describe('Eventos propios', () => {
+  it('cuentan como ocupados y proponen el horario que queda libre', () => {
+    const a = agenda({ eventos: [EVENTO] })
+    const dia = a.dias.find((x) => x.dia === '2099-02-17')!
+    expect(resumenDia(a, dia)).toMatchObject({ estado: 'propio', eventos: [{ id: 'e1' }] })
+    expect(ocupacion(a, '2099-02')).toMatchObject({ ocupados: 4, propios: 1 })
+    expect(horarioLibre(a, '2099-02-13')).toBe('t1')
+    expect(horarioLibre(a, '2099-02-17')).toBeUndefined()
+    expect(numeroWhatsapp('311 123 4567')).toBe('523111234567')
+    expect(numeroWhatsapp('+1 (305) 555-0100')).toBe('13055550100')
+  })
+
+  it('agrega uno con sus datos y lleva el calendario a su fecha', async () => {
+    const { rpc, router } = abrir()
+    await screen.findByRole('heading', { name: 'Ocupación del mes' })
+    await userEvent.click(screen.getByRole('button', { name: 'Agregar evento' }))
+    const v = within(screen.getByRole('dialog', { name: 'Agregar evento' }))
+    // Ese día la noche ya está reservada: propone la mañana.
+    expect(v.getByLabelText('Horario')).toHaveTextContent(/^Mañana/)
+    await userEvent.click(v.getByRole('button', { name: 'Agregar evento' }))
+    expect(v.getByText('Escribe qué evento es.')).toBeInTheDocument()
+
+    await userEvent.click(v.getByRole('button', { name: 'Bautizo' }))
+    await userEvent.type(v.getByLabelText('Cliente'), 'Rosa Pérez')
+    await userEvent.clear(v.getByLabelText('Fecha'))
+    await userEvent.type(v.getByLabelText('Fecha'), '2099-02-17')
+    await elegir(v.getByLabelText('Horario'), 'Otras horas')
+    await userEvent.type(v.getByLabelText('Empieza'), '20:00')
+    await userEvent.type(v.getByLabelText('Termina'), '02:00')
+    expect(v.getByText('Termina al día siguiente.')).toBeInTheDocument()
+    await userEvent.type(v.getByLabelText(/Precio acordado/), '$8,500.50')
+    await userEvent.click(v.getByRole('button', { name: 'Agregar evento' }))
+
+    expect(rpc).toHaveBeenCalledWith('save_own_event', {
+      p_provider: 'n1',
+      p_event: null,
+      p_data: {
+        titulo: 'Bautizo',
+        cliente: 'Rosa Pérez',
+        telefono: null,
+        dia: '2099-02-17',
+        servicio: 's1',
+        turno: null,
+        inicio: '20:00',
+        fin: '02:00',
+        lugar: null,
+        invitados: null,
+        precio: 8500.5,
+        notas: null,
+      },
+    })
+    expect(await screen.findByText('Evento agregado')).toBeInTheDocument()
+    expect(router.state.location.search).toContain('dia=2099-02-17')
+  })
+
+  it('enseña sus datos, y para eliminarlo pregunta antes', async () => {
+    const { rpc } = abrir('/proveedor/calendario?dia=2099-02-17', { list_own_events: [EVENTO] })
+    expect(
+      await screen.findByRole('button', { name: /17 de febrero.*Evento tuyo, Bautizo · Rosa/ }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Jardín Las Flores')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Llamar' })).toHaveAttribute('href', 'tel:3111234567')
+    await userEvent.click(screen.getByRole('button', { name: /Editar evento: Bautizo/ }))
+    const v = within(screen.getByRole('dialog', { name: 'Editar evento' }))
+    expect(v.getByLabelText('Cliente')).toHaveValue('Rosa Pérez')
+    await userEvent.click(v.getByRole('button', { name: 'Eliminar evento' }))
+    expect(rpc).not.toHaveBeenCalledWith('delete_own_event', expect.anything())
+    await userEvent.click(v.getByRole('button', { name: 'Sí, eliminar' }))
+    expect(rpc).toHaveBeenCalledWith('delete_own_event', { p_event: 'e1' })
+    expect(await screen.findByText('Evento eliminado')).toBeInTheDocument()
+  })
+
+  it('si el horario ya se ocupó, lo dice y conserva lo escrito', async () => {
+    abrir('/proveedor/calendario?dia=2099-02-17', {
+      list_own_events: [EVENTO],
+      save_own_event: new Error('Ese horario ya está ocupado con una reserva u otro evento'),
+    })
+    await userEvent.click(await screen.findByRole('button', { name: /Editar evento: Bautizo/ }))
+    const v = within(screen.getByRole('dialog'))
+    await userEvent.click(v.getByRole('button', { name: 'Guardar cambios' }))
+    expect(await v.findByText(/ya está ocupado con una reserva/)).toBeInTheDocument()
+    expect(v.getByLabelText('Cliente')).toHaveValue('Rosa Pérez')
   })
 })
 
@@ -416,17 +533,19 @@ describe('Pantalla del calendario (RF-064)', () => {
     expect(v.getByRole('button', { name: 'Bloquear fecha' })).toBeEnabled()
   })
 
-  it('día: marca un horario como vendido por fuera', async () => {
+  it('día: bloquea un horario o anota ahí un evento', async () => {
     const { rpc } = abrir('/proveedor/calendario?dia=2099-02-13&vista=dia')
     const manana = within(await screen.findByRole('region', { name: 'Mañana' }))
-    await userEvent.click(manana.getByRole('button', { name: 'Lo vendí fuera de ORGANICE' }))
-    expect(rpc).toHaveBeenCalledWith(
-      'block_dates',
-      expect.objectContaining({ p_dates: ['2099-02-13'], p_shift: 't1', p_kind: 'vendido_fuera' }),
-    )
-    expect(await screen.findByText('Horario bloqueado')).toBeInTheDocument()
     const noche = within(screen.getByRole('region', { name: 'Noche' }))
     expect(noche.queryByRole('button')).not.toBeInTheDocument()
+    await userEvent.click(manana.getByRole('button', { name: 'Bloquear este horario' }))
+    expect(rpc).toHaveBeenCalledWith(
+      'block_dates',
+      expect.objectContaining({ p_dates: ['2099-02-13'], p_shift: 't1', p_kind: 'cerrado' }),
+    )
+    expect(await screen.findByText('Horario bloqueado')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Agregar evento: Mañana' }))
+    expect(screen.getByLabelText('Horario')).toHaveTextContent(/^Mañana/)
   })
 
   it('quitar unas vacaciones pregunta si solo ese día o todas', async () => {
@@ -503,8 +622,8 @@ describe('Pantalla del calendario (RF-064)', () => {
   it('cambia con cuántos meses de anticipación recibe reservas', async () => {
     const { rpc } = abrir()
     const meses = await screen.findByLabelText('Te pueden apartar')
-    expect(meses).toHaveValue('12')
-    await userEvent.selectOptions(meses, '3')
+    expect(meses).toHaveTextContent('Hasta 12 meses antes')
+    await elegir(meses, 'Hasta 3 meses antes')
     expect(rpc).toHaveBeenCalledWith('set_booking_window', { p_provider: 'n1', p_months: 3 })
     expect(await screen.findByText('Recibes reservas hasta 3 meses antes')).toBeInTheDocument()
     expect(screen.getByText(/hasta el 1 de mayo de 2099/)).toBeInTheDocument()

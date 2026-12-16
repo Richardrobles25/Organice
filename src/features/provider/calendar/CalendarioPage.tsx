@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useSearchParams } from 'react-router'
 import { useAuth } from '@/features/auth'
-import { Alert } from '@/shared/components'
+import { Alert, Select } from '@/shared/components'
 import { formatDateLong, formatDayMonth, formatMonthYear, todayIn } from '@/shared/lib/formato'
 import { useEsCelular } from '@/shared/lib/useEsCelular'
 import { MarcoProveedor } from '../inicio/MarcoProveedor'
@@ -31,6 +31,7 @@ import {
   type Agenda,
   type Bloqueo,
   type Cierre,
+  type EventoPropio,
   type FechaAnual,
   type Ventana as Anticipacion,
   type Vista,
@@ -40,15 +41,27 @@ import {
   bloquearFechas,
   cambiarAnticipacion,
   cerrarCadaSemana,
+  eliminarEvento,
   guardarAnuales,
+  guardarEvento,
   leerAgenda,
   quitarBloqueo,
 } from './api'
 import { AltoSuave } from './AltoSuave'
 import { BloquearFechas, type ModoBloqueo } from './BloquearFechas'
+import { EventoForm, type EventoAbierto } from './EventoForm'
 import { SelectorMes } from './SelectorMes'
 import { Ventana } from './Ventana'
-import { Apertura, Etiqueta, FilaBloqueo, Leyenda, VistaDia, VistaMes, VistaSemana } from './Vistas'
+import {
+  Apertura,
+  Etiqueta,
+  FichaEvento,
+  FilaBloqueo,
+  Leyenda,
+  VistaDia,
+  VistaMes,
+  VistaSemana,
+} from './Vistas'
 import s from './calendario.module.css'
 
 // Bloque B2 · RF-064 · Calendario del proveedor (Figma · "Calendario · vista mensual").
@@ -102,6 +115,8 @@ function Calendario({ negocio, zona }: { negocio: string; zona: string }) {
   const [ocupado, setOcupado] = useState(false)
   // La pestaña con la que se abre la ventana de bloquear.
   const [bloqueando, setBloqueando] = useState<ModoBloqueo>()
+  // El evento propio que se está anotando o cambiando.
+  const [evento, setEvento] = useState<EventoAbierto>()
   const [porQuitar, setPorQuitar] = useState<PorQuitar>()
   const [aviso, setAviso] = useState<Aviso>()
 
@@ -189,13 +204,13 @@ function Calendario({ negocio, zona }: { negocio: string; zona: string }) {
     recargar()
   }
 
-  const bloquearTurno = (turno: string, tipo: Bloqueo['tipo']) =>
+  const bloquearTurno = (turno: string) =>
     hacer(async () => {
       const r = await bloquearFechas(client, negocio, {
         fechas: [dia],
         turno,
         servicio,
-        tipo,
+        tipo: 'cerrado',
         motivo: '',
       })
       avisarBloqueo({ hechas: r.blocked.length, conflictos: r.conflicts }, 'Horario bloqueado')
@@ -303,7 +318,10 @@ function Calendario({ negocio, zona }: { negocio: string; zona: string }) {
       <header className={s.encabezado}>
         <div>
           <h1>Calendario</h1>
-          <p>Las fechas que te apartan en ORGANICE se bloquean solas. Marca aquí las demás.</p>
+          <p>
+            Tus reservas de ORGANICE salen solas. Agrega lo que vendas por tu cuenta y los días que
+            no trabajas.
+          </p>
         </div>
         <div className={s.acciones}>
           <div className={s.segmentos} role="group" aria-label="Vista del calendario">
@@ -320,17 +338,25 @@ function Calendario({ negocio, zona }: { negocio: string; zona: string }) {
           </div>
           <button
             type="button"
-            className={s.oscuro}
+            className={s.contorno}
             disabled={!general || general.servicios.length === 0}
             onClick={() => setBloqueando('fechas')}
           >
             Bloquear fechas
           </button>
+          <button
+            type="button"
+            className={s.oscuro}
+            disabled={!general || general.servicios.length === 0}
+            onClick={() => setEvento({ dia })}
+          >
+            Agregar evento
+          </button>
         </div>
       </header>
 
       <div className={s.barra}>
-        <div className={s.periodo}>
+        <div className={s.periodo} data-vista={vista}>
           <button
             type="button"
             className={s.redondo}
@@ -367,24 +393,22 @@ function Calendario({ negocio, zona }: { negocio: string; zona: string }) {
         {general && general.servicios.length > 1 && (
           <label className={s.filtro}>
             <span>Servicio</span>
-            <select
+            <Select
+              variante="compacto"
               value={servicio ?? ''}
-              onChange={(e) => ir({ servicio: e.target.value || null })}
-            >
-              <option value="">Todos</option>
-              {general.servicios.map((x) => (
-                <option key={x.id} value={x.id}>
-                  {x.nombre}
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: '', label: 'Todos' },
+                ...general.servicios.map((x) => ({ value: x.id, label: x.nombre })),
+              ]}
+              onChange={(v) => ir({ servicio: v || null })}
+            />
           </label>
         )}
       </div>
 
       {sinServicios && (
         <Alert type="info" title="Aún no tienes servicios publicados">
-          Publica uno y aquí podrás bloquear sus fechas.{' '}
+          Publica uno y aquí podrás llevar su agenda.{' '}
           <Link to="/proveedor/servicios">Ir a Servicios</Link>
         </Alert>
       )}
@@ -446,8 +470,10 @@ function Calendario({ negocio, zona }: { negocio: string; zona: string }) {
                 agenda={agenda}
                 dia={dia}
                 ocupado={ocupado}
-                onBloquear={(t, tipo) => void bloquearTurno(t, tipo)}
+                onBloquear={(t) => void bloquearTurno(t)}
                 onQuitar={pedirQuitar}
+                onAgregar={(t) => setEvento({ dia, turno: t })}
+                onEditar={(e) => setEvento({ evento: e, dia: e.dia })}
                 onAbrir={(f, si) => void abrir(f, si)}
               />
             )}
@@ -460,13 +486,18 @@ function Calendario({ negocio, zona }: { negocio: string; zona: string }) {
                   dia={firme.dia}
                   ocupado={ocupado || !agenda}
                   onBloquear={(t) => void bloquearDia(t)}
+                  onEditar={(e) => setEvento({ evento: e, dia: e.dia })}
                   onQuitar={pedirQuitar}
                   onAbrir={(f, si) => void abrir(f, si)}
                   onVer={() => ir({ vista: 'dia', dia })}
                 />
               )}
               {vista === 'mes' && firme && (
-                <Ocupacion agenda={firme.agenda} mes={firme.dia.slice(0, 7)} />
+                <Ocupacion
+                  agenda={firme.agenda}
+                  mes={firme.dia.slice(0, 7)}
+                  onIr={(d) => ir({ dia: d })}
+                />
               )}
               {general && (
                 <Anticipada
@@ -496,12 +527,41 @@ function Calendario({ negocio, zona }: { negocio: string; zona: string }) {
         </div>
       )}
 
+      {evento && general && (
+        <EventoForm
+          agenda={general}
+          abierto={evento}
+          servicio={servicio}
+          onCerrar={() => setEvento(undefined)}
+          onGuardar={async (d) => {
+            const e = await guardarEvento(client, negocio, d)
+            avisar(
+              'success',
+              d.id ? 'Evento actualizado' : 'Evento agregado',
+              `${mayuscula(formatDateLong(e.dia))}, de ${e.inicio} a ${e.fin}.`,
+            )
+            recargar()
+            // Si quedó en otra fecha, el calendario va a ella.
+            if (e.dia !== dia) ir({ dia: e.dia })
+          }}
+          onEliminar={async (id) => {
+            await eliminarEvento(client, id)
+            avisar('success', 'Evento eliminado', 'Ese espacio quedó libre en tu calendario.')
+            recargar()
+          }}
+        />
+      )}
+
       {bloqueando && general && (
         <BloquearFechas
           agenda={general}
           dia={dia}
           servicio={servicio}
           modo={bloqueando}
+          onEvento={(d) => {
+            setBloqueando(undefined)
+            setEvento({ dia: d })
+          }}
           onAnuales={async (f) => {
             const r = await guardarAnuales(client, negocio, f)
             avisar(
@@ -613,6 +673,7 @@ function PanelDia({
   onBloquear,
   onQuitar,
   onAbrir,
+  onEditar,
   onVer,
 }: {
   agenda: Agenda
@@ -621,6 +682,7 @@ function PanelDia({
   onBloquear: (turnos: (string | null)[]) => void
   onQuitar: (b: Bloqueo) => void
   onAbrir: (fechas: string[], abrir: boolean) => void
+  onEditar: (e: EventoPropio) => void
   onVer: () => void
 }) {
   const info = agenda.dias.find((d) => d.dia === dia)
@@ -628,6 +690,7 @@ function PanelDia({
   const r = resumenDia(agenda, info)
   const libres = bloqueables(info)
   const completo = r.reservas.length === 0
+  const vacio = completo && r.eventos.length === 0
   return (
     <section className={s.tarjeta} aria-labelledby="dia-elegido">
       <AltoSuave>
@@ -668,10 +731,13 @@ function PanelDia({
               </Link>
             </div>
           ))}
+          {r.eventos.map((e) => (
+            <FichaEvento key={e.id} agenda={agenda} e={e} ocupado={ocupado} onEditar={onEditar} />
+          ))}
           {r.bloqueos.map((b) => (
             <FilaBloqueo key={b.id} agenda={agenda} b={b} ocupado={ocupado} onQuitar={onQuitar} />
           ))}
-          {r.pasado && !r.reservas.length && !r.bloqueos.length && (
+          {r.pasado && vacio && !r.bloqueos.length && (
             <p className={s.atenuado}>Este día ya pasó.</p>
           )}
           <Apertura agenda={agenda} dia={dia} ocupado={ocupado} onAbrir={onAbrir} />
@@ -683,7 +749,7 @@ function PanelDia({
               disabled={ocupado}
               onClick={() => onBloquear(completo ? [null] : libres.map((t) => t.turno))}
             >
-              {completo && !r.parcial ? 'Bloquear esta fecha' : 'Bloquear lo que queda libre'}
+              {vacio && !r.parcial ? 'Bloquear esta fecha' : 'Bloquear lo que queda libre'}
             </button>
           )}
           <button type="button" className={s.claro} onClick={onVer}>
@@ -695,12 +761,39 @@ function PanelDia({
   )
 }
 
-function Ocupacion({ agenda, mes }: { agenda: Agenda; mes: string }) {
+function Ocupacion({
+  agenda,
+  mes,
+  onIr,
+}: {
+  agenda: Agenda
+  mes: string
+  onIr: (dia: string) => void
+}) {
   const o = ocupacion(agenda, mes)
-  const proximas = agenda.reservas.filter((r) => r.dia >= agenda.hoy).slice(0, 4)
+  const proximas = [
+    ...agenda.reservas.map((r) => ({
+      id: r.id,
+      dia: r.dia,
+      inicio: r.inicio,
+      texto: `${tipoEvento(r.tipoEvento)} · ${r.cliente}`,
+      propio: false,
+    })),
+    ...agenda.eventos.map((e) => ({
+      id: e.id,
+      dia: e.dia,
+      inicio: e.inicio,
+      texto: `${e.titulo} · ${e.cliente}`,
+      propio: true,
+    })),
+  ]
+    .filter((x) => x.dia >= agenda.hoy)
+    .sort((a, b) => `${a.dia}${a.inicio}`.localeCompare(`${b.dia}${b.inicio}`))
+    .slice(0, 4)
   const partes = [
     o.reservados > 0 && `${o.reservados} con reserva`,
     o.pendientes > 0 && `${o.pendientes} sin pago`,
+    o.propios > 0 && `${o.propios} con evento tuyo`,
     o.bloqueados > 0 && `${o.bloqueados} ${o.bloqueados === 1 ? 'bloqueada' : 'bloqueadas'}`,
     o.sinAbrir > 0 && `${o.sinAbrir} sin abrir`,
   ].filter(Boolean)
@@ -722,18 +815,27 @@ function Ocupacion({ agenda, mes }: { agenda: Agenda; mes: string }) {
           </p>
           {proximas.length > 0 && (
             <ul key={`p${mes}`} className={s.proximas}>
-              {proximas.map((r) => (
-                <li key={r.id}>
-                  <Link to={`/proveedor/reservas/${r.id}`}>
+              {proximas.map((x) => {
+                const contenido = (
+                  <>
                     <strong>
-                      {DIAS_CORTOS[diaSemana(r.dia)]} {fechaCorta(r.dia)}
+                      {DIAS_CORTOS[diaSemana(x.dia)]} {fechaCorta(x.dia)}
                     </strong>
-                    <span>
-                      {tipoEvento(r.tipoEvento)} · {r.cliente}
-                    </span>
-                  </Link>
-                </li>
-              ))}
+                    <span>{x.texto}</span>
+                  </>
+                )
+                return (
+                  <li key={x.id}>
+                    {x.propio ? (
+                      <button type="button" onClick={() => onIr(x.dia)}>
+                        {contenido}
+                      </button>
+                    ) : (
+                      <Link to={`/proveedor/reservas/${x.id}`}>{contenido}</Link>
+                    )}
+                  </li>
+                )
+              })}
             </ul>
           )}
         </div>
@@ -767,13 +869,12 @@ function Anticipada({
       <h3>Hasta cuándo recibes reservas</h3>
       <label className={s.campo}>
         <span>Te pueden apartar</span>
-        <select value={meses} disabled={ocupado} onChange={(e) => onMeses(Number(e.target.value))}>
-          {MESES_ANTICIPACION.map((n) => (
-            <option key={n} value={n}>
-              Hasta {n} meses antes
-            </option>
-          ))}
-        </select>
+        <Select
+          value={meses}
+          disabled={ocupado}
+          options={MESES_ANTICIPACION.map((n) => ({ value: n, label: `Hasta ${n} meses antes` }))}
+          onChange={onMeses}
+        />
       </label>
       <p key={hasta} className={`${s.atenuado} ${s.entra}`}>
         Hoy, hasta el {fechaLarga(hasta)}. Avanza solo cada día.
@@ -854,8 +955,7 @@ function Cierres({
       <h3>Fechas bloqueadas</h3>
       {cierres.length === 0 ? (
         <p className={s.atenuado}>
-          No tienes ninguna. Usa “Bloquear fechas” para tus vacaciones, tus días de descanso o lo
-          que vendas por fuera.
+          No tienes ninguna. Usa “Bloquear fechas” para tus vacaciones o tus días de descanso.
         </p>
       ) : (
         <ul className={s.cierres}>
