@@ -1,7 +1,7 @@
 import { ArmadorPage, ChecklistPage, ComparadorPage, ServiciosEventoPage } from '@/features/planner'
 import {
   InicioAdmin,
-  NegocioRevisionPage,
+  NegocioPage,
   NegociosAdminPage,
   PermisosPage,
   SolicitudesPage,
@@ -138,7 +138,7 @@ export const routes: RouteObject[] = [
   { path: '/admin/permisos', element: <PermisosPage /> },
   { path: '/admin/fotos', element: <FotosPage /> },
   { path: '/admin/negocios', element: <NegociosAdminPage /> },
-  { path: '/admin/negocios/:id', element: <NegocioRevisionPage /> },
+  { path: '/admin/negocios/:id', element: <NegocioPage /> },
   { path: '/admin/equipo', element: <EquipoPage /> },
   { path: '/admin/equipo/:id', element: <PersonaEquipoPage /> },
   { path: '/admin/bitacora', element: <BitacoraPage /> },
