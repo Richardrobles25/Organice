@@ -121,6 +121,19 @@ describe('CURP', () => {
   })
 })
 
+describe('si la vuelta y el frente no dicen lo mismo', () => {
+  const frente = 'NOMBRE\nGOMEZ\nVELAZQUEZ\nMARGARITA\nDOMICILIO\nCURP GOVM800705MCLMLR07'
+  const [uno, dos] = renglones('183657717', '4094011111110', '361231')
+  it('toma el nombre que cuadra con la CURP', () => {
+    expect(leerDatos([uno, dos, 'GOMEZK<KVELAZQUEZKKMARGARITA<<<'], frente)?.nombre).toBe(
+      'GOMEZ VELAZQUEZ MARGARITA',
+    )
+  })
+  it('lee la clave de elector aunque traiga espacios', () => {
+    expect(leerDatos([], 'CLAVE DE ELECTOR GMVLMR 80070501 M100')?.clave).toBe('GMVLMR80070501M100')
+  })
+})
+
 describe('nombre leído de una foto', () => {
   it('perdona una letra mal leída, no otro nombre', () => {
     expect(casiMismoNombre('COMEZ VELAZQUEZ MARGARLTA', 'Margarita Gómez Velázquez')).toBe(true)

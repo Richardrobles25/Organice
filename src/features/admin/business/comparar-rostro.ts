@@ -1,9 +1,10 @@
 // Bloque B1 · RF-085 · Compara la cara del video con la foto de la identificación, en la computadora
 // de quien revisa: nada se manda a ningún servicio y el resultado no se guarda. Es una ayuda: la
-// decisión siempre la toma una persona.
+// decisión siempre la toma una persona. Corre en un proceso aparte (`rostro.worker.ts`) y, si el
+// navegador no puede, en la página.
 import { cargarCaras, medir, type FaceApi } from '@/features/provider/rostro/caras'
 import { movimientosVistos, type Cara, type Movimiento } from '@/features/provider/rostro/guia'
-import { girar, hojas, lienzo } from './hojas'
+import { girar, lienzo } from './hojas'
 
 /** Distancia entre dos caras: con menos de `SI` casi siempre es la misma persona; con más de `NO`, otra. */
 const SI = 0.5
@@ -133,6 +134,18 @@ export async function rasgosDe(
   return promedio((await api.computeFaceDescriptor(vistas)) as Float32Array[])
 }
 
+/** El recorte como imagen. En el proceso aparte el lienzo es de otro tipo. */
+async function aFoto(c: HTMLCanvasElement | OffscreenCanvas): Promise<string> {
+  if (!('convertToBlob' in c)) return c.toDataURL('image/jpeg', 0.85)
+  const blob = await c.convertToBlob({ type: 'image/jpeg', quality: 0.85 })
+  return new Promise((listo, falla) => {
+    const lector = new FileReader()
+    lector.onload = () => listo(lector.result as string)
+    lector.onerror = () => falla(lector.error)
+    lector.readAsDataURL(blob)
+  })
+}
+
 /** La cara más grande (la INE trae otra chiquita) con sus rasgos y un recorte para verla. */
 async function buscarCara(
   api: FaceApi,
@@ -152,13 +165,15 @@ async function buscarCara(
   ctx.drawImage(de, x + width / 2 - lado / 2, y + height / 2 - lado / 2, lado, lado, 0, 0, 240, 240)
   return {
     rasgos: await rasgosDe(api, de, mayor.landmarks),
-    foto: c.toDataURL('image/jpeg', 0.85),
+    foto: await aFoto(c),
     confianza: mayor.detection.score,
   }
 }
 
-async function caraDeIdentificacion(api: FaceApi, archivo: Blob): Promise<Hallada | null> {
-  const paginas = await hojas(archivo)
+async function caraDeIdentificacion(
+  api: FaceApi,
+  paginas: HTMLCanvasElement[],
+): Promise<Hallada | null> {
   // Si la foto viene acostada o de cabeza, se queda con el giro en el que la cara es más clara.
   let mejor: (Hallada & { confianza: number }) | null = null
   // En una credencial lavada cuesta más verla: si no aparece, se busca con menos exigencia.
@@ -175,79 +190,49 @@ async function caraDeIdentificacion(api: FaceApi, archivo: Blob): Promise<Hallad
   return mejor
 }
 
-const evento = (v: HTMLVideoElement, nombre: string) =>
-  new Promise<void>((listo, falla) => {
-    v.addEventListener(nombre, () => listo(), { once: true })
-    v.addEventListener('error', () => falla(new Error('video')), { once: true })
-  })
+/** De dónde salen los cuadros del video: del archivo directo o de un reproductor escondido. */
+export type Cuadros = {
+  total: number
+  /** Los cuadros en esos segundos, en orden. Cada lienzo se usa antes de pedir el siguiente. */
+  en(segundos: number[]): AsyncIterable<{ t: number; c: HTMLCanvasElement }>
+}
 
 async function revisarVideo(
   api: FaceApi,
-  archivo: Blob,
+  video: Cuadros,
 ): Promise<{ cuadros: Cara[]; caras: Hallada[] }> {
-  const url = URL.createObjectURL(archivo)
-  const v = document.createElement('video')
-  v.muted = true
-  v.playsInline = true
-  v.preload = 'auto'
-  try {
-    const abierto = evento(v, 'loadeddata')
-    v.src = url
-    await abierto
-    // Los videos recién grabados no traen su duración hasta que se recorren una vez.
-    if (!Number.isFinite(v.duration)) {
-      const final = evento(v, 'seeked')
-      v.currentTime = 1e7
-      await final
-    }
-    const total = Number.isFinite(v.duration) ? v.duration : v.currentTime
-    const { c, ctx } = lienzo(v.videoWidth, v.videoHeight)
-    const ir = async (t: number) => {
-      const listo = evento(v, 'seeked')
-      v.currentTime = t
-      await listo
-      ctx.drawImage(v, 0, 0)
-    }
-
-    const cuadros: Cara[] = []
-    const deFrente: { t: number; giro: number }[] = []
-    const opciones = new api.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.4 })
-    for (let n = 0; n < CUADROS && n * CADA < total; n++) {
-      await ir(n * CADA)
-      const hallada = await api.detectSingleFace(c, opciones).withFaceLandmarks()
-      if (!hallada) continue
-      const cara = medir(hallada.landmarks, c.width, c.height)
-      cuadros.push(cara)
-      if (Math.abs(cara.giro) < 0.18 && cara.boca < 0.25)
-        deFrente.push({ t: n * CADA, giro: Math.abs(cara.giro) })
-    }
-
-    // Siete momentos repartidos en todo el video: de cada tramo, donde mira más de frente.
-    const momentos = Array.from({ length: MOMENTOS }, (_, i) => {
-      const tramo = deFrente.slice(
-        Math.floor((i * deFrente.length) / MOMENTOS),
-        Math.floor(((i + 1) * deFrente.length) / MOMENTOS),
-      )
-      return tramo.sort((a, b) => a.giro - b.giro)[0]?.t
-    })
-    const caras: Hallada[] = []
-    for (const t of new Set(momentos)) {
-      if (t === undefined) continue
-      await ir(t)
-      const cara = await buscarCara(api, c)
-      if (cara) caras.push(cara)
-    }
-    return { cuadros, caras }
-  } finally {
-    v.removeAttribute('src')
-    v.load()
-    URL.revokeObjectURL(url)
+  const cuadros: Cara[] = []
+  const deFrente: { t: number; giro: number }[] = []
+  const opciones = new api.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.4 })
+  const cuantos = Math.min(CUADROS, Math.ceil(video.total / CADA))
+  for await (const { t, c } of video.en(Array.from({ length: cuantos }, (_, n) => n * CADA))) {
+    const hallada = await api.detectSingleFace(c, opciones).withFaceLandmarks()
+    if (!hallada) continue
+    const cara = medir(hallada.landmarks, c.width, c.height)
+    cuadros.push(cara)
+    if (Math.abs(cara.giro) < 0.18 && cara.boca < 0.25)
+      deFrente.push({ t, giro: Math.abs(cara.giro) })
   }
+
+  // Siete momentos repartidos en todo el video: de cada tramo, donde mira más de frente.
+  const momentos = Array.from({ length: MOMENTOS }, (_, i) => {
+    const tramo = deFrente.slice(
+      Math.floor((i * deFrente.length) / MOMENTOS),
+      Math.floor(((i + 1) * deFrente.length) / MOMENTOS),
+    )
+    return tramo.sort((a, b) => a.giro - b.giro)[0]?.t
+  })
+  const caras: Hallada[] = []
+  for await (const { c } of video.en([...new Set(momentos.filter((t) => t !== undefined))])) {
+    const cara = await buscarCara(api, c)
+    if (cara) caras.push(cara)
+  }
+  return { cuadros, caras }
 }
 
 export async function compararRostro(
-  identificacion: Blob,
-  video: Blob,
+  identificacion: HTMLCanvasElement[],
+  video: Cuadros,
   movimientos: Movimiento[],
 ): Promise<Comparacion> {
   const api = await cargarComparador()
