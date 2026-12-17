@@ -40,7 +40,7 @@ describe('apartar', () => {
     expect(total).toBe(28000)
   })
 
-  it('varios días crean una reserva por día en el mismo evento', async () => {
+  it('fechas sueltas crean una reserva por fecha en el mismo evento', async () => {
     const created = await as('user').createBooking({
       ...salon,
       dates: ['2027-03-19', '2027-03-20'],
