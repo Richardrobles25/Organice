@@ -4,7 +4,6 @@ import { porQueNo } from '../rostro/camara'
 import { acercamiento, agrandar, enVideo, recuadro, type Marco } from './marcos'
 import {
   aGris,
-  borrosidad,
   lleno,
   LIMITES,
   movimiento,
@@ -15,13 +14,19 @@ import {
   type Rect,
 } from './revisar'
 import { disparo, DISPARO_INICIAL } from './disparo'
+import { prepararLector, reconocer, type Busca } from './reconocer'
 import s from './Escaner.module.css'
 
-// Bloque B1 · RF-056 y RF-062 · La cámara con el recuadro: se pone verde cuando el documento queda
-// en su lugar, nítido y con luz, y entonces toma la foto sola. Siempre se puede tomar a mano.
+// Bloque B1 · RF-056 y RF-062 · La cámara con el recuadro: cuando algo queda en su lugar, nítido,
+// quieto y con luz, se lee ese cuadro. Solo si se reconoce el documento se pone verde y se queda con
+// esa misma foto. Siempre se puede tomar a mano.
 
-/** Si en este tiempo no se pone verde, se explica qué hacer. */
-const PACIENCIA = 8000
+/** Si en este tiempo no se toma, se explica qué hacer. */
+const PACIENCIA = 12000
+/** El verde se alcanza a ver antes de pasar a la foto. */
+const VERDE = 350
+/** Lecturas seguidas que no reconocieron el documento antes de decirlo. */
+const SIN_RECONOCER = 2
 const TODO: Rect = { x: 0, y: 0, w: 1, h: 1 }
 /** Lo que se mira alrededor del recuadro para encontrar las orillas. */
 const ALREDEDOR = 0.11
@@ -30,6 +35,13 @@ const ALREDEDOR = 0.11
  * foto: se mide en chico, donde "nítida" quiere decir que ya se lee (la hoja trae letra más chica).
  */
 const anchoFino = (m: Marco) => (m.tarjeta ? 480 : 700)
+
+const NO_SE_LEE: Record<Busca, string> = {
+  'ine-frente': 'No alcanzamos a leer el frente de tu INE. Ponla derecha y que llene el recuadro.',
+  'ine-vuelta': 'No alcanzamos a leer la vuelta de tu INE. Ponla derecha y que llene el recuadro.',
+  pasaporte: 'No alcanzamos a leer tu pasaporte. Ponlo derecho y que llene el recuadro.',
+  hoja: 'No alcanzamos a leer la hoja. Ponla derecha y que llene el recuadro.',
+}
 
 type Lectura = { texto: string; verde: boolean }
 
@@ -56,11 +68,14 @@ export type Foto = { lienzo: HTMLCanvasElement; problemas: Problema[] }
 
 export function Camara({
   marco,
+  busca,
   indicacion,
   alTomar,
   children,
 }: {
   marco: Marco
+  /** Qué documento se tiene que reconocer para tomar la foto sola. */
+  busca: Busca
   /** Qué poner en el recuadro ("Pon el frente de tu INE en el recuadro"). */
   indicacion: string
   alTomar: (foto: Foto) => void
@@ -78,6 +93,8 @@ export function Camara({
   const [espejo, setEspejo] = useState(false)
   const [lectura, setLectura] = useState<Lectura>({ texto: indicacion, verde: false })
   const [tarda, setTarda] = useState(false)
+  // Sin el lector (por ejemplo, con mala señal) la foto no se toma sola.
+  const [sinLector, setSinLector] = useState(false)
   const caja = recuadro(marco)
 
   useEffect(() => {
@@ -89,6 +106,14 @@ export function Camara({
     let camara: MediaStream | undefined
     let espera: ReturnType<typeof setTimeout> | undefined
     const r = recuadro(marco)
+    let lector: 'bajando' | 'listo' | 'falla' = 'bajando'
+    prepararLector().then(
+      () => (lector = 'listo'),
+      () => {
+        lector = 'falla'
+        if (vigente) setSinLector(true)
+      },
+    )
 
     async function seguir() {
       camara = await navigator.mediaDevices.getUserMedia({
@@ -115,7 +140,9 @@ export function Camara({
       const inicio = performance.now()
       let anterior: Gris | undefined
       let estado = DISPARO_INICIAL
-      let mejor: (Foto & { borrosa: number }) | undefined
+      let leyendo = false
+      let fallidas = 0
+      let reconocida: Foto | undefined
 
       /** Guarda este cuadro completo, a buen tamaño. */
       const copiar = (z: number): HTMLCanvasElement =>
@@ -161,19 +188,35 @@ export function Camara({
           { orillas: cuantas, lleno: estaLleno, problemas: malas, quieta },
           performance.now(),
         )
-        // Mientras está en su lugar, se queda con el cuadro más nítido.
-        if (g && estado.lugarDesde !== undefined) {
-          const borrosa = borrosidad(g) + (malas.length ? 1 : 0)
-          if (!mejor || borrosa < mejor.borrosa * 0.93)
-            mejor = { lienzo: copiar(z), problemas: malas, borrosa }
-        } else mejor = undefined
+        if (estado.lugarHasta === undefined) fallidas = 0
+        if (estado.leer && !leyendo && lector === 'listo') {
+          // Se lee la misma foto que se va a guardar, no un cuadro parecido.
+          const foto = { lienzo: copiar(z), problemas: malas }
+          leyendo = true
+          reconocer(busca, foto.lienzo)
+            .then((si) => {
+              if (si) reconocida = foto
+              else fallidas++
+            })
+            .catch(() => fallidas++)
+            .finally(() => (leyendo = false))
+        }
+        if (reconocida) {
+          setLectura({ texto: 'Listo', verde: true })
+          const foto = reconocida
+          await new Promise((listo) => (espera = setTimeout(listo, VERDE)))
+          return entregar(foto)
+        }
 
-        const nueva = { texto: estado.texto ?? indicacion, verde: estado.verde }
-        setLectura((antes) =>
-          antes.texto === nueva.texto && antes.verde === nueva.verde ? antes : nueva,
-        )
-        if (estado.tomar && mejor) return entregar(mejor)
-        setTarda(!nueva.verde && performance.now() - inicio > PACIENCIA)
+        const texto =
+          estado.texto ??
+          (fallidas >= SIN_RECONOCER
+            ? NO_SE_LEE[busca]
+            : leyendo || (estado.leer && lector === 'bajando')
+              ? 'Revisando, no lo muevas'
+              : indicacion)
+        setLectura((antes) => (antes.texto === texto ? antes : { texto, verde: false }))
+        setTarda(performance.now() - inicio > PACIENCIA)
         // Descansa tanto como trabajó: en un teléfono lento la imagen no se traba.
         const espero = Math.max(60, performance.now() - empieza)
         await new Promise((listo) => (espera = setTimeout(listo, espero)))
@@ -187,7 +230,7 @@ export function Camara({
       tomar.current = null
       camara?.getTracks().forEach((t) => t.stop())
     }
-  }, [marco, indicacion, intento])
+  }, [marco, busca, indicacion, intento])
 
   /** La cámara propia del teléfono, o una foto que ya tenía. Se revisa igual. */
   async function elegida(archivo: File | undefined) {
@@ -278,9 +321,11 @@ export function Camara({
         </svg>
       </div>
       <p className={s.ayuda}>
-        {tarda
-          ? '¿No se toma sola? Ponlo sobre un fondo de otro color, o usa el botón.'
-          : 'Se toma sola al quedar en el recuadro.'}
+        {sinLector
+          ? 'Ahora no se puede tomar sola. Cuando se vea clara, usa el botón.'
+          : tarda
+            ? '¿No se toma sola? Busca más luz, ponlo sobre un fondo de otro color o usa el botón.'
+            : 'Se toma sola cuando se lee con claridad.'}
       </p>
       <div className={s.botones}>
         <Button variant="secondary" fullWidth disabled={!lista} onClick={() => tomar.current?.()}>

@@ -52,6 +52,10 @@ function supabaseFalso(sesion: Session | null, avisosGuardados: object[] = []) {
     resetPasswordForEmail: vi.fn().mockResolvedValue({ data: {}, error: null }),
     updateUser: vi.fn().mockResolvedValue({ data: {}, error: null }),
     verifyOtp: vi.fn(),
+    mfa: {
+      listFactors: vi.fn().mockResolvedValue({ data: { all: [] }, error: null }),
+      challengeAndVerify: vi.fn().mockResolvedValue({ data: {}, error: null }),
+    },
   }
   return {
     auth,
@@ -158,6 +162,40 @@ describe('recuperar contraseña (RF-007)', () => {
     expect(
       await screen.findByRole('heading', { name: 'Contraseña actualizada' }),
     ).toBeInTheDocument()
+  })
+
+  it('con verificación en dos pasos pide el código antes de guardar', async () => {
+    falso = supabaseFalso(null)
+    falso.auth.verifyOtp.mockResolvedValue(canjeRecuperar(5))
+    falso.auth.mfa.listFactors.mockResolvedValue({
+      data: { all: [{ id: 'f1', factor_type: 'totp', status: 'verified' }] },
+      error: null,
+    })
+    falso.auth.mfa.challengeAndVerify.mockResolvedValueOnce({
+      data: null,
+      error: { code: 'mfa_verification_failed', status: 422 },
+    })
+    const user = userEvent.setup()
+    abrir('/recuperar/nueva?token_hash=equipo&type=recovery')
+    const casilla = await screen.findByLabelText('Dígito 1 de 6')
+    await user.type(screen.getByLabelText('Nueva contraseña'), 'Fiesta-2028')
+    await user.type(screen.getByLabelText('Confirmar contraseña'), 'Fiesta-2028')
+    const guardar = screen.getByRole('button', { name: 'Guardar contraseña' })
+    await user.click(guardar)
+    expect(screen.getByRole('alert')).toHaveTextContent('Escribe los 6 dígitos')
+    await user.type(casilla, '111111')
+    await user.click(guardar)
+    expect(await screen.findByText(/Ese código no es correcto/)).toBeInTheDocument()
+    expect(falso.auth.updateUser).not.toHaveBeenCalled()
+    await user.type(screen.getByLabelText('Dígito 1 de 6'), '123456')
+    await user.click(guardar)
+    expect(
+      await screen.findByRole('heading', { name: 'Contraseña actualizada' }),
+    ).toBeInTheDocument()
+    expect(falso.auth.mfa.challengeAndVerify).toHaveBeenLastCalledWith({
+      factorId: 'f1',
+      code: '123456',
+    })
   })
 
   it('no acepta la misma contraseña de antes', async () => {

@@ -3,6 +3,8 @@ import { Button } from '@/shared/components'
 import { armarArchivo } from './armar'
 import { Camara, type Foto } from './Camara'
 import { marcoDe, type TipoMarco } from './marcos'
+import { soltarLector } from './lector'
+import { prepararLector } from './reconocer'
 import { DEFECTO } from './revisar'
 import s from './Escaner.module.css'
 
@@ -68,7 +70,11 @@ export function Escaner({
   const [falla, setFalla] = useState<string>()
   const [vuelta, setVuelta] = useState(0)
 
-  // El detector de caras pesa: se baja mientras la persona acomoda su credencial.
+  // El detector de caras y el lector pesan: se bajan mientras la persona acomoda su credencial.
+  useEffect(() => {
+    void prepararLector().catch(() => {})
+    return () => void soltarLector()
+  }, [])
   useEffect(() => {
     if (identificacion) void import('../rostro/caras').then((m) => m.cargarCaras()).catch(() => {})
   }, [identificacion])
@@ -197,6 +203,15 @@ export function Escaner({
     <Camara
       key={`${tipo}-${vuelta}`}
       marco={marcoDe(tipo)}
+      busca={
+        tipo === 'ine'
+          ? fotos.length
+            ? 'ine-vuelta'
+            : 'ine-frente'
+          : tipo === 'pasaporte'
+            ? 'pasaporte'
+            : 'hoja'
+      }
       indicacion={indicacion}
       alTomar={(f) => void revisar(f)}
     >

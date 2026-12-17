@@ -35,7 +35,8 @@ set local role anon;
 select is(pg_temp.estados(current_date + 9), 'Mañana libre, Noche libre', 'día libre');
 select is(pg_temp.estados(current_date + 10), 'Mañana libre, Noche ocupado', 'un turno ocupado');
 select is(pg_temp.estados(current_date + 11), 'Mañana cerrado, Noche cerrado', 'día cerrado');
-select is(pg_temp.estados(current_date - 1), 'Mañana pasado, Noche pasado', 'día que ya pasó');
+-- Dos días: `current_date` va en UTC y, por la tarde, el "ayer" de UTC todavía es hoy en Tepic.
+select is(pg_temp.estados(current_date - 2), 'Mañana pasado, Noche pasado', 'día que ya pasó');
 select is((select count(*) from public.service_calendar('9f900000-0000-4000-8000-000000000003',
              current_date, current_date + 400)), 124::bigint, 'como máximo 62 días');
 reset role;
