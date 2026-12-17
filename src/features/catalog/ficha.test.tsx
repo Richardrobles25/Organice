@@ -20,6 +20,7 @@ const turno = (day: string, id: string, state: TurnoDia['state']): TurnoDia => (
 
 const negocio = {
   id: 'p1',
+  owner_id: 'otro',
   name: 'Salón Uno',
   description: 'Un salón con jardín.',
   colonia: 'Centro',
@@ -50,13 +51,26 @@ const servicio = {
 
 function abrir(
   ruta: string,
-  datos: { providers: unknown; turnos?: TurnoDia[]; esperas?: string[]; sesion?: boolean },
+  datos: {
+    providers: unknown
+    turnos?: TurnoDia[]
+    esperas?: string[]
+    sesion?: boolean
+    fotos?: string
+  },
 ) {
   const filas: Record<string, unknown> = {
     providers: datos.providers,
     services: [servicio],
     date_waits: (datos.esperas ?? []).map((day) => ({ day })),
-    media: [{ id: 'f1', url: 'https://fotos.test/1.jpg', service_id: 's1' }],
+    media: [
+      {
+        id: 'f1',
+        url: 'https://fotos.test/1.jpg',
+        service_id: 's1',
+        moderation_status: datos.fotos ?? 'aprobado',
+      },
+    ],
   }
   const rpc = vi.fn((nombre: string, args?: { p_wait?: boolean }) =>
     Promise.resolve({
@@ -74,7 +88,7 @@ function abrir(
       then: (listo: (r: unknown) => unknown) => listo({ data: filas[tabla], error: null }),
       maybeSingle: () => Promise.resolve({ data: filas[tabla], error: null }),
     }
-    for (const m of ['select', 'eq', 'order']) consulta[m] = () => consulta
+    for (const m of ['select', 'eq', 'in', 'order']) consulta[m] = () => consulta
     return consulta
   })
   const client = {
@@ -124,7 +138,8 @@ describe('RF-020 · ficha', () => {
   it('enseña el negocio y deja elegir un turno libre de la fecha buscada', async () => {
     const rpc = abrir(`/negocio/salon-uno?categoria=salones&fecha=${DIA}`, { providers: negocio })
 
-    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Salón Uno')
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Renta del salón')
+    expect(screen.getByText('De Salón Uno')).toBeInTheDocument()
     expect(screen.getByText('Mesas y sillas')).toBeInTheDocument()
     expect(screen.getAllByText('$14,000', { selector: 'strong' }).length).toBeGreaterThan(0)
     expect(screen.getByText('El precio cambia según la fecha.')).toBeInTheDocument()
@@ -186,6 +201,23 @@ describe('RF-020 · ficha', () => {
     abrir('/negocio/salon-uno', { providers: negocio })
     await userEvent.click(await screen.findByRole('button', { name: 'Ver foto 1 de 1' }))
     expect(screen.getByRole('dialog')).toBeInTheDocument()
+  })
+
+  it('RF-031 · en tu propio servicio no se puede apartar, y ves tus fotos en revisión', async () => {
+    abrir(`/negocio/salon-uno?categoria=salones&fecha=${DIA}`, {
+      providers: { ...negocio, owner_id: 'u1' },
+      sesion: true,
+      fotos: 'pendiente',
+    })
+    expect(
+      await screen.findByRole('heading', { name: 'Este servicio es tuyo' }),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Apartar fecha' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Apartar fecha' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Agendar una visita' })).toBeNull()
+    for (const enlace of screen.getAllByRole('link', { name: 'Editar servicio' }))
+      expect(enlace).toHaveAttribute('href', '/proveedor/servicios/s1')
+    expect(screen.getByText(/Por ahora solo las ves tú/)).toBeInTheDocument()
   })
 
   it('avisa si el negocio no está publicado', async () => {

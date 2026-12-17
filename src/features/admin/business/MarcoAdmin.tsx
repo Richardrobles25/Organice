@@ -8,6 +8,7 @@ import { DosPasos } from '../team/DosPasos'
 import { useCierrePorInactividad } from '../team/inactividad'
 import { MODULOS, menuDe } from '../team/modulos'
 import { PermisosEquipo, usePanel } from '../team/usePanel'
+import { leerFotosPorRevisar } from '../fotos/api'
 import { leerPermisosPorRevisar, leerSolicitudes } from './api'
 import m from '../team/Marco.module.css'
 import s from './Admin.module.css'
@@ -21,7 +22,7 @@ import s from './Admin.module.css'
 export type SeccionAdmin = string
 
 // Los números del menú se quedan al cambiar de módulo, mientras se vuelven a contar.
-let conteosRecordados = { solicitudes: 0, permisos: 0 }
+let conteosRecordados = { solicitudes: 0, permisos: 0, fotos: 0 }
 
 export function MarcoAdmin({
   seccion,
@@ -45,11 +46,16 @@ export function MarcoAdmin({
 
   useEffect(() => {
     if (!revisa) return
-    Promise.all([leerSolicitudes(client), leerPermisosPorRevisar(client)]).then(
-      ([sol, per]) => {
+    Promise.all([
+      leerSolicitudes(client),
+      leerPermisosPorRevisar(client),
+      leerFotosPorRevisar(client).catch(() => []),
+    ]).then(
+      ([sol, per, fotos]) => {
         conteosRecordados = {
           solicitudes: sol.filter((x) => x.status === 'pendiente').length,
           permisos: per.length,
+          fotos: fotos.length,
         }
         setConteos(conteosRecordados)
       },
@@ -69,6 +75,7 @@ export function MarcoAdmin({
   const cuenta = {
     solicitudes: conteos.solicitudes,
     permisos: conteos.permisos,
+    fotos: conteos.fotos,
     bandeja:
       permisos && !permisos.roles.includes('dueno') ? conteos.solicitudes + conteos.permisos : 0,
   }

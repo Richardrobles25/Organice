@@ -48,19 +48,21 @@ type Carga = { slug: string; ficha?: Ficha | null }
 
 export function FichaPage() {
   const { slug = '' } = useParams()
-  const { client } = useAuth()
+  const { client, session, loading } = useAuth()
+  const yo = session?.user.id
   const [carga, setCarga] = useState<Carga>()
 
   useEffect(() => {
+    if (loading) return
     let activo = true
-    cargarFicha(client, slug).then(
+    cargarFicha(client, slug, yo).then(
       (ficha) => activo && setCarga({ slug, ficha }),
       () => activo && setCarga({ slug }),
     )
     return () => {
       activo = false
     }
-  }, [client, slug])
+  }, [client, slug, yo, loading])
 
   const actual = carga?.slug === slug ? carga : undefined
 
@@ -80,7 +82,12 @@ export function FichaPage() {
             <Link to="/">Ir al inicio</Link>
           </div>
         ) : (
-          <Contenido key={slug} ficha={actual.ficha} slug={slug} />
+          <Contenido
+            key={slug}
+            ficha={actual.ficha}
+            slug={slug}
+            esMio={actual.ficha.dueno === yo}
+          />
         )}
       </main>
       <PieDePagina />
@@ -88,7 +95,7 @@ export function FichaPage() {
   )
 }
 
-function Contenido({ ficha, slug }: { ficha: Ficha; slug: string }) {
+function Contenido({ ficha, slug, esMio }: { ficha: Ficha; slug: string; esMio: boolean }) {
   const [parametros, setParametros] = useSearchParams()
   const lugar = useLocation()
   const navegar = useNavigate()
@@ -125,6 +132,8 @@ function Contenido({ ficha, slug }: { ficha: Ficha; slug: string }) {
     p.delete('comparar')
     setParametros(p, { replace: true, preventScrollReset: true })
   }
+  // Se entra a un servicio: su nombre es el título; el del negocio va debajo.
+  const nombre = servicio?.name ?? ficha.name
   // Primero las fotos del servicio elegido.
   const { mosaico, todas, secciones } = acomodarFotos(
     ficha.fotos,
@@ -154,13 +163,17 @@ function Contenido({ ficha, slug }: { ficha: Ficha; slug: string }) {
           </>
         )}
         <span aria-hidden="true">/</span>
-        <span aria-current="page">{ficha.name}</span>
+        <span aria-current="page">{nombre}</span>
       </nav>
 
       <header className={s.titulo}>
-        <AccionesTitulo negocio={{ id: ficha.id, name: ficha.name, photo: ficha.fotos[0]?.url }} />
-        <h1>{ficha.name}</h1>
+        <AccionesTitulo
+          negocio={{ id: ficha.id, name: ficha.name, photo: ficha.fotos[0]?.url }}
+          titulo={nombre}
+        />
+        <h1>{nombre}</h1>
         <p>
+          {servicio && <span>De {ficha.name}</span>}
           {ficha.rating !== null && (
             <span className={s.dato}>
               <Icon name="star" size={14} />
@@ -214,6 +227,12 @@ function Contenido({ ficha, slug }: { ficha: Ficha; slug: string }) {
             </button>
           ))}
         </div>
+      )}
+      {esMio && todas.some((f) => f.pendiente) && (
+        <p className={s.nota}>
+          Tienes fotos en revisión. Por ahora solo las ves tú; el cliente las verá cuando nuestro
+          equipo las apruebe.
+        </p>
       )}
       {visor !== undefined && (
         <VisorFotos fotos={todas} inicio={visor} alCerrar={() => setVisor(undefined)} />
@@ -301,10 +320,11 @@ function Contenido({ ficha, slug }: { ficha: Ficha; slug: string }) {
         </div>
 
         <aside className={s.derecha}>
-          {servicio && evento && (
+          {servicio && esMio && <EsTuyo servicio={servicio} />}
+          {servicio && evento && !esMio && (
             <PanelFiesta evento={evento} servicio={servicio} className={`${s.caja} ${s.resumen}`} />
           )}
-          {servicio && !evento && (
+          {servicio && !evento && !esMio && (
             <Resumen
               servicio={servicio}
               fecha={fecha}
@@ -350,7 +370,7 @@ function Contenido({ ficha, slug }: { ficha: Ficha; slug: string }) {
             </div>
           </section>
           <DondeQueda colonia={ficha.colonia} />
-          <QuePreguntar />
+          {!esMio && <QuePreguntar />}
           {verEjemplos() && <Frecuentes />}
         </aside>
       </div>
@@ -382,12 +402,21 @@ function Contenido({ ficha, slug }: { ficha: Ficha; slug: string }) {
         <div className={s.barraFija}>
           <p>
             <strong>{servicio.precio ? dinero(servicio.precio.amount) : 'Consultar'}</strong>
-            <span>{evento ? 'Para tu fiesta' : fecha ? formatDate(fecha) : 'Elige tu fecha'}</span>
+            <span>
+              {esMio
+                ? 'Este servicio es tuyo'
+                : evento
+                  ? 'Para tu fiesta'
+                  : fecha
+                    ? formatDate(fecha)
+                    : 'Elige tu fecha'}
+            </span>
           </p>
           {/* Con fecha y turno elegidos lleva a apartar; si no, baja al calendario. */}
           <a
             className={s.ir}
             href={
+              (esMio && `/proveedor/servicios/${servicio.id}`) ||
               (evento && '#mi-fiesta') ||
               (fecha &&
                 turno &&
@@ -400,7 +429,7 @@ function Contenido({ ficha, slug }: { ficha: Ficha; slug: string }) {
               '#disponibilidad'
             }
           >
-            {evento ? 'Agregar a mi fiesta' : 'Apartar fecha'}
+            {esMio ? 'Editar servicio' : evento ? 'Agregar a mi fiesta' : 'Apartar fecha'}
           </a>
         </div>
       )}
@@ -436,6 +465,34 @@ function Detalle({ servicio }: { servicio: Servicio }) {
 /** RF-031 · Dirección de la pantalla de apartar (bloque A2), con lo elegido en la ficha. */
 function aApartar(servicio: string, turno: string, fecha: string, invitados: number) {
   return `/reservar?${new URLSearchParams({ servicio, turno, fecha, invitados: String(invitados) })}`
+}
+
+/** Nadie aparta en su propio negocio (la base tampoco lo permite). */
+function EsTuyo({ servicio }: { servicio: Servicio }) {
+  return (
+    <section className={`${s.caja} ${s.resumen}`} aria-label="Este servicio es tuyo">
+      <p className={s.precio}>
+        {servicio.precio ? (
+          <>
+            Desde <strong>{dinero(servicio.precio.amount)}</strong> / {UNIDAD[servicio.precio.unit]}
+          </>
+        ) : (
+          <strong>Precio a consultar</strong>
+        )}
+      </p>
+      <h2>Este servicio es tuyo</h2>
+      <p className={s.nota}>
+        Así lo ven tus clientes. No puedes apartarlo porque es de tu negocio. Si ya tienes ocupada
+        una fecha, bloquéala en tu calendario.
+      </p>
+      <Link className={s.accion} data-principal to={`/proveedor/servicios/${servicio.id}`}>
+        Editar servicio
+      </Link>
+      <Link className={s.accion} to="/proveedor/calendario">
+        Ir a mi calendario
+      </Link>
+    </section>
+  )
 }
 
 type PropsResumen = {

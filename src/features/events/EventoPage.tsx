@@ -147,7 +147,7 @@ function UnEvento() {
                     )}
                     <div className={s.reservaTexto}>
                       <span className={s.titulo}>
-                        <strong>{e.provider_name}</strong>
+                        <strong>{e.service_name}</strong>
                         {!e.available && (
                           <span className={s.estado} data-tono="parado">
                             Ya no está libre
@@ -155,7 +155,7 @@ function UnEvento() {
                         )}
                       </span>
                       <span>
-                        {e.service_name}
+                        {e.provider_name}
                         {e.shift_name ? ` · ${e.shift_name.toLowerCase()}` : ''}
                       </span>
                       {e.total !== null && <b>{dinero(e.total)}</b>}

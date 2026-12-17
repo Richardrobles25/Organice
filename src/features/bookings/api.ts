@@ -214,7 +214,7 @@ export async function calendarioServicio(
 // ------------------------------------------------------------ Lo que se aparta (resumen)
 export type Apartado = {
   servicio: { id: string; nombre: string; capacidad: number | null; categoria: string | null }
-  proveedor: { id: string; nombre: string; slug: string; zona: string }
+  proveedor: { id: string; nombre: string; slug: string; zona: string; dueno: string }
   turno: { id: string; nombre: string; inicio: string; fin: string }
   foto: string | null
   /** Total por día; `null` si no tiene precio esa fecha. */
@@ -240,7 +240,7 @@ export async function leerApartado(
     client
       .from('services')
       .select(
-        'id, name, capacity_max, deposit_pct, requires_deposit, balance_due_days, categories(name), providers(id, name, slug, time_zone, deposit_pct, requires_deposit_to_book)',
+        'id, name, capacity_max, deposit_pct, requires_deposit, balance_due_days, categories(name), providers(id, owner_id, name, slug, time_zone, deposit_pct, requires_deposit_to_book)',
       )
       .eq('id', servicio)
       .maybeSingle(),
@@ -265,6 +265,7 @@ export async function leerApartado(
     categories: { name: string } | null
     providers: {
       id: string
+      owner_id: string
       name: string
       slug: string
       time_zone: string
@@ -299,6 +300,7 @@ export async function leerApartado(
       nombre: fila.providers.name,
       slug: fila.providers.slug,
       zona: fila.providers.time_zone,
+      dueno: fila.providers.owner_id,
     },
     turno: {
       id: t.data.id,

@@ -703,3 +703,20 @@
   cursor: default;
   opacity: 0.5;
 }
+
+/* Tu propio servicio: en lugar de apartar, editarlo. */
+.accion {
+  display: block;
+  padding: 13px;
+  margin-top: var(--espacio-3);
+  border: 1.5px solid var(--color-tinta);
+  border-radius: 999px;
+  font-weight: 600;
+  color: var(--color-tinta);
+  text-align: center;
+  text-decoration: none;
+}
+.accion[data-principal] {
+  color: #fff;
+  background: var(--color-tinta);
+}

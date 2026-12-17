@@ -439,11 +439,12 @@ export function Servicios({
               <li key={n.provider_id} style={{ '--i': Math.min(i, 8) } as React.CSSProperties}>
                 {/* La misma tarjeta del inicio: abre la ficha del proveedor, ya con esta fiesta. */}
                 <ProviderCard
-                  name={n.provider_name}
+                  name={n.service_name}
+                  business={n.provider_name}
                   detail={[n.capacity_max && `Hasta ${n.capacity_max} invitados`, n.colonia]
                     .filter(Boolean)
                     .join(' · ')}
-                  href={`/negocio/${n.provider_slug}?${new URLSearchParams({ evento: evento.id, categoria, ...(enEvento && { desde: 'evento' }) })}`}
+                  href={`/negocio/${n.provider_slug}?${new URLSearchParams({ evento: evento.id, categoria, servicio: n.service_id, ...(enEvento && { desde: 'evento' }) })}`}
                   price={dinero(n.total)}
                   unit="tu fiesta"
                   rating={n.rating_avg ?? undefined}
@@ -553,9 +554,9 @@ export function Resumen({
             style={{ '--i': Math.min(i, 8) } as React.CSSProperties}
           >
             <span>
-              <strong>{e.provider_name}</strong>
+              <strong>{e.service_name}</strong>
               <small>
-                {e.category_name ?? e.service_name}
+                {e.provider_name}
                 {e.booking_id
                   ? ' · ya apartado'
                   : !e.available
@@ -568,7 +569,7 @@ export function Resumen({
                 <button
                   type="button"
                   className={s.enlace}
-                  aria-label={`Quitar ${e.provider_name}`}
+                  aria-label={`Quitar ${e.service_name}`}
                   onClick={() => void quitar(client, e.item_id).then(alCambiar, alCambiar)}
                 >
                   Quitar

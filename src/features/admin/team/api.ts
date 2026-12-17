@@ -290,6 +290,7 @@ export const ACCIONES: Record<string, string> = {
   privacidad_rechazar: 'Rechazó una solicitud de privacidad',
   revisar_negocio: 'Revisó un negocio',
   revisar_permiso: 'Revisó un permiso',
+  revisar_fotos: 'Revisó fotos de un negocio',
   fijar_comision: 'Cambió una comisión',
   leer_chat: 'Leyó un chat con disputa',
   invitar_al_equipo: 'Invitó al equipo',

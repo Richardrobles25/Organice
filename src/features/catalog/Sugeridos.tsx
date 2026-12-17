@@ -69,13 +69,18 @@ export function Sugeridos({
               <h2>{titulo}</h2>
               <ul>
                 {tarjetas.map((p) => (
-                  <li key={`${p.categoria}-${p.provider_id}`}>
+                  <li key={p.service_id}>
                     <ProviderCard
                       name={p.name}
+                      business={p.business}
                       detail={[p.capacity_max && `Hasta ${p.capacity_max} invitados`, p.colonia]
                         .filter(Boolean)
                         .join(' · ')}
-                      href={aFicha(p.slug, { categoria: p.categoria, fecha, invitados: null })}
+                      href={aFicha(
+                        p.slug,
+                        { categoria: p.categoria, fecha, invitados: null },
+                        p.service_id,
+                      )}
                       price={
                         p.price_from === null
                           ? 'consultar'
@@ -83,11 +88,11 @@ export function Sugeridos({
                       }
                       unit={UNIDAD[p.price_unit ?? 'fijo']}
                       rating={p.rating_avg === null ? undefined : Number(p.rating_avg)}
-                      photo={p.photo}
+                      photo={p.photo ?? undefined}
                       premium={p.premium}
                       favorite={esFavorito(p.provider_id)}
                       onToggleFavorite={() =>
-                        alternar({ id: p.provider_id, name: p.name, photo: p.photo })
+                        alternar({ id: p.provider_id, name: p.business, photo: p.photo })
                       }
                     />
                   </li>

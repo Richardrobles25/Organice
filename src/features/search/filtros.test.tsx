@@ -20,6 +20,8 @@ const DIA = '2031-03-10'
 
 function salon(n: number, datos: Partial<Resultado>): Resultado {
   return {
+    service_id: `s${n}`,
+    business: `Negocio ${n}`,
     provider_id: String(n),
     slug: `salon-${n}`,
     name: `Salón ${n}`,
@@ -138,7 +140,7 @@ describe('RF-016 y RF-017 · en la pantalla de resultados', () => {
     const rpc = vi.fn((nombre: string) =>
       Promise.resolve({
         data:
-          nombre === 'search_providers'
+          nombre === 'search_services'
             ? LISTA
             : [-2, -1, 0, 1, 2].map((n) => ({ day: sumarDias(DIA, n), free_count: 4 })),
         error: null,

@@ -1,0 +1,47 @@
+/* RF-094 · Las fotos de un servicio, para marcarlas y decidir. */
+.fotos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 16px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.fotos img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  background: var(--color-fondo-claro);
+  border-radius: 12px;
+}
+
+.ver {
+  display: block;
+  width: 100%;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 12px;
+  cursor: zoom-in;
+}
+
+.fotos label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 36px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.fotos input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--color-tinta);
+}
+
+.fotos small {
+  color: var(--color-secundario);
+}

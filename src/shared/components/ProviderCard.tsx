@@ -5,6 +5,8 @@ import styles from './ProviderCard.module.css'
 
 type Props = {
   name: string
+  /** Negocio que ofrece el servicio; sale debajo del nombre si es distinto. */
+  business?: string
   /** Ej. "Hasta 250 invitados · Centro". */
   detail: string
   href: string
@@ -22,6 +24,7 @@ type Props = {
 
 export function ProviderCard({
   name,
+  business,
   detail,
   href,
   price,
@@ -68,6 +71,7 @@ export function ProviderCard({
         {/* El enlace cubre toda la tarjeta; el corazón queda por encima. */}
         <a href={href}>{name}</a>
       </h3>
+      {business && business !== name && <p className={styles.detail}>De {business}</p>}
       <p className={styles.detail}>{detail}</p>
       <div className={styles.footer}>
         <p>

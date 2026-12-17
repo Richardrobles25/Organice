@@ -77,9 +77,10 @@ export function ResultadosTexto({ texto }: { texto: string }) {
       {hallazgos.length ? (
         <ul className={s.rejilla} key={estado.clave}>
           {hallazgos.map((h, i) => (
-            <li key={h.provider_id} style={{ '--i': Math.min(i, 9) } as never}>
+            <li key={h.service_id} style={{ '--i': Math.min(i, 9) } as never}>
               <ProviderCard
                 name={h.name}
+                business={h.business}
                 detail={[
                   h.category_name,
                   h.capacity_max && `Hasta ${h.capacity_max} invitados`,
@@ -87,7 +88,7 @@ export function ResultadosTexto({ texto }: { texto: string }) {
                 ]
                   .filter(Boolean)
                   .join(' · ')}
-                href={aFicha(h.slug, { ...ultima, categoria: h.category_slug })}
+                href={aFicha(h.slug, { ...ultima, categoria: h.category_slug }, h.service_id)}
                 price={
                   h.price_from === null ? 'consultar' : formatMoney(h.price_from, { cents: false })
                 }
@@ -97,7 +98,7 @@ export function ResultadosTexto({ texto }: { texto: string }) {
                 photo={h.photo ?? undefined}
                 favorite={esFavorito(h.provider_id)}
                 onToggleFavorite={() =>
-                  alternar({ id: h.provider_id, name: h.name, photo: h.photo })
+                  alternar({ id: h.provider_id, name: h.business, photo: h.photo })
                 }
               />
             </li>

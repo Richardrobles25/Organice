@@ -78,7 +78,7 @@ export function PanelFiesta({ evento, servicio, className }: Props) {
       // El Armador avisa qué se agregó o se quitó (AvisoFiesta).
       const cambio: CambioFiesta = {
         tipo: puesto ? 'quitado' : 'agregado',
-        negocio: negocio.provider_name,
+        negocio: negocio.service_name,
         foto: negocio.photo,
         opcion,
       }

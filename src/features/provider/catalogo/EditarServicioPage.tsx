@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useAuth } from '@/features/auth'
 import { borrarBorrador, haceCuanto, leerBorrador, useBorradorAutomatico } from './borrador'
@@ -156,51 +157,7 @@ function Editor({ negocio }: { negocio: MiNegocio }) {
             </span>
           </p>
         </div>
-        <div className={e.acciones}>
-          <Link className={styles.botonContorno} to="/proveedor/servicios">
-            Cancelar
-          </Link>
-          {quierePublicar ? (
-            <button
-              type="button"
-              className={styles.botonOscuro}
-              disabled={guardando}
-              onClick={() => void guardar(true)}
-            >
-              Guardar cambios
-            </button>
-          ) : (
-            <>
-              <button
-                type="button"
-                className={styles.botonContorno}
-                disabled={guardando}
-                onClick={() => void guardar(false)}
-              >
-                Guardar borrador
-              </button>
-              <button
-                type="button"
-                className={styles.botonOscuro}
-                disabled={guardando}
-                onClick={() => void guardar(true)}
-              >
-                Publicar
-              </button>
-            </>
-          )}
-        </div>
       </header>
-
-      {aviso && (
-        <Alert
-          key={aviso.clave}
-          type={aviso.tipo}
-          title={aviso.texto}
-          duracion={aviso.tipo === 'success' ? 5000 : undefined}
-          onCerrar={aviso.tipo === 'success' ? () => setAviso(undefined) : undefined}
-        />
-      )}
 
       <div className={e.columnas}>
         <div className={e.principal}>
@@ -255,6 +212,54 @@ function Editor({ negocio }: { negocio: MiNegocio }) {
         <aside className={e.lateral}>
           <VistaCliente s={s} fotos={fotos} conPrecio servicio={id} />
           <LoQueRecibes s={s} />
+          {/* Fuera de la página: su animación de entrada movería lo que va fijo. */}
+          {aviso &&
+            createPortal(
+              <div className={e.avisoFijo}>
+                <Alert
+                  key={aviso.clave}
+                  type={aviso.tipo}
+                  title={aviso.texto}
+                  duracion={aviso.tipo === 'success' ? 5000 : undefined}
+                  onCerrar={() => setAviso(undefined)}
+                />
+              </div>,
+              document.body,
+            )}
+          <div className={e.guardar}>
+            <Link className={styles.botonContorno} to="/proveedor/servicios">
+              Cancelar
+            </Link>
+            {quierePublicar ? (
+              <button
+                type="button"
+                className={styles.botonOscuro}
+                disabled={guardando}
+                onClick={() => void guardar(true)}
+              >
+                Guardar cambios
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className={styles.botonContorno}
+                  disabled={guardando}
+                  onClick={() => void guardar(false)}
+                >
+                  Guardar borrador
+                </button>
+                <button
+                  type="button"
+                  className={styles.botonOscuro}
+                  disabled={guardando}
+                  onClick={() => void guardar(true)}
+                >
+                  Publicar
+                </button>
+              </>
+            )}
+          </div>
         </aside>
       </div>
     </div>

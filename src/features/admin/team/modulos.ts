@@ -10,7 +10,7 @@ export type Modulo = {
   grupo: string
   ver: (p: Permisos) => boolean
   /** Número junto al nombre en el menú. */
-  cuenta?: 'solicitudes' | 'permisos' | 'bandeja'
+  cuenta?: 'solicitudes' | 'permisos' | 'fotos' | 'bandeja'
 }
 
 const p = (permiso: string) => (x: Permisos) => puede(x, permiso)
@@ -128,10 +128,11 @@ export const MODULOS: Modulo[] = [
   },
   {
     id: 'fotos',
-    label: 'Fotos y descripciones',
-    href: pendiente('fotos'),
+    label: 'Fotos',
+    href: '/admin/fotos',
     grupo: 'Contenido',
     ver: p('moderar'),
+    cuenta: 'fotos',
   },
   {
     id: 'categorias',

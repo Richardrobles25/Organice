@@ -28,10 +28,14 @@ export type Foto = {
   serviceId: string | null
   principal: boolean
   seccion: string | null
+  /** En revisión: solo la ve el dueño del negocio. */
+  pendiente: boolean
 }
 
 export type Ficha = {
   id: string
+  /** Cuenta dueña del negocio: no puede apartar sus propios servicios. */
+  dueno: string
   name: string
   description: string | null
   colonia: string | null
@@ -59,11 +63,15 @@ type FilaServicio = {
 }
 
 /** `null` si el negocio no existe o no está publicado. */
-export async function cargarFicha(client: SupabaseClient, slug: string): Promise<Ficha | null> {
+export async function cargarFicha(
+  client: SupabaseClient,
+  slug: string,
+  yo?: string,
+): Promise<Ficha | null> {
   const negocio = await client
     .from('providers')
     .select(
-      'id, name, description, colonia, time_zone, rating_avg, premium_badge, deposit_pct, requires_deposit_to_book, cancellation_policy',
+      'id, owner_id, name, description, colonia, time_zone, rating_avg, premium_badge, deposit_pct, requires_deposit_to_book, cancellation_policy',
     )
     .eq('slug', slug)
     .eq('status', 'aprobado')
@@ -83,10 +91,11 @@ export async function cargarFicha(client: SupabaseClient, slug: string): Promise
       .order('created_at'),
     client
       .from('media')
-      .select('id, url, service_id, is_main, section')
+      .select('id, url, service_id, is_main, section, moderation_status')
       .eq('provider_id', p.id)
       .eq('type', 'foto')
-      .eq('moderation_status', 'aprobado')
+      // El dueño ve además las suyas en revisión; las reglas de la base no dan más a nadie.
+      .in('moderation_status', p.owner_id === yo ? ['aprobado', 'pendiente'] : ['aprobado'])
       .order('is_main', { ascending: false })
       .order('position')
       .order('created_at'),
@@ -95,6 +104,7 @@ export async function cargarFicha(client: SupabaseClient, slug: string): Promise
 
   return {
     id: p.id,
+    dueno: p.owner_id,
     name: p.name,
     description: p.description,
     colonia: p.colonia,
@@ -133,6 +143,7 @@ export async function cargarFicha(client: SupabaseClient, slug: string): Promise
       principal: f.is_main,
       // El logo y la portada del negocio también usan esta columna.
       seccion: f.service_id ? f.section : null,
+      pendiente: f.moderation_status === 'pendiente',
     })),
   }
 }

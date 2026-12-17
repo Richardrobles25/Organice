@@ -40,7 +40,7 @@ export function ApartarPage() {
 }
 
 function Apartar() {
-  const { client } = useAuth()
+  const { client, session } = useAuth()
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const servicio = params.get('servicio') ?? ''
@@ -86,6 +86,13 @@ function Apartar() {
     )
   if (datos === undefined) return <div className={s.cargando} aria-busy="true" />
   if (datos === null) return <p className={s.vacio}>No encontramos ese servicio.</p>
+  if (datos.proveedor.dueno === session?.user.id)
+    return (
+      <p className={s.vacio}>
+        Este servicio es tuyo, así que no puedes apartarlo.{' '}
+        <Link to={`/proveedor/servicios/${servicio}`}>Editar servicio</Link>
+      </p>
+    )
 
   const exige = datos.exigeAnticipo
   const conPago = exige || pagarAhora
@@ -105,7 +112,7 @@ function Apartar() {
               : anticipoDe(totalDia, datos.anticipoPct)),
           0,
         )
-  const fichaHref = `/negocio/${datos.proveedor.slug}`
+  const fichaHref = `/negocio/${datos.proveedor.slug}?servicio=${servicio}`
 
   async function enviar() {
     setEnviando(true)
@@ -144,7 +151,7 @@ function Apartar() {
   return (
     <>
       <p className={s.migas}>
-        <Link to={fichaHref}>{datos.proveedor.nombre}</Link> / Apartar fecha
+        <Link to={fichaHref}>{datos.servicio.nombre}</Link> / Apartar fecha
       </p>
       <header className={s.encabezado}>
         <div>

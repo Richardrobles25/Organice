@@ -120,7 +120,7 @@ const NEGOCIOS = [1, 2, 3].map((n) => ({
 const precioDe = (n: number) => 10000 + n * 2000
 const servicioDe = (n: number) => ({
   id: `s${n}`,
-  name: 'Renta del lugar',
+  name: NEGOCIOS[n - 1].name,
   description: null,
   kind: 'principal',
   capacity_max: 100 + n * 50,
@@ -206,7 +206,7 @@ function abrir(ruta: string) {
         },
       ],
       precio_de_fecha: [{ monto: precioDe(Number(p?.p_servicio?.slice(1))), unidad: 'fijo' }],
-      search_providers: [1, 2].map((n) => ({
+      search_services: [1, 2].map((n) => ({
         provider_id: `p${n}`,
         slug: `negocio-${n}`,
         name: `Negocio ${n}`,

@@ -57,9 +57,11 @@ export function aDireccion(busqueda: Busqueda): string {
   return `/buscar?${p}`
 }
 
-/** RF-020 · Dirección de la ficha de un negocio, conservando lo que se buscaba. */
-export function aFicha(slug: string, busqueda: Busqueda): string {
-  return `/negocio/${slug}?${aDireccion(busqueda).split('?')[1]}`
+/** RF-020 · Dirección de la ficha, conservando lo que se buscaba; con `servicio`, abre ese. */
+export function aFicha(slug: string, busqueda: Busqueda, servicio?: string): string {
+  const p = new URLSearchParams(aDireccion(busqueda).split('?')[1])
+  if (servicio) p.set('servicio', servicio)
+  return `/negocio/${slug}?${p}`
 }
 
 /** La última búsqueda se recuerda mientras la pestaña siga abierta (RF-013: búsqueda persistente). */

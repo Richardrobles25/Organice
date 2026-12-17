@@ -214,12 +214,16 @@ export type Foto = {
   /** Cocina, Pista de baile… `null` si todavía no tiene. */
   seccion: string | null
   posicion: number
+  /** RF-094 · El cliente solo ve las aprobadas. */
+  estado: 'pendiente' | 'aprobado' | 'rechazado'
+  /** Por qué no se aprobó. */
+  nota: string | null
 }
 
 export async function fotosDelServicio(client: SupabaseClient, servicio: string): Promise<Foto[]> {
   const { data, error } = await client
     .from('media')
-    .select('id, url, is_main, section, position')
+    .select('id, url, is_main, section, position, moderation_status, moderation_note')
     .eq('service_id', servicio)
     .eq('type', 'foto')
     .order('is_main', { ascending: false })
@@ -231,6 +235,8 @@ export async function fotosDelServicio(client: SupabaseClient, servicio: string)
     principal: m.is_main,
     seccion: m.section,
     posicion: m.position,
+    estado: m.moderation_status,
+    nota: m.moderation_note,
   }))
 }
 
