@@ -1,5 +1,3 @@
-import { cargarLector, leer, PARA_MAQUINA } from './lector'
-
 // Bloque B1 · RF-056 y RF-062 · Antes de tomar la foto sola, se lee el cuadro: solo cuenta si se
 // reconoce el documento que se pidió. Si está borroso no se alcanza a leer, así que tampoco se toma.
 // No guarda ni manda lo que leyó, y no dice si el documento es auténtico.
@@ -78,7 +76,11 @@ const ZONA: Record<Busca, { desde: number; hasta: number; ancho: number }> = {
   hoja: { desde: 0, hasta: 0.5, ancho: 1100 },
 }
 
-export const prepararLector = () => cargarLector().then(() => undefined)
+/** Se carga aparte: si no está o no baja, la cámara abre igual y la foto se toma a mano. */
+const lector = () => import('./lector')
+
+export const prepararLector = async () => void (await (await lector()).cargarLector())
+export const soltarLector = async () => (await lector()).soltarLector()
 
 export async function reconocer(busca: Busca, foto: HTMLCanvasElement): Promise<boolean> {
   const { desde, hasta, ancho } = ZONA[busca]
@@ -98,6 +100,7 @@ export async function reconocer(busca: Busca, foto: HTMLCanvasElement): Promise<
     c.width,
     c.height,
   )
+  const { cargarLector, leer, PARA_MAQUINA } = await lector()
   const maquina = busca === 'ine-vuelta' || busca === 'pasaporte'
   const { texto } = await leer(
     await cargarLector(),
