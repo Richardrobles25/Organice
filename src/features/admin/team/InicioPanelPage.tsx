@@ -11,7 +11,13 @@ import {
   type PermisoAdmin,
   type Solicitud,
 } from '../business/api'
-import { agruparFotos, leerFotosPorRevisar, type FotoPorRevisar } from '../fotos/api'
+import {
+  agruparFotos,
+  dondeRevisar,
+  leerFotosPorRevisar,
+  repartirFotos,
+  type FotoPorRevisar,
+} from '../fotos/api'
 import b from '../business/Admin.module.css'
 import {
   ACCIONES,
@@ -134,7 +140,7 @@ function usePendientes() {
           quien: g.nombre,
           recibido: l.fotos[0].subida,
           estado: 'Por revisar',
-          href: `/admin/fotos?ver=${l.clave}`,
+          href: dondeRevisar(l),
         })),
       ),
     ].sort((a, c) => a.recibido.localeCompare(c.recibido))
@@ -167,10 +173,14 @@ function Bandeja() {
         />
         <Kpi
           etiqueta="Permisos por revisar"
-          valor={datos?.per.length ?? '·'}
+          valor={datos ? datos.per.length + repartirFotos(datos.fotos).serviciosNuevos : '·'}
           href="/admin/permisos"
         />
-        <Kpi etiqueta="Fotos por revisar" valor={datos?.fotos.length ?? '·'} href="/admin/fotos" />
+        <Kpi
+          etiqueta="Fotos por revisar"
+          valor={datos ? repartirFotos(datos.fotos).sueltas : '·'}
+          href="/admin/fotos"
+        />
         <Kpi
           etiqueta="Esperando correcciones"
           valor={datos ? datos.sol.length - solicitudes.length : '·'}
@@ -321,13 +331,13 @@ function InicioDueno() {
         />
         <Kpi
           etiqueta="Permisos por revisar"
-          valor={datos?.per.length ?? '·'}
+          valor={datos ? datos.per.length + repartirFotos(datos.fotos).serviciosNuevos : '·'}
           nota="Abrir permisos"
           href="/admin/permisos"
         />
         <Kpi
           etiqueta="Fotos por revisar"
-          valor={datos?.fotos.length ?? '·'}
+          valor={datos ? repartirFotos(datos.fotos).sueltas : '·'}
           nota="Abrir fotos"
           href="/admin/fotos"
         />

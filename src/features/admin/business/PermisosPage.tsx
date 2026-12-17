@@ -1,9 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { useAuth } from '@/features/auth'
 import { VerDocumento, VistaDocumento } from '@/features/media'
 import { Button } from '@/shared/components'
 import { formatDate } from '@/shared/lib/formato'
+import {
+  contarFotos,
+  leerFotosPorRevisar,
+  revisarFotos,
+  type DecisionFotos,
+  type FotoPorRevisar,
+  type LugarFotos,
+} from '../fotos/api'
+import { RevisarFotos } from '../fotos/RevisarFotos'
 import { agruparPermisos, POR_PAGINA } from './agrupar'
 import { leerPermisosPorRevisar, revisarPermiso, type PermisoAdmin } from './api'
 import { usePaginas } from '../team/paginas'
@@ -19,14 +28,27 @@ import s from './Permisos.module.css'
 // sanitario…), en tres columnas (Figma · "Soporte · Revisión de permisos"): a la izquierda la cola,
 // por negocio y servicio (empieza cerrada y sin nada elegido); en medio el documento a la vista; a la
 // derecha lo que el sistema comprobó y la decisión. Al decidir se pasa solo al siguiente. Al aprobar
-// los obligatorios de un servicio, se publica solo.
+// los obligatorios de un servicio, se publica solo. Las fotos de un servicio nuevo salen aquí mismo,
+// como un renglón más del servicio (RF-094); las que se agregan después van en la cola de Fotos.
 
 const FILTROS = { todos: 'Todos', obligatorios: 'Obligatorios', opcionales: 'Opcionales' } as const
 type Filtro = keyof typeof FILTROS
 type Decision = 'aprobado' | 'correcciones'
 type Aviso = { tipo: 'bien' | 'error'; texto: string }
+/** Un renglón de la cola: un permiso o las fotos de un servicio. */
+type Renglon = { id: string; negocio: string; nombreNegocio: string } & (
+  { permiso: PermisoAdmin; fotos?: undefined } | { fotos: LugarFotos; permiso?: undefined }
+)
 
 const contar = (n: number, que: string) => `${n} ${que}${n === 1 ? '' : 's'}`
+
+/** "2 permisos y 4 fotos". */
+function resumen(permisos: number, fotos: LugarFotos[]) {
+  const cuantas = fotos.reduce((n, l) => n + l.fotos.length, 0)
+  return [permisos && contar(permisos, 'permiso'), cuantas && contarFotos(cuantas)]
+    .filter(Boolean)
+    .join(' y ')
+}
 
 export function PermisosPage() {
   const [version, setVersion] = useState(0)
@@ -39,22 +61,25 @@ export function PermisosPage() {
 
 function Permisos({ alCambiar }: { alCambiar: () => void }) {
   const { client } = useAuth()
+  const [params] = useSearchParams()
   const [lista, setLista] = useState<PermisoAdmin[]>()
+  const [fotos, setFotos] = useState<FotoPorRevisar[]>([])
   const [falla, setFalla] = useState(false)
   const [busqueda, setBusqueda] = useState('')
   const [filtro, setFiltro] = useState<Filtro>('todos')
   const [abiertos, setAbiertos] = useState<Record<string, boolean>>({})
-  const [elegido, setElegido] = useState<string>()
+  const [elegido, setElegido] = useState<string | undefined>(params.get('ver') ?? undefined)
   const [aviso, setAviso] = useState<Aviso>()
   // En celular se ve una parte a la vez: la cola o el permiso.
-  const [viendo, setViendo] = useState(false)
+  const [viendo, setViendo] = useState(params.has('ver'))
   const cola = useRef<HTMLDivElement>(null)
 
   const cargar = useCallback(
     () =>
-      leerPermisosPorRevisar(client).then(
-        (l) => {
+      Promise.all([leerPermisosPorRevisar(client), leerFotosPorRevisar(client)]).then(
+        ([l, f]) => {
           setLista(l)
+          setFotos(f.filter((x) => x.primera))
           setFalla(false)
         },
         () => setFalla(true),
@@ -76,14 +101,27 @@ function Permisos({ alCambiar }: { alCambiar: () => void }) {
               [p.nombreNegocio, p.servicios, p.requisito, p.lugar].filter(Boolean).join(' '),
             ).includes(q)),
       ),
+      filtro === 'todos'
+        ? fotos.filter(
+            (f) => !q || normalizar(`${f.nombre_negocio} ${f.nombre_servicio} fotos`).includes(q),
+          )
+        : [],
     )
-  }, [lista, busqueda, filtro])
-  const orden = negocios.flatMap((n) => n.servicios.flatMap((x) => x.permisos))
+  }, [lista, fotos, busqueda, filtro])
+  const orden = negocios.flatMap((n) =>
+    n.servicios.flatMap((x): Renglon[] => {
+      const suyo = { negocio: n.negocio, nombreNegocio: n.nombre }
+      return [
+        ...x.permisos.map((permiso) => ({ ...suyo, id: permiso.id, permiso })),
+        ...x.fotos.map((f) => ({ ...suyo, id: `fotos:${f.clave}`, fotos: f })),
+      ]
+    }),
+  )
   const actual = orden.find((p) => p.id === elegido)
   const paginas = usePaginas(
     negocios,
     POR_PAGINA,
-    actual ? negocios.findIndex((n) => n.negocio === (actual.negocio ?? '')) : -1,
+    actual ? negocios.findIndex((n) => n.negocio === actual.negocio) : -1,
   )
   // Cada página se empieza a ver desde arriba.
   useEffect(() => {
@@ -96,16 +134,16 @@ function Permisos({ alCambiar }: { alCambiar: () => void }) {
     if (typeof renglon?.scrollIntoView === 'function') renglon.scrollIntoView({ block: 'nearest' })
   }, [actual?.id])
 
-  function elegir(p: PermisoAdmin) {
-    setElegido(p.id)
-    setAbiertos((x) => ({ ...x, [p.negocio ?? '']: true }))
+  function elegir(r: Renglon) {
+    setElegido(r.id)
+    setAbiertos((x) => ({ ...x, [r.negocio]: true }))
   }
   /** Pasa al que sigue en la cola; después del último, al primero. */
-  function pasar(desde: PermisoAdmin) {
+  function pasar(desde: Renglon) {
     const otro = orden[orden.indexOf(desde) + 1] ?? orden[0]
     if (otro === desde) return setElegido(undefined)
     // El negocio que se deja atrás se cierra; la cola queda corta.
-    if (otro.negocio !== desde.negocio) setAbiertos((x) => ({ ...x, [desde.negocio ?? '']: false }))
+    if (otro.negocio !== desde.negocio) setAbiertos((x) => ({ ...x, [desde.negocio]: false }))
     elegir(otro)
   }
   function abrirOCerrar(negocio: string, abierto: boolean) {
@@ -117,21 +155,45 @@ function Permisos({ alCambiar }: { alCambiar: () => void }) {
     }
   }
 
-  async function decidir(actual: PermisoAdmin, decision: Decision, nota: string) {
+  async function decidir(r: Renglon, p: PermisoAdmin, decision: Decision, nota: string) {
     setAviso(undefined)
     try {
-      await revisarPermiso(client, actual.id, decision, nota)
+      await revisarPermiso(client, p.id, decision, nota)
     } catch (err) {
       setAviso({ tipo: 'error', texto: (err as Error).message })
       return
     }
-    pasar(actual)
-    setLista((l) => l?.filter((x) => x.id !== actual.id))
+    pasar(r)
+    setLista((l) => l?.filter((x) => x.id !== p.id))
     setAviso({
       tipo: 'bien',
-      texto: `${decision === 'aprobado' ? 'Aprobaste' : 'Pediste corregir'} "${actual.requisito}" de ${actual.nombreNegocio}.`,
+      texto: `${decision === 'aprobado' ? 'Aprobaste' : 'Pediste corregir'} "${p.requisito}" de ${r.nombreNegocio}.`,
     })
     alCambiar()
+  }
+
+  async function decidirFotos(
+    r: Renglon,
+    lugar: LugarFotos,
+    ids: string[],
+    decision: DecisionFotos,
+    nota: string,
+  ) {
+    setAviso(undefined)
+    try {
+      await revisarFotos(client, ids, decision, nota)
+    } catch (err) {
+      setAviso({ tipo: 'error', texto: (err as Error).message })
+      return false
+    }
+    if (ids.length === lugar.fotos.length) pasar(r)
+    setFotos((l) => l.filter((f) => !ids.includes(f.id)))
+    setAviso({
+      tipo: 'bien',
+      texto: `${decision === 'aprobado' ? 'Aprobaste' : 'Rechazaste'} ${contarFotos(ids.length)} de ${lugar.nombre}.`,
+    })
+    alCambiar()
+    return true
   }
 
   if (falla)
@@ -144,7 +206,7 @@ function Permisos({ alCambiar }: { alCambiar: () => void }) {
       </div>
     )
   if (!lista) return <div className={a.cargando} aria-busy="true" />
-  if (lista.length === 0)
+  if (lista.length === 0 && fotos.length === 0)
     return (
       <div className={s.mensaje}>
         {aviso && <p role="status">{aviso.texto}</p>}
@@ -157,7 +219,7 @@ function Permisos({ alCambiar }: { alCambiar: () => void }) {
       <div className={s.cola}>
         <header>
           <h1>Permisos · {orden.length}</h1>
-          <p>Por revisar, el más antiguo primero</p>
+          <p>Documentos y fotos de servicios nuevos</p>
           <input
             type="search"
             aria-label="Buscar permisos"
@@ -191,12 +253,17 @@ function Permisos({ alCambiar }: { alCambiar: () => void }) {
           )}
           {paginas.visibles.map((n) => {
             // Al buscar, si quedan pocos negocios ya salen abiertos.
-            const abierto = abiertos[n.negocio] ?? (busqueda.trim() !== '' && negocios.length <= 3)
+            const abierto =
+              abiertos[n.negocio] ??
+              (n.negocio === actual?.negocio || (busqueda.trim() !== '' && negocios.length <= 3))
             return (
               <NegocioEnCola
                 key={n.negocio}
                 nombre={n.nombre}
-                detalle={`${contar(n.permisos, 'permiso')} · desde el ${formatDate(n.desde)}`}
+                detalle={`${resumen(
+                  n.permisos,
+                  n.servicios.flatMap((x) => x.fotos),
+                )} · desde el ${formatDate(n.desde)}`}
                 abierto={abierto}
                 alAlternar={() => abrirOCerrar(n.negocio, abierto)}
               >
@@ -204,22 +271,48 @@ function Permisos({ alCambiar }: { alCambiar: () => void }) {
                   <div key={x.nombre} className={s.servicio}>
                     <h2>
                       <span>{x.nombre}</span>
-                      <small>{contar(x.permisos.length, 'permiso')}</small>
+                      <small>{resumen(x.permisos.length, x.fotos)}</small>
                     </h2>
                     <ul>
                       {x.permisos.map((p) => (
                         <li key={p.id}>
                           <button
                             type="button"
-                            aria-current={p === actual || undefined}
+                            aria-current={p === actual?.permiso || undefined}
                             onClick={() => {
                               setAviso(undefined)
-                              elegir(p)
+                              elegir({
+                                id: p.id,
+                                negocio: n.negocio,
+                                nombreNegocio: n.nombre,
+                                permiso: p,
+                              })
                               setViendo(true)
                             }}
                           >
                             {p.requisito}
                             {!p.obligatorio && <small>Opcional</small>}
+                          </button>
+                        </li>
+                      ))}
+                      {x.fotos.map((f) => (
+                        <li key={f.clave}>
+                          <button
+                            type="button"
+                            aria-current={f.clave === actual?.fotos?.clave || undefined}
+                            onClick={() => {
+                              setAviso(undefined)
+                              elegir({
+                                id: `fotos:${f.clave}`,
+                                negocio: n.negocio,
+                                nombreNegocio: n.nombre,
+                                fotos: f,
+                              })
+                              setViendo(true)
+                            }}
+                          >
+                            {x.fotos.length > 1 ? `Fotos de ${f.nombre}` : 'Fotos'}
+                            <small>{contarFotos(f.fotos.length)}</small>
                           </button>
                         </li>
                       ))}
@@ -231,13 +324,24 @@ function Permisos({ alCambiar }: { alCambiar: () => void }) {
           })}
         </div>
       </div>
-      {actual ? (
+      {actual?.fotos ? (
+        <RevisarFotos
+          key={actual.id}
+          negocio={{ negocio: actual.negocio, nombre: actual.nombreNegocio }}
+          lugar={actual.fotos}
+          aviso={aviso}
+          alDecidir={(ids, decision, nota) =>
+            decidirFotos(actual, actual.fotos, ids, decision, nota)
+          }
+          alVolver={() => setViendo(false)}
+        />
+      ) : actual ? (
         <Permiso
           key={actual.id}
-          p={actual}
+          p={actual.permiso}
           aviso={aviso}
           hayOtro={orden.length > 1}
-          alDecidir={(decision, nota) => decidir(actual, decision, nota)}
+          alDecidir={(decision, nota) => decidir(actual, actual.permiso, decision, nota)}
           alSaltar={() => {
             setAviso(undefined)
             pasar(actual)
@@ -246,7 +350,7 @@ function Permisos({ alCambiar }: { alCambiar: () => void }) {
         />
       ) : (
         <div className={`${s.mensaje} ${s.enBlanco}`}>
-          <p>Elige un permiso de la lista para ver su documento.</p>
+          <p>Elige un permiso de la lista para ver su documento o sus fotos.</p>
         </div>
       )}
     </div>

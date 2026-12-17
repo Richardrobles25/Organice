@@ -34,7 +34,13 @@ beforeEach(() => {
     Promise.resolve(
       nombre === 'admin_fotos'
         ? {
-            data: [foto('1', 'a', 's1'), foto('2', 'a', 's1'), foto('3', 'b', null)],
+            data: [
+              foto('1', 'a', 's1'),
+              foto('2', 'a', 's1'),
+              foto('3', 'b', null),
+              // De un servicio nuevo: se revisa en Permisos, no aquí.
+              { ...foto('4', 'a', 's4'), primera: true },
+            ],
             error: null,
           }
         : { data: null, error },

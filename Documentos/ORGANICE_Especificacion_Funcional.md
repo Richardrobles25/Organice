@@ -1234,7 +1234,7 @@ Panel interno para el equipo de ORGANICE para operar y supervisar la plataforma.
 
 **Rol:** Soporte.
 
-- **Cola de fotos** (`/admin/fotos`, en el grupo Negocios del menú, 16/12/2026). También se abre desde el Inicio del dueño, la Bandeja de Soporte y la ficha del negocio. Va agrupada por negocio y servicio, la más antigua primero. Se aprueban o rechazan las marcadas (todas al inicio); rechazar pide motivo. Se avisa al proveedor y queda en la bitácora.
+- **Cola de fotos** (`/admin/fotos`, en el grupo Negocios del menú, 16/12/2026). También se abre desde el Inicio del dueño, la Bandeja de Soporte y la ficha del negocio. Aquí van las fotos que se agregan a un servicio ya publicado y las del negocio. Las de un **servicio nuevo** se revisan en Permisos, como un renglón "Fotos" junto a sus documentos, para decidir todo en un solo lugar (`admin_fotos` las marca con `primera`, migración `20261221000002`). Un servicio que no pide permisos se publica al momento, así que sus fotos van en Fotos. Va agrupada por negocio y servicio, la más antigua primero. Se aprueban o rechazan las marcadas (todas al inicio); rechazar pide motivo. Se avisa al proveedor y queda en la bitácora.
 - Una foto aprobada no se puede cambiar por otra: hay que subir una nueva, que vuelve a revisión.
 - Detección automática de contenido inapropiado (pendiente).
 - Cola de revisión de descripciones (pendiente).
