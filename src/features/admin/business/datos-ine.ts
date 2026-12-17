@@ -177,7 +177,9 @@ function deLetra(texto: string): Partial<DatosIne> {
   const datos: Partial<DatosIne> = {}
   // Clave de elector: 6 letras, 8 números, H o M y 3 números.
   const clave = new RegExp(`\\b([A-Z0-9]{6})(${DIGITO}{8})([HM])(${DIGITO}{3})\\b`)
-  for (const palabra of t.split(/\s+/)) {
+  // Palabra por palabra y, por si la clave se leyó con espacios, el renglón junto sin su título.
+  const juntos = t.split('\n').map((r) => r.replace(/^.*ELECTOR\b/, '').replace(/\s/g, ''))
+  for (const palabra of [...t.split(/\s+/), ...juntos]) {
     const m = clave.exec(palabra)
     if (m && /[A-Z]{3}/.test(m[1])) {
       datos.clave = letras(m[1]) + numeros(m[2]) + m[3] + numeros(m[4])
@@ -219,6 +221,15 @@ function deLetra(texto: string): Partial<DatosIne> {
 }
 
 /**
+ * El nombre viene dos veces: en la vuelta y en el frente. Vale el de la vuelta, salvo que sus
+ * iniciales no sean las de la CURP y las del frente sí: entonces se leyó mal.
+ */
+function mejorNombre(vuelta: string, frente: string, curp: string): string {
+  const bien = (nombre: string) => !!nombre && inicialesBien(curp, nombre)
+  return curp && !bien(vuelta) && bien(frente) ? frente : vuelta || frente
+}
+
+/**
  * Los datos de la identificación, o `null` si no se leyó nada útil. `renglones` son los que se
  * leyeron para la zona de máquina; `texto`, todo lo demás.
  */
@@ -231,13 +242,25 @@ export function leerDatos(renglones: string[], texto: string): DatosIne | null {
       ...maquina,
       clave: letra.clave ?? '',
       curp: letra.curp ?? '',
-      nombre: maquina.nombre || (letra.nombre ?? ''),
+      nombre: mejorNombre(maquina.nombre, letra.nombre ?? '', letra.curp ?? ''),
       vence: maquina.vence || (letra.vence ?? ''),
     }
   if (!letra.clave && !letra.vence && !letra.nombre && !letra.curp) return null
   // Las del antiguo IFE sin renglones para máquina son A, B o C. Si no, falta o no se leyó la vuelta.
   const anterior = /FEDERAL\s+ELECTORAL|FEDERAL\s+DE\s+ELECTORES/.test(texto.toUpperCase())
   return { ...VACIO, ...letra, documento: anterior ? 'ine_anterior' : 'ine', seguro: false }
+}
+
+/** Letras 1, 3 y 4 de la CURP: iniciales de los apellidos y del nombre (X si no tiene segundo apellido). */
+function inicialesBien(curp: string, nombre: string): boolean {
+  const iniciales = nombre
+    .toUpperCase()
+    .replace(/Ñ/g, 'X')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .split(/\s+/)
+    .map((p) => p[0])
+  return [curp[0], curp[2], curp[3]].every((l) => l === 'X' || iniciales.includes(l))
 }
 
 /**
@@ -253,15 +276,7 @@ export function noCuadra({ curp, clave, nombre }: Pick<DatosIne, 'curp' | 'clave
       avisos.push('La fecha de nacimiento de la CURP no es la de la clave de elector.')
     if (curp[10] !== clave[14]) avisos.push('El sexo de la CURP no es el de la clave de elector.')
   }
-  const iniciales = nombre
-    .toUpperCase()
-    .replace(/Ñ/g, 'X')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .split(/\s+/)
-    .map((p) => p[0])
-  // Letras 1, 3 y 4: iniciales de los apellidos y del nombre (X si no tiene segundo apellido).
-  if (nombre && [curp[0], curp[2], curp[3]].some((l) => l !== 'X' && !iniciales.includes(l)))
+  if (nombre && !inicialesBien(curp, nombre))
     avisos.push('Las iniciales de la CURP no son las del nombre.')
   return avisos
 }

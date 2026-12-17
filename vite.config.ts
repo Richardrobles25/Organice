@@ -22,6 +22,7 @@ export default defineConfig({
           '**/face-api*.js',
           '**/tesseract*.js',
           '**/worker.min-*.js',
+          '**/*.worker-*.js',
         ],
         navigateFallback: null,
         runtimeCaching: [
@@ -56,6 +57,7 @@ export default defineConfig({
       },
     }),
   ],
+  worker: { format: 'es' },
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },

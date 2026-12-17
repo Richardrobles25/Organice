@@ -19,6 +19,7 @@ import { ComprobarDocumento } from './ComprobarDocumento'
 import { MarcoAdmin } from './MarcoAdmin'
 import { PermisoFila } from './PermisoFila'
 import { SaludNegocio } from './SaludNegocio'
+import { usePrepararVideo } from './preparar-video'
 import { CompararRostro, VistaVideo } from './VideoRostro'
 import { NotasInternas } from '../notas/NotasInternas'
 import s from './Admin.module.css'
@@ -51,6 +52,7 @@ function Revision({ alCambiar }: { alCambiar: () => void }) {
   const { id = '' } = useParams()
   const { client } = useAuth()
   const [n, setN] = useState<NegocioRevision>()
+  usePrepararVideo(n?.documentos)
   const [marcas, setMarcas] = useState<Record<string, 'aprobado' | 'rechazado'>>({})
   const [nota, setNota] = useState('')
   const [comprobando, setComprobando] = useState<string>()

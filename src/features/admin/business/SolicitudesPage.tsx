@@ -21,6 +21,7 @@ import { NegocioEnCola } from './Cola'
 import { normalizar, SE_COMPRUEBA } from './comprobar'
 import { ComprobarDocumento } from './ComprobarDocumento'
 import { MarcoAdmin } from './MarcoAdmin'
+import { usePrepararVideo } from './preparar-video'
 import { CompararRostro, VistaVideo } from './VideoRostro'
 import e from '../team/Equipo.module.css'
 import a from './Admin.module.css'
@@ -94,6 +95,7 @@ function Solicitudes({ alCambiar }: { alCambiar: () => void }) {
   // En celular se ve una parte a la vez: la cola o el documento.
   const [viendo, setViendo] = useState(false)
   const pedida = useRef<string>(undefined)
+  usePrepararVideo(negocio?.documentos)
   const panel = useRef<HTMLDivElement>(null)
 
   // Cada documento se empieza a ver desde arriba.
