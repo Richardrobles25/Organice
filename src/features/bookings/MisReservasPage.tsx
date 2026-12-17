@@ -17,6 +17,8 @@ import {
 } from './api'
 import { Flecha, Marco } from './Marco'
 import s from './Reservas.module.css'
+import { MisReservasCelular } from './MisReservasCelular'
+import { useEsCelular } from '@/shared/lib/useEsCelular'
 
 // Bloque A2 · RF-046 · Mis reservas (Figma · "1 · Mis reservas" y "1b · un evento abierto").
 // Primero se ven solo los eventos, con cuántas reservas tienen y cuánto falta pagar; la flecha
@@ -90,7 +92,7 @@ function descargarHistorial(reservas: Reserva[]) {
 
 export function MisReservasPage() {
   return (
-    <Marco activo="/reservas" titulo="Mis reservas" pestana>
+    <Marco activo="/reservas" titulo="Mis reservas" pestana movil>
       <MisReservas />
     </Marco>
   )
@@ -104,6 +106,7 @@ function MisReservas() {
   const [pestana, setPestana] = useState<Pestana>('activas')
   const [abiertos, setAbiertos] = useState<Set<string>>(new Set())
   const [ahora] = useState(() => Date.now())
+  const celular = useEsCelular()
 
   useEffect(() => {
     let vigente = true
@@ -136,6 +139,18 @@ function MisReservas() {
       else n.add(id)
       return n
     })
+
+  if (celular)
+    return (
+      <MisReservasCelular
+        lista={lista}
+        error={error}
+        aviso={aviso}
+        pestana={pestana}
+        onPestana={setPestana}
+        enPestana={enPestana}
+      />
+    )
 
   return (
     <>

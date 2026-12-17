@@ -19,7 +19,7 @@ const dinero = (n: number) => formatMoney(n, { cents: false })
 export function ServiciosEventoPage() {
   const { id = '' } = useParams()
   return (
-    <Marco titulo="Agregar servicio">
+    <Marco titulo="Agregar servicio" plano>
       <ServiciosEvento key={id} id={id} />
     </Marco>
   )

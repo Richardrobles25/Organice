@@ -569,3 +569,21 @@ li[data-lista='true'] .texto strong {
   font-size: 13px;
   color: var(--color-tinta);
 }
+
+/* Celular (Figma · Cliente · "4 · CELULAR · 5 Checklist"): sin tarjetas, en blanco y en una columna. */
+@media (max-width: 899px) {
+  .pagina {
+    gap: 0;
+  }
+
+  .tarjeta {
+    padding: 22px 0;
+    border-top: 1px solid var(--color-borde);
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .cabecera a {
+    display: none;
+  }
+}

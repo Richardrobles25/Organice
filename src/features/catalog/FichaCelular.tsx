@@ -1,0 +1,372 @@
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router'
+import { useFavoritos } from '@/features/favorites'
+import { PanelFiesta } from '@/features/planner'
+import { MAS_FOTOS } from '@/features/media'
+import {
+  AvisoMovil,
+  BotonMovil,
+  CapaMovil,
+  Cuentas,
+  FilaMovil,
+  HojaMovil,
+  HuecoPie,
+  ListaMovil,
+  Pastillas,
+  PieMovil,
+  Redondo,
+  Icon,
+} from '@/shared/components'
+import { addDays, formatDays, formatMoney } from '@/shared/lib/formato'
+import type { OpcionRenta } from '@/features/bookings/api'
+import type { Ficha, Foto, Servicio, TurnoDia, Unidad } from './api'
+import { Disponibilidad } from './Disponibilidad'
+import { DondeQueda } from './DondeQueda'
+import { textoVariosDias } from './rentas'
+import { UltimoDia } from './VariosDias'
+import s from './fichaCelular.module.css'
+
+// Ficha del servicio en celular (Figma · Cliente · "1 · CELULAR · Buscar y ver un servicio":
+// 5 El servicio, 6 Al bajar, 7 Elegir fecha y turno, 8 Fotos por sección). Mismos datos que la de
+// escritorio; la fecha y el turno se eligen en una capa aparte y el pie lleva el botón principal.
+
+const UNIDAD: Record<Unidad, string> = {
+  fijo: 'evento',
+  persona: 'persona',
+  hora: 'hora',
+  dia: 'día',
+}
+const ANTICIPO_MINIMO = 500
+const dinero = (n: number) => formatMoney(n, { cents: false })
+
+export type EstadoFicha = {
+  ficha: Ficha
+  servicio?: Servicio
+  elegirServicio: (id: string) => void
+  fecha: string
+  onFecha: (f: string) => void
+  turno?: TurnoDia
+  onTurno: (t?: TurnoDia) => void
+  onSinAbrir: (v: boolean) => void
+  renta: { opciones: OpcionRenta[]; fallo: boolean }
+  opcion?: OpcionRenta
+  dias: number
+  onDias: (d: number) => void
+  asistentes: number
+  todas: Foto[]
+  secciones: { seccion: string | null; fotos: Foto[] }[]
+  verFoto: (id: string) => void
+  esMio: boolean
+  evento: string | null
+  colonia: string | null
+  aApartar: (
+    servicio: string,
+    turno: string,
+    fecha: string,
+    invitados: number,
+    dias: number,
+  ) => string
+}
+
+export function FichaCelular(e: EstadoFicha) {
+  const { ficha, servicio, fecha, turno, dias, opcion, esMio, evento } = e
+  const navegar = useNavigate()
+  const { esFavorito, alternar } = useFavoritos()
+  const [eligiendo, setEligiendo] = useState(false)
+  const [hoja, setHoja] = useState<'pagos' | 'resenas'>()
+  const nombre = servicio?.name ?? ficha.name
+  const portada = e.todas[0]
+  const guardado = esFavorito(ficha.id)
+  const listo = Boolean(servicio && fecha && turno)
+  const irApartar = () =>
+    servicio && turno && navegar(e.aApartar(servicio.id, turno.shift_id, fecha, e.asistentes, dias))
+
+  const compartir = async () => {
+    try {
+      if (navigator.share) await navigator.share({ title: nombre, url: location.href })
+      else await navigator.clipboard.writeText(location.href)
+    } catch {
+      // Se cerró la hoja de compartir: no pasa nada.
+    }
+  }
+
+  const precio = servicio?.precio
+  const total = dias > 1 && opcion ? opcion.total : precio?.amount
+  const textoPrecio = total !== undefined ? dinero(total) : 'Consultar'
+  const notaPrecio = listo
+    ? `${formatDays(fecha, dias)}, ${turno!.shift_name.toLowerCase()}`
+    : precio
+      ? `Precio desde, por ${UNIDAD[precio.unit]}`
+      : 'Precio a consultar'
+
+  const datos = servicio
+    ? [
+        servicio.capacityMax && `Hasta ${servicio.capacityMax} invitados`,
+        servicio.durationMin &&
+          `${Math.round((servicio.durationMin / 60) * 10) / 10} horas de evento`,
+        'Anticipo reembolsable durante 7 días',
+        servicio.diasMax > 1 && textoVariosDias(servicio),
+      ].filter(Boolean)
+    : []
+
+  return (
+    <div className={s.pagina}>
+      <div className={s.portada}>
+        {portada ? (
+          <button
+            type="button"
+            className={s.foto}
+            aria-label={`Ver las ${e.todas.length} fotos`}
+            onClick={() => e.verFoto(portada.id)}
+          >
+            <img src={portada.url} alt="" />
+          </button>
+        ) : (
+          <div className={s.foto} />
+        )}
+        <div className={s.botonesFoto}>
+          <Redondo
+            trazo="atras"
+            etiqueta="Atrás"
+            claro
+            onClick={() => (window.history.length > 1 ? navegar(-1) : navegar('/'))}
+          />
+          <span>
+            <Redondo
+              trazo="compartir"
+              etiqueta="Compartir"
+              claro
+              onClick={() => void compartir()}
+            />
+            <Redondo
+              trazo={guardado ? 'corazonLleno' : 'corazon'}
+              etiqueta={guardado ? 'Quitar de favoritos' : 'Guardar en favoritos'}
+              claro
+              onClick={() => alternar({ id: ficha.id, name: ficha.name, photo: portada?.url })}
+            />
+          </span>
+        </div>
+        {e.todas.length > 1 && <span className={s.cuenta}>1 de {e.todas.length}</span>}
+      </div>
+
+      <div className={s.cuerpo}>
+        <header className={s.encabezado}>
+          <h1>{nombre}</h1>
+          <p>{[servicio && `De ${ficha.name}`, e.colonia].filter(Boolean).join(' · ')}</p>
+          {ficha.rating !== null && (
+            <p className={s.calificacion}>
+              <Icon name="star" size={14} />
+              <strong>{ficha.rating.toFixed(1)}</strong>
+              <span className="solo-lectores">de calificación</span>
+            </p>
+          )}
+        </header>
+
+        {ficha.servicios.length > 1 && servicio && (
+          <Pastillas
+            etiqueta="Servicios de este negocio"
+            opciones={ficha.servicios.map((x) => ({ valor: x.id, texto: x.name }))}
+            valor={servicio.id}
+            onCambio={e.elegirServicio}
+          />
+        )}
+
+        {datos.length > 0 && (
+          <ul className={s.datos}>
+            {datos.map((d) => (
+              <li key={String(d)}>{d}</li>
+            ))}
+          </ul>
+        )}
+
+        {esMio && (
+          <AvisoMovil titulo="Este servicio es tuyo">
+            Así lo ven tus clientes. No puedes apartarlo porque es de tu negocio.
+          </AvisoMovil>
+        )}
+
+        {servicio && !evento && !esMio && (
+          <button type="button" className={s.elegir} onClick={() => setEligiendo(true)}>
+            <span>
+              <strong>{listo ? notaPrecio : 'Elige tu fecha'}</strong>
+              <small>{listo ? 'Cambiar fecha o turno' : 'Ver días y turnos libres'}</small>
+            </span>
+            <span aria-hidden="true">›</span>
+          </button>
+        )}
+
+        {servicio && evento && !esMio && (
+          <PanelFiesta evento={evento} servicio={servicio} className={s.panelFiesta} />
+        )}
+
+        {servicio && servicio.incluye.length > 0 && (
+          <section className={s.bloque}>
+            <h2>Qué incluye</h2>
+            <ul className={s.incluye}>
+              {servicio.incluye.map((x) => (
+                <li key={x}>{x}</li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {servicio?.description && (
+          <section className={s.bloque}>
+            <h2>Sobre este servicio</h2>
+            <p>{servicio.description}</p>
+          </section>
+        )}
+
+        {servicio && servicio.adicionales.length > 0 && (
+          <section className={s.bloque}>
+            <h2>Adicionales</h2>
+            <Cuentas
+              renglones={servicio.adicionales.map((a) => ({
+                concepto: a.name,
+                monto: dinero(a.price),
+              }))}
+            />
+          </section>
+        )}
+
+        {servicio && (
+          <section className={s.bloque}>
+            <DondeQueda
+              key={`lugar-${servicio.id}`}
+              servicio={servicio.id}
+              categoria={servicio.categoria}
+              colonia={e.colonia}
+            />
+          </section>
+        )}
+
+        <ListaMovil>
+          {e.secciones.map((g) => (
+            <FilaMovil
+              key={g.seccion ?? ''}
+              titulo={`Fotos: ${g.seccion ?? MAS_FOTOS}`}
+              detalle={g.fotos.length === 1 ? '1 foto' : `${g.fotos.length} fotos`}
+              onClick={() => e.verFoto(g.fotos[0].id)}
+            />
+          ))}
+          <FilaMovil
+            titulo="Reseñas"
+            detalle={
+              ficha.rating !== null ? `${ficha.rating.toFixed(1)} de 5` : 'Todavía no hay reseñas'
+            }
+            onClick={() => setHoja('resenas')}
+          />
+          <FilaMovil
+            titulo="Pagos y cancelación"
+            detalle="Anticipo, saldo y qué se devuelve"
+            onClick={() => setHoja('pagos')}
+          />
+          {ficha.description && (
+            <FilaMovil titulo={`Sobre ${ficha.name}`} detalle={ficha.description} />
+          )}
+        </ListaMovil>
+        <HuecoPie />
+      </div>
+
+      {servicio && (
+        <PieMovil precio={textoPrecio} nota={notaPrecio}>
+          {esMio ? (
+            <BotonMovil a={`/proveedor/servicios/${servicio.id}`}>Editar servicio</BotonMovil>
+          ) : evento ? (
+            <BotonMovil onClick={() => document.getElementById('mi-fiesta')?.scrollIntoView?.()}>
+              Agregar a mi fiesta
+            </BotonMovil>
+          ) : listo ? (
+            <BotonMovil onClick={irApartar}>Apartar</BotonMovil>
+          ) : (
+            <BotonMovil onClick={() => setEligiendo(true)}>Ver fechas</BotonMovil>
+          )}
+        </PieMovil>
+      )}
+
+      {servicio && (
+        <CapaMovil
+          abierta={eligiendo}
+          titulo="Fecha y turno"
+          onCerrar={() => setEligiendo(false)}
+          pie={
+            <PieMovil
+              precio={textoPrecio}
+              nota={listo ? notaPrecio : 'Elige un día y un turno'}
+              fijo={false}
+            >
+              <BotonMovil disabled={!listo} onClick={irApartar}>
+                Continuar
+              </BotonMovil>
+            </PieMovil>
+          }
+        >
+          {servicio.diasMax > 1 && (
+            <p className={s.nota}>
+              {textoVariosDias(servicio)} Elige el primer día y el turno, y después el último.
+            </p>
+          )}
+          <Disponibilidad
+            key={servicio.id}
+            servicio={servicio.id}
+            fecha={fecha}
+            hasta={fecha && addDays(fecha, dias - 1)}
+            turno={turno?.shift_id ?? ''}
+            onFecha={(f) => {
+              e.onFecha(f)
+              e.onTurno(undefined)
+              e.onDias(1)
+            }}
+            onTurno={e.onTurno}
+            onSinAbrir={e.onSinAbrir}
+          />
+          {servicio.diasMax > 1 && turno && (
+            <UltimoDia servicio={servicio} {...e.renta} dias={dias} onDias={e.onDias} />
+          )}
+        </CapaMovil>
+      )}
+
+      <HojaMovil
+        abierta={hoja === 'pagos'}
+        titulo="Pagos y cancelación"
+        onCerrar={() => setHoja(undefined)}
+      >
+        {servicio && (
+          <div className={s.politica}>
+            <h3>Para apartar</h3>
+            <p>
+              {servicio.pideAnticipo
+                ? `Pagas un anticipo del ${servicio.anticipoPct} % (mínimo ${dinero(ANTICIPO_MINIMO)}). Te lo devolvemos completo si cancelas en los siguientes 7 días.`
+                : `Puedes apartar sin pagar y cubrir el anticipo del ${servicio.anticipoPct} % en las siguientes 24 horas.`}
+            </p>
+          </div>
+        )}
+        <div className={s.politica}>
+          <h3>Si cancelas</h3>
+          <p>
+            {ficha.politicaCancelacion ??
+              'Si el proveedor cancela, recibes el 100 % de lo que pagaste.'}
+          </p>
+        </div>
+        <div className={s.politica}>
+          <h3>Cambiar la fecha</h3>
+          <p>Puedes pedir otra fecha. Depende de que esté libre y de que la acepten.</p>
+        </div>
+        <p className={s.nota}>
+          Pagas por la app con tarjeta, OXXO o SPEI. Verás el teléfono del proveedor cuando pagues
+          el anticipo.
+        </p>
+      </HojaMovil>
+
+      <HojaMovil abierta={hoja === 'resenas'} titulo="Reseñas" onCerrar={() => setHoja(undefined)}>
+        <p className={s.nota}>
+          Solo opinan clientes que apartaron por ORGANICE.
+          {ficha.rating === null && ' Todavía no hay reseñas.'}
+        </p>
+        <Link to="/reservas" className={s.enlace}>
+          ¿Ya fuiste? Califica desde Mis reservas
+        </Link>
+      </HojaMovil>
+    </div>
+  )
+}

@@ -1,0 +1,188 @@
+/* Reservas en celular (Figma · Cliente · "2 · CELULAR · Apartar y pagar" y "3 · Mis reservas"). */
+
+.servicio {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+
+.servicio > span:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.servicio strong {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.servicio small {
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
+.miniatura {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  overflow: hidden;
+  background: var(--color-placeholder);
+  border-radius: 12px;
+}
+
+.miniatura img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.opciones {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.subtitulo {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.nota {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--color-secundario);
+}
+
+.enlace {
+  align-self: flex-start;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-tinta);
+}
+
+.volver {
+  align-self: flex-start;
+  padding: 4px 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-tinta);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 14px;
+  border: 1px solid var(--color-borde);
+  border-radius: 14px;
+}
+
+.campo:focus-within {
+  border: 2px solid var(--color-tinta);
+  padding: 9px 13px;
+}
+
+.campo span {
+  font-size: 12px;
+  color: var(--color-secundario);
+}
+
+.campo input,
+.campo textarea {
+  padding: 0;
+  background: none;
+  border: 0;
+  outline: none;
+  font: inherit;
+  font-size: 16px;
+  color: var(--color-tinta);
+  resize: none;
+}
+
+.etiqueta {
+  align-self: flex-start;
+  padding: 3px 10px;
+  background: var(--color-fondo-claro);
+  border-radius: var(--radio-pildora);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.etiqueta[data-atencion] {
+  background: var(--color-beige);
+}
+
+.grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.grupo h2 {
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.grupo > p {
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
+.cabecera {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cabecera h2 {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.cabecera p {
+  font-size: 14px;
+  color: var(--color-secundario);
+}
+
+.linea {
+  border: 0;
+  border-top: 1px solid var(--color-borde);
+  margin: 0;
+}
+
+.grupo small {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--color-secundario);
+}
+
+.botonAviso {
+  display: flex;
+  margin-top: 10px;
+}
+
+.cargando {
+  height: 160px;
+  background: var(--color-fondo-claro);
+  border-radius: 14px;
+}
+
+.avance {
+  height: 6px;
+  overflow: hidden;
+  background: var(--color-borde);
+  border-radius: 3px;
+}
+
+.avance span {
+  display: block;
+  height: 100%;
+  background: var(--color-tinta);
+}

@@ -6,6 +6,7 @@ import {
   agregarTarea,
   diasHasta,
   estadoReserva,
+  faltaAnticipo,
   faltan,
   leerEventos,
   leerReservas,
@@ -19,9 +20,22 @@ import {
 import { Marco } from '@/features/bookings/Marco'
 import { leerElegidos, type Elegido } from '@/features/planner'
 import s from '@/features/bookings/Reservas.module.css'
-import { Alert, Button } from '@/shared/components'
+import {
+  Alert,
+  AvisoMovil,
+  BotonMovil,
+  Button,
+  FilaMovil,
+  HuecoPie,
+  ListaMovil,
+  PieMovil,
+  TituloMovil,
+  movil,
+} from '@/shared/components'
+import { useEsCelular } from '@/shared/lib/useEsCelular'
+import c from '@/features/bookings/celular.module.css'
 import { fotoChica } from '@/shared/lib/archivos'
-import { formatDate, formatMoney, todayIn, formatDays } from '@/shared/lib/formato'
+import { formatDate, formatDateTime, formatMoney, todayIn, formatDays } from '@/shared/lib/formato'
 import { Coordinacion } from './Coordinacion'
 
 // Bloque A2 · RF-047 · Un evento (Figma · "12 · Un evento" y "13 · Checklist"): sus reservas, cuánto
@@ -31,7 +45,7 @@ const dinero = (n: number) => formatMoney(n, { cents: false })
 
 export function EventoPage() {
   return (
-    <Marco titulo="Evento">
+    <Marco titulo="Evento" movil>
       <UnEvento />
     </Marco>
   )
@@ -47,6 +61,7 @@ function UnEvento() {
   const [nueva, setNueva] = useState('')
   const [error, setError] = useState<string>()
   const [version, setVersion] = useState(0)
+  const celular = useEsCelular()
 
   useEffect(() => {
     let vigente = true
@@ -95,6 +110,110 @@ function UnEvento() {
     } catch (e) {
       setError((e as Error).message)
     }
+  }
+
+  // Celular (Figma · Cliente · "4 · CELULAR · Mis eventos y armador · 2 Un evento"): cuánto falta,
+  // lo que hay que pagar, sus servicios y lo que falta, en una sola columna.
+  if (celular) {
+    const listas = tareas.filter((t) => t.done_at).length
+    const urgente = vivas.find((r) => faltaAnticipo(r))
+    return (
+      <div className={movil.pantalla}>
+        <TituloMovil
+          apoyo={`${evento.fecha ? formatDate(evento.fecha) : 'Sin fecha'}${evento.invitados ? `, ${evento.invitados} invitados` : ''}${dias !== null && dias >= 0 ? `. ${dias === 0 ? 'Es hoy' : faltan(dias)}` : ''}`}
+        >
+          {evento.nombre ?? 'Mi evento'}
+        </TituloMovil>
+        {error && <Alert type="error" title={error} />}
+        {urgente && (
+          <AvisoMovil atencion titulo={`Paga ${dinero(urgente.anticipo)} a ${urgente.proveedor}`}>
+            <span>
+              {urgente.anticipo_vence
+                ? `Antes del ${formatDateTime(urgente.anticipo_vence, { timeZone: urgente.zona })} o la fecha se libera.`
+                : 'Para dejar tu fecha segura.'}
+            </span>
+            <span className={c.botonAviso}>
+              <BotonMovil a={`/reservas/${urgente.id}`}>Ver la reserva</BotonMovil>
+            </span>
+          </AvisoMovil>
+        )}
+
+        {abierto && pendientes.length > 0 && (
+          <ListaMovil titulo="Por apartar">
+            {pendientes.map((e) => (
+              <FilaMovil
+                key={e.item_id}
+                imagen={e.photo ? fotoChica(e.photo) : null}
+                titulo={e.service_name}
+                detalle={`${e.provider_name}${e.shift_name ? `, ${e.shift_name.toLowerCase()}` : ''}`}
+                extra={
+                  !e.available ? 'Ya no está libre' : e.total !== null ? dinero(e.total) : undefined
+                }
+                a={`/eventos/${id}/servicios?ver=apartar`}
+              />
+            ))}
+          </ListaMovil>
+        )}
+
+        <ListaMovil titulo={`Servicios, ${evento.categorias.length} de 7`}>
+          {reservas.length === 0 && (
+            <p className={c.nota}>Este evento todavía no tiene reservas.</p>
+          )}
+          {reservas.map((r) => (
+            <FilaMovil
+              key={r.id}
+              imagen={r.foto ? fotoChica(r.foto) : null}
+              titulo={r.proveedor}
+              detalle={`${r.servicio}${r.turno ? `, ${r.turno.toLowerCase()}` : ''}`}
+              extra={estadoReserva(r).texto}
+              a={`/reservas/${r.id}`}
+            />
+          ))}
+        </ListaMovil>
+
+        {abierto && faltantes.length > 0 && (
+          <ListaMovil titulo="Te falta">
+            {faltantes.map((f) => (
+              <FilaMovil
+                key={f}
+                titulo={f}
+                accion={{ texto: 'Buscar', a: `/eventos/${id}/servicios` }}
+              />
+            ))}
+          </ListaMovil>
+        )}
+
+        <ListaMovil titulo="Tu fiesta">
+          <FilaMovil
+            titulo="Checklist"
+            detalle={
+              tareas.length ? `${listas} de ${tareas.length} listas` : 'Arma tu lista de pendientes'
+            }
+            a={`/eventos/${id}/checklist`}
+          />
+          <FilaMovil
+            titulo="Presupuesto"
+            detalle={
+              evento.presupuesto
+                ? `${dinero(evento.reservado)} de ${dinero(evento.presupuesto)}`
+                : `${dinero(evento.reservado)} reservado`
+            }
+            extra={evento.por_pagar > 0 ? `Por pagar ${dinero(evento.por_pagar)}` : undefined}
+          />
+          <FilaMovil titulo="Mensajes" detalle="Tus chats con los proveedores" a="/mensajes" />
+        </ListaMovil>
+        <Coordinacion key={id} evento={id} />
+
+        {abierto && (
+          <>
+            <HuecoPie />
+            <PieMovil>
+              <BotonMovil a={`/eventos/${id}/servicios`}>Agregar servicio</BotonMovil>
+            </PieMovil>
+          </>
+        )}
+      </div>
+    )
   }
 
   return (
