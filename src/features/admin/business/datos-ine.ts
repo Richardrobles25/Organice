@@ -264,6 +264,29 @@ function inicialesBien(curp: string, nombre: string): boolean {
 }
 
 /**
+ * Cuántas cosas no cuadran entre la clave de elector y la CURP (0 = todo cuadra). Las dos llevan la
+ * inicial y la consonante que sigue de cada apellido y del nombre, la fecha de nacimiento y el sexo; la
+ * clave, además, el estado: del 01 al 32, u 87 u 88 para quien nació fuera.
+ */
+export function fallasDeClave(clave: string, curp: string): number {
+  if (clave.length !== 18) return 18
+  const estado = Number(clave.slice(12, 14))
+  const pares = [
+    [0, 0],
+    [1, 13],
+    [2, 2],
+    [3, 14],
+    [5, 15],
+    ...[0, 1, 2, 3, 4, 5].map((i) => [6 + i, 4 + i]),
+    [14, 10],
+  ]
+  return (
+    pares.filter(([i, j]) => clave[i] !== curp[j]).length +
+    Number((estado < 1 || estado > 32) && estado !== 87 && estado !== 88)
+  )
+}
+
+/**
  * Lo que no cuadra entre la CURP, la clave de elector y el nombre: los tres salen de los mismos datos
  * de la persona. Vacío si todo cuadra o falta con qué comparar.
  */
@@ -275,6 +298,9 @@ export function noCuadra({ curp, clave, nombre }: Pick<DatosIne, 'curp' | 'clave
     if (curp.slice(4, 10) !== clave.slice(6, 12))
       avisos.push('La fecha de nacimiento de la CURP no es la de la clave de elector.')
     if (curp[10] !== clave[14]) avisos.push('El sexo de la CURP no es el de la clave de elector.')
+    // Solo si lo demás cuadra: aquí casi siempre es una letra mal leída.
+    if (!avisos.length && fallasDeClave(clave, curp) > 0)
+      avisos.push('La clave de elector no cuadra con la CURP: compárala con la foto.')
   }
   if (nombre && !inicialesBien(curp, nombre))
     avisos.push('Las iniciales de la CURP no son las del nombre.')

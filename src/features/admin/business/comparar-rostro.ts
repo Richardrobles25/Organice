@@ -5,15 +5,18 @@
 import { cargarCaras, medir, type FaceApi } from '@/features/provider/rostro/caras'
 import { movimientosVistos, type Cara, type Movimiento } from '@/features/provider/rostro/guia'
 import { girar, lienzo } from './hojas'
+import { cargarRasgos, juntar, rasgosDe, semejanza } from './rasgos-cara'
 
-/** Distancia entre dos caras: con menos de `SI` casi siempre es la misma persona; con más de `NO`, otra. */
-const SI = 0.5
-const NO = 0.6
+/**
+ * Semejanza entre dos caras (de -1 a 1). Desde `SI` confunde a menos de 1 de cada 1,000 personas
+ * distintas; debajo de `NO` casi siempre es otra. Medidos en `lectura/modelos/LEEME.md`.
+ */
+const SI = 0.42
+const NO = 0.3
 
 export type Parecido = 'si' | 'duda' | 'no'
 
-export const parecido = (distancia: number): Parecido =>
-  distancia <= SI ? 'si' : distancia <= NO ? 'duda' : 'no'
+export const parecido = (s: number): Parecido => (s >= SI ? 'si' : s >= NO ? 'duda' : 'no')
 
 export type Comparacion =
   | { falta: 'identificacion' | 'video' }
@@ -37,15 +40,12 @@ const MOMENTOS = 7
 
 let completa: Promise<FaceApi> | undefined
 
-/** Además de seguir la cara, los modelos para encontrarla en una credencial y compararla (12 MB). */
+/** Además de seguir la cara, los modelos para encontrarla en una credencial y compararla (16 MB). */
 function cargarComparador(): Promise<FaceApi> {
   completa ??= cargarCaras()
     .then(async (api) => {
       const { cargarModelo } = await import('@/features/provider/rostro/modelos')
-      await Promise.all([
-        cargarModelo(api, 'ssdMobilenetv1'),
-        cargarModelo(api, 'faceRecognitionNet'),
-      ])
+      await Promise.all([cargarModelo(api, 'ssdMobilenetv1'), cargarRasgos()])
       return api
     })
     .catch((e) => {
@@ -53,85 +53,6 @@ function cargarComparador(): Promise<FaceApi> {
       throw e
     })
   return completa
-}
-
-type Punto = { x: number; y: number }
-type Puntos = { getLeftEye(): Punto[]; getRightEye(): Punto[]; getMouth(): Punto[] }
-
-const centro = (p: Punto[]): Punto => ({
-  x: p.reduce((t, q) => t + q.x, 0) / p.length,
-  y: p.reduce((t, q) => t + q.y, 0) / p.length,
-})
-
-/** Lado del recorte que espera el modelo. */
-const LADO = 150
-
-/** La cara derecha (ojos a nivel) y siempre en el mismo lugar, para comparar parte con parte. */
-function enderezar(de: HTMLCanvasElement, puntos: Puntos, espejo: boolean): HTMLCanvasElement {
-  const [izq, der, boca] = [puntos.getLeftEye(), puntos.getRightEye(), puntos.getMouth()].map(
-    centro,
-  )
-  const alto =
-    (Math.hypot(izq.x - boca.x, izq.y - boca.y) + Math.hypot(der.x - boca.x, der.y - boca.y)) / 2
-  const medio = centro([izq, der, boca])
-  const { c, ctx } = lienzo(LADO, LADO)
-  ctx.imageSmoothingQuality = 'high'
-  if (espejo) {
-    ctx.translate(LADO, 0)
-    ctx.scale(-1, 1)
-  }
-  ctx.translate(LADO / 2, LADO * 0.43)
-  ctx.scale((LADO * 0.45) / alto, (LADO * 0.45) / alto)
-  ctx.rotate(-Math.atan2(der.y - izq.y, der.x - izq.x))
-  ctx.drawImage(de, -medio.x, -medio.y)
-  return c
-}
-
-/**
- * Quita lo que no es de la cara: el color de la luz (un foco o una cortina roja) y lo lavado o
- * oscuro de la foto. `gris` además quita todo el color, como en una credencial desteñida.
- */
-export function emparejar(d: Uint8ClampedArray, gris: boolean) {
-  const n = d.length / 4
-  const canales = [0, 1, 2].map((k) => {
-    const cuenta = new Uint32Array(256)
-    for (let i = k; i < d.length; i += 4) cuenta[d[i]]++
-    const corte = (parte: number) => {
-      let suma = 0
-      for (let v = 0; v < 256; v++) if ((suma += cuenta[v]) >= n * parte) return v
-      return 255
-    }
-    return [corte(0.02), corte(0.98)]
-  })
-  for (let i = 0; i < d.length; i += 4) {
-    const v = canales.map(([min, max], k) =>
-      Math.max(0, Math.min(255, ((d[i + k] - min) * 235) / Math.max(24, max - min) + 10)),
-    )
-    const luz = 0.3 * v[0] + 0.5 * v[1] + 0.2 * v[2]
-    for (let k = 0; k < 3; k++) d[i + k] = gris ? luz : v[k]
-  }
-}
-
-const promedio = (todos: Float32Array[]): Float32Array =>
-  todos[0].map((_, i) => todos.reduce((t, r) => t + r[i], 0) / todos.length)
-
-/** Los rasgos de una cara: el promedio de verla derecha y en espejo, con color y sin color. */
-export async function rasgosDe(
-  api: FaceApi,
-  de: HTMLCanvasElement,
-  puntos: Puntos,
-): Promise<Float32Array> {
-  const vistas = [false, true].flatMap((espejo) =>
-    [false, true].map((gris) => {
-      const c = enderezar(de, puntos, espejo)
-      const ctx = c.getContext('2d')!
-      const imagen = ctx.getImageData(0, 0, LADO, LADO)
-      emparejar(imagen.data, gris)
-      ctx.putImageData(imagen, 0, 0)
-      return c
-    }),
-  )
-  return promedio((await api.computeFaceDescriptor(vistas)) as Float32Array[])
 }
 
 /** El recorte como imagen. En el proceso aparte el lienzo es de otro tipo. */
@@ -164,7 +85,7 @@ async function buscarCara(
   ctx.fillRect(0, 0, 240, 240)
   ctx.drawImage(de, x + width / 2 - lado / 2, y + height / 2 - lado / 2, lado, lado, 0, 0, 240, 240)
   return {
-    rasgos: await rasgosDe(api, de, mayor.landmarks),
+    rasgos: await rasgosDe(de, mayor.landmarks.positions),
     foto: await aFoto(c),
     confianza: mayor.detection.score,
   }
@@ -241,14 +162,18 @@ export async function compararRostro(
   const { cuadros, caras } = await revisarVideo(api, video)
   if (!caras.length) return { falta: 'video' }
 
-  const orden = caras
-    .map((x) => ({ ...x, d: api.euclideanDistance(x.rasgos, deId.rasgos) }))
-    .sort((a, b) => a.d - b.d)
-  const media = orden[Math.floor(orden.length / 2)]
+  // Todas las tomas del video juntas contra la identificación; se enseña la que más se parece a ella.
+  const delVideo = juntar(caras.map((x) => x.rasgos))
+  const mejor = caras.reduce((a, b) =>
+    semejanza(b.rasgos, deId.rasgos) > semejanza(a.rasgos, deId.rasgos) ? b : a,
+  )
   return {
-    parecido: parecido(media.d),
-    fotos: { identificacion: deId.foto, video: media.foto },
+    parecido: parecido(semejanza(delVideo, deId.rasgos)),
+    fotos: { identificacion: deId.foto, video: mejor.foto },
     movimientos: movimientosVistos(cuadros, movimientos),
-    mismaPersona: caras.every((x) => api.euclideanDistance(x.rasgos, caras[0].rasgos) <= NO),
+    // Cada toma contra las demás: si en algún momento se pone otra persona, no se parece al resto.
+    mismaPersona: caras.every(
+      (x) => caras.filter((y) => semejanza(x.rasgos, y.rasgos) >= NO).length > caras.length / 2,
+    ),
   }
 }

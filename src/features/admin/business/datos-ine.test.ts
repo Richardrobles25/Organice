@@ -116,6 +116,9 @@ describe('CURP', () => {
   it('se cruza con la clave de elector y el nombre', () => {
     expect(noCuadra({ curp: CURP, clave: CLAVE, nombre: NOMBRE })).toEqual([])
     expect(noCuadra({ curp: CURP, clave: 'GMVLMR81070506H100', nombre: NOMBRE })).toHaveLength(2)
+    // Una letra o el estado mal leídos.
+    expect(noCuadra({ curp: CURP, clave: 'GOVLMR80070506M100', nombre: NOMBRE })).toHaveLength(1)
+    expect(noCuadra({ curp: CURP, clave: 'GMVLMR80070537M100', nombre: NOMBRE })).toHaveLength(1)
     expect(noCuadra({ curp: CURP, clave: CLAVE, nombre: 'LOPEZ RUIZ CARMEN' })).toHaveLength(1)
     expect(noCuadra({ curp: '', clave: CLAVE, nombre: NOMBRE })).toEqual([])
   })

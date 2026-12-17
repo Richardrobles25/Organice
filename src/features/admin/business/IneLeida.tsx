@@ -16,9 +16,11 @@ const CONSULTA_INE = 'https://listanominal.ine.mx/scpln/'
 /** Consulta oficial y gratuita de la CURP: contesta con el nombre completo (también pide captcha). */
 const CONSULTA_CURP = 'https://www.gob.mx/curp/'
 
-type Campo = 'cic' | 'identificador' | 'ocr' | 'clave' | 'emision' | 'curp'
+type Campo = 'nombre' | 'vence' | 'cic' | 'identificador' | 'ocr' | 'clave' | 'emision' | 'curp'
 
-const CAMPOS: Record<Campo, { nombre: string; largo: number }> = {
+const CAMPOS: Record<Campo, { nombre: string; largo: number; ejemplo?: string }> = {
+  nombre: { nombre: 'Nombre', largo: 80, ejemplo: 'Apellidos y nombre' },
+  vence: { nombre: 'Vence', largo: 10, ejemplo: 'DD/MM/AAAA' },
   cic: { nombre: 'CIC', largo: 9 },
   identificador: { nombre: 'Identificador del ciudadano', largo: 9 },
   ocr: { nombre: 'OCR', largo: 13 },
@@ -54,7 +56,7 @@ export function IneLeida({ ruta, dueno }: { ruta: string; dueno: string }) {
       if (error || !data) throw error ?? new Error('archivo')
       const datos = await leerIne(data)
       if (!vigente) return
-      setTextos(datos ?? {})
+      setTextos({ ...datos, vence: datos?.vence ? formatDate(datos.vence) : '' })
       setEstado({ paso: 'listo', datos })
     }
     leer().catch(() => vigente && setEstado({ paso: 'falla' }))
@@ -69,10 +71,11 @@ export function IneLeida({ ruta, dueno }: { ruta: string; dueno: string }) {
   const datos = estado.paso === 'listo' ? estado.datos : null
   const campos = queCampos(datos)
   const faltan = campos.some((k) => !textos[k])
+  const cambiar = (k: Campo) => (v: string) => setTextos((t) => ({ ...t, [k]: v }))
   const avisos = noCuadra({
     curp: (textos.curp ?? '').trim(),
     clave: (textos.clave ?? '').trim(),
-    nombre: datos?.nombre ?? '',
+    nombre: (textos.nombre ?? '').trim(),
   })
 
   return (
@@ -84,16 +87,20 @@ export function IneLeida({ ruta, dueno }: { ruta: string; dueno: string }) {
       )}
       {estado.paso !== 'leyendo' && (
         <>
-          {datos && <Comparado datos={datos} dueno={dueno} />}
+          <div className={s.lista}>
+            <Copiable
+              {...CAMPOS.nombre}
+              valor={textos.nombre ?? ''}
+              alCambiar={cambiar('nombre')}
+            />
+            <RevisaNombre nombre={textos.nombre ?? ''} dueno={dueno} />
+            <Copiable {...CAMPOS.vence} valor={textos.vence ?? ''} alCambiar={cambiar('vence')} />
+            <RevisaVence vence={textos.vence ?? ''} />
+          </div>
           {campos.length > 0 && (
             <div className={s.lista}>
               {campos.map((k) => (
-                <Copiable
-                  key={k}
-                  {...CAMPOS[k]}
-                  valor={textos[k] ?? ''}
-                  alCambiar={(v) => setTextos((t) => ({ ...t, [k]: v }))}
-                />
+                <Copiable key={k} {...CAMPOS[k]} valor={textos[k] ?? ''} alCambiar={cambiar(k)} />
               ))}
             </div>
           )}
@@ -135,11 +142,7 @@ export function IneLeida({ ruta, dueno }: { ruta: string; dueno: string }) {
             <p>La clave de elector que conteste el INE debe ser igual a la de arriba.</p>
           )}
           <div className={s.lista}>
-            <Copiable
-              {...CAMPOS.curp}
-              valor={textos.curp ?? ''}
-              alCambiar={(v) => setTextos((t) => ({ ...t, curp: v }))}
-            />
+            <Copiable {...CAMPOS.curp} valor={textos.curp ?? ''} alCambiar={cambiar('curp')} />
           </div>
           {avisos.map((t) => (
             <p key={t} className={c.alerta}>
@@ -156,43 +159,35 @@ export function IneLeida({ ruta, dueno }: { ruta: string; dueno: string }) {
   )
 }
 
-function Comparado({ datos, dueno }: { datos: DatosIne; dueno: string }) {
-  const igual = casiMismoNombre(datos.nombre, dueno)
-  const vigente = datos.vence >= todayIn()
+function RevisaNombre({ nombre, dueno }: { nombre: string; dueno: string }) {
+  if (!nombre.trim()) return null
+  const igual = casiMismoNombre(nombre, dueno)
   return (
-    <dl>
-      <div>
-        <dt>Nombre</dt>
-        <dd>{datos.nombre || 'No se alcanzó a leer'}</dd>
-        {datos.nombre && (
-          <dd className={igual ? undefined : c.alerta}>
-            {igual
-              ? 'Coincide con el dueño'
-              : `No coincide con ${dueno || 'el dueño, que no puso su nombre'}. Revísalo en la foto`}
-          </dd>
-        )}
-      </div>
-      <div>
-        <dt>Vence</dt>
-        <dd>{datos.vence ? formatDate(datos.vence) : 'No se alcanzó a leer'}</dd>
-        {datos.vence && (
-          <dd className={vigente ? undefined : c.alerta}>
-            {vigente ? 'Sigue vigente' : 'Ya venció'}
-          </dd>
-        )}
-      </div>
-    </dl>
+    <p className={igual ? undefined : c.alerta}>
+      {igual
+        ? 'Coincide con el dueño'
+        : `No coincide con ${dueno || 'el dueño, que no puso su nombre'}. Revísalo en la foto`}
+    </p>
   )
+}
+
+function RevisaVence({ vence }: { vence: string }) {
+  const [, dia, mes, anio] = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(vence.trim()) ?? []
+  if (!anio) return null
+  const vigente = `${anio}-${mes}-${dia}` >= todayIn()
+  return <p className={vigente ? undefined : c.alerta}>{vigente ? 'Sigue vigente' : 'Ya venció'}</p>
 }
 
 function Copiable({
   nombre,
   largo,
+  ejemplo,
   valor,
   alCambiar,
 }: {
   nombre: string
   largo: number
+  ejemplo?: string
   valor: string
   alCambiar: (v: string) => void
 }) {
@@ -211,7 +206,7 @@ function Copiable({
           maxLength={largo}
           autoComplete="off"
           spellCheck={false}
-          placeholder={`${largo} ${largo === 18 ? 'caracteres' : 'números'}`}
+          placeholder={ejemplo ?? `${largo} ${largo === 18 ? 'caracteres' : 'números'}`}
           onChange={(e) => alCambiar(e.target.value.toUpperCase())}
         />
         <button

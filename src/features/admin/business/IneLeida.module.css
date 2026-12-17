@@ -40,6 +40,12 @@
   color: var(--color-tinta);
 }
 
+/* El nombre: cabe uno largo. */
+.caja input[maxlength='80'] {
+  font-size: 14px;
+  letter-spacing: 0;
+}
+
 /* La CURP y la clave de elector: caben completas en la columna. */
 .caja input[maxlength='18'] {
   padding: 0 8px;

@@ -17,7 +17,9 @@ import {
   type NegocioRevision,
   type Solicitud,
 } from './api'
-import { NegocioEnCola } from './Cola'
+import { usePaginas } from '../team/paginas'
+import { NegocioEnCola, PaginasDeCola } from './Cola'
+import { POR_PAGINA } from './agrupar'
 import { normalizar, SE_COMPRUEBA } from './comprobar'
 import { ComprobarDocumento } from './ComprobarDocumento'
 import { MarcoAdmin } from './MarcoAdmin'
@@ -175,6 +177,17 @@ function Solicitudes({ alCambiar }: { alCambiar: () => void }) {
     )
   }, [lista, busqueda, filtro])
 
+  const paginas = usePaginas(
+    visibles,
+    POR_PAGINA,
+    visibles.findIndex((x) => x.id === elegida),
+  )
+  // Cada página se empieza a ver desde arriba.
+  const cola = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (cola.current) cola.current.scrollTop = 0
+  }, [paginas.pagina])
+
   function cerrar() {
     pedida.current = undefined
     setElegida(undefined)
@@ -275,7 +288,10 @@ function Solicitudes({ alCambiar }: { alCambiar: () => void }) {
             aria-label="Buscar solicitudes"
             placeholder="Buscar negocio o dueño"
             value={busqueda}
-            onChange={(ev) => setBusqueda(ev.target.value)}
+            onChange={(ev) => {
+              setBusqueda(ev.target.value)
+              paginas.irA(0)
+            }}
           />
           <div className={`${e.chips} ${s.filtros}`} role="group" aria-label="Filtrar solicitudes">
             {(Object.keys(FILTROS) as Filtro[]).map((f) => (
@@ -285,6 +301,7 @@ function Solicitudes({ alCambiar }: { alCambiar: () => void }) {
                 aria-pressed={filtro === f}
                 onClick={() => {
                   setFiltro(f)
+                  paginas.irA(0)
                   setAviso(undefined)
                   cerrar()
                 }}
@@ -294,7 +311,8 @@ function Solicitudes({ alCambiar }: { alCambiar: () => void }) {
             ))}
           </div>
         </header>
-        <div className={s.negocios}>
+        <PaginasDeCola paginas={paginas} />
+        <div ref={cola} className={s.negocios}>
           {visibles.length === 0 && (
             <p className={s.sinResultados}>
               {busqueda.trim()
@@ -304,7 +322,7 @@ function Solicitudes({ alCambiar }: { alCambiar: () => void }) {
                   : 'Nadie tiene correcciones pendientes.'}
             </p>
           )}
-          {visibles.map((x) => (
+          {paginas.visibles.map((x) => (
             <NegocioEnCola
               key={x.id}
               nombre={x.nombre}

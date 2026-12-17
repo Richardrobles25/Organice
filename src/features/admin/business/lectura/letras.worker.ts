@@ -1,23 +1,17 @@
 // Bloque B1 · RF-085 · Lector de texto (PaddleOCR) en un proceso aparte, para que la página no se trabe.
 // Corre en esta computadora: la imagen no se manda a ningún servicio.
-import * as ort from 'onnxruntime-web/wasm'
-import motor from 'onnxruntime-web/ort-wasm-simd-threaded.wasm?url'
 import encontrarUrl from './modelos/encontrar.onnx?url'
 import leerUrl from './modelos/leer.onnx?url'
 import listaDeLetras from './modelos/letras.txt?raw'
 import { cajasDe, descifrar, type Renglon } from './letras'
-
-ort.env.wasm.wasmPaths = { wasm: new URL(motor, self.location.href).href }
-ort.env.wasm.numThreads = 1
+import { abrirModelo } from './motor'
 
 /** Lado mayor al que se busca el texto. */
 const LADO = 1600
 /** Alto de renglón que espera el modelo. */
 const ALTO = 48
 
-const abrir = (url: string) =>
-  ort.InferenceSession.create(new URL(url, self.location.href).href, { logSeverityLevel: 3 })
-const listos = Promise.all([abrir(encontrarUrl), abrir(leerUrl)])
+const listos = Promise.all([abrirModelo(encontrarUrl), abrirModelo(leerUrl)])
 listos.catch(() => {})
 const letras = listaDeLetras.replace(/\r/g, '').split('\n')
 
@@ -33,14 +27,14 @@ function entrada(
   ctx: OffscreenCanvasRenderingContext2D,
   media: number[],
   rango: number[],
-): ort.Tensor {
+): [Float32Array, number[]] {
   const { width: w, height: h } = ctx.canvas
   const d = ctx.getImageData(0, 0, w, h).data
   const n = w * h
   const f = new Float32Array(n * 3)
   for (let k = 0; k < 3; k++)
     for (let i = 0; i < n; i++) f[k * n + i] = (d[i * 4 + 2 - k] / 255 - media[k]) / rango[k]
-  return new ort.Tensor('float32', f, [1, 3, h, w])
+  return [f, [1, 3, h, w]]
 }
 
 async function leer(imagen: ImageBitmap): Promise<Renglon[]> {
@@ -51,10 +45,8 @@ async function leer(imagen: ImageBitmap): Promise<Renglon[]> {
   )
   const { ctx } = lienzo(w, h)
   ctx.drawImage(imagen, 0, 0, w, h)
-  const salida = await encontrar.run({
-    [encontrar.inputNames[0]]: entrada(ctx, [0.485, 0.456, 0.406], [0.229, 0.224, 0.225]),
-  })
-  const mapa = salida[encontrar.outputNames[0]].data as Float32Array
+  const { data } = await encontrar(...entrada(ctx, [0.485, 0.456, 0.406], [0.229, 0.224, 0.225]))
+  const mapa = data as Float32Array
 
   const renglones: Renglon[] = []
   for (const caja of cajasDe(mapa, w, h)) {
@@ -67,12 +59,19 @@ async function leer(imagen: ImageBitmap): Promise<Renglon[]> {
     r.ctx.rotate(-caja.angulo)
     r.ctx.translate(-caja.x, -caja.y)
     r.ctx.drawImage(imagen, 0, 0, w, h)
-    const s = await reconocer.run({
-      [reconocer.inputNames[0]]: entrada(r.ctx, [0.5, 0.5, 0.5], [0.5, 0.5, 0.5]),
-    })
-    const { data, dims } = s[reconocer.outputNames[0]]
-    const dice = descifrar(data as Float32Array, dims[1], dims[2], letras)
-    if (dice.texto && dice.confianza > 0.5) renglones.push({ ...dice, caja })
+    const sale = await reconocer(...entrada(r.ctx, [0.5, 0.5, 0.5], [0.5, 0.5, 0.5]))
+    const dice = descifrar(sale.data as Float32Array, sale.dims[1], sale.dims[2], letras)
+    if (dice.texto && dice.confianza > 0.5) {
+      // La caja, en medidas de la imagen que llegó.
+      const enImagen = {
+        ...caja,
+        x: caja.x / escala,
+        y: caja.y / escala,
+        ancho: caja.ancho / escala,
+        alto: caja.alto / escala,
+      }
+      renglones.push({ ...dice, caja: enImagen })
+    }
   }
   return renglones
 }
