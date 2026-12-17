@@ -53,6 +53,8 @@ export type Reserva = {
   turno: string | null
   inicio: string
   fin: string
+  /** RF-126 · Días seguidos de la renta; `dia` es el primero y `fin` es del último. */
+  dias: number
   invitados: number | null
   notas: string | null
   total: number
@@ -165,6 +167,8 @@ export async function apartar(
   datos: {
     servicio: string
     dias: string[]
+    /** RF-126 · Días seguidos a partir de la fecha: una sola reserva. */
+    seguidos?: number
     turno: string
     invitados: number
     notas?: string
@@ -183,6 +187,7 @@ export async function apartar(
     p_event_time_zone: null,
     p_payment_method: datos.formaDePago ?? null,
     p_event_name: datos.nombreEvento ?? null,
+    p_days: datos.seguidos ?? 1,
   })
 }
 
@@ -211,6 +216,51 @@ export async function calendarioServicio(
   )
 }
 
+// ------------------------------------------------------------ RF-126 · Varios días seguidos
+export type OpcionRenta = {
+  dias: number
+  /** Último día (AAAA-MM-DD). */
+  hasta: string
+  libre: boolean
+  /** Suma de los días, sin descuento. */
+  subtotal: number
+  descuentoPct: number
+  total: number
+  /** Lo que se paga al apartar (el total, si ya pasó el plazo del saldo). */
+  anticipo: number
+}
+
+/** Cuántos días seguidos se pueden rentar desde `dia` y cuánto cuesta cada opción. */
+export async function opcionesRenta(
+  client: SupabaseClient,
+  servicio: string,
+  dia: string,
+  turno: string,
+  invitados: number,
+): Promise<OpcionRenta[]> {
+  type Fila = Record<'subtotal' | 'total' | 'anticipo', number | string> & {
+    dias: number
+    hasta: string
+    libre: boolean
+    descuento_pct: number
+  }
+  const filas = await rpc<Fila[]>(client, 'opciones_renta', {
+    p_service: servicio,
+    p_from: dia,
+    p_shift: turno,
+    p_guests: invitados,
+  })
+  return (filas ?? []).map((f) => ({
+    dias: f.dias,
+    hasta: f.hasta,
+    libre: f.libre,
+    subtotal: num(f.subtotal),
+    descuentoPct: f.descuento_pct,
+    total: num(f.total),
+    anticipo: num(f.anticipo),
+  }))
+}
+
 // ------------------------------------------------------------ Lo que se aparta (resumen)
 export type Apartado = {
   servicio: { id: string; nombre: string; capacidad: number | null; categoria: string | null }
@@ -219,6 +269,8 @@ export type Apartado = {
   foto: string | null
   /** Total por día; `null` si no tiene precio esa fecha. */
   totalPorDia: number | null
+  /** RF-126 · Lo que cuestan los días seguidos que eligió; `null` si es un día o ya no se puede. */
+  renta: OpcionRenta | null
   anticipoPct: number
   exigeAnticipo: boolean
   /** Días antes del evento en que vence el saldo (regla P05). */
@@ -235,8 +287,9 @@ export async function leerApartado(
   turno: string,
   dia: string,
   invitados: number,
+  dias = 1,
 ): Promise<Apartado | null> {
-  const [s, t, precio, foto] = await Promise.all([
+  const [s, t, precio, foto, rentas] = await Promise.all([
     client
       .from('services')
       .select(
@@ -252,6 +305,7 @@ export async function leerApartado(
       .eq('service_id', servicio)
       .order('is_main', { ascending: false })
       .limit(1),
+    dias > 1 ? opcionesRenta(client, servicio, dia, turno, invitados) : [],
   ])
   if (s.error || t.error) throw aError((s.error ?? t.error)!)
   if (!s.data || !t.data) return null
@@ -310,6 +364,7 @@ export async function leerApartado(
     },
     foto: (foto.data ?? [])[0]?.url ?? null,
     totalPorDia: total,
+    renta: rentas.find((o) => o.dias === dias && o.libre) ?? null,
     anticipoPct: fila.deposit_pct ?? fila.providers.deposit_pct,
     exigeAnticipo: fila.requires_deposit ?? fila.providers.requires_deposit_to_book,
     saldoDias: fila.balance_due_days ?? 3,

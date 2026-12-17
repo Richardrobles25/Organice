@@ -3,7 +3,13 @@ import { createPortal } from 'react-dom'
 import { Link, useSearchParams } from 'react-router'
 import { useAuth } from '@/features/auth'
 import { Alert, Select } from '@/shared/components'
-import { formatDateLong, formatDayMonth, formatMonthYear, todayIn } from '@/shared/lib/formato'
+import {
+  formatDateLong,
+  formatDayMonth,
+  formatMonthYear,
+  todayIn,
+  formatDays,
+} from '@/shared/lib/formato'
 import { useEsCelular } from '@/shared/lib/useEsCelular'
 import { MarcoProveedor } from '../inicio/MarcoProveedor'
 import { dinero, tipoEvento } from '../reservas/reservas'
@@ -780,6 +786,14 @@ function PanelDia({
                   <div>
                     <dt>Horario</dt>
                     <dd>{x.turno}</dd>
+                  </div>
+                )}
+                {x.dias > 1 && (
+                  <div>
+                    <dt>Días</dt>
+                    <dd>
+                      {formatDays(x.dia, x.dias)} ({x.dias} días)
+                    </dd>
                   </div>
                 )}
                 <div>

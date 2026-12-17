@@ -65,6 +65,15 @@ export const MOCK_PROVIDERS: ProviderPublic[] = [
   },
 ]
 
+/** RF-126 · Los turnos que ocupa una renta: el elegido si es un día; con varios, todos los de esos días. */
+function spread(date: Day, days: number, shiftId: string, shifts: { id: string }[]) {
+  if (days <= 1) return [{ date, shiftId }]
+  const [y, m, d] = date.split('-').map(Number)
+  return Array.from({ length: days }, (_, i) =>
+    new Date(Date.UTC(y, m - 1, d + i)).toISOString().slice(0, 10),
+  ).flatMap((day) => shifts.map((s) => ({ date: day, shiftId: s.id })))
+}
+
 type Slot = { providerId: string; date: Day; shiftId: string; ref: string }
 
 export function createMockStore(now: () => Date = () => new Date()) {
@@ -141,8 +150,15 @@ export function createMockContracts(store: MockStore, role: Role): Contracts {
         throw new ContractError('invalid', 'Turno desconocido')
       if (p.requiresDepositToBook && !input.paymentMethod)
         throw new ContractError('invalid', 'Este proveedor exige anticipo: elige cómo pagar')
-      // Todas o ninguna.
-      if (input.dates.some((d) => taken(p.id, d, input.shiftId)))
+      const days = input.days ?? 1
+      if (!Number.isInteger(days) || days < 1 || days > 30)
+        throw new ContractError('invalid', 'Se rentan de 1 a 30 días seguidos')
+      if (days > 1 && input.dates.length > 1)
+        throw new ContractError('invalid', 'Aparta una sola renta de varios días a la vez')
+      // Todas o ninguna. Con días seguidos se ocupan también los turnos de en medio.
+      const busy = (date: Day) =>
+        spread(date, days, input.shiftId, p.shifts).some((x) => taken(p.id, x.date, x.shiftId))
+      if (input.dates.some(busy))
         throw new ContractError('date_taken', 'Alguna de las fechas ya está ocupada')
 
       const eventId = input.eventId ?? id('evento')
@@ -151,7 +167,7 @@ export function createMockContracts(store: MockStore, role: Role): Contracts {
       const existing = [...store.bookings.values()].find((b) => b.eventId === eventId)
       const timeZone = existing?.timeZone ?? input.eventTimeZone ?? p.timeZone
       const total =
-        service.priceUnit === 'persona' ? service.price * input.guestCount : service.price
+        days * (service.priceUnit === 'persona' ? service.price * input.guestCount : service.price)
       const deposit = Math.min(total, Math.max(500, Math.round((total * p.depositPct) / 100)))
       // Con tarjeta se espera 15 minutos; con OXXO o SPEI, o sin exigir anticipo, 24 horas.
       const wait =
@@ -164,6 +180,7 @@ export function createMockContracts(store: MockStore, role: Role): Contracts {
           providerId: p.id,
           serviceId: service.id,
           date,
+          days,
           shiftId: input.shiftId,
           timeZone,
           guestCount: input.guestCount,
@@ -174,7 +191,8 @@ export function createMockContracts(store: MockStore, role: Role): Contracts {
           providerFreeCancelUntil: p.requiresDepositToBook ? undefined : iso(now() + 24 * HOUR),
         }
         store.bookings.set(b.id, b)
-        store.slots.push({ providerId: p.id, date, shiftId: input.shiftId, ref: b.id })
+        for (const x of spread(date, days, input.shiftId, p.shifts))
+          store.slots.push({ providerId: p.id, ...x, ref: b.id })
         return copy(b)
       })
       return {

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router'
 import { useAuth } from '@/features/auth'
 import { Alert } from '@/shared/components'
-import { formatDate, formatDateLong, formatDateTime } from '@/shared/lib/formato'
+import { formatDate, formatDateLong, formatDateTime, formatDays } from '@/shared/lib/formato'
 import { MarcoProveedor } from '../inicio/MarcoProveedor'
 import { responderReprogramacion, responderResena, type DetalleReservaProveedor } from './api'
 import { useReserva } from './useReserva'
@@ -114,8 +114,8 @@ function DetalleEscritorio({ r, aviso, recargar }: Props) {
             <h2>Evento</h2>
             <dl className={s.datos}>
               <div>
-                <dt>Fecha</dt>
-                <dd>{formatDateLong(r.dia)}</dd>
+                <dt>{r.dias > 1 ? `Fechas (${r.dias} días)` : 'Fecha'}</dt>
+                <dd>{r.dias > 1 ? formatDays(r.dia, r.dias) : formatDateLong(r.dia)}</dd>
               </div>
               <div>
                 <dt>Turno</dt>
@@ -403,7 +403,7 @@ function DetalleCelular({ r, aviso, recargar }: Props) {
           {tipoEvento(r.tipoEvento)} · {r.cliente.nombre}
         </h2>
         <p className={s.atenuado}>
-          {formatDate(r.dia)}
+          {formatDays(r.dia, r.dias)}
           {r.turno ? ` · ${r.turno.toLowerCase()}` : ''} · folio {r.folio}
         </p>
       </div>
@@ -414,7 +414,7 @@ function DetalleCelular({ r, aviso, recargar }: Props) {
       )}
       <span className={s.etiqueta}>Evento</span>
       <div className={s.grupo}>
-        <Par k="Fecha" v={formatDate(r.dia)} />
+        <Par k={r.dias > 1 ? `Fechas (${r.dias} días)` : 'Fecha'} v={formatDays(r.dia, r.dias)} />
         <Par k="Turno" v={r.turno ?? 'Sin turno'} />
         <Par k="Invitados" v={r.invitados} />
         {r.notas && (
@@ -481,7 +481,7 @@ function DetalleCelular({ r, aviso, recargar }: Props) {
       <Hoja
         abierta={opciones}
         titulo={`${tipoEvento(r.tipoEvento)} · ${r.cliente.nombre}`}
-        subtitulo={`${formatDate(r.dia)} · ${estado.texto.toLowerCase()}`}
+        subtitulo={`${formatDays(r.dia, r.dias)} · ${estado.texto.toLowerCase()}`}
         onCerrar={() => setOpciones(false)}
       >
         <div>

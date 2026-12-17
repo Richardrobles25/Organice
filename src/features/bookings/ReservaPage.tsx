@@ -3,7 +3,13 @@ import { Link, useLocation, useParams } from 'react-router'
 import { useAuth } from '@/features/auth'
 import { Alert, Button } from '@/shared/components'
 import { fotoChica } from '@/shared/lib/archivos'
-import { formatDate, formatDateLong, formatDateTime, formatMoney } from '@/shared/lib/formato'
+import {
+  formatDate,
+  formatDateLong,
+  formatDateTime,
+  formatMoney,
+  formatDays,
+} from '@/shared/lib/formato'
 import {
   activa,
   estadoReserva,
@@ -73,7 +79,7 @@ function pasosDe(r: Reserva): Paso[] {
     },
     {
       titulo: 'Tu evento',
-      detalle: `${formatDateLong(r.dia)}${r.turno ? ` · ${r.turno.toLowerCase()}` : ''}`,
+      detalle: `${r.dias > 1 ? formatDays(r.dia, r.dias) : formatDateLong(r.dia)}${r.turno ? ` · ${r.turno.toLowerCase()}` : ''}`,
       estado: r.status === 'completada' ? 'hecho' : 'pendiente',
     },
   ]
@@ -155,8 +161,8 @@ function Detalle() {
                 <p className={s.atenuado}>{r.servicio}</p>
                 <dl className={s.datos}>
                   <div>
-                    <dt>Fecha</dt>
-                    <dd>{formatDate(r.dia)}</dd>
+                    <dt>{r.dias > 1 ? `Fechas (${r.dias} días)` : 'Fecha'}</dt>
+                    <dd>{formatDays(r.dia, r.dias)}</dd>
                   </div>
                   <div>
                     <dt>Turno</dt>
@@ -313,7 +319,7 @@ function Detalle() {
             <div className={s.aviso}>
               <strong>Pediste cambiar la fecha</strong>
               <span>
-                Al {formatDate(r.cambio_pendiente.fecha ?? r.dia)}
+                Al {formatDays(r.cambio_pendiente.fecha ?? r.dia, r.dias)}
                 {r.cambio_pendiente.turno
                   ? `, turno ${r.cambio_pendiente.turno.toLowerCase()}`
                   : ''}

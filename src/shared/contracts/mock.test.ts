@@ -50,6 +50,17 @@ describe('apartar', () => {
     expect(created.total).toBe(36000)
   })
 
+  it('RF-126 · varios días seguidos son una sola reserva con los días de en medio ocupados', async () => {
+    const renta = await as('user').createBooking({ ...salon, dates: ['2027-04-02'], days: 3 })
+    expect(renta.bookings).toHaveLength(1)
+    expect(renta.bookings[0].days).toBe(3)
+    expect(renta.total).toBe(54000)
+    // La mañana del día de en medio ya no se puede apartar.
+    await expect(
+      as('user').createBooking({ ...salon, dates: ['2027-04-03'], shiftId: 'manana' }),
+    ).rejects.toMatchObject({ code: 'date_taken' })
+  })
+
   it('al apartar un salón, el evento toma la zona horaria del salón', async () => {
     const creado = await as('user').createBooking(salon)
     expect(creado.timeZone).toBe('America/Mazatlan')

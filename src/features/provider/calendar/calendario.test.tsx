@@ -109,6 +109,7 @@ function agenda(o: Partial<Agenda> = {}): Agenda {
     turno: 'Noche',
     inicio: '18:00',
     fin: '01:00',
+    dias: 1,
     invitados: 150,
     anticipo: 1000,
   }

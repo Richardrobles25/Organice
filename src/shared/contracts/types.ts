@@ -51,8 +51,13 @@ export type Availability = {
 
 export type NewBooking = {
   serviceId: string
-  /** Se crea una reserva por día; todas se pagan juntas. */
+  /** Una reserva por fecha suelta; todas se pagan juntas. */
   dates: Day[]
+  /**
+   * RF-126 · Días seguidos a partir de la fecha (1 si se omite): una sola reserva que va del inicio
+   * del primer día al final del último, con un anticipo y un saldo. Solo con una fecha.
+   */
+  days?: number
   shiftId: string
   guestCount: number
   notes?: string
@@ -74,6 +79,8 @@ export type Booking = {
   providerId: string
   serviceId: string
   date: Day
+  /** RF-126 · Días seguidos de la renta; `date` es el primero. */
+  days: number
   shiftId: string
   /**
    * Zona horaria del evento (`events.time_zone`): el lugar donde pasa la fiesta. Las horas de esta

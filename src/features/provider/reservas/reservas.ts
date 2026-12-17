@@ -87,7 +87,7 @@ export function lineaAccion(r: ReservaProveedor, ahora = Date.now()): string {
   }
   const h = horasHasta(r.sin_multa_hasta, ahora)
   if (h > 0) return `Sin multa por ${plazo(h)} más`
-  const inv = `${r.invitados} ${r.invitados === 1 ? 'invitado' : 'invitados'}`
+  const inv = `${r.dias > 1 ? `${r.dias} días · ` : ''}${r.invitados} ${r.invitados === 1 ? 'invitado' : 'invitados'}`
   return r.turno ? `${r.turno} · ${inv}` : inv
 }
 

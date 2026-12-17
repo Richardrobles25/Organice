@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useAuth } from '@/features/auth'
 import { Alert, Button, Checkbox, Select } from '@/shared/components'
-import { formatDate, formatMoney } from '@/shared/lib/formato'
+import { formatMoney, formatDays } from '@/shared/lib/formato'
 import { activa, cancelarReserva, leerReservas, type Reserva } from './api'
 import { Marco } from './Marco'
 import s from './Reservas.module.css'
@@ -155,7 +155,8 @@ function Cancelar() {
           <section className={s.tarjeta} aria-labelledby="reembolso">
             <h2 id="reembolso">Tu reembolso</h2>
             <p className={s.atenuado}>
-              {r.proveedor} · {formatDate(r.dia)}
+              {r.proveedor} · {formatDays(r.dia, r.dias)}
+              {r.dias > 1 ? ` (${r.dias} días, se cancelan juntos)` : ''}
               {r.turno ? ` · ${r.turno.toLowerCase()}` : ''}
             </p>
             <dl className={s.filas}>

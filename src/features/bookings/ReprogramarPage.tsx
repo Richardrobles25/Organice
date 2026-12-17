@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { useAuth } from '@/features/auth'
 import { avisoSinAbrir, estadoPorDia } from '@/features/catalog/estados'
 import { Alert, Button, Calendar, toIsoDay } from '@/shared/components'
-import { formatDate, formatDayMonth, todayIn } from '@/shared/lib/formato'
+import { formatDayMonth, todayIn, addDays, formatDays } from '@/shared/lib/formato'
 import { calendarioServicio, leerReservas, pedirCambio, type Reserva, type TurnoDia } from './api'
 import { Marco } from './Marco'
 import s from './Reservas.module.css'
@@ -120,11 +120,17 @@ function Reprogramar() {
         <div className={s.columna}>
           <section className={s.tarjeta} aria-label="Elige tu nueva fecha" aria-busy={!turnos}>
             <h2>Elige tu nueva fecha</h2>
+            {r.dias > 1 && (
+              <p className={s.nota}>
+                Tu renta es de {r.dias} días y se cambia completa: elige el nuevo primer día. Los
+                siguientes también deben estar libres.
+              </p>
+            )}
             <Calendar
               year={mes.anio}
               month={mes.mes}
               days={estadoPorDia(lista)}
-              selected={dia ? { from: dia, to: dia } : undefined}
+              selected={dia ? { from: dia, to: addDays(dia, r.dias - 1) } : undefined}
               onSelect={(d) => {
                 setDia(d)
                 setTurno('')
@@ -175,13 +181,13 @@ function Reprogramar() {
               <div>
                 <dt>Fecha actual</dt>
                 <dd>
-                  {formatDate(r.dia)}
+                  {formatDays(r.dia, r.dias)}
                   {r.turno ? ` · ${r.turno.toLowerCase()}` : ''}
                 </dd>
               </div>
               <div>
                 <dt>Fecha nueva</dt>
-                <dd>{dia ? formatDate(dia) : 'Sin elegir'}</dd>
+                <dd>{dia ? formatDays(dia, r.dias) : 'Sin elegir'}</dd>
               </div>
               <div>
                 <dt>Turno</dt>

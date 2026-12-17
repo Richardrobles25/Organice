@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  erroresVariosDias,
   aDatos,
   aTarifa,
   diasDisponibles,
@@ -86,6 +87,30 @@ describe('excepciones, sugerencias y paquetes', () => {
     expect(faltaEnTarifas({ ...s, paquetes: [{ servicio: 'b', descuento: '40' }] })).toMatch(
       /1 % a 30 %/,
     )
+  })
+})
+
+describe('RF-126 · rentar varios días seguidos', () => {
+  const base = servicioNuevo('salones', { pct: 30, exige: true })
+  it('empieza en un solo día y así se guarda', () => {
+    expect(base.variosDias).toBe(false)
+    expect(aDatos(base, false).variosDias).toEqual({ max: 1, descuento: null, desde: null })
+  })
+  it('revisa el máximo y el descuento', () => {
+    const v = { ...base, variosDias: true, diasMax: '5', descuentoDias: '', descuentoDesde: '' }
+    expect(erroresVariosDias(v)).toEqual({})
+    expect(erroresVariosDias({ ...v, diasMax: '1' }).max).toBe('De 2 a 30 días')
+    expect(erroresVariosDias({ ...v, descuentoDias: '60', descuentoDesde: '3' }).descuento).toBe(
+      'De 1 a 50 %',
+    )
+    expect(erroresVariosDias({ ...v, descuentoDias: '10', descuentoDesde: '6' }).desde).toBe(
+      'De 2 a 5 días',
+    )
+    expect(faltaEnTarifas({ ...v, normal: '1000', diasMax: '' })).toMatch(/hasta cuántos días/)
+  })
+  it('guarda el máximo con su descuento', () => {
+    const v = { ...base, variosDias: true, diasMax: '5', descuentoDias: '10', descuentoDesde: '3' }
+    expect(aDatos(v, false).variosDias).toEqual({ max: 5, descuento: 10, desde: 3 })
   })
 })
 

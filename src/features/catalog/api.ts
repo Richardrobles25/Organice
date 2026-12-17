@@ -20,6 +20,10 @@ export type Servicio = {
   variasTarifas: boolean
   anticipoPct: number
   pideAnticipo: boolean
+  /** RF-126 · Cuántos días seguidos se puede rentar (1 = un solo día). */
+  diasMax: number
+  /** Descuento por rentar varios días; `null` si no hay. */
+  descuento: { pct: number; desde: number } | null
   /** La del lugar, si el servicio tiene dirección propia. */
   colonia: string | null
 }
@@ -60,6 +64,9 @@ type FilaServicio = {
   deposit_pct: number | null
   requires_deposit: boolean | null
   address_colonia: string | null
+  multi_day_max: number | null
+  multi_day_discount_pct: number | null
+  multi_day_discount_from: number | null
   categories: { slug: string } | null
   prices: { amount: number | string; unit: Unidad }[]
   service_addons: { name: string; price: number | string }[]
@@ -87,7 +94,7 @@ export async function cargarFicha(
     client
       .from('services')
       .select(
-        'id, name, description, kind, capacity_max, duration_min, included_items, deposit_pct, requires_deposit, address_colonia, categories(slug), prices(amount, unit), service_addons(name, price)',
+        'id, name, description, kind, capacity_max, duration_min, included_items, deposit_pct, requires_deposit, address_colonia, multi_day_max, multi_day_discount_pct, multi_day_discount_from, categories(slug), prices(amount, unit), service_addons(name, price)',
       )
       .eq('provider_id', p.id)
       .eq('active', true)
@@ -135,6 +142,11 @@ export async function cargarFicha(
           variasTarifas: precios.length > 1,
           anticipoPct: s.deposit_pct ?? p.deposit_pct,
           pideAnticipo: s.requires_deposit ?? p.requires_deposit_to_book,
+          diasMax: s.multi_day_max ?? 1,
+          descuento:
+            s.multi_day_discount_pct && s.multi_day_discount_from
+              ? { pct: s.multi_day_discount_pct, desde: s.multi_day_discount_from }
+              : null,
           colonia: s.address_colonia ?? null,
         }
       })
