@@ -181,10 +181,10 @@ export function PanelBusqueda({ onCerrar }: { onCerrar: () => void }) {
                 <h3 className={s.rotulo}>{categoria}</h3>
                 <ul>
                   {lista.map((h) => (
-                    <li key={h.provider_id}>
+                    <li key={h.service_id}>
                       <Link
                         className={s.fila}
-                        to={aFicha(h.slug, { ...ultima, categoria: h.category_slug })}
+                        to={aFicha(h.slug, { ...ultima, categoria: h.category_slug }, h.service_id)}
                         onClick={elegir}
                       >
                         <span className={s.foto}>
@@ -196,6 +196,7 @@ export function PanelBusqueda({ onCerrar }: { onCerrar: () => void }) {
                           </span>
                           <span className={s.detalle}>
                             {[
+                              h.business !== h.name && `De ${h.business}`,
                               h.capacity_max && `Hasta ${h.capacity_max} invitados`,
                               h.price_from !== null &&
                                 `Desde ${formatMoney(h.price_from, { cents: false })}${UNIDAD[h.price_unit ?? 'fijo']}`,

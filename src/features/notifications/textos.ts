@@ -58,6 +58,24 @@ export function presentar({ type, data }: Pick<Notificacion, 'type' | 'data'>): 
       }
     case 'permiso_correcciones':
       return { titulo: `${permiso} necesita correcciones`, texto: dato('nota'), enlace }
+    case 'fotos_aprobadas':
+      return {
+        titulo:
+          Number(data.cuantas) === 1
+            ? 'Aprobamos tu foto'
+            : `Aprobamos ${Number(data.cuantas)} fotos`,
+        texto: `${dato('servicio') ?? 'Tu servicio'}: ya las ven tus clientes.`,
+        enlace,
+      }
+    case 'fotos_rechazadas':
+      return {
+        titulo:
+          Number(data.cuantas) === 1
+            ? `No aprobamos una foto de ${dato('servicio') ?? 'tu servicio'}`
+            : `No aprobamos ${Number(data.cuantas)} fotos de ${dato('servicio') ?? 'tu servicio'}`,
+        texto: dato('nota'),
+        enlace,
+      }
     case 'reserva_nueva':
       return {
         titulo:

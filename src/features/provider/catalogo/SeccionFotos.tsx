@@ -120,10 +120,15 @@ export function SeccionFotos({
       </p>
       {!lleno && (
         <>
-          <label className={f.destino}>
+          <div className={f.destino}>
             <span>¿De qué son las fotos que vas a subir?</span>
-            <SelectorSeccion valor={destino} opciones={opciones} alElegir={setDestino} />
-          </label>
+            <SelectorSeccion
+              etiqueta="¿De qué son las fotos que vas a subir?"
+              valor={destino}
+              opciones={opciones}
+              alElegir={setDestino}
+            />
+          </div>
           <CargaArchivos
             cubeta="publico"
             carpeta={`proveedores/${negocio}/servicios/${servicio}`}
@@ -139,6 +144,11 @@ export function SeccionFotos({
         {fotos.length} de {MAX_FOTOS} fotos · mínimo {MIN_FOTOS}
         {lleno && ' · quita una para subir otra'}
       </p>
+      {fotos.some((x) => x.estado === 'pendiente') && (
+        <p className={f.ayuda}>
+          Las fotos en revisión las ve el cliente en cuanto nuestro equipo las apruebe.
+        </p>
+      )}
 
       {principal && (
         <Recibe como="div" className={f.portada} alSoltar={portada}>
@@ -219,6 +229,13 @@ export function SeccionFotos({
                         ×
                       </button>
                     </div>
+                    {x.estado !== 'aprobado' && (
+                      <small className={f.estado} data-estado={x.estado}>
+                        {x.estado === 'pendiente'
+                          ? 'En revisión'
+                          : `No aprobada${x.nota ? `: ${x.nota}` : ''}`}
+                      </small>
+                    )}
                     <SelectorSeccion
                       etiqueta={`Sección de la foto ${n}`}
                       valor={x.seccion}
@@ -325,32 +342,13 @@ function SelectorSeccion({
   opciones,
   alElegir,
 }: {
-  etiqueta?: string
+  etiqueta: string
   valor: string | null
   opciones: string[]
   alElegir: (seccion: string | null) => void
 }) {
   const [texto, setTexto] = useState<string | null>(null)
   const [error, setError] = useState('')
-
-  if (texto === null)
-    return (
-      <select
-        className={f.selector}
-        aria-label={etiqueta}
-        value={valor ?? ''}
-        onChange={(ev) => {
-          if (ev.target.value === OTRA) return setTexto('')
-          alElegir(ev.target.value || null)
-        }}
-      >
-        <option value="">Sin sección</option>
-        {opciones.map((o) => (
-          <option key={o}>{o}</option>
-        ))}
-        <option value={OTRA}>Otra…</option>
-      </select>
-    )
 
   function usar() {
     const r = revisarSeccion(texto!)
@@ -360,29 +358,56 @@ function SelectorSeccion({
       (o) => o.localeCompare(r.nombre, 'es', { sensitivity: 'base' }) === 0,
     )
     alElegir(igual ?? r.nombre)
+    cerrar()
+  }
+  function cerrar() {
     setTexto(null)
     setError('')
   }
+
+  // La lista sigue a la vista mientras se escribe: con elegir otra opción se regresa.
+  const lista = (
+    <select
+      className={f.selector}
+      aria-label={etiqueta}
+      value={texto === null ? (valor ?? '') : OTRA}
+      onChange={(ev) => {
+        if (ev.target.value === OTRA) return setTexto('')
+        cerrar()
+        if ((ev.target.value || null) !== valor) alElegir(ev.target.value || null)
+      }}
+    >
+      <option value="">Sin sección</option>
+      {opciones.map((o) => (
+        <option key={o}>{o}</option>
+      ))}
+      <option value={OTRA}>Otra…</option>
+    </select>
+  )
+  if (texto === null) return lista
   return (
-    <span className={f.otra}>
-      <input
-        autoFocus
-        aria-label="Nombre de la sección"
-        placeholder="Por ejemplo, Terraza"
-        maxLength={MAX_SECCION}
-        value={texto}
-        onChange={(ev) => setTexto(ev.target.value)}
-        onKeyDown={(ev) => {
-          if (ev.key === 'Escape') setTexto(null)
-          if (ev.key !== 'Enter') return
-          ev.preventDefault()
-          usar()
-        }}
-      />
-      <button type="button" className={f.boton} onClick={usar}>
-        Usar
-      </button>
-      {error && <small role="alert">{error}</small>}
-    </span>
+    <>
+      {lista}
+      <span className={f.otra}>
+        <input
+          autoFocus
+          aria-label="Nombre de la sección"
+          placeholder="Por ejemplo, Terraza"
+          maxLength={MAX_SECCION}
+          value={texto}
+          onChange={(ev) => setTexto(ev.target.value)}
+          onKeyDown={(ev) => {
+            if (ev.key === 'Escape') cerrar()
+            if (ev.key !== 'Enter') return
+            ev.preventDefault()
+            usar()
+          }}
+        />
+        <button type="button" className={f.boton} onClick={usar}>
+          Usar
+        </button>
+        {error && <small role="alert">{error}</small>}
+      </span>
+    </>
   )
 }

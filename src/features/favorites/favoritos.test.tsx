@@ -110,7 +110,7 @@ beforeEach(() => {
   rpc = vi.fn((nombre: string) =>
     Promise.resolve({
       data:
-        nombre === 'search_providers'
+        nombre === 'search_services'
           ? [SALON]
           : nombre === 'my_favorites' || nombre === 'shared_favorites'
             ? lista

@@ -19,6 +19,7 @@ import {
 import { PrivacidadAdminPage, SolicitudPrivacidadPage } from '@/features/admin/privacidad'
 import { AvisosPage, NuevoAvisoPage } from '@/features/admin/avisos'
 import { InterruptoresPage } from '@/features/admin/interruptores'
+import { FotosPage } from '@/features/admin/fotos'
 import { ReportesUsuariosPage } from '@/features/admin/reportes'
 import { CasoPage, CasosPage } from '@/features/admin/casos'
 import { IntentosContactoPage } from '@/features/admin/contacto'
@@ -135,6 +136,7 @@ export const routes: RouteObject[] = [
   { path: '/admin/configuracion', element: <ConfiguracionPage /> },
   { path: '/admin/solicitudes', element: <SolicitudesPage /> },
   { path: '/admin/permisos', element: <PermisosPage /> },
+  { path: '/admin/fotos', element: <FotosPage /> },
   { path: '/admin/negocios', element: <NegociosAdminPage /> },
   { path: '/admin/negocios/:id', element: <NegocioRevisionPage /> },
   { path: '/admin/equipo', element: <EquipoPage /> },

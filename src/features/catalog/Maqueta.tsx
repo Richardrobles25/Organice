@@ -13,7 +13,7 @@ export function Ejemplo() {
 }
 
 /** Compartir la ficha y guardarla en favoritos (RF-026). */
-export function AccionesTitulo({ negocio }: { negocio: Negocio }) {
+export function AccionesTitulo({ negocio, titulo }: { negocio: Negocio; titulo: string }) {
   const { esFavorito, alternar } = useFavoritos()
   const [copiado, setCopiado] = useState(false)
   const guardado = esFavorito(negocio.id)
@@ -21,7 +21,7 @@ export function AccionesTitulo({ negocio }: { negocio: Negocio }) {
   const compartir = async () => {
     try {
       if (navigator.share) {
-        await navigator.share({ title: negocio.name, url: location.href })
+        await navigator.share({ title: titulo, url: location.href })
         return
       }
       await navigator.clipboard.writeText(location.href)

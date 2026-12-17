@@ -257,23 +257,28 @@ function Fila(p: {
       ) : (
         <ul className={s.riel}>
           {p.proveedores.map((x) => (
-            <li key={x.provider_id}>
+            <li key={x.service_id}>
               <ProviderCard
                 name={x.name}
+                business={x.business}
                 detail={[x.capacity_max && `Hasta ${x.capacity_max} invitados`, x.colonia]
                   .filter(Boolean)
                   .join(' · ')}
-                href={aFicha(x.slug, { categoria: p.categoria, fecha: p.fecha, invitados: null })}
+                href={aFicha(
+                  x.slug,
+                  { categoria: p.categoria, fecha: p.fecha, invitados: null },
+                  x.service_id,
+                )}
                 price={
                   x.price_from === null ? 'consultar' : formatMoney(x.price_from, { cents: false })
                 }
                 unit={UNIDAD[x.price_unit ?? 'fijo']}
                 rating={x.rating_avg === null ? undefined : Number(x.rating_avg)}
                 premium={x.premium}
-                photo={x.photo}
+                photo={x.photo ?? undefined}
                 favorite={esFavorito(x.provider_id)}
                 onToggleFavorite={() =>
-                  alternar({ id: x.provider_id, name: x.name, photo: x.photo })
+                  alternar({ id: x.provider_id, name: x.business, photo: x.photo })
                 }
               />
             </li>

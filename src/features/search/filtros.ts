@@ -1,5 +1,5 @@
 // RF-016 y RF-017 · Filtros y orden de los resultados. Viajan en la dirección de la página, junto a
-// la búsqueda, y se aplican en el navegador sobre lo que ya devolvió `search_providers`.
+// la búsqueda, y se aplican en el navegador sobre lo que ya devolvió `search_services`.
 import type { Resultado } from './api'
 
 export const ORDENES = [

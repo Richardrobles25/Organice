@@ -211,6 +211,7 @@ Todas las funcionalidades diseñadas para las personas que buscan organizar un e
 - Filtrado automático de salones con capacidad suficiente.
 - Búsqueda persistente: los filtros permanecen mientras navega.
 - Sugerencia inteligente si no hay disponibilidad exacta: "¿Considerarías 2 días antes/después?".
+- **Cada resultado es un servicio, no un negocio** (decisión del 16/12/2026): la tarjeta lleva el nombre y la foto del servicio, y debajo "De" y el nombre del negocio. Un negocio con dos salones sale dos veces. Igual en el inicio, la búsqueda por texto, las sugerencias y el Armador. Los contadores de las categorías también cuentan servicios.
 
 #### RF-014 — Navegación por categorías
 
@@ -227,7 +228,7 @@ Todas las funcionalidades diseñadas para las personas que buscan organizar un e
 *Buscador tipo Google que permita encontrar proveedores por nombre o palabra clave.*
 
 - Barra de búsqueda con autocompletado.
-- Búsqueda en: nombre del proveedor, descripción, categorías, tags.
+- Búsqueda en: nombre del servicio y del proveedor, descripción, categorías, tags.
 - Búsquedas recientes guardadas.
 - Búsquedas populares sugeridas.
 
@@ -275,7 +276,8 @@ Todas las funcionalidades diseñadas para las personas que buscan organizar un e
 *Página completa con toda la información de un proveedor/servicio.*
 
 - Galería de fotos (mínimo 5, máximo 20 según plan).
-- Nombre del proveedor, categoría, ubicación.
+- Título: el nombre del servicio (16/12/2026); debajo, el nombre del negocio, categoría y ubicación.
+- Si quien la abre es el dueño del servicio, en lugar de "Apartar fecha" ve "Este servicio es tuyo" y "Editar servicio", y también sus fotos en revisión, con el aviso de que el cliente todavía no las ve.
 - Descripción detallada del servicio.
 - Precio o rango de precios (con nota si requiere cotización).
 - Capacidad (para salones), menú (para catering), duración (para shows).
@@ -395,6 +397,7 @@ Todas las funcionalidades diseñadas para las personas que buscan organizar un e
 - Si la fecha y el turno están libres, la reserva queda **confirmada al instante**, sin esperar la aprobación del proveedor (ver RF-070).
 - Confirmación por email y notificación inmediata al proveedor.
 - Comprobante descargable en PDF.
+- Nadie puede apartar un servicio de su propio negocio: la app no ofrece el botón y la base lo rechaza.
 
 #### RF-032 — Reserva sin pago (solo apartar)
 
@@ -755,6 +758,7 @@ Todas las funcionalidades diseñadas para los negocios que ofrecen servicios en 
 - **Lo que ve el cliente:** arriba, la portada y una foto de cada sección; debajo, un botón por sección con cuántas fotos tiene ("Cocina · 4"), que también sale en el visor en grande.
 - Compresión automática y optimización para carga rápida: antes de subirla, la foto se achica (lado máximo 2000 px) y se pasa a WebP. Se puede elegir un archivo de hasta 10 MB, pero ninguna foto se guarda con más de 1 MB: si hace falta se baja la calidad, y la base rechaza lo que pese más.
 - Orden: en computadora, arrastrando (también a otra sección o a la portada); sin arrastrar, como en el teléfono, con "Mover antes" y "Mover después" desde la foto en grande.
+- Cada foto dice si está "En revisión" o "No aprobada" con su motivo (RF-094). El cliente solo ve las aprobadas.
 - Aviso cuando un servicio no tiene fotos ("Un servicio sin fotos casi no recibe reservas").
 
 #### RF-061 — Gestión de videos
@@ -1229,8 +1233,10 @@ Panel interno para el equipo de ORGANICE para operar y supervisar la plataforma.
 
 **Rol:** Soporte.
 
-- Detección automática de contenido inapropiado.
-- Cola de revisión manual.
+- **Cola de fotos** (`/admin/fotos`, 16/12/2026): agrupada por negocio y servicio, la más antigua primero. Se aprueban o rechazan las marcadas (todas al inicio); rechazar pide motivo. Se avisa al proveedor y queda en la bitácora.
+- Una foto aprobada no se puede cambiar por otra: hay que subir una nueva, que vuelve a revisión.
+- Detección automática de contenido inapropiado (pendiente).
+- Cola de revisión de descripciones (pendiente).
 - Solicitud de cambio al proveedor.
 
 ### 5.6 Configuración de plataforma

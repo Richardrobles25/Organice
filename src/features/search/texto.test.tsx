@@ -12,6 +12,8 @@ const DIA = '2031-03-10'
 
 function hallazgo(n: number, datos: Partial<Hallazgo>): Hallazgo {
   return {
+    service_id: `s${n}`,
+    business: `Marca ${n}`,
     provider_id: String(n),
     slug: `negocio-${n}`,
     name: `Negocio ${n}`,
@@ -73,11 +75,11 @@ beforeEach(() => {
   rpc = vi.fn((nombre: string, args: { p_query?: string }) =>
     Promise.resolve({
       data:
-        nombre === 'search_text'
+        nombre === 'search_services_text'
           ? args.p_query === 'nada'
             ? []
             : HALLAZGOS
-          : nombre === 'search_providers'
+          : nombre === 'search_services'
             ? []
             : [-2, -1, 0, 1, 2].map((n) => ({ day: sumarDias(DIA, n), free_count: 0 })),
       error: null,
@@ -126,17 +128,17 @@ describe('RF-015 · buscador de la lupa', () => {
       'href',
       '/buscar?q=jard%C3%ADn+con+alberca',
     )
-    expect(rpc).not.toHaveBeenCalledWith('search_text', expect.anything())
+    expect(rpc).not.toHaveBeenCalledWith('search_services_text', expect.anything())
   })
 
   it('sugiere mientras se escribe, agrupado por categoría, y dice quién está libre', async () => {
     const { panel } = await abrirPanel(`/buscar?categoria=salones&fecha=${DIA}&invitados=100`)
     await userEvent.type(within(panel).getByRole('searchbox'), 'j')
-    expect(rpc).not.toHaveBeenCalledWith('search_text', expect.anything())
+    expect(rpc).not.toHaveBeenCalledWith('search_services_text', expect.anything())
 
     await userEvent.type(within(panel).getByRole('searchbox'), 'aca')
     const libre = await within(panel).findByRole('link', { name: /Salón Las Jacarandas/ })
-    expect(rpc).toHaveBeenLastCalledWith('search_text', {
+    expect(rpc).toHaveBeenLastCalledWith('search_services_text', {
       p_query: 'jaca',
       p_date: DIA,
       p_limit: 6,
@@ -144,7 +146,7 @@ describe('RF-015 · buscador de la lupa', () => {
     // Lleva a la ficha con la fecha que se venía buscando.
     expect(libre).toHaveAttribute(
       'href',
-      `/negocio/negocio-1?categoria=salones&fecha=${DIA}&invitados=100`,
+      `/negocio/negocio-1?categoria=salones&fecha=${DIA}&invitados=100&servicio=s1`,
     )
     expect(libre).toHaveTextContent('Hasta 250 invitados · Desde $18,000')
     expect(libre).toHaveTextContent('Libre 10/03')
@@ -174,7 +176,7 @@ describe('RF-015 · buscador de la lupa', () => {
     ).toBeVisible()
     expect(screen.getByText('3 resultados')).toBeInTheDocument()
     expect(screen.getAllByRole('article')).toHaveLength(3)
-    expect(rpc).toHaveBeenLastCalledWith('search_text', {
+    expect(rpc).toHaveBeenLastCalledWith('search_services_text', {
       p_query: 'jaca',
       p_date: null,
       p_limit: 60,
@@ -203,6 +205,6 @@ describe('RF-015 · página de resultados por texto', () => {
   it('con menos de 2 letras no busca', async () => {
     abrir('/buscar?q=a')
     expect(await screen.findByText('Escribe al menos 2 letras para buscar.')).toBeVisible()
-    expect(rpc).not.toHaveBeenCalledWith('search_text', expect.anything())
+    expect(rpc).not.toHaveBeenCalledWith('search_services_text', expect.anything())
   })
 })

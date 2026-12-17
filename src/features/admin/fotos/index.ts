@@ -1,0 +1,1 @@
+export { FotosPage } from './FotosPage'

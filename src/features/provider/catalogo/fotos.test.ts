@@ -8,6 +8,8 @@ const foto = (id: string, seccion: string | null, posicion: number): Foto => ({
   principal: false,
   seccion,
   posicion,
+  estado: 'aprobado',
+  nota: null,
 })
 const ver = (f: Foto[]) => f.map((x) => `${x.id}:${x.seccion ?? ''}:${x.posicion}`)
 

@@ -14,9 +14,43 @@
   font-weight: 600;
 }
 
-.destino .selector,
-.destino .otra {
+.destino .selector {
   width: 220px;
+}
+
+.destino .otra {
+  flex: 1 0 320px;
+  max-width: 440px;
+}
+
+.destino .otra input {
+  height: 48px;
+  padding: 0 14px;
+  font-size: 16px;
+}
+
+.destino .otra .boton {
+  height: 48px;
+  padding: 0 20px;
+}
+
+/* Debajo de una foto el espacio es angosto: el campo a todo lo ancho y el botón abajo. */
+.fotos .otra {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.fotos .otra input {
+  height: 44px;
+}
+
+.estado {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-secundario);
+}
+
+.estado[data-estado='rechazado'] {
+  color: var(--color-ocupado);
 }
 
 .selector,
@@ -192,6 +226,13 @@
 }
 
 @media (width < 700px) {
+  .destino .selector,
+  .destino .otra {
+    flex: 1 0 100%;
+    width: 100%;
+    max-width: none;
+  }
+
   .portada {
     grid-template-columns: 112px minmax(0, 1fr);
   }

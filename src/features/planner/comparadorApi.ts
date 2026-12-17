@@ -67,7 +67,7 @@ function base(ficha: Ficha, slug: string, categoria: string, servicio?: string) 
   return {
     id: ficha.id,
     slug,
-    nombre: ficha.name,
+    nombre: s.name,
     foto: (ficha.fotos.find((f) => f.serviceId === s.id) ?? ficha.fotos[0])?.url ?? null,
     colonia: ficha.colonia,
     rating: ficha.rating,
@@ -185,6 +185,7 @@ export type Candidato = {
 }
 
 type FilaServicio = {
+  name: string
   capacity_max: number | null
   providers: { slug: string; name: string; colonia: string | null; rating_avg: number | null }
   prices: { amount: number | string; unit: string }[]
@@ -202,7 +203,7 @@ export async function leerCandidatos(
     client
       .from('services')
       .select(
-        'capacity_max, providers!inner(slug, name, colonia, rating_avg, status), categories!inner(slug), prices(amount, unit), media(url, type, moderation_status, is_main)',
+        'name, capacity_max, providers!inner(slug, name, colonia, rating_avg, status), categories!inner(slug), prices(amount, unit), media(url, type, moderation_status, is_main)',
       )
       .eq('active', true)
       .eq('categories.slug', categoria)
@@ -224,7 +225,8 @@ export async function leerCandidatos(
     const fotos = f.media.filter((m) => m.type === 'foto' && m.moderation_status === 'aprobado')
     negocios.set(slug, {
       slug,
-      nombre: name,
+      // Con un solo servicio en la categoría se enseña su nombre; con varios, el del negocio.
+      nombre: antes ? name : f.name,
       colonia,
       rating: rating_avg === null ? null : Number(rating_avg),
       capacidad: Math.max(antes?.capacidad ?? 0, f.capacity_max ?? 0) || null,

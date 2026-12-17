@@ -50,6 +50,8 @@ beforeEach(() => {
     principal: i === 0,
     seccion: null,
     posicion: i,
+    estado: i === 0 ? 'aprobado' : i === 1 ? 'pendiente' : 'rechazado',
+    nota: i === 2 ? 'Sale borrosa' : null,
   }))
 })
 
@@ -68,6 +70,11 @@ describe('RF-060 · fotos por sección', () => {
       screen.getByRole('combobox', { name: 'Sección de la foto 3' }),
       'Otra…',
     )
+    // La lista no desaparece: con elegir otra opción se regresa.
+    const lista = screen.getByRole('combobox', { name: 'Sección de la foto 3' })
+    await userEvent.selectOptions(lista, 'Sin sección')
+    expect(screen.queryByRole('textbox')).toBeNull()
+    await userEvent.selectOptions(lista, 'Otra…')
     const nombre = screen.getByRole('textbox', { name: 'Nombre de la sección' })
     await userEvent.type(nombre, '311 555 0199{Enter}')
     expect(screen.getByRole('alert')).toHaveTextContent(/no puede llevar teléfonos/)
@@ -75,6 +82,12 @@ describe('RF-060 · fotos por sección', () => {
     await userEvent.type(nombre, 'terraza{Enter}')
     expect(await screen.findByRole('region', { name: 'Terraza' })).toBeInTheDocument()
     await waitFor(() => expect(leer().map((x) => x.seccion)).toContain('Terraza'))
+  })
+
+  it('RF-094 · dice cuáles están en revisión y por qué no se aprobó una', () => {
+    render(<Prueba />)
+    expect(screen.getAllByText('En revisión')).toHaveLength(1)
+    expect(screen.getByText('No aprobada: Sale borrosa')).toBeInTheDocument()
   })
 
   it('cambia la portada', async () => {

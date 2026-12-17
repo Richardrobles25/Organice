@@ -10,6 +10,8 @@ import { aDireccion, leerBusqueda, sumarDias, ultimaBusqueda } from './busqueda'
 
 const DIA = '2031-03-10'
 const salon = {
+  service_id: 's1',
+  business: 'Eventos Uno',
   provider_id: '1',
   slug: 'salon-uno',
   name: 'Salón Uno',
@@ -64,7 +66,7 @@ function responder(proveedores: unknown[]) {
     }
     return Promise.resolve({
       data:
-        nombre === 'search_providers'
+        nombre === 'search_services'
           ? proveedores
           : [-2, -1, 0, 1, 2].map((n) => ({
               day: sumarDias(DIA, n),
@@ -125,9 +127,9 @@ describe('RF-013 · resultados', () => {
 
     expect(await screen.findByRole('link', { name: 'Salón Uno' })).toHaveAttribute(
       'href',
-      `/negocio/salon-uno?categoria=salones&fecha=${DIA}&invitados=150`,
+      `/negocio/salon-uno?categoria=salones&fecha=${DIA}&invitados=150&servicio=s1`,
     )
-    expect(rpc).toHaveBeenCalledWith('search_providers', {
+    expect(rpc).toHaveBeenCalledWith('search_services', {
       p_date: DIA,
       p_guests: 150,
       p_category: 'salones',
@@ -142,17 +144,19 @@ describe('RF-013 · resultados', () => {
     expect(ultimaBusqueda()).toEqual({ categoria: 'salones', fecha: DIA, invitados: 150 })
   })
 
-  it('pone en la tarjeta la foto principal aprobada', async () => {
-    responder([salon])
-    fotos = [
-      { provider_id: '1', url: 'https://fotos.test/principal.jpg' },
-      { provider_id: '1', url: 'https://fotos.test/otra.jpg' },
-    ]
+  it('un negocio con dos salones sale dos veces, cada uno con su nombre y su foto', async () => {
+    responder([
+      { ...salon, photo: 'https://fotos.test/uno.jpg' },
+      { ...salon, service_id: 's2', name: 'Terraza Uno', photo: null },
+    ])
     abrir(`/buscar?categoria=salones&fecha=${DIA}&invitados=150`)
     const tarjeta = (await screen.findByRole('link', { name: 'Salón Uno' })).closest('article')!
-    expect(tarjeta.querySelector('img')).toHaveAttribute('src', 'https://fotos.test/principal.jpg')
-    expect(filtros).toContainEqual(['moderation_status', 'aprobado'])
-    expect(filtros).toContainEqual(['services.categories.slug', 'salones'])
+    expect(tarjeta.querySelector('img')).toHaveAttribute('src', 'https://fotos.test/uno.jpg')
+    expect(screen.getByRole('link', { name: 'Terraza Uno' })).toHaveAttribute(
+      'href',
+      expect.stringContaining('servicio=s2'),
+    )
+    expect(screen.getAllByText('De Eventos Uno')).toHaveLength(2)
   })
 
   it('sin disponibilidad ofrece las fechas cercanas', async () => {
@@ -217,13 +221,13 @@ describe('Inicio', () => {
     await screen.findByRole('link', { name: 'Salón Uno' })
     // La fila de libres del inicio es siempre la de hoy.
     expect(rpc).toHaveBeenCalledWith(
-      'search_providers',
+      'search_services',
       expect.objectContaining({ p_date: todayIn() }),
     )
     expect(rpc).toHaveBeenCalledWith('category_overview', { p_date: todayIn() })
     await userEvent.click(screen.getByRole('button', { name: /^Catering/ }))
     expect(rpc).toHaveBeenCalledWith(
-      'search_providers',
+      'search_services',
       expect.objectContaining({ p_category: 'catering', p_guests: null }),
     )
     expect(await screen.findByRole('heading', { name: /Catering libre hoy/ })).toBeInTheDocument()

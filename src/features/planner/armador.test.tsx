@@ -46,10 +46,10 @@ function elegido(n: number, datos: Partial<Elegido>): Elegido {
 const OPCIONES = [
   {
     service_id: 'servicio-1',
-    service_name: 'Renta del lugar',
+    service_name: 'Salón Las Jacarandas',
     provider_id: 'p1',
     provider_slug: 'negocio-1',
-    provider_name: 'Salón Las Jacarandas',
+    provider_name: 'Eventos Uno',
     colonia: 'Centro',
     rating_avg: null,
     capacity_max: 200,
@@ -65,10 +65,10 @@ const OPCIONES = [
   },
   {
     service_id: 'servicio-2',
-    service_name: 'Taquiza',
+    service_name: 'Taquizas Don Beto',
     provider_id: 'p2',
     provider_slug: 'negocio-2',
-    provider_name: 'Taquizas Don Beto',
+    provider_name: 'Don Beto',
     colonia: null,
     rating_avg: null,
     capacity_max: null,
@@ -265,7 +265,10 @@ describe('RF-027 · pantallas del armador', () => {
     elegidos = [elegido(1, {})]
     abrir('/armar/ev-1?paso=2')
     const enlace = await screen.findByRole('link', { name: 'Taquizas Don Beto' })
-    expect(enlace).toHaveAttribute('href', '/negocio/negocio-2?evento=ev-1&categoria=salones')
+    expect(enlace).toHaveAttribute(
+      'href',
+      '/negocio/negocio-2?evento=ev-1&categoria=salones&servicio=servicio-2',
+    )
     expect(enlace.closest('article')).toHaveTextContent('Desde $27,750 / tu fiesta')
     expect(rpc).toHaveBeenCalledWith('armador_opciones', { p_event: 'ev-1', p_category: 'salones' })
 
@@ -346,15 +349,15 @@ describe('RF-027 · pantallas del armador', () => {
 
   it('paso 3: resume, avisa lo que ya no está libre y aparta todo junto', async () => {
     elegidos = [
-      elegido(1, { provider_name: 'Salón Las Jacarandas' }),
-      elegido(2, { provider_name: 'DJ Marea', available: false, category_name: 'Espectáculos' }),
+      elegido(1, { service_name: 'Salón Las Jacarandas' }),
+      elegido(2, { service_name: 'DJ Marea', available: false, category_name: 'Espectáculos' }),
     ]
     const router = abrir('/armar/ev-1?paso=3')
     expect(await screen.findByText('Un servicio que guardaste ya no está libre')).toBeVisible()
     expect(screen.getByRole('button', { name: /Apartar y pagar/ })).toBeDisabled()
 
     await userEvent.click(screen.getByRole('button', { name: 'Quitar DJ Marea' }))
-    elegidos = [elegido(1, { provider_name: 'Salón Las Jacarandas' })]
+    elegidos = [elegido(1, { service_name: 'Salón Las Jacarandas' })]
     const apartar = await screen.findByRole('button', { name: 'Apartar y pagar $5,400' })
     expect(screen.getByText('Saldo después').nextElementSibling).toHaveTextContent('$12,600')
 
@@ -391,7 +394,7 @@ describe('RF-027 · pantallas del armador', () => {
       })
       expect(await screen.findByRole('link', { name: /Taquizas Don Beto/ })).toHaveAttribute(
         'href',
-        '/negocio/negocio-2?evento=ev-1&categoria=catering&desde=evento',
+        '/negocio/negocio-2?evento=ev-1&categoria=catering&servicio=servicio-2&desde=evento',
       )
       expect(screen.queryByRole('region', { name: 'Por apartar' })).not.toBeInTheDocument()
 
@@ -410,7 +413,7 @@ describe('RF-027 · pantallas del armador', () => {
     })
 
     it('se revisa y aparta sin salir del evento', async () => {
-      elegidos = [elegido(1, { provider_name: 'Salón Las Jacarandas' })]
+      elegidos = [elegido(1, { service_name: 'Salón Las Jacarandas' })]
       const router = abrir('/eventos/ev-1/servicios')
       const barra = await screen.findByRole('region', { name: 'Por apartar' })
       expect(barra).toHaveTextContent('1 por apartar$18,000')

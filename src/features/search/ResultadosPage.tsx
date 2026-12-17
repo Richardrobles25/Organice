@@ -205,13 +205,14 @@ function Resultados({ busqueda }: { busqueda: Busqueda }) {
             key={`${actual.clave}|${conFiltros(new URLSearchParams(), filtros)}`}
           >
             {proveedores.map((p, i) => (
-              <li key={p.provider_id} style={{ '--i': Math.min(i, 9) } as CSSProperties}>
+              <li key={p.service_id} style={{ '--i': Math.min(i, 9) } as CSSProperties}>
                 <ProviderCard
                   name={p.name}
+                  business={p.business}
                   detail={[p.capacity_max && `Hasta ${p.capacity_max} invitados`, p.colonia]
                     .filter(Boolean)
                     .join(' · ')}
-                  href={aFicha(p.slug, busqueda)}
+                  href={aFicha(p.slug, busqueda, p.service_id)}
                   price={
                     p.price_from === null
                       ? 'consultar'
@@ -220,10 +221,10 @@ function Resultados({ busqueda }: { busqueda: Busqueda }) {
                   unit={UNIDAD[p.price_unit ?? 'fijo']}
                   rating={p.rating_avg === null ? undefined : Number(p.rating_avg)}
                   premium={p.premium}
-                  photo={p.photo}
+                  photo={p.photo ?? undefined}
                   favorite={esFavorito(p.provider_id)}
                   onToggleFavorite={() =>
-                    alternar({ id: p.provider_id, name: p.name, photo: p.photo })
+                    alternar({ id: p.provider_id, name: p.business, photo: p.photo })
                   }
                 />
               </li>

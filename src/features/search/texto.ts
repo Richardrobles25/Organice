@@ -1,12 +1,15 @@
-// RF-015 · Buscar negocios por nombre o palabra clave (función `search_text`, migración
-// 20261209000002_busqueda_texto.sql) y las búsquedas recientes, que se guardan en el navegador.
+// RF-015 · Buscar servicios por nombre o palabra clave, o por su negocio (función
+// `search_services_text`, migración 20261220000001_servicios_en_busqueda.sql) y las búsquedas recientes, que se guardan en el navegador.
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Categoria } from './busqueda'
 
 export type Hallazgo = {
+  service_id: string
+  /** Nombre del servicio. */
+  name: string
   provider_id: string
   slug: string
-  name: string
+  business: string
   colonia: string | null
   category_slug: Categoria
   category_name: string
@@ -16,9 +19,9 @@ export type Hallazgo = {
   rating_avg: number | string | null
   premium: boolean
   photo: string | null
-  /** Si tiene algo libre en la fecha pedida; `null` si no se pidió fecha. */
+  /** Si está libre en la fecha pedida; `null` si no se pidió fecha. */
   is_free: boolean | null
-  /** Cuántos negocios coinciden en total. */
+  /** Cuántos servicios coinciden en total. */
   total: number
 }
 
@@ -33,7 +36,7 @@ export async function buscarTexto(
   fecha: string | null,
   limite: number,
 ) {
-  const { data, error } = await client.rpc('search_text', {
+  const { data, error } = await client.rpc('search_services_text', {
     p_query: texto,
     p_date: fecha || null,
     p_limit: limite,

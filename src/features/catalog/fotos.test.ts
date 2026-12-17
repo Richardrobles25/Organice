@@ -7,6 +7,7 @@ const foto = (id: string, seccion: string | null, serviceId = 's', principal = f
   url: id,
   serviceId,
   principal,
+  pendiente: false,
   seccion,
 })
 

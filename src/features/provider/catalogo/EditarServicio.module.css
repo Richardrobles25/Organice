@@ -28,10 +28,29 @@
   color: var(--color-tinta);
 }
 
-.acciones {
+/* Debajo de "Lo que recibirás": siempre a la mano al terminar de editar. */
+.guardar {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--espacio-3);
+  flex-direction: column-reverse;
+  gap: 10px;
+}
+
+.guardar > * {
+  width: 100%;
+  text-align: center;
+}
+
+/* El aviso se ve en cualquier parte de la página, también al guardar hasta abajo. */
+.avisoFijo {
+  position: fixed;
+  right: 16px;
+  bottom: 24px;
+  left: 16px;
+  z-index: 60;
+  max-width: 440px;
+  margin: 0 auto;
+  border-radius: var(--radio-campo);
+  box-shadow: 0 8px 30px rgb(23 24 26 / 18%);
 }
 
 .columnas {
@@ -51,6 +70,16 @@
 .lateral {
   position: sticky;
   top: var(--espacio-5);
+}
+
+/* En pantallas bajitas (laptop) la columna no cabe entera: se pega por abajo para que los botones
+   de guardar queden a la vista mientras se baja. */
+@media (height < 900px) {
+  .lateral {
+    top: auto;
+    bottom: var(--espacio-4);
+    align-self: end;
+  }
 }
 
 .tarjeta {
