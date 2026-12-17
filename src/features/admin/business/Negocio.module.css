@@ -1,0 +1,216 @@
+/* Un negocio en Administración · Negocios: pestañas, tarjetas de servicios y cada servicio. */
+.encabezado {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pestanas {
+  display: flex;
+  gap: 24px;
+  margin-top: 10px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--color-borde);
+  scrollbar-width: none;
+}
+
+.pestanas a {
+  flex: none;
+  padding: 12px 0;
+  border-bottom: 2px solid transparent;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-secundario);
+  text-decoration: none;
+}
+
+.pestanas a:hover,
+.pestanas a[aria-current] {
+  color: var(--color-tinta);
+}
+
+.pestanas a[aria-current] {
+  border-color: var(--color-tinta);
+  font-weight: 600;
+}
+
+.servicios,
+.fotos,
+.pendientes,
+.renglones {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.pendientes {
+  padding: 4px 18px;
+  background: var(--color-beige);
+  border-radius: 14px;
+}
+
+.pendientes li,
+.renglones li {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0;
+  font-size: 14px;
+}
+
+.pendientes li + li,
+.renglones li + li {
+  border-top: 1px solid var(--color-borde);
+}
+
+.pendientes a,
+.renglones li > span:last-child {
+  flex: none;
+}
+
+.renglones li > span:last-child {
+  color: var(--color-secundario);
+}
+
+.servicios {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  gap: var(--espacio-4);
+}
+
+.servicio {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  background: var(--color-blanco);
+  border-radius: 20px;
+  color: var(--color-secundario);
+  text-decoration: none;
+}
+
+.foto {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 3 / 2;
+  background: var(--color-borde);
+  font-size: 13px;
+}
+
+.foto img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.texto {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 18px 18px;
+  font-size: 13px;
+}
+
+.cabeza {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.cabeza strong {
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-tinta);
+}
+
+.servicio:hover strong {
+  text-decoration: underline;
+}
+
+.precio {
+  min-height: 20px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-tinta);
+}
+
+.fotos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(200px, 45%), 1fr));
+  gap: 10px;
+}
+
+.fotos li {
+  position: relative;
+}
+
+.fotos button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  background: var(--color-borde);
+  border: 0;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.fotos img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+}
+
+.fotos small {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  padding: 3px 10px;
+  background: var(--color-beige);
+  border-radius: var(--radio-pildora);
+  font-size: 12px;
+  pointer-events: none;
+}
+
+.mitades {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--espacio-4);
+}
+
+.descripcion {
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-line;
+}
+
+.incluye {
+  padding-left: 18px;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.incluye:has(li:nth-child(4)) {
+  columns: 2;
+  column-gap: 24px;
+}
+
+.subtitulo {
+  margin-top: 6px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+@media (width < 900px) {
+  .mitades {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

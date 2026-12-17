@@ -1,5 +1,5 @@
 export { InicioAdmin } from './InicioAdmin'
-export { NegocioRevisionPage } from './NegocioRevisionPage'
+export { NegocioPage } from './NegocioPage'
 export { NegociosAdminPage } from './NegociosAdminPage'
 export { PermisosPage } from './PermisosPage'
 export { SolicitudesPage } from './SolicitudesPage'

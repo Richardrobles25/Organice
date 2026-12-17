@@ -63,6 +63,36 @@ const NEGOCIO = {
   ],
 }
 
+const foto = (id: string, estado: string, position: number) => ({
+  id,
+  url: `https://ejemplo.test/${id}.webp`,
+  service_id: 's1',
+  type: 'foto',
+  section: null,
+  position,
+  is_main: false,
+  moderation_status: estado,
+})
+
+const TABLAS: Record<string, object[]> = {
+  services: [
+    {
+      id: 's1',
+      description: 'Para fiestas grandes.',
+      capacity_min: null,
+      capacity_max: 250,
+      duration_min: 360,
+      included_items: ['Estacionamiento'],
+      prices: [
+        { amount: '18000.00', unit: 'fijo' },
+        { amount: '14000.00', unit: 'fijo' },
+      ],
+      service_addons: [],
+    },
+  ],
+  media: [foto('f1', 'aprobado', 0), foto('f2', 'pendiente', 1), foto('f3', 'rechazado', 2)],
+}
+
 function abrir(ruta: string, cambios: object = {}) {
   const rpc = vi.fn((nombre: string) =>
     Promise.resolve(
@@ -103,7 +133,11 @@ function abrir(ruta: string, cambios: object = {}) {
     storage: {
       from: () => ({ download: () => Promise.resolve({ data: null, error: new Error('x') }) }),
     },
-    from: () => ({ select: () => ({ eq: () => Promise.resolve({ data: [], error: null }) }) }),
+    from: (tabla: string) => ({
+      select: () => ({
+        eq: () => Promise.resolve({ data: TABLAS[tabla] ?? [], error: null }),
+      }),
+    }),
   } as unknown as SupabaseClient
   const router = createMemoryRouter(routes, { initialEntries: [ruta] })
   render(
@@ -209,7 +243,7 @@ describe('Administración · revisión', () => {
   })
 
   it('a un negocio ya aprobado se le pueden pedir correcciones, confirmando', async () => {
-    const rpc = abrir('/admin/negocios/n1', {
+    const rpc = abrir('/admin/negocios/n1?ver=documentos', {
       status: 'aprobado',
       documentos: NEGOCIO.documentos.map((d) => ({ ...d, status: 'aprobado' })),
     })
@@ -277,5 +311,37 @@ describe('Administración · revisión', () => {
         p_nota: '',
       }),
     )
+  })
+
+  it('un negocio aprobado se abre en Negocios con sus servicios, y cada uno ahí mismo', async () => {
+    const { router } = abrir('/admin/negocios/n1', {
+      status: 'aprobado',
+      servicios: [
+        {
+          id: 's1',
+          nombre: 'Salón Grande',
+          categoria: 'salones',
+          lugar: 'Av. 1',
+          estado: 'publicado',
+        },
+        { id: 's2', nombre: 'Banquete', categoria: 'catering', lugar: null, estado: 'borrador' },
+      ],
+      permisos: [{ ...NEGOCIO.permisos[0], lugar: 'Av. 1', status: 'aprobado' }],
+    })
+    const tarjeta = await screen.findByRole('link', { name: /Salón Grande/ })
+    expect(screen.getByRole('link', { name: 'Servicios · 2' })).toHaveAttribute('aria-current')
+    expect(screen.getByRole('link', { name: 'Negocios', current: 'page' })).toBeInTheDocument()
+    expect(await within(tarjeta).findByText('Desde $14,000 por evento')).toBeInTheDocument()
+    expect(within(tarjeta).getByText('Publicado')).toBeInTheDocument()
+    expect(screen.queryByText('Documentos del negocio')).toBeNull()
+
+    await userEvent.click(tarjeta)
+    expect(router.state.location.pathname).toBe('/admin/negocios/n1')
+    expect(await screen.findByRole('heading', { name: 'Salón Grande' })).toBeInTheDocument()
+    expect(screen.getByText('Estacionamiento')).toBeInTheDocument()
+    // La foto rechazada no sale; la que falta revisar lo dice.
+    expect(screen.getAllByRole('button', { name: /Ver foto/ })).toHaveLength(2)
+    expect(screen.getByText('Por revisar')).toBeInTheDocument()
+    expect(screen.getByText('Licencia de funcionamiento municipal')).toBeInTheDocument()
   })
 })
