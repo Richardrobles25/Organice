@@ -12,6 +12,8 @@ export type FotoPorRevisar = {
   /** Sin servicio son el logo o la portada del negocio. */
   servicio: string | null
   nombre_servicio: string | null
+  /** El servicio todavía no se publica: se revisan junto con sus permisos. */
+  primera?: boolean
 }
 
 export type GrupoFotos = {
@@ -20,6 +22,25 @@ export type GrupoFotos = {
   desde: string
   total: number
   lugares: { clave: string; nombre: string; fotos: FotoPorRevisar[] }[]
+}
+
+export type LugarFotos = GrupoFotos['lugares'][number]
+export type DecisionFotos = 'aprobado' | 'rechazado'
+export type AvisoFotos = { tipo: 'bien' | 'error'; texto: string }
+
+export const contarFotos = (n: number) => `${n} ${n === 1 ? 'foto' : 'fotos'}`
+
+/** Dónde se revisan: las de un servicio nuevo, con sus permisos; las demás, en Fotos. */
+export const dondeRevisar = (l: LugarFotos) =>
+  l.fotos[0].primera ? `/admin/permisos?ver=fotos:${l.clave}` : `/admin/fotos?ver=${l.clave}`
+
+/** Cuántos pendientes suma cada módulo del menú. */
+export function repartirFotos(lista: FotoPorRevisar[]) {
+  const nuevas = lista.filter((f) => f.primera)
+  return {
+    serviciosNuevos: new Set(nuevas.map((f) => f.servicio)).size,
+    sueltas: lista.length - nuevas.length,
+  }
 }
 
 export async function leerFotosPorRevisar(client: SupabaseClient): Promise<FotoPorRevisar[]> {

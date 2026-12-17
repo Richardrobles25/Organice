@@ -22,16 +22,24 @@ const permiso = (id: string, negocio: string, servicios: string) =>
     subido: '2026-12-12T18:00:00Z',
   }) as unknown as PermisoAdmin
 
-const { CLIENTE, revisar, comprobar, guardarDatos } = vi.hoisted(() => ({
+const { CLIENTE, revisar, comprobar, guardarDatos, leerFotos, decidirFotos } = vi.hoisted(() => ({
   CLIENTE: {},
+  leerFotos: vi.fn(),
+  decidirFotos: vi.fn(),
   revisar: vi.fn(),
   comprobar: vi.fn(),
   guardarDatos: vi.fn(),
 }))
 vi.mock('@/features/auth', () => ({ useAuth: () => ({ client: CLIENTE }) }))
 vi.mock('@/features/media', () => ({
+  VisorFotos: () => null,
   VerDocumento: () => <button>Ver en grande</button>,
   VistaDocumento: ({ titulo }: { titulo: string }) => <img alt={titulo} />,
+}))
+vi.mock('../fotos/api', async (original) => ({
+  ...(await original<typeof import('../fotos/api')>()),
+  leerFotosPorRevisar: leerFotos,
+  revisarFotos: decidirFotos,
 }))
 vi.mock('./MarcoAdmin', () => ({ MarcoAdmin: ({ children }: { children: unknown }) => children }))
 vi.mock('./EnlaceQr', () => ({ EnlaceQr: () => <span>QR</span> }))
@@ -57,6 +65,8 @@ const BIEN = {
   repetido: [] as string[],
 }
 beforeEach(() => {
+  leerFotos.mockReset().mockResolvedValue([])
+  decidirFotos.mockReset()
   comprobar.mockReset().mockResolvedValue(BIEN)
   guardarDatos.mockReset()
 })
@@ -171,4 +181,45 @@ it('RF-085 · si el proveedor no escribió los datos, se capturan ahí mismo', a
     titular: 'Negocio Uno',
     vence: null,
   })
+})
+
+const foto = (id: string, servicio: string, nombre: string, primera: boolean) => ({
+  id,
+  url: `https://fotos.test/${id}.webp`,
+  seccion: null,
+  principal: false,
+  subida: '2026-12-13T18:00:00Z',
+  negocio: 'a',
+  nombre_negocio: 'Negocio a',
+  servicio,
+  nombre_servicio: nombre,
+  primera,
+})
+
+it('RF-094 · las fotos de un servicio nuevo se aprueban junto con sus permisos', async () => {
+  leerFotos.mockResolvedValue([
+    foto('f1', 's1', 'Jardín', true),
+    foto('f2', 's1', 'Jardín', true),
+    // Ya publicado: va en la cola de Fotos.
+    foto('f3', 's9', 'Terraza', false),
+    // Sin permisos pendientes, pero todavía sin publicar.
+    foto('f4', 's2', 'Alberca', true),
+  ])
+  render(
+    <MemoryRouter>
+      <PermisosPage />
+    </MemoryRouter>,
+  )
+  await screen.findByRole('heading', { name: 'Permisos · 5' })
+  await userEvent.click(screen.getByRole('button', { name: /^Negocio a.*2 permisos y 3 fotos/ }))
+  expect(screen.queryByText('Terraza')).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /^Fotos\s*1 foto/ })).toBeInTheDocument()
+
+  // Al aprobar el permiso sigue con las fotos del mismo servicio.
+  await userEvent.click(screen.getByRole('button', { name: 'Permiso 1' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Aprobar permiso' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Aprobar 2 fotos' }))
+  expect(decidirFotos).toHaveBeenCalledWith(CLIENTE, ['f1', 'f2'], 'aprobado', '')
+  expect(await viendo('Permiso 2')).toBeInTheDocument()
+  expect(screen.getByRole('status')).toHaveTextContent('Aprobaste 2 fotos de Jardín.')
 })

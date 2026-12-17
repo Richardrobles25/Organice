@@ -8,7 +8,7 @@ import { DosPasos } from '../team/DosPasos'
 import { useCierrePorInactividad } from '../team/inactividad'
 import { MODULOS, menuDe } from '../team/modulos'
 import { PermisosEquipo, usePanel } from '../team/usePanel'
-import { leerFotosPorRevisar } from '../fotos/api'
+import { leerFotosPorRevisar, repartirFotos } from '../fotos/api'
 import { leerPermisosPorRevisar, leerSolicitudes } from './api'
 import m from '../team/Marco.module.css'
 import s from './Admin.module.css'
@@ -54,8 +54,8 @@ export function MarcoAdmin({
       ([sol, per, fotos]) => {
         conteosRecordados = {
           solicitudes: sol.filter((x) => x.status === 'pendiente').length,
-          permisos: per.length,
-          fotos: fotos.length,
+          permisos: per.length + repartirFotos(fotos).serviciosNuevos,
+          fotos: repartirFotos(fotos).sueltas,
         }
         setConteos(conteosRecordados)
       },

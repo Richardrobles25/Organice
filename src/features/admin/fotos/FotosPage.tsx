@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { useSearchParams } from 'react-router'
 import { useAuth } from '@/features/auth'
-import { VisorFotos } from '@/features/media'
 import { Button } from '@/shared/components'
-import { fotoChica } from '@/shared/lib/archivos'
 import { formatDate } from '@/shared/lib/formato'
 import { POR_PAGINA } from '../business/agrupar'
 import { NegocioEnCola, PaginasDeCola } from '../business/Cola'
@@ -14,22 +12,20 @@ import a from '../business/Admin.module.css'
 import p from '../business/Permisos.module.css'
 import {
   agruparFotos,
+  contarFotos as contar,
   leerFotosPorRevisar,
   revisarFotos,
+  type AvisoFotos as Aviso,
+  type DecisionFotos as Decision,
   type FotoPorRevisar,
-  type GrupoFotos,
+  type LugarFotos as Lugar,
 } from './api'
-import s from './Fotos.module.css'
+import { RevisarFotos } from './RevisarFotos'
 
 // RF-094 · Fotos que suben los proveedores, por negocio y servicio (mismas tres columnas que
 // Permisos). Todas empiezan marcadas: se aprueban juntas, o se dejan marcadas solo las que no
-// pasan y se rechazan con un motivo. El cliente ve una foto hasta que se aprueba.
-
-type Lugar = GrupoFotos['lugares'][number]
-type Decision = 'aprobado' | 'rechazado'
-type Aviso = { tipo: 'bien' | 'error'; texto: string }
-
-const contar = (n: number) => `${n} ${n === 1 ? 'foto' : 'fotos'}`
+// pasan y se rechazan con un motivo. El cliente ve una foto hasta que se aprueba. Aquí van las de
+// servicios ya publicados y las del negocio; las de un servicio nuevo salen en Permisos.
 
 export function FotosPage() {
   const [version, setVersion] = useState(0)
@@ -57,7 +53,8 @@ function Fotos({ alCambiar }: { alCambiar: () => void }) {
     () =>
       leerFotosPorRevisar(client).then(
         (l) => {
-          setLista(l)
+          // Las de un servicio nuevo se revisan junto con sus permisos (PermisosPage).
+          setLista(l.filter((f) => !f.primera))
           setFalla(false)
         },
         () => setFalla(true),
@@ -124,6 +121,7 @@ function Fotos({ alCambiar }: { alCambiar: () => void }) {
       <div className={p.mensaje}>
         {aviso && <p role="status">{aviso.texto}</p>}
         <p>No hay fotos por revisar.</p>
+        <p>Las de un servicio nuevo se revisan en Permisos, junto con sus documentos.</p>
       </div>
     )
 
@@ -184,7 +182,7 @@ function Fotos({ alCambiar }: { alCambiar: () => void }) {
         </div>
       </div>
       {actual ? (
-        <Revisar
+        <RevisarFotos
           key={actual.lugar.clave}
           negocio={actual.negocio}
           lugar={actual.lugar}
@@ -198,162 +196,6 @@ function Fotos({ alCambiar }: { alCambiar: () => void }) {
           <p>Elige un servicio de la lista para ver sus fotos.</p>
         </div>
       )}
-    </div>
-  )
-}
-
-function Revisar({
-  negocio,
-  lugar,
-  aviso,
-  alDecidir,
-  alVolver,
-}: {
-  negocio: GrupoFotos
-  lugar: Lugar
-  aviso?: Aviso
-  alDecidir: (ids: string[], decision: Decision, nota: string) => Promise<boolean>
-  alVolver: () => void
-}) {
-  // Se guardan las que se desmarcan: todas empiezan marcadas.
-  const [fuera, setFuera] = useState<string[]>([])
-  const [viendo, setViendo] = useState<number>()
-  const [decision, setDecision] = useState<Decision>('aprobado')
-  const [nota, setNota] = useState('')
-  const [enviando, setEnviando] = useState(false)
-  const ids = lugar.fotos.map((f) => f.id).filter((id) => !fuera.includes(id))
-  const rechaza = decision === 'rechazado'
-
-  return (
-    <div className={p.permiso}>
-      <div className={p.detalle}>
-        <button type="button" className={p.volver} onClick={alVolver}>
-          Volver a la lista
-        </button>
-        <div className={p.titulo}>
-          <h2>{lugar.nombre}</h2>
-          <span>
-            {ids.length} de {lugar.fotos.length} marcadas
-          </span>
-        </div>
-        <p className={p.nota}>
-          De <Link to={`/admin/negocios/${negocio.negocio}`}>{negocio.nombre}</Link>
-        </p>
-        <ul className={s.fotos}>
-          {lugar.fotos.map((f, i) => (
-            <li key={f.id}>
-              <button
-                type="button"
-                className={s.ver}
-                aria-label={`Ver foto ${i + 1} en grande`}
-                onClick={() => setViendo(i)}
-              >
-                <img src={fotoChica(f.url)} alt="" loading="lazy" />
-              </button>
-              <label>
-                <input
-                  type="checkbox"
-                  aria-label={`Foto ${i + 1}`}
-                  checked={!fuera.includes(f.id)}
-                  onChange={() =>
-                    setFuera((x) =>
-                      x.includes(f.id) ? x.filter((id) => id !== f.id) : [...x, f.id],
-                    )
-                  }
-                />
-                <span>
-                  {f.seccion ?? 'Sin sección'}
-                  {f.principal && <small> · Portada</small>}
-                </span>
-              </label>
-            </li>
-          ))}
-        </ul>
-        {viendo !== undefined && lugar.fotos[viendo] && (
-          <VisorFotos fotos={lugar.fotos} inicio={viendo} alCerrar={() => setViendo(undefined)} />
-        )}
-      </div>
-
-      <div className={p.decision}>
-        <h3>Qué revisar</h3>
-        <ul>
-          <li>Son del servicio y se ven bien</li>
-          <li>No traen teléfono, correo, redes ni enlaces</li>
-          <li>No tienen nada ofensivo ni marcas de otra persona</li>
-        </ul>
-        <form
-          onSubmit={(ev) => {
-            ev.preventDefault()
-            setEnviando(true)
-            void alDecidir(ids, decision, nota).then((bien) => {
-              setEnviando(false)
-              if (!bien) return
-              setFuera([])
-              setNota('')
-              setDecision('aprobado')
-            })
-          }}
-        >
-          <fieldset>
-            <legend>Con las fotos marcadas</legend>
-            <label>
-              <input
-                type="radio"
-                name="decision"
-                checked={!rechaza}
-                onChange={() => setDecision('aprobado')}
-              />
-              <span>
-                Aprobar
-                <small>Los clientes las ven al momento.</small>
-              </span>
-            </label>
-            <label>
-              <input
-                type="radio"
-                name="decision"
-                checked={rechaza}
-                onChange={() => setDecision('rechazado')}
-              />
-              <span>
-                No aprobar
-                <small>El proveedor recibe el motivo y puede subir otras.</small>
-              </span>
-            </label>
-          </fieldset>
-          {rechaza && (
-            <label className={a.campoNota}>
-              <span>¿Por qué no se aprueban?</span>
-              <textarea
-                rows={3}
-                autoFocus
-                placeholder="Ej. Traen un número de teléfono."
-                maxLength={300}
-                value={nota}
-                onChange={(ev) => setNota(ev.target.value)}
-              />
-            </label>
-          )}
-          <Button
-            type="submit"
-            className={p.enviar}
-            loading={enviando}
-            disabled={ids.length === 0 || (rechaza && nota.trim().length < 5)}
-          >
-            {rechaza ? 'No aprobar' : 'Aprobar'} {contar(ids.length)}
-          </Button>
-          <p>Le avisamos al proveedor y queda en la bitácora.</p>
-        </form>
-        {aviso && (
-          <p
-            className={p.aviso}
-            data-tipo={aviso.tipo}
-            role={aviso.tipo === 'error' ? 'alert' : 'status'}
-          >
-            {aviso.texto}
-          </p>
-        )}
-      </div>
     </div>
   )
 }

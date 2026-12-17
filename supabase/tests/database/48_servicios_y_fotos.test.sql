@@ -1,7 +1,7 @@
 -- RF-013, RF-015 y RF-094 · La búsqueda enseña servicios con su nombre, y el equipo revisa las fotos.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(24);
+select plan(25);
 -- Aquí se usan fechas lejanas: se quita el límite de anticipación (se prueba en 41_anticipacion).
 create or replace function private.fecha_abierta(p_provider uuid, p_day date) returns boolean language sql as 'select true';
 
@@ -93,6 +93,14 @@ select throws_ok($$ select * from public.admin_fotos() $$, '42501', null, 'Finan
 select pg_temp.como('a4000000-0000-4000-8000-000000000002');
 select results_eq($$ select nombre_servicio, count(*)::int from public.admin_fotos() where nombre_negocio = 'Eventos Zyxmarca' group by 1 order by 1 $$,
   $$ values ('Salón Zyxnicolás', 2), ('Terraza Zyxalta', 1) $$, 'Soporte ve las de servicios publicados, no las de borradores');
+reset role;
+update public.services set publish_requested = true where id = 'a2000000-0000-4000-8000-000000000003';
+set local role authenticated;
+select results_eq($$ select distinct nombre_servicio, primera from public.admin_fotos() where nombre_negocio = 'Eventos Zyxmarca' order by 1 $$,
+  $$ values ('Salón Zyxnicolás', false), ('Terraza Zyxalta', false), ('Zyxborrador', true) $$, 'las de un servicio que pide publicarse salen como primera vez');
+reset role;
+update public.services set publish_requested = false where id = 'a2000000-0000-4000-8000-000000000003';
+set local role authenticated;
 select throws_ok($$ select public.admin_revisar_fotos(array['a1000000-0000-4000-8000-000000000002']::uuid[], 'rechazado', '') $$,
   '22023', 'Escribe por qué no se aprueba', 'rechazar pide un motivo');
 select throws_ok($$ select public.admin_revisar_fotos(array['a1000000-0000-4000-8000-000000000002', 'a1000000-0000-4000-8000-000000000003']::uuid[], 'aprobado') $$,

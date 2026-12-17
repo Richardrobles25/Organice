@@ -22,7 +22,7 @@ import { SaludNegocio } from './SaludNegocio'
 import { usePrepararVideo } from './preparar-video'
 import { CompararRostro, VistaVideo } from './VideoRostro'
 import { NotasInternas } from '../notas/NotasInternas'
-import { agruparFotos, leerFotosPorRevisar, type GrupoFotos } from '../fotos/api'
+import { agruparFotos, dondeRevisar, leerFotosPorRevisar, type GrupoFotos } from '../fotos/api'
 import s from './Admin.module.css'
 import c from './Comprobar.module.css'
 
@@ -408,7 +408,7 @@ function Revision({ alCambiar }: { alCambiar: () => void }) {
                         {l.fotos.length} {l.fotos.length === 1 ? 'foto' : 'fotos'}
                       </small>
                     </span>
-                    <Link to={`/admin/fotos?ver=${l.clave}`} className={s.cambiar}>
+                    <Link to={dondeRevisar(l)} className={s.cambiar}>
                       Revisar fotos
                     </Link>
                   </li>
