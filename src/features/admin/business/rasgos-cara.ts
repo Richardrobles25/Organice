@@ -1,6 +1,6 @@
 // Bloque B1 · RF-085 · Los rasgos de una cara en números, con SFace (OpenCV). Dos fotos de la misma
 // persona dan números parecidos. Cómo se eligió y se midió: `lectura/modelos/LEEME.md`.
-import { abrirModelo, type Modelo } from './lectura/motor'
+import type { Modelo } from './lectura/motor'
 import rostroUrl from './lectura/modelos/rostro.onnx?url'
 import { lienzo } from './hojas'
 
@@ -18,10 +18,13 @@ const LUGAR = [
 
 let modelo: Promise<Modelo> | undefined
 export function cargarRasgos(): Promise<Modelo> {
-  modelo ??= abrirModelo(rostroUrl).catch((e) => {
-    modelo = undefined
-    throw e
-  })
+  // Aparte: el motor pesa y solo hace falta al comparar, no al abrir el panel.
+  modelo ??= import('./lectura/motor')
+    .then((m) => m.abrirModelo(rostroUrl))
+    .catch((e) => {
+      modelo = undefined
+      throw e
+    })
   return modelo
 }
 
