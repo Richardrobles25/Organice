@@ -257,7 +257,7 @@
 /* ============================================================ Inicio de cada rol */
 .kpis {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   gap: 16px;
 }
 
@@ -269,6 +269,15 @@
   background: var(--color-blanco);
   border: 1px solid var(--color-borde);
   border-radius: 16px;
+}
+
+a.kpi {
+  color: inherit;
+  text-decoration: none;
+}
+
+a.kpi:hover {
+  border-color: var(--color-tinta);
 }
 
 .kpi span {

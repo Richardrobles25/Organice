@@ -176,16 +176,6 @@ export function Organizador({ nombre }: { nombre: string }) {
   )
 }
 
-export function DondeQueda({ colonia }: { colonia: string | null }) {
-  return (
-    <section className={s.caja}>
-      <h2>Dónde queda</h2>
-      <p>{colonia ? `Zona ${colonia}. ` : ''}La dirección exacta se muestra al apartar.</p>
-      <div className={s.mapa}>Aquí irá el mapa</div>
-    </section>
-  )
-}
-
 const PREGUNTAS = [
   '¿Qué incluye el precio del turno?',
   '¿Hasta qué hora puede durar el evento?',

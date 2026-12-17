@@ -63,6 +63,14 @@ export const MODULOS: Modulo[] = [
     cuenta: 'permisos',
   },
   {
+    id: 'fotos',
+    label: 'Fotos',
+    href: '/admin/fotos',
+    grupo: 'Negocios',
+    ver: p('moderar'),
+    cuenta: 'fotos',
+  },
+  {
     id: 'negocios',
     label: 'Negocios',
     href: '/admin/negocios',
@@ -125,14 +133,6 @@ export const MODULOS: Modulo[] = [
     href: '/admin/reportes-usuarios',
     grupo: 'Contenido',
     ver: p('moderar'),
-  },
-  {
-    id: 'fotos',
-    label: 'Fotos',
-    href: '/admin/fotos',
-    grupo: 'Contenido',
-    ver: p('moderar'),
-    cuenta: 'fotos',
   },
   {
     id: 'categorias',
@@ -302,13 +302,6 @@ export const PENDIENTES: Record<
     quien: 'Nicolás',
     rf: 'RF-093',
     que: 'Reseñas y calificaciones reportadas con su contexto: mantener, ocultar un dato o quitarla.',
-  },
-  fotos: {
-    titulo: 'Fotos y descripciones',
-    bloque: 'B6 · Admin: operación',
-    quien: 'Nicolás',
-    rf: 'RF-094',
-    que: 'Fotos y textos de proveedores por aprobar o reportados.',
   },
   categorias: {
     titulo: 'Categorías y banners',

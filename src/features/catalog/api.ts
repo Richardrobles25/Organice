@@ -20,6 +20,8 @@ export type Servicio = {
   variasTarifas: boolean
   anticipoPct: number
   pideAnticipo: boolean
+  /** La del lugar, si el servicio tiene dirección propia. */
+  colonia: string | null
 }
 
 export type Foto = {
@@ -57,6 +59,7 @@ type FilaServicio = {
   included_items: string[] | null
   deposit_pct: number | null
   requires_deposit: boolean | null
+  address_colonia: string | null
   categories: { slug: string } | null
   prices: { amount: number | string; unit: Unidad }[]
   service_addons: { name: string; price: number | string }[]
@@ -84,7 +87,7 @@ export async function cargarFicha(
     client
       .from('services')
       .select(
-        'id, name, description, kind, capacity_max, duration_min, included_items, deposit_pct, requires_deposit, categories(slug), prices(amount, unit), service_addons(name, price)',
+        'id, name, description, kind, capacity_max, duration_min, included_items, deposit_pct, requires_deposit, address_colonia, categories(slug), prices(amount, unit), service_addons(name, price)',
       )
       .eq('provider_id', p.id)
       .eq('active', true)
@@ -132,6 +135,7 @@ export async function cargarFicha(
           variasTarifas: precios.length > 1,
           anticipoPct: s.deposit_pct ?? p.deposit_pct,
           pideAnticipo: s.requires_deposit ?? p.requires_deposit_to_book,
+          colonia: s.address_colonia ?? null,
         }
       })
       .sort((a, b) => Number(a.kind === 'extra') - Number(b.kind === 'extra')),
@@ -146,6 +150,13 @@ export async function cargarFicha(
       pendiente: f.moderation_status === 'pendiente',
     })),
   }
+}
+
+/** Calle, número, colonia… de un salón publicado; `null` en las demás categorías. */
+export async function direccionSalon(client: SupabaseClient, servicio: string) {
+  const { data, error } = await client.rpc('direccion_salon', { p_service: servicio })
+  if (error) throw error
+  return typeof data === 'string' ? data : null
 }
 
 export type TurnoDia = {

@@ -332,6 +332,16 @@
   padding: 0;
   list-style: none;
 }
+/* Con 4 o más se reparten en dos columnas (3 y 3, 4 y 3…) para no alargar la ficha. */
+.incluye:has(> li:nth-child(4)) {
+  display: block;
+  columns: 2;
+  column-gap: var(--espacio-4);
+}
+.incluye:has(> li:nth-child(4)) li {
+  break-inside: avoid;
+  padding-block: 6px;
+}
 .incluye li {
   display: flex;
   align-items: center;
@@ -339,6 +349,7 @@
 }
 .incluye span {
   display: grid;
+  flex: none;
   place-items: center;
   width: 20px;
   height: 20px;

@@ -57,6 +57,7 @@ function abrir(
     esperas?: string[]
     sesion?: boolean
     fotos?: string
+    direccion?: string
   },
 ) {
   const filas: Record<string, unknown> = {
@@ -79,7 +80,9 @@ function abrir(
           ? (datos.turnos ?? [turno(DIA, 'm', 'ocupado'), turno(DIA, 'v', 'libre')])
           : nombre === 'wait_date'
             ? args?.p_wait
-            : [],
+            : nombre === 'direccion_salon'
+              ? (datos.direccion ?? null)
+              : [],
       error: null,
     }),
   )
@@ -217,7 +220,17 @@ describe('RF-020 · ficha', () => {
     expect(screen.queryByRole('button', { name: 'Agendar una visita' })).toBeNull()
     for (const enlace of screen.getAllByRole('link', { name: 'Editar servicio' }))
       expect(enlace).toHaveAttribute('href', '/proveedor/servicios/s1')
-    expect(screen.getByText(/Por ahora solo las ves tú/)).toBeInTheDocument()
+    expect(screen.getByText(/Tienes 1 foto en revisión/)).toBeInTheDocument()
+  })
+
+  it('un salón enseña su dirección completa y cómo llegar', async () => {
+    const direccion = 'Insurgentes 120, Col. Bellavista, C.P. 63000, Tepic, Nayarit'
+    abrir('/negocio/salon-uno', { providers: negocio, direccion })
+    expect(await screen.findByText(direccion)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Cómo llegar' })).toHaveAttribute(
+      'href',
+      expect.stringContaining(encodeURIComponent(direccion)),
+    )
   })
 
   it('avisa si el negocio no está publicado', async () => {

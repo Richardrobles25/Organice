@@ -53,6 +53,18 @@ const PERMISO = {
   servicios: 'Renta',
 }
 
+const FOTO = {
+  id: 'f1',
+  url: 'https://fotos.test/1.webp',
+  seccion: null,
+  principal: true,
+  subida: '2026-12-16T10:00:00Z',
+  negocio: 'n1',
+  nombre_negocio: 'Eventos Uno',
+  servicio: 's1',
+  nombre_servicio: 'Salón Uno',
+}
+
 function abrir(ruta: string, permisos: unknown, negocios: unknown[] = []) {
   const rpc = vi.fn((nombre: string) =>
     Promise.resolve(
@@ -64,21 +76,23 @@ function abrir(ruta: string, permisos: unknown, negocios: unknown[] = []) {
             ? { data: negocios, error: null }
             : nombre === 'admin_permisos'
               ? { data: [PERMISO], error: null }
-              : nombre === 'configuracion_general'
-                ? {
-                    data: {
-                      comision_general: 0.07,
-                      tarifa_servicio: { activa: false, porcentaje: 0.03 },
-                      limites: {
-                        reembolso_dueno: 5000,
-                        multa_dueno: 3000,
-                        cancelacion_proveedor: 0.1,
-                        respuesta_horas: 24,
+              : nombre === 'admin_fotos'
+                ? { data: [FOTO, { ...FOTO, id: 'f2' }], error: null }
+                : nombre === 'configuracion_general'
+                  ? {
+                      data: {
+                        comision_general: 0.07,
+                        tarifa_servicio: { activa: false, porcentaje: 0.03 },
+                        limites: {
+                          reembolso_dueno: 5000,
+                          multa_dueno: 3000,
+                          cancelacion_proveedor: 0.1,
+                          respuesta_horas: 24,
+                        },
                       },
-                    },
-                    error: null,
-                  }
-                : { data: [], error: null },
+                      error: null,
+                    }
+                  : { data: [], error: null },
     ),
   )
   const client = {
@@ -110,12 +124,23 @@ describe('Panel del equipo', () => {
     const filas = within(tabla).getAllByRole('row').slice(1)
     expect(filas[0]).toHaveTextContent('Licencia de funcionamiento')
     expect(filas[1]).toHaveTextContent('Banquetes Nayar')
+    expect(filas[2]).toHaveTextContent('2 fotos · Salón Uno')
+    expect(within(filas[2]).getByRole('cell', { name: 'Abrir' })).toHaveAttribute(
+      'href',
+      '/admin/fotos?ver=s1',
+    )
     const menu = screen.getByRole('navigation', { name: 'Módulos' })
     expect(within(menu).getByRole('link', { name: /Bandeja/ })).toHaveAttribute(
       'aria-current',
       'page',
     )
     expect(within(menu).queryByRole('link', { name: /Movimientos/ })).toBeNull()
+  })
+
+  it('RF-094 · el Inicio del dueño lleva a las fotos por revisar', async () => {
+    const { router } = abrir('/admin', PERMISOS_DUENO)
+    await userEvent.click(await screen.findByRole('link', { name: /Fotos por revisar\s*2/ }))
+    expect(router.state.location.pathname).toBe('/admin/fotos')
   })
 
   it('las listas largas se pasan por páginas con flechas', async () => {

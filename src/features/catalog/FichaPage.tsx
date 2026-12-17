@@ -14,11 +14,11 @@ import { Alert, Button, Icon } from '@/shared/components'
 import { formatDate, formatMoney, todayIn } from '@/shared/lib/formato'
 import { cargarFicha, type Ficha, type Servicio, type TurnoDia, type Unidad } from './api'
 import { Disponibilidad } from './Disponibilidad'
+import { DondeQueda } from './DondeQueda'
 import { verEjemplos } from './ejemplos'
 import {
   AccionesTitulo,
   ConoceElLugar,
-  DondeQueda,
   Frecuentes,
   Organizador,
   QuePreguntar,
@@ -134,12 +134,14 @@ function Contenido({ ficha, slug, esMio }: { ficha: Ficha; slug: string; esMio: 
   }
   // Se entra a un servicio: su nombre es el título; el del negocio va debajo.
   const nombre = servicio?.name ?? ficha.name
+  const colonia = servicio?.colonia ?? ficha.colonia
   // Primero las fotos del servicio elegido.
   const { mosaico, todas, secciones } = acomodarFotos(
     ficha.fotos,
     elegido,
     servicio?.categoria ?? '',
   )
+  const enRevision = todas.filter((f) => f.pendiente).length
   const verFoto = (id: string) => setVisor(todas.findIndex((f) => f.id === id))
 
   return (
@@ -181,7 +183,7 @@ function Contenido({ ficha, slug, esMio }: { ficha: Ficha; slug: string; esMio: 
               {ficha.rating.toFixed(1)}
             </span>
           )}
-          {ficha.colonia && <span>{ficha.colonia}</span>}
+          {colonia && <span>{colonia}</span>}
           {ficha.premium && (
             <span className={s.dato}>
               <Icon name="shield" size={14} />
@@ -228,10 +230,11 @@ function Contenido({ ficha, slug, esMio }: { ficha: Ficha; slug: string; esMio: 
           ))}
         </div>
       )}
-      {esMio && todas.some((f) => f.pendiente) && (
+      {esMio && enRevision > 0 && (
         <p className={s.nota}>
-          Tienes fotos en revisión. Por ahora solo las ves tú; el cliente las verá cuando nuestro
-          equipo las apruebe.
+          {enRevision === 1
+            ? 'Tienes 1 foto en revisión. Por ahora solo la ves tú; saldrá en la búsqueda y la verá el cliente cuando el equipo de ORGANICE la apruebe.'
+            : `Tienes ${enRevision} fotos en revisión. Por ahora solo las ves tú; saldrán en la búsqueda y las verá el cliente cuando el equipo de ORGANICE las apruebe.`}
         </p>
       )}
       {visor !== undefined && (
@@ -369,7 +372,14 @@ function Contenido({ ficha, slug, esMio }: { ficha: Ficha; slug: string; esMio: 
               <p>Puedes pedir otra fecha. Depende de que esté libre y de que la acepten.</p>
             </div>
           </section>
-          <DondeQueda colonia={ficha.colonia} />
+          {servicio && (
+            <DondeQueda
+              key={`lugar-${servicio.id}`}
+              servicio={servicio.id}
+              categoria={servicio.categoria}
+              colonia={colonia}
+            />
+          )}
           {!esMio && <QuePreguntar />}
           {verEjemplos() && <Frecuentes />}
         </aside>

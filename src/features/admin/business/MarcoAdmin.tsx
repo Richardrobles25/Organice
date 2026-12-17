@@ -77,7 +77,9 @@ export function MarcoAdmin({
     permisos: conteos.permisos,
     fotos: conteos.fotos,
     bandeja:
-      permisos && !permisos.roles.includes('dueno') ? conteos.solicitudes + conteos.permisos : 0,
+      permisos && !permisos.roles.includes('dueno')
+        ? conteos.solicitudes + conteos.permisos + conteos.fotos
+        : 0,
   }
 
   let contenido: ReactNode
