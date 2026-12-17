@@ -3,10 +3,10 @@ import { Button } from '@/shared/components'
 import { Cabeza } from './Cabeza'
 import { porQueNo } from './camara'
 import { cargarCaras, leerCaras } from './caras'
-import { avanzar, GUIA_INICIAL, OVALO, type Guia, type Movimiento } from './guia'
+import { avanzar, CIRCULO, GUIA_INICIAL, type Guia, type Movimiento } from './guia'
 import s from './Rostro.module.css'
 
-// Bloque B1 · RF-057 · La cámara con el óvalo: se pone verde cuando la cara queda en su lugar, graba
+// Bloque B1 · RF-057 · La cámara con el círculo: la cabeza de líneas se pone verde cuando la cara queda en su lugar, graba
 // sola mientras se hacen los movimientos y al final enseña el video antes de mandarlo. Si la cara
 // sale del cuadro o aparece otra persona, vuelve a empezar.
 
@@ -30,6 +30,8 @@ export function Grabadora({
   alUsar: (video: Blob) => Promise<void>
 }) {
   const video = useRef<HTMLVideoElement>(null)
+  // Cambia muchas veces por segundo: se lee directo al dibujar, sin volver a pintar la página.
+  const giro = useRef(0)
   const [intento, setIntento] = useState(0)
   const [guia, setGuia] = useState<Guia>(GUIA_INICIAL)
   const [lista, setLista] = useState(false)
@@ -85,6 +87,7 @@ export function Grabadora({
         const empieza = performance.now()
         const caras = await leerCaras(api, v)
         if (!vigente) return
+        giro.current = caras.length === 1 ? caras[0].giro : giro.current
         const antes = g
         g = avanzar(g, caras, movimientos, performance.now())
         if (antes.fase === 'acomodar' && g.fase === 'mover') grabador = grabar()
@@ -174,18 +177,23 @@ export function Grabadora({
       <p role="status" className={s.indicacion}>
         {lista ? guia.texto : 'Preparando tu cámara…'}
       </p>
-      <div className={s.camara} data-bien={guia.bien || undefined}>
+      <div className={s.camara}>
         <video ref={video} className={s.imagen} data-espejo muted playsInline />
         <svg viewBox="0 0 300 400" aria-hidden="true">
           <path
             className={s.velo}
             fillRule="evenodd"
-            d={`M0 0h300v400H0zM${300 * OVALO.x - 92} ${400 * OVALO.y}a92 126 0 1 0 184 0a92 126 0 1 0-184 0z`}
+            d={`M0 0h300v400H0zM${CIRCULO.x - CIRCULO.r} ${CIRCULO.y}a${CIRCULO.r} ${CIRCULO.r} 0 1 0 ${2 * CIRCULO.r} 0a${CIRCULO.r} ${CIRCULO.r} 0 1 0-${2 * CIRCULO.r} 0z`}
           />
-          <ellipse className={s.ovalo} cx={300 * OVALO.x} cy={400 * OVALO.y} rx="92" ry="126" />
         </svg>
-        {lista && (guia.fase === 'mover' || guia.fase === 'centro') && (
-          <Cabeza gesto={guia.fase === 'mover' ? movimientos[guia.hechos] : 'frente'} />
+        {lista && (
+          <Cabeza
+            className={s.guia}
+            gesto={guia.fase === 'mover' ? movimientos[guia.hechos] : 'frente'}
+            hechos={movimientos.slice(0, guia.hechos)}
+            bien={guia.bien}
+            giro={giro}
+          />
         )}
       </div>
       <p className={s.avance}>

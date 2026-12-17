@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useAuth } from '@/features/auth'
 import { Button } from '@/shared/components'
 import { abrirRostro, subirRostro } from './api'
+import { Cabeza } from './Cabeza'
 import { Grabadora } from './Grabadora'
 import type { Movimiento } from './guia'
 import s from './Rostro.module.css'
@@ -57,13 +58,19 @@ export function RostroTelefonoPage() {
         {estado.paso === 'inicio' && (
           <>
             <h1>Graba un video corto de tu cara</h1>
+            <div className={s.muestra}>
+              <Cabeza gesto="muestra" />
+            </div>
             <p>
               Es para el registro de <strong>{estado.negocio}</strong> en ORGANICE. Debe grabarlo la
               persona que sale en la identificación y que dio su permiso.
             </p>
             <ul className={s.puntos}>
               <li>Busca un lugar con luz, sin lentes oscuros ni gorra.</li>
-              <li>Pon tu cara en el óvalo y haz los 3 movimientos que te pida.</li>
+              <li>
+                Pon tu cara en el círculo y voltea a donde voltee la cabeza, hasta que se pinte de
+                verde.
+              </li>
               <li>Si tu teléfono pregunta, deja que use la cámara. No graba sonido.</li>
             </ul>
             <Button fullWidth onClick={() => setEstado({ ...estado, paso: 'grabar' })}>
