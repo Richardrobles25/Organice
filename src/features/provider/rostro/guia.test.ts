@@ -4,6 +4,7 @@ import {
   GUIA_INICIAL,
   LIMITE,
   movimientosVistos,
+  soloVoltear,
   type Cara,
   type Guia,
   type Movimiento,
@@ -12,12 +13,10 @@ import {
 // Bloque B1 · RF-057 · La guía del video: qué pide, cuándo avanza y cuándo vuelve a empezar.
 
 const FRENTE: Cara = { x: 0.5, y: 0.56, alto: 0.34, giro: 0, boca: 0.05 }
-const PASOS: Movimiento[] = ['izquierda', 'boca', 'acercate']
+const PASOS: Movimiento[] = ['izquierda', 'derecha']
 const HACE: Record<Movimiento, Cara> = {
   izquierda: { ...FRENTE, giro: 0.45 },
   derecha: { ...FRENTE, giro: -0.45 },
-  boca: { ...FRENTE, boca: 0.5 },
-  acercate: { ...FRENTE, alto: 0.46 },
 }
 
 /** Repite lo que se ve durante `ms` y devuelve cómo queda la guía. */
@@ -52,7 +51,7 @@ describe('guía del video del rostro', () => {
     const di = (c: Cara) => avanzar(GUIA_INICIAL, [c], PASOS, 0)
     expect(di({ ...FRENTE, alto: 0.15 })).toMatchObject({ texto: 'Acércate un poco', bien: false })
     expect(di({ ...FRENTE, alto: 0.6 })).toMatchObject({ texto: 'Aléjate un poco', bien: false })
-    expect(di({ ...FRENTE, x: 0.8 })).toMatchObject({ texto: 'Pon tu cara dentro del óvalo' })
+    expect(di({ ...FRENTE, x: 0.8 })).toMatchObject({ texto: 'Pon tu cara dentro del círculo' })
     expect(di({ ...FRENTE, giro: 0.4 })).toMatchObject({ texto: 'Mira de frente' })
     expect(di(FRENTE).bien).toBe(true)
   })
@@ -83,12 +82,18 @@ describe('guía del video del rostro', () => {
   })
 })
 
+it('del sorteo de la base solo se pide voltear a los dos lados, en ese orden', () => {
+  expect(soloVoltear(['boca', 'derecha', 'acercate'])).toEqual(['derecha', 'izquierda'])
+  expect(soloVoltear(['derecha', 'boca', 'izquierda'])).toEqual(['derecha', 'izquierda'])
+  expect(soloVoltear(['acercate', 'izquierda', 'boca'])).toEqual(['izquierda', 'derecha'])
+})
+
 describe('revisar un video ya grabado', () => {
   it('reconoce los movimientos solo en el orden que se pidieron', () => {
-    const video = [FRENTE, HACE.izquierda, FRENTE, HACE.boca, FRENTE, HACE.acercate, FRENTE]
-    expect(movimientosVistos(video, PASOS)).toEqual([true, true, true])
-    expect(movimientosVistos(video, ['boca', 'izquierda', 'acercate'])).toEqual([true, false, true])
-    expect(movimientosVistos([FRENTE, FRENTE], PASOS)).toEqual([false, false, false])
-    expect(movimientosVistos([], PASOS)).toEqual([false, false, false])
+    const video = [FRENTE, HACE.izquierda, FRENTE, HACE.derecha, FRENTE]
+    expect(movimientosVistos(video, PASOS)).toEqual([true, true])
+    expect(movimientosVistos(video, ['derecha', 'izquierda'])).toEqual([true, false])
+    expect(movimientosVistos([FRENTE, FRENTE], PASOS)).toEqual([false, false])
+    expect(movimientosVistos([], PASOS)).toEqual([false, false])
   })
 })

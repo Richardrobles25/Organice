@@ -7,6 +7,7 @@ import { MarcoRegistro } from '../registro/MarcoRegistro'
 import registro from '../registro/RegistroNegocio.module.css'
 import { estadoRostro, iniciarRostro, subirRostro, type CodigoRostro } from './api'
 import { EnTelefono } from './EnTelefono'
+import { Cabeza } from './Cabeza'
 import { Grabadora } from './Grabadora'
 import s from './Rostro.module.css'
 
@@ -47,13 +48,19 @@ export function RostroPage() {
         {!codigo ? (
           <>
             <h1>Graba un video corto de tu cara</h1>
+            <div className={s.muestra}>
+              <Cabeza gesto="muestra" />
+            </div>
             <p>
               Debe grabarlo la persona que sale en la identificación. Lo comparamos con su foto para
               que nadie registre un negocio a nombre de otra persona.
             </p>
             <ul className={s.puntos}>
               <li>Busca un lugar con luz, sin lentes oscuros ni gorra.</li>
-              <li>Pon tu cara en el óvalo y haz los 3 movimientos que te pida.</li>
+              <li>
+                Pon tu cara en el círculo y voltea a donde voltee la cabeza, hasta que se pinte de
+                verde.
+              </li>
               <li>Toma menos de un minuto y no graba sonido.</li>
             </ul>
             <div className={s.permiso}>

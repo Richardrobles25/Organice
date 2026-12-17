@@ -1,7 +1,7 @@
 // Bloque B1 · RF-057 · Qué se le pide a la persona en cada momento del video. Sin cámara ni pantalla,
 // para poder probarlo: recibe lo que se ve en cada cuadro y dice qué sigue.
 
-export type Movimiento = 'izquierda' | 'derecha' | 'boca' | 'acercate'
+export type Movimiento = 'izquierda' | 'derecha'
 
 export type Cara = {
   x: number
@@ -17,28 +17,39 @@ export type Cara = {
 export const MOVIMIENTOS: Record<Movimiento, { pide: string; nombre: string }> = {
   izquierda: { pide: 'Voltea a tu izquierda', nombre: 'Voltear a la izquierda' },
   derecha: { pide: 'Voltea a tu derecha', nombre: 'Voltear a la derecha' },
-  boca: { pide: 'Abre la boca', nombre: 'Abrir la boca' },
-  acercate: { pide: 'Acerca tu cara a la cámara', nombre: 'Acercarse' },
 }
 
-/** Centro del óvalo en pantalla. */
-export const OVALO = { x: 0.5, y: 0.52 }
-
-/** ¿Hace el movimiento? `base` es la cara de frente con la que empezó. */
-export function cumple(m: Movimiento, c: Cara, base: Cara): boolean {
-  if (m === 'izquierda') return c.giro > 0.3
-  if (m === 'derecha') return c.giro < -0.3
-  if (m === 'boca') return c.boca > Math.max(0.3, base.boca + 0.2)
-  return c.alto > base.alto * 1.22
+/**
+ * Solo se pide voltear a los dos lados (decisión de Ricardo, 16/12/2026). La base todavía sortea
+ * también "boca" y "acercate": de ahí solo se toma el orden, y el lado que falte va al final. El
+ * teléfono y la revisión del equipo hacen la misma cuenta.
+ */
+export function soloVoltear(sorteo: string[]): Movimiento[] {
+  const lados = sorteo.filter((m): m is Movimiento => m === 'izquierda' || m === 'derecha')
+  return [...new Set<Movimiento>([...lados, 'izquierda', 'derecha'])]
 }
 
-/** Qué corregir para quedar de frente dentro del óvalo, o `null` si ya está. */
+/** Centro del círculo en pantalla. */
+export const CENTRO = { x: 0.5, y: 0.52 }
+
+/** Qué tanto hay que voltear. */
+export const GIRO = 0.3
+
+/** ¿Hace el movimiento? */
+export function cumple(m: Movimiento, c: Cara): boolean {
+  return m === 'izquierda' ? c.giro > GIRO : c.giro < -GIRO
+}
+
+/** Círculo donde va la cara, sobre una vista de 300 por 400. */
+export const CIRCULO = { x: 300 * CENTRO.x, y: 400 * CENTRO.y, r: 126 }
+
+/** Qué corregir para quedar de frente dentro del círculo, o `null` si ya está. */
 export function acomodo(c: Cara): string | null {
   if (c.alto < 0.26) return 'Acércate un poco'
   // Más cerca, el detector deja de ver la cara completa cuando se le pide acercarse.
   if (c.alto > 0.42) return 'Aléjate un poco'
-  if (Math.abs(c.x - OVALO.x) > 0.13 || Math.abs(c.y - OVALO.y - 0.04) > 0.14)
-    return 'Pon tu cara dentro del óvalo'
+  if (Math.abs(c.x - CENTRO.x) > 0.13 || Math.abs(c.y - CENTRO.y - 0.04) > 0.14)
+    return 'Pon tu cara dentro del círculo'
   if (Math.abs(c.giro) > 0.18) return 'Mira de frente'
   return null
 }
@@ -47,9 +58,8 @@ export type Guia = {
   fase: 'acomodar' | 'mover' | 'centro' | 'fin'
   /** Movimientos hechos. */
   hechos: number
-  base?: Cara
   texto: string
-  /** El óvalo se pinta de verde. */
+  /** La cabeza se pinta de verde. */
   bien: boolean
   /** Desde cuándo cumple lo que se le pide, y desde cuándo algo anda mal. */
   desde?: number
@@ -62,7 +72,7 @@ export type Guia = {
 export const GUIA_INICIAL: Guia = {
   fase: 'acomodar',
   hechos: 0,
-  texto: 'Pon tu cara dentro del óvalo',
+  texto: 'Pon tu cara dentro del círculo',
   bien: false,
 }
 
@@ -109,7 +119,7 @@ export function avanzar(g: Guia, caras: Cara[], movimientos: Movimiento[], ahora
   if (g.fase === 'mover') {
     const m = movimientos[g.hechos]
     const { pide } = MOVIMIENTOS[m]
-    const bien = cumple(m, cara, g.base!)
+    const bien = cumple(m, cara)
     const desde = bien ? (g.desde ?? ahora) : undefined
     if (bien && ahora - desde! >= SOSTENER.mover)
       return {
@@ -133,7 +143,6 @@ export function avanzar(g: Guia, caras: Cara[], movimientos: Movimiento[], ahora
       return {
         fase: 'mover',
         hechos: 0,
-        base: cara,
         texto: pide,
         bien: false,
         grabaDesde: ahora,
@@ -167,11 +176,11 @@ export function avanzar(g: Guia, caras: Cara[], movimientos: Movimiento[], ahora
  * teléfono de quien graba no es prueba: el equipo lo vuelve a revisar con esto.
  */
 export function movimientosVistos(cuadros: Cara[], movimientos: Movimiento[]): boolean[] {
-  const base = cuadros.find((c) => Math.abs(c.giro) < 0.18)
+  const deFrente = cuadros.some((c) => Math.abs(c.giro) < 0.18)
   let i = 0
   return movimientos.map((m) => {
-    if (!base) return false
-    const en = cuadros.findIndex((c, n) => n >= i && cumple(m, c, base))
+    if (!deFrente) return false
+    const en = cuadros.findIndex((c, n) => n >= i && cumple(m, c))
     if (en < 0) return false
     i = en + 1
     return true

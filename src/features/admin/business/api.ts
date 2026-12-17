@@ -2,7 +2,7 @@
 // fundadores). Todo pasa por funciones de la base que revisan que la cuenta sea de administración.
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { DatosDePermiso } from '@/features/provider/catalogo/api'
-import type { Movimiento } from '@/features/provider/rostro/guia'
+import { soloVoltear, type Movimiento } from '@/features/provider/rostro/guia'
 import { ErrorEquipo } from '../team/api'
 
 export type NegocioAdmin = {
@@ -300,5 +300,6 @@ export async function leerVideoRostro(
 ): Promise<{ movimientos: Movimiento[]; borrado: boolean }> {
   const { data, error } = await client.rpc('admin_video_rostro', { p_documento: documento })
   if (error) throw new ErrorEquipo(error.message, error.code)
-  return data as { movimientos: Movimiento[]; borrado: boolean }
+  const video = data as { movimientos: string[]; borrado: boolean }
+  return { ...video, movimientos: soloVoltear(video.movimientos) }
 }

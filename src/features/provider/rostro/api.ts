@@ -1,7 +1,7 @@
 // Bloque B1 · RF-057 · Video del rostro del representante (migración 20261216000002 y función de
 // servidor `video-rostro`). El código vale 20 minutos y una sola vez.
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { Movimiento } from './guia'
+import { soloVoltear, type Movimiento } from './guia'
 
 /** Versión del permiso que se acepta antes de grabar; súbela si cambia el texto. */
 export const VERSION_PERMISO = '1.0'
@@ -11,7 +11,8 @@ export type CodigoRostro = { token: string; movimientos: Movimiento[]; vence: st
 export async function iniciarRostro(client: SupabaseClient): Promise<CodigoRostro> {
   const { data, error } = await client.rpc('rostro_iniciar', { p_version: VERSION_PERMISO })
   if (error) throw error
-  return data as CodigoRostro
+  const codigo = data as CodigoRostro
+  return { ...codigo, movimientos: soloVoltear(codigo.movimientos) }
 }
 
 /** Lo que ve el teléfono al abrir el código, sin iniciar sesión. */
@@ -21,7 +22,8 @@ export async function abrirRostro(
 ): Promise<{ movimientos: Movimiento[]; negocio: string }> {
   const { data, error } = await client.rpc('rostro_abrir', { p_token: token })
   if (error) throw error
-  return data as { movimientos: Movimiento[]; negocio: string }
+  const abierto = data as { movimientos: string[]; negocio: string }
+  return { ...abierto, movimientos: soloVoltear(abierto.movimientos) }
 }
 
 export type EstadoRostro = { abierto: boolean; terminado: boolean; vencido: boolean }
