@@ -246,6 +246,9 @@ function Cuenta({ nombre, rol, alSalir }: { nombre: string; rol: string; alSalir
       </button>
       {abierto && (
         <div className={m.cuentaMenu} role="menu" aria-label="Mi cuenta">
+          <Link to="/admin/contrasena" role="menuitem">
+            Cambiar contraseña
+          </Link>
           <a href="/ayuda" role="menuitem">
             Ayuda
           </a>

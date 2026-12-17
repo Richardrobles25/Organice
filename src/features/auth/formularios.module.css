@@ -50,6 +50,27 @@
   transform: scale(1.35);
 }
 
+.codigo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.codigo strong {
+  font-weight: 600;
+}
+
+.codigo p {
+  margin: 0;
+  color: var(--color-secundario);
+}
+
+.codigo p[role='alert'] {
+  font-size: 13px;
+  color: var(--color-ocupado);
+}
+
 .casillaError {
   animation: var(--anim-bajar) var(--mov-medio) var(--curva-suave) both;
   margin-top: -10px;

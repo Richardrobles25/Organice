@@ -1,13 +1,18 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
-import { Alert, Button, PasswordField } from '@/shared/components'
+import { Alert, Button, CodeInput, PasswordField } from '@/shared/components'
 import { fotoRecuperar as foto } from './assets/fotos'
 import iconoPalomita from './assets/icono-palomita.svg'
 import iconoReloj from './assets/icono-reloj.svg'
 import { AuthLayout, Encabezado, IconoGrande } from './AuthLayout'
 import { useAuth } from './AuthProvider'
+import {
+  comprobarCodigo,
+  factorActivo,
+  guardarContrasena,
+  type FallaContrasena,
+} from './cambiar-contrasena'
 import { ENLACE_RECORDASTE } from './enlaces'
-import { mensajeGeneral } from './errores'
 import { TarjetaProteccion } from './Tarjetas'
 import { contrasenaValida, REGLAS_CONTRASENA } from './validacion'
 import { canjearEnlace } from './verificar-enlace'
@@ -17,7 +22,8 @@ import f from './formularios.module.css'
 // Figma: "Recuperar · crear contraseña nueva", "contraseña actualizada" y "enlace vencido".
 //
 // Solo deja cambiar la contraseña con la sesión que abre ese enlace, nunca con una sesión que ya
-// estaba abierta, y solo durante 1 hora desde que se pidió (RF-007).
+// estaba abierta, y solo durante 1 hora desde que se pidió (RF-007). Si la cuenta tiene verificación
+// en dos pasos (todo el equipo), aquí mismo se pide el código (RF-008).
 
 const UNA_HORA = 60 * 60 * 1000
 const MARCA = 'organice:recuperando'
@@ -104,6 +110,32 @@ function Formulario({
   // Cada intento monta el aviso de nuevo para que vuelva a sacudirse.
   const [intento, setIntento] = useState(0)
   const coinciden = confirmacion.length > 0 && confirmacion === contrasena
+  // La verificación en dos pasos de la cuenta, mientras falte escribir el código.
+  const [factor, setFactor] = useState<string>()
+  const [codigo, setCodigo] = useState('')
+  const [errorCodigo, setErrorCodigo] = useState<string>()
+
+  useEffect(() => {
+    if (cargando) return
+    let vigente = true
+    // Si no se puede averiguar, se sabrá al guardar.
+    factorActivo(client).then(
+      (id) => vigente && setFactor(id),
+      () => undefined,
+    )
+    return () => {
+      vigente = false
+    }
+  }, [client, cargando])
+
+  function avisar({ en, texto }: FallaContrasena) {
+    setGuardando(false)
+    if (en === 'codigo') {
+      setCodigo('')
+      setErrorCodigo(texto)
+    } else if (en === 'contrasena') setErrores({ contrasena: texto })
+    else setAviso(texto)
+  }
 
   async function guardar(e: FormEvent) {
     e.preventDefault()
@@ -115,25 +147,24 @@ function Formulario({
       confirmacion: coinciden ? undefined : 'Las contraseñas no coinciden.',
     }
     setErrores(encontrados)
-    if (encontrados.contrasena || encontrados.confirmacion) return
+    const incompleto = factor && codigo.length < 6
+    setErrorCodigo(incompleto ? 'Escribe los 6 dígitos de tu app de verificación.' : undefined)
+    if (encontrados.contrasena || encontrados.confirmacion || incompleto) return
 
     setGuardando(true)
     setAviso(undefined)
-    const { error } = await client.auth.updateUser({ password: contrasena })
-    if (error) {
-      setGuardando(false)
-      if (error.code === 'same_password') {
-        setErrores({ contrasena: 'Es la misma contraseña que tenías. Elige una diferente.' })
-      } else if (error.code === 'weak_password') {
-        setErrores({ contrasena: 'Esa contraseña es muy fácil de adivinar. Elige otra.' })
-      } else {
-        setAviso(mensajeGeneral(error))
-      }
-      return
+    if (factor) {
+      const falla = await comprobarCodigo(client, factor, codigo)
+      if (falla) return avisar(falla)
+      // Ya quedó comprobado: si la contraseña no sirve, no se vuelve a pedir.
+      setFactor(undefined)
+    }
+    const falla = await guardarContrasena(client, contrasena)
+    if (falla) {
+      if (falla.faltaCodigo) setFactor(await factorActivo(client).catch(() => undefined))
+      return avisar(falla)
     }
     borrarMarca()
-    // RF-007: se cierran todas las sesiones, incluida esta; se vuelve a entrar con la nueva.
-    await client.auth.signOut({ scope: 'global' })
     alTerminar?.()
   }
 
@@ -174,6 +205,14 @@ function Formulario({
           success={coinciden ? 'Las contraseñas coinciden.' : undefined}
           disabled={cargando}
         />
+        {factor && (
+          <div className={f.codigo}>
+            <strong>Código de verificación</strong>
+            <p>Escribe los 6 dígitos que ves ahora en tu app de verificación.</p>
+            <CodeInput value={codigo} onChange={setCodigo} disabled={guardando} />
+            {errorCodigo && <p role="alert">{errorCodigo}</p>}
+          </div>
+        )}
         <Button type="submit" fullWidth loading={guardando || cargando}>
           {guardando ? 'Guardando…' : 'Guardar contraseña'}
         </Button>

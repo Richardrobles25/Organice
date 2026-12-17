@@ -1,6 +1,7 @@
 export { BienvenidaEquipoPage } from './BienvenidaEquipoPage'
 export { BitacoraPage } from './BitacoraPage'
 export { ConfiguracionPage } from './ConfiguracionPage'
+export { ContrasenaEquipoPage } from './ContrasenaEquipoPage'
 export { EquipoPage } from './EquipoPage'
 export { InicioPanelPage, PendientePage } from './InicioPanelPage'
 export { PersonaEquipoPage } from './PersonaEquipoPage'
