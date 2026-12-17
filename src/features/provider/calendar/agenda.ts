@@ -15,6 +15,8 @@ export type ReservaAgenda = {
   turno: string | null
   inicio: string
   fin: string
+  /** RF-126 · Días seguidos; `dia` es el primero y `fin` es la hora del último. */
+  dias: number
   invitados: number
   anticipo: number
   pagado: number

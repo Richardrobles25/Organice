@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useAuth } from '@/features/auth'
 import { Alert, Button, Select } from '@/shared/components'
 import { ContractError, type PaymentMethod } from '@/shared/contracts'
-import { formatDate, formatMoney, todayIn } from '@/shared/lib/formato'
+import { formatDate, formatDays, formatMoney, todayIn } from '@/shared/lib/formato'
 import {
   anticipoDe,
   apartar,
@@ -20,7 +20,8 @@ import s from './Reservas.module.css'
 
 // Bloque A2 · RF-031 y RF-032 · Apartar (Figma · "4 · Apartar fecha" y "5 · se ocupó"). La fecha,
 // el turno y los invitados llegan de la ficha del salón (bloque A1):
-//   /reservar?servicio=…&turno=…&fecha=AAAA-MM-DD[,AAAA-MM-DD…]&invitados=…
+//   /reservar?servicio=…&turno=…&fecha=AAAA-MM-DD[,AAAA-MM-DD…]&invitados=…[&dias=3]
+// `dias` (RF-126) son días seguidos desde la fecha: una sola reserva, con un anticipo y un saldo.
 // Aquí solo se elige el evento, las notas y si se paga ahora o después. La base confirma al
 // instante si el turno sigue libre; si alguien lo apartó un momento antes, avisa y ofrece otros.
 
@@ -45,7 +46,9 @@ function Apartar() {
   const [params] = useSearchParams()
   const servicio = params.get('servicio') ?? ''
   const turno = params.get('turno') ?? ''
-  const dias = (params.get('fecha') ?? '').split(',').filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))
+  const seguidos = Math.min(30, Math.max(1, Math.floor(Number(params.get('dias')) || 1)))
+  const fechas = (params.get('fecha') ?? '').split(',').filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))
+  const dias = seguidos > 1 ? fechas.slice(0, 1) : fechas
   const invitados = Math.max(1, Number(params.get('invitados') ?? 1) || 1)
 
   const [datos, setDatos] = useState<Apartado | null>()
@@ -63,7 +66,7 @@ function Apartar() {
   useEffect(() => {
     if (!servicio || !turno || !primerDia) return
     let vigente = true
-    leerApartado(client, servicio, turno, primerDia, invitados).then(
+    leerApartado(client, servicio, turno, primerDia, invitados, seguidos).then(
       (d) => vigente && setDatos(d),
       () => vigente && setDatos(null),
     )
@@ -75,7 +78,7 @@ function Apartar() {
     return () => {
       vigente = false
     }
-  }, [client, servicio, turno, primerDia, invitados])
+  }, [client, servicio, turno, primerDia, invitados, seguidos])
 
   if (!servicio || !turno || dias.length === 0)
     return (
@@ -97,21 +100,26 @@ function Apartar() {
   const exige = datos.exigeAnticipo
   const conPago = exige || pagarAhora
   const totalDia = datos.totalPorDia
-  const total = totalDia === null ? null : totalDia * dias.length
+  const renta = datos.renta
+  const total =
+    seguidos > 1 ? (renta?.total ?? null) : totalDia === null ? null : totalDia * dias.length
+  const cuantos = seguidos > 1 ? seguidos : dias.length
   // Regla P05 · Si el plazo del saldo ya pasó para alguno de los días, ese día se paga completo.
   const hoy = todayIn({ timeZone: datos.proveedor.zona })
   const pronto = dias.some((d) => plazoVencido(d, hoy, datos.saldoDias))
   const anticipo =
-    totalDia === null
-      ? null
-      : dias.reduce(
-          (t, d) =>
-            t +
-            (plazoVencido(d, hoy, datos.saldoDias)
-              ? totalDia
-              : anticipoDe(totalDia, datos.anticipoPct)),
-          0,
-        )
+    seguidos > 1
+      ? (renta?.anticipo ?? null)
+      : totalDia === null
+        ? null
+        : dias.reduce(
+            (t, d) =>
+              t +
+              (plazoVencido(d, hoy, datos.saldoDias)
+                ? totalDia
+                : anticipoDe(totalDia, datos.anticipoPct)),
+            0,
+          )
   const fichaHref = `/negocio/${datos.proveedor.slug}?servicio=${servicio}`
 
   async function enviar() {
@@ -122,6 +130,7 @@ function Apartar() {
       const res = await apartar(client, {
         servicio,
         dias,
+        seguidos,
         turno,
         invitados,
         notas: notas.trim() || undefined,
@@ -139,9 +148,11 @@ function Apartar() {
       })
     } catch (e) {
       if (e instanceof ContractError && e.code === 'date_taken') {
-        const libres = await calendarioServicio(client, servicio, primerDia, primerDia).catch(
-          () => [],
-        )
+        // Con varios días, otro turno libre el primero no basta: se elige de nuevo en la ficha.
+        const libres =
+          seguidos > 1
+            ? []
+            : await calendarioServicio(client, servicio, primerDia, primerDia).catch(() => [])
         setOcupado(libres.filter((t) => t.state === 'libre'))
       } else setError((e as Error).message)
       setEnviando(false)
@@ -171,8 +182,8 @@ function Apartar() {
               <strong>Esa fecha acaba de ocuparse</strong>
               <span>
                 Otra persona apartó{' '}
-                {dias.length > 1 ? 'uno de esos días' : `el ${formatDate(primerDia)}`} en ese turno
-                hace un momento, así que no apartamos nada.
+                {cuantos > 1 ? 'uno de esos días' : `el ${formatDate(primerDia)}`} en ese turno hace
+                un momento, así que no apartamos nada.
                 {ocupado.length > 0
                   ? ' Estos turnos siguen libres ese día:'
                   : ' Elige otra fecha en el calendario.'}
@@ -230,10 +241,14 @@ function Apartar() {
               <span className={s.opcion} style={{ cursor: 'default' }}>
                 <span>
                   <strong>
-                    {dias.map((d) => formatDate(d)).join(', ')} · {datos.turno.nombre.toLowerCase()}{' '}
-                    · {invitados} invitados
+                    {seguidos > 1
+                      ? `${formatDays(primerDia, seguidos)} (${seguidos} días)`
+                      : dias.map((d) => formatDate(d)).join(', ')}{' '}
+                    · {datos.turno.nombre.toLowerCase()} · {invitados} invitados
                   </strong>
-                  {datos.turno.inicio} a {datos.turno.fin}, hora del lugar.{' '}
+                  {seguidos > 1
+                    ? `Entras el primer día a las ${datos.turno.inicio} y sales cuando termina el turno del último (${datos.turno.fin}), hora del lugar. También son tuyas las noches de en medio.`
+                    : `${datos.turno.inicio} a ${datos.turno.fin}, hora del lugar.`}{' '}
                   <Link to={fichaHref}>Cambiar</Link>
                 </span>
               </span>
@@ -308,16 +323,34 @@ function Apartar() {
               </div>
             </div>
             {total === null ? (
-              <p className={s.nota}>Este servicio no tiene precio para esa fecha.</p>
+              <p className={s.nota}>
+                {seguidos > 1
+                  ? 'Esos días ya no se pueden rentar seguidos. Elige otros en la ficha.'
+                  : 'Este servicio no tiene precio para esa fecha.'}
+              </p>
             ) : (
               <dl className={s.filas}>
                 <div>
                   <dt>
                     {datos.servicio.nombre}
-                    {dias.length > 1 ? ` · ${dias.length} días` : ''}
+                    {cuantos > 1 ? ` · ${cuantos} días` : ''}
                   </dt>
-                  <dd>{dinero(total)}</dd>
+                  <dd>{dinero(renta?.subtotal ?? total)}</dd>
                 </div>
+                {renta && renta.descuentoPct > 0 && (
+                  <>
+                    <div>
+                      <dt>
+                        Descuento por {seguidos} días ({renta.descuentoPct} %)
+                      </dt>
+                      <dd>−{dinero(renta.subtotal - renta.total)}</dd>
+                    </div>
+                    <div>
+                      <dt>Total</dt>
+                      <dd>{dinero(renta.total)}</dd>
+                    </div>
+                  </>
+                )}
                 <div>
                   <dt>{pronto ? 'Se paga al apartar' : `Anticipo (${datos.anticipoPct} %)`}</dt>
                   <dd>{dinero(anticipo!)}</dd>
@@ -332,7 +365,7 @@ function Apartar() {
                       <dt>El saldo se paga</dt>
                       <dd>
                         Por la app, hasta {datos.saldoDias} {datos.saldoDias === 1 ? 'día' : 'días'}{' '}
-                        antes del evento
+                        antes {seguidos > 1 ? 'del primer día' : 'del evento'}
                       </dd>
                     </div>
                   </>

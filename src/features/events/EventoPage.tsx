@@ -21,7 +21,7 @@ import { leerElegidos, type Elegido } from '@/features/planner'
 import s from '@/features/bookings/Reservas.module.css'
 import { Alert, Button } from '@/shared/components'
 import { fotoChica } from '@/shared/lib/archivos'
-import { formatDate, formatMoney, todayIn } from '@/shared/lib/formato'
+import { formatDate, formatMoney, todayIn, formatDays } from '@/shared/lib/formato'
 import { Coordinacion } from './Coordinacion'
 
 // Bloque A2 · RF-047 · Un evento (Figma · "12 · Un evento" y "13 · Checklist"): sus reservas, cuánto
@@ -199,7 +199,7 @@ function UnEvento() {
                           </span>
                         </span>
                         <span>
-                          {r.servicio} · {formatDate(r.dia)}
+                          {r.servicio} · {formatDays(r.dia, r.dias)}
                           {r.turno ? ` · ${r.turno.toLowerCase()}` : ''}
                         </span>
                         <b>

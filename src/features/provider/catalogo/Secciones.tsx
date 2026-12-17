@@ -48,6 +48,7 @@ import {
   ajustarDias,
   diasDisponibles,
   faltaEnDireccion,
+  erroresVariosDias,
   faltaEnExcepcion,
   nombreCategoria,
   nuevaExcepcion,
@@ -1036,7 +1037,90 @@ export function SeccionPrecios({
           </span>
         </div>
       </section>
+
+      <SeccionVariosDias s={s} cambiar={cambiar} />
     </>
+  )
+}
+
+/** RF-126 · Si se renta varios días seguidos (expos, ferias, bodas de fin de semana). */
+function SeccionVariosDias({
+  s,
+  cambiar,
+}: {
+  s: ServicioEnEdicion
+  cambiar: (c: Partial<ServicioEnEdicion>) => void
+}) {
+  const errores = erroresVariosDias(s)
+  const numero = (texto: string) => texto.replace(/\D/g, '').slice(0, 2)
+  const base = precioBase(tarifasDe(s))
+  const desde = Number(s.descuentoDesde)
+  const conDescuento = !Object.keys(errores).length && s.descuentoDias !== ''
+  return (
+    <section className={e.tarjeta}>
+      <h2>Rentar varios días seguidos</h2>
+      <label className={e.interruptor}>
+        <span>
+          <strong>Permitir varios días seguidos</strong>
+          <small>
+            Para expos, ferias o bodas de fin de semana. Es una sola renta: un anticipo, un saldo y
+            se cancela o cambia de fecha completa. Queda apartado todo ese tiempo, también las
+            noches.
+          </small>
+        </span>
+        <input
+          type="checkbox"
+          role="switch"
+          checked={s.variosDias}
+          onChange={(x) =>
+            cambiar({
+              variosDias: x.target.checked,
+              diasMax: s.diasMax || (x.target.checked ? '3' : ''),
+            })
+          }
+        />
+      </label>
+      {s.variosDias && (
+        <>
+          <TextField
+            label="Hasta cuántos días seguidos"
+            inputMode="numeric"
+            value={s.diasMax}
+            trailing={<span className={e.sufijo}>días</span>}
+            error={errores.max}
+            onChange={(x) => cambiar({ diasMax: numero(x.target.value) })}
+          />
+          <div className={e.dosCampos}>
+            <TextField
+              label="Descuento (opcional)"
+              inputMode="numeric"
+              value={s.descuentoDias}
+              placeholder="Sin descuento"
+              trailing={<span className={e.sufijo}>%</span>}
+              error={errores.descuento}
+              onChange={(x) => cambiar({ descuentoDias: numero(x.target.value) })}
+            />
+            <TextField
+              label="Desde cuántos días"
+              inputMode="numeric"
+              value={s.descuentoDesde}
+              trailing={<span className={e.sufijo}>días</span>}
+              error={errores.desde}
+              onChange={(x) => cambiar({ descuentoDesde: numero(x.target.value) })}
+            />
+          </div>
+          <p className={styles.atenuado}>
+            El cliente paga la suma de los días, cada uno con su tarifa.{' '}
+            {conDescuento && base > 0 && s.unidad === 'fijo' && (
+              <>
+                Con tu precio normal, {desde} días cuestan {pesos(base * desde)} y con el descuento{' '}
+                <strong>{pesos((base * desde * (100 - Number(s.descuentoDias))) / 100)}</strong>.
+              </>
+            )}
+          </p>
+        </>
+      )}
+    </section>
   )
 }
 

@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router'
 import { useAuth } from '@/features/auth'
 import { Alert } from '@/shared/components'
 import { fotoChica } from '@/shared/lib/archivos'
-import { formatDate, formatDateTime, formatMoney, todayIn } from '@/shared/lib/formato'
+import { formatDate, formatDateTime, formatMoney, todayIn, formatDays } from '@/shared/lib/formato'
 import {
   activa,
   diasHasta,
@@ -34,7 +34,12 @@ function pestanaDe(r: Reserva, ahora: number): Pestana {
 
 /** Lo que dice la segunda línea de una reserva. */
 function detalleDe(r: Reserva) {
-  const turno = r.turno ? `Turno ${r.turno.toLowerCase()}` : formatDate(r.dia)
+  const turno =
+    r.dias > 1
+      ? `${formatDays(r.dia, r.dias)} (${r.dias} días)`
+      : r.turno
+        ? `Turno ${r.turno.toLowerCase()}`
+        : formatDate(r.dia)
   if (faltaAnticipo(r) && r.anticipo_vence)
     return `${turno} · paga antes del ${formatDateTime(r.anticipo_vence, { timeZone: r.zona })} o la fecha se libera`
   if (r.proveedor_cancela_hasta && new Date(r.proveedor_cancela_hasta).getTime() > Date.now())
@@ -42,7 +47,7 @@ function detalleDe(r: Reserva) {
   if (r.cambio_pendiente?.pedidoPor === 'proveedor')
     return `${turno} · el proveedor propone ${r.cambio_pendiente.invitados} invitados; respóndele`
   if (r.cambio_pendiente?.fecha)
-    return `${turno} · pediste cambiar al ${formatDate(r.cambio_pendiente.fecha)}`
+    return `${turno} · pediste cambiar al ${formatDays(r.cambio_pendiente.fecha, r.dias)}`
   if (r.status === 'cancelada')
     return `${turno} · cancelada por ${r.cancelo === 'proveedor' ? 'el proveedor' : 'ti'}`
   return `${turno} · ${r.invitados ?? 0} invitados`
@@ -65,7 +70,7 @@ function descargarHistorial(reservas: Reserva[]) {
       r.evento ?? '',
       r.proveedor,
       r.servicio,
-      formatDate(r.dia),
+      formatDays(r.dia, r.dias),
       r.turno ?? '',
       estadoReserva(r).texto,
       r.total.toFixed(2),

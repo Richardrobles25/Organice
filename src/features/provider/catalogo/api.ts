@@ -43,11 +43,16 @@ export type Servicio = {
   exigeAnticipoEfectivo: boolean
   /** Días antes del evento en que vence el saldo; `null` = 3. */
   saldoDias: number | null
+  /** RF-126 · Renta de varios días seguidos y su descuento. */
+  variosDias: VariosDias
   precioDesde: number | null
   unidad: Unidad | null
   foto: string | null
   tarifas: Tarifa[]
 }
+
+/** `max` 1 = un solo día; `descuento` y `desde` van juntos. */
+export type VariosDias = { max: number; descuento: number | null; desde: number | null }
 
 type Fila = {
   id: string
@@ -83,29 +88,43 @@ type Fila = {
   }[]
 }
 
+type FilaPlazo = {
+  id: string
+  balance_due_days: number | null
+  multi_day_max: number
+  multi_day_discount_pct: number | null
+  multi_day_discount_from: number | null
+}
+
 export async function leerCatalogo(client: SupabaseClient): Promise<Servicio[]> {
   const { data, error } = await client.rpc('mi_catalogo')
   if (error) throw error
   const filas = (data ?? []) as Fila[]
   // Regla P05 · El plazo del saldo vive en la tabla del servicio (si falla, se toman 3 días).
-  const plazos = new Map<string, number | null>()
+  const plazos = new Map<string, FilaPlazo>()
   try {
     if (filas.length) {
       const { data: p } = await client
         .from('services')
-        .select('id, balance_due_days')
+        .select(
+          'id, balance_due_days, multi_day_max, multi_day_discount_pct, multi_day_discount_from',
+        )
         .in(
           'id',
           filas.map((f) => f.id),
         )
-      for (const x of (p ?? []) as { id: string; balance_due_days: number | null }[])
-        plazos.set(x.id, x.balance_due_days)
+      for (const x of (p ?? []) as FilaPlazo[]) plazos.set(x.id, x)
     }
   } catch {
     // Sin el plazo, el formulario muestra 3 días.
   }
   return filas.map((f) => ({
-    saldoDias: plazos.get(f.id) ?? null,
+    saldoDias: plazos.get(f.id)?.balance_due_days ?? null,
+    variosDias: {
+      max: plazos.get(f.id)?.multi_day_max ?? 1,
+      descuento: plazos.get(f.id)?.multi_day_discount_pct ?? null,
+      desde: plazos.get(f.id)?.multi_day_discount_from ?? null,
+    },
     id: f.id,
     estado: f.estado,
     lugar: f.place ?? '',
@@ -144,6 +163,8 @@ export type DatosServicio = {
   exigeAnticipo: boolean | null
   /** Regla P05 · Días antes del evento en que vence el saldo (1 a 30). */
   saldoDias?: number
+  /** RF-126 · Días seguidos que se puede rentar y su descuento. */
+  variosDias?: VariosDias
   tarifas: Tarifa[]
   /** Respuestas a las preguntas de la categoría y lugar (para los permisos). */
   respuestas?: Record<string, boolean>
@@ -191,6 +212,15 @@ export async function guardarServicio(
   if (error) throw error
   if (d.saldoDias !== undefined) {
     const r = await client.rpc('fijar_plazo_saldo', { p_servicio: data, p_dias: d.saldoDias })
+    if (r.error) throw r.error
+  }
+  if (d.variosDias !== undefined) {
+    const r = await client.rpc('fijar_varios_dias', {
+      p_servicio: data,
+      p_max: d.variosDias.max,
+      p_descuento: d.variosDias.descuento,
+      p_desde: d.variosDias.desde,
+    })
     if (r.error) throw r.error
   }
   return data as string

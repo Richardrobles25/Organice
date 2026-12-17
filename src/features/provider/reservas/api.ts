@@ -26,6 +26,8 @@ export type ReservaProveedor = {
   turno: string | null
   inicio: string
   fin: string
+  /** RF-126 · Días seguidos; `dia` es el primero. */
+  dias: number
   invitados: number
   total: number
   anticipo: number
@@ -62,6 +64,8 @@ export type DetalleReservaProveedor = {
   inicio: string
   fin: string
   zona: string
+  /** RF-126 · Días seguidos; `dia` es el primero. */
+  dias: number
   invitados: number
   capacidadMin: number | null
   capacidadMax: number | null

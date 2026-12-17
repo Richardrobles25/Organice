@@ -2,7 +2,7 @@
 // servicio se guarda en este navegador mientras se llena. Si la página se recarga o se cierra, al
 // volver se recupera. Al guardar en la base (Continuar, Guardar borrador, Publicar) se borra.
 import { useEffect, useRef } from 'react'
-import type { ServicioEnEdicion } from './servicio'
+import { UN_SOLO_DIA, type ServicioEnEdicion } from './servicio'
 
 type Guardado = { s: ServicioEnEdicion; cuando: number }
 
@@ -12,7 +12,10 @@ const clave = (cuenta: string, servicio: string | null) =>
 export function leerBorrador(cuenta: string, servicio: string | null): Guardado | null {
   try {
     const texto = localStorage.getItem(clave(cuenta, servicio))
-    return texto ? (JSON.parse(texto) as Guardado) : null
+    if (!texto) return null
+    const g = JSON.parse(texto) as Guardado
+    // Un borrador de antes de RF-126 no trae los campos de varios días.
+    return { ...g, s: { ...UN_SOLO_DIA, ...g.s } }
   } catch {
     return null
   }

@@ -9,7 +9,7 @@ Aprobados por Nicolás el 28/11/2026 y por Ricardo al revisar el pull request. C
 | Función | Dueño | Quién la llama | Recibe | Devuelve |
 |---|---|---|---|---|
 | `checkAvailability` | A | Cualquiera | proveedor, fecha, turno opcional | libre, parcial u ocupado, por servicio y turno |
-| `createBooking` | A | Usuario | servicio, fechas, turno, invitados, notas, evento opcional, extras, forma de pago | evento, una reserva por día, total y anticipo |
+| `createBooking` | A | Usuario | servicio, fechas, turno, invitados, notas, evento opcional, extras, forma de pago, días seguidos (`days`) | evento, una reserva por fecha (o una sola si son días seguidos), total y anticipo |
 | `confirmBooking` | A | Servidor | reservas, referencia del pago | reservas con anticipo pagado |
 | `cancelBooking` | A | Usuario, proveedor o Soporte | reserva, motivo | quién canceló, reembolso y si hay multa |
 | `rescheduleBooking` | A | Usuario | reserva, fecha y turno nuevos | solicitud pendiente |
@@ -24,7 +24,8 @@ Además, `providers.payment_account_id`: lo llena Track B y lo usa Track A para 
 
 ## Reglas que las funciones reales deben cumplir
 
-- Crear reservas de varios días es **todo o nada**: si un día está ocupado, no se aparta ninguno.
+- Crear reservas de varias fechas es **todo o nada**: si un día está ocupado, no se aparta ninguno.
+- **Días seguidos (RF-126, migración `20261222000001_varios_dias.sql`):** con `days` > 1 y una sola fecha se crea **una sola reserva** (`bookings.days`) cuyo horario va del inicio del turno el primer día al final del turno el último, noches incluidas. El servicio fija el máximo (`services.multi_day_max`) y el descuento (`multi_day_discount_pct` desde `multi_day_discount_from`, guardado en `policy_snapshot`). El total es la suma de cada día menos el descuento, con un anticipo. `reschedule_booking` recibe el nuevo primer día y mueve todos; `cancel_booking` cancela todo. `opciones_renta` cotiza (sin sesión) cuántos días siguen libres desde un primer día y cuánto cuesta cada opción; `fijar_varios_dias` lo configura el dueño del servicio. `Booking.days` dice cuántos días son.
 - Si el proveedor exige anticipo, la reserva nace `esperando_pago` (15 minutos con tarjeta, 24 h con OXXO o SPEI). Si no, nace `confirmada` con 24 h para pagar.
 - Las 24 h del proveedor para cancelar empiezan al confirmarse la reserva (con anticipo exigido, al recibir el pago).
 - Reprogramar no cambia el estado de la reserva.

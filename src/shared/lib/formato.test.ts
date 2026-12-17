@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
+  addDays,
+  formatDays,
   formatDate,
   formatDateLong,
   formatDateTime,
@@ -110,6 +112,17 @@ describe('zonas horarias de México', () => {
     expect(todayIn({ timeZone: 'America/Mazatlan' }, ahora)).toBe('2027-02-14')
     expect(todayIn({ timeZone: 'America/Cancun' }, ahora)).toBe('2027-02-15')
     expect(todayIn({}, ahora)).toBe('2027-02-14')
+  })
+})
+
+describe('RF-126 · varios días', () => {
+  it('suma días y cruza meses y años', () => {
+    expect(addDays('2027-02-27', 2)).toBe('2027-03-01')
+    expect(addDays('2027-12-31', 1)).toBe('2028-01-01')
+  })
+  it('escribe el rango con "a"', () => {
+    expect(formatDays('2027-03-05')).toBe('05/03/2027')
+    expect(formatDays('2027-03-05', 3)).toBe('05/03/2027 a 07/03/2027')
   })
 })
 

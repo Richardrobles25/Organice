@@ -83,6 +83,17 @@ export function formatDate(valor: FechaEntrada, zona: OpcionesZona = {}): string
   return formatear(valor, { day: '2-digit', month: '2-digit', year: 'numeric' }, zona)
 }
 
+/** El día que cae `n` días después (`AAAA-MM-DD`). */
+export function addDays(dia: string, n: number): string {
+  const [y, m, d] = dia.split('-').map(Number)
+  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10)
+}
+
+/** RF-126 · `14/02/2027`, o `14/02/2027 a 16/02/2027` si se rentan varios días seguidos. */
+export function formatDays(dia: string, dias = 1): string {
+  return dias > 1 ? `${formatDate(dia)} a ${formatDate(addDays(dia, dias - 1))}` : formatDate(dia)
+}
+
 /** `domingo 14 de febrero de 2027` (sin coma después del día de la semana). */
 export function formatDateLong(valor: FechaEntrada, zona: OpcionesZona = {}): string {
   return formatear(

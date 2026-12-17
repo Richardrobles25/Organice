@@ -3,7 +3,9 @@
 *Documento de referencia para desarrollo del sistema*
 **Marketplace de servicios para eventos y fiestas**
 
-Autor: Nicolás · Tepic, Nayarit · Abril 2026 · *Versión 1.7 (actualizada el 16/12/2026)*
+Autor: Nicolás · Tepic, Nayarit · Abril 2026 · *Versión 1.8 (actualizada el 17/12/2026)*
+
+> **Cambios de la versión 1.8:** nuevo requisito **RF-126 · Rentar varios días seguidos** (decisión de Ricardo, 16/12/2026), para expos, ferias y bodas de fin de semana. Cada proveedor decide por servicio si lo permite, hasta cuántos días y si da descuento. Es **una sola renta**: un anticipo, un saldo y un folio, el lugar queda apartado todo el tiempo (también las noches) y se cancela o cambia de fecha completa. La reserva sigue siendo instantánea. Toca RF-021, RF-031, RF-037, RF-038 y RF-063.
 
 > **Cambios de la versión 1.7:** el negocio graba un **video corto del rostro** al registrarse y el equipo lo compara con la foto de su identificación (decisión de Ricardo, 16/12/2026; RF-056, RF-057 y RF-085). También puede **escanear** su identificación y los permisos de cada servicio con la cámara, que toma la foto sola y avisa si sale borrosa, oscura o con reflejo (RF-056 y RF-062). La INE se lee sola para copiar sus números en la consulta del INE (RF-085). El video es un dato personal sensible: pide permiso aparte y se borra al aprobar. Se agrega en RF-057 la tabla de qué documentos ya se pueden comprobar y cuáles no. Falta que un abogado revise el permiso y el aviso de privacidad.
 
@@ -298,6 +300,7 @@ Todas las funcionalidades diseñadas para las personas que buscan organizar un e
 - Navegación entre meses.
 - Al seleccionar un día disponible, muestra horarios/turnos disponibles.
 - El cliente ve los turnos que dio de alta el proveedor (mañana, tarde, noche, día completo u otro), con sus horas y si están libres, y elige el que le acomode (RF-067).
+- Si el servicio se renta varios días seguidos (RF-126), después del turno elige el **último día**: solo se ofrecen los días seguidos que siguen libres, cada uno con su total, y el calendario marca el rango completo.
 
 #### RF-022 — Video walkthrough del lugar
 
@@ -389,6 +392,7 @@ Todas las funcionalidades diseñadas para las personas que buscan organizar un e
 *Reservar un servicio pagando solo un porcentaje (ej: 30%).*
 
 - Formulario de reserva: fecha, hora, cantidad, notas especiales.
+- Si el servicio lo permite, se pueden apartar **varios días seguidos** como una sola reserva, con un solo anticipo sobre el total (RF-126).
 - Cálculo automático del anticipo: porcentaje que define el proveedor (20% a 50% del precio del servicio), con un mínimo de $500 MXN.
 - El anticipo es reembolsable en su totalidad si el usuario cancela dentro de los 7 días siguientes al pago.
 - Toda reserva pertenece a un evento. Si el usuario aparta un solo servicio, el sistema crea automáticamente un evento con ese servicio, y después puede agregar más servicios para la misma fecha (con el Armador o desde "Mis eventos").
@@ -820,6 +824,7 @@ Todas las funcionalidades diseñadas para los negocios que ofrecen servicios en 
 - Precios diferenciados por temporada (alta, media, baja).
 - Precios diferenciados por día de la semana.
 - Descuentos por reserva anticipada.
+- Renta de varios días seguidos y su descuento opcional (RF-126).
 - Cargos adicionales por servicios extras.
 - Anticipo para apartar: el proveedor lo escribe en **porcentaje o en pesos**, en dos campos enlazados (al cambiar uno, el otro se recalcula). Se guarda el porcentaje (20 % a 50 %, mínimo $500) y se aplica a cada tarifa; los pesos se calculan sobre el precio base. La pantalla muestra si cumple la regla y cuánto pagaría el cliente en cada tarifa; fuera de la regla no se guarda.
 - Interruptor "Exigir el anticipo para apartar" (encendido por defecto): apagado, el cliente aparta sin pagar y tiene 24 horas para pagar el anticipo.
@@ -938,6 +943,22 @@ Todas las funcionalidades diseñadas para los negocios que ofrecen servicios en 
 - La tasa de cancelación se usa internamente para el ranking, nunca como etiqueta pública (mismo criterio que la tasa de cierre).
 - Cancelaciones repetidas pueden llevar a advertencia o suspensión, decididas por Soporte. La multa la aplica Finanzas (RF-122).
 - Toda cancelación del proveedor genera reembolso del 100% al usuario y queda en el registro de auditoría.
+
+#### RF-126 — Rentar varios días seguidos
+
+*Apartar un servicio por varios días seguidos, como una sola renta (decisión de Ricardo, 16/12/2026).*
+
+Para expos, ferias, convenciones o bodas de fin de semana, donde el montaje se queda puesto.
+
+- **El proveedor lo decide por servicio** (sección "Rentar varios días seguidos", junto a precios y anticipo): si lo permite y hasta cuántos días (2 a 30). Por defecto, un solo día.
+- **Descuento opcional**: un porcentaje (1 % a 50 %) desde cierto número de días, por ejemplo 10 % desde 3 días. Sin descuento, el precio es la suma de los días.
+- **El precio es la suma de los días**, cada uno con su tarifa (temporada, fin de semana…), menos el descuento si aplica. El descuento queda guardado en la reserva: cambiarlo después no toca lo ya apartado.
+- **El cliente elige el primer día y el turno, y después el último día.** Solo se ofrecen los días seguidos que siguen libres y abiertos, y cada opción muestra su total. Antes de apartar ve el desglose: suma de los días, descuento, total, anticipo y saldo.
+- **El lugar queda ocupado todo el tiempo**: desde el inicio del turno elegido el primer día hasta el final de ese turno el último, también las noches de en medio, para dejar el montaje puesto. Nadie más puede apartar en medio, y un cierre del proveedor en cualquiera de esos días impide la renta.
+- **Es una sola renta**: un folio, un anticipo (el porcentaje del proveedor sobre el total, mínimo $500), un saldo que vence los días que fijó el proveedor antes del primer día (regla P05) y una sola calificación. Si el primer día ya está dentro de ese plazo, se paga el total al apartar.
+- **Se cancela o cambia de fecha completa** (RF-037, RF-038): al reprogramar se elige el nuevo primer día y se revisa que todos los días sigan libres. La cancelación y la multa del proveedor (RF-121) se calculan sobre el total.
+- **Reserva instantánea**, igual que un solo día (RF-070): sin aprobación del proveedor.
+- El proveedor ve en sus reservas y en su calendario cuántos días son y del cuándo al cuándo.
 
 #### RF-125 — Equipo del evento (coordinación entre proveedores)
 

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
-import { formatDateLong, formatDayMonth } from '@/shared/lib/formato'
+import { formatDateLong, formatDayMonth, formatDays } from '@/shared/lib/formato'
 import { dinero, tipoEvento } from '../reservas/reservas'
 import {
   bloqueosDe,
@@ -398,7 +398,7 @@ export function VistaDia({
                       `${r.invitados} invitados`,
                       sinPago(r) ? 'sin pago todavía' : `${dinero(r.pagado)} pagados`,
                     ])}
-                    {` · ${r.inicio} a ${r.fin}`}
+                    {r.dias > 1 ? ` · ${formatDays(r.dia, r.dias)}` : ` · ${r.inicio} a ${r.fin}`}
                   </small>
                 </div>
                 <Link className={s.oscuro} to={`/proveedor/reservas/${r.id}`}>

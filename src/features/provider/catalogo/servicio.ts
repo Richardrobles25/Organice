@@ -34,6 +34,12 @@ export type ServicioEnEdicion = {
   exige: boolean
   /** Regla P05 · Días antes del evento en que vence el saldo (1 a 30), como texto del campo. */
   saldoDias: string
+  /** RF-126 · Se renta varios días seguidos; lo demás, como texto de los campos. */
+  variosDias: boolean
+  diasMax: string
+  /** Vacío = sin descuento. */
+  descuentoDias: string
+  descuentoDesde: string
   lugar: string
   direccion: Direccion
   paquetes: Paquete[]
@@ -150,6 +156,10 @@ export const tarifasDe = (s: ServicioEnEdicion): Tarifa[] => [
  */
 export function faltaEnTarifas(s: ServicioEnEdicion, conNormal = true): string | null {
   if (conNormal && !(Number(s.normal) > 0)) return 'Escribe el precio normal.'
+  const dias = erroresVariosDias(s)
+  if (dias.max) return 'Rentar varios días: escribe hasta cuántos días, de 2 a 30.'
+  if (dias.descuento) return 'Rentar varios días: el descuento va de 1 % a 50 %.'
+  if (dias.desde) return `Rentar varios días: el descuento empieza entre 2 y ${s.diasMax} días.`
   for (const p of s.paquetes) {
     const n = Number(p.descuento)
     if (!(n >= 1 && n <= 30)) return 'El descuento de cada paquete va de 1 % a 30 %.'
@@ -192,6 +202,7 @@ export function servicioNuevo(
     pct: String(anticipo.pct),
     exige: anticipo.exige,
     saldoDias: '3',
+    ...UN_SOLO_DIA,
     lugar: '',
     direccion: DIRECCION_VACIA,
     paquetes: [],
@@ -226,6 +237,14 @@ export function desdeServicio(s: Servicio): ServicioEnEdicion {
     pct: String(s.anticipoPctEfectivo),
     exige: s.exigeAnticipoEfectivo,
     saldoDias: String(s.saldoDias ?? 3),
+    ...(s.variosDias.max > 1
+      ? {
+          variosDias: true,
+          diasMax: String(s.variosDias.max),
+          descuentoDias: String(s.variosDias.descuento ?? ''),
+          descuentoDesde: String(s.variosDias.desde ?? ''),
+        }
+      : UN_SOLO_DIA),
     lugar: s.lugar,
     direccion: s.direccion ?? DIRECCION_VACIA,
     paquetes: s.paquetes.map((p) => ({ servicio: p.servicio, descuento: String(p.descuento) })),
@@ -260,6 +279,29 @@ export function textoHoras(
   return s.unidad === 'hora' ? `mínimo ${horas}` : horas
 }
 
+/** RF-126 · Como empieza todo servicio: se renta un solo día. */
+export const UN_SOLO_DIA = {
+  variosDias: false,
+  diasMax: '',
+  descuentoDias: '',
+  descuentoDesde: '',
+}
+
+const entre = (texto: string, min: number, max: number) =>
+  /^\d+$/.test(texto) && Number(texto) >= min && Number(texto) <= max
+
+/** Qué falta para rentar varios días (por campo); vacío si está bien. */
+export function erroresVariosDias(
+  s: Pick<ServicioEnEdicion, 'variosDias' | 'diasMax' | 'descuentoDias' | 'descuentoDesde'>,
+): { max?: string; descuento?: string; desde?: string } {
+  if (!s.variosDias) return {}
+  if (!entre(s.diasMax, 2, 30)) return { max: 'De 2 a 30 días' }
+  if (!s.descuentoDias && !s.descuentoDesde) return {}
+  if (!entre(s.descuentoDias, 1, 50)) return { descuento: 'De 1 a 50 %' }
+  if (!entre(s.descuentoDesde, 2, Number(s.diasMax))) return { desde: `De 2 a ${s.diasMax} días` }
+  return {}
+}
+
 /** El saldo vence entre 1 y 30 días antes del evento (regla P05). */
 export const saldoValido = (dias: string) =>
   /^\d+$/.test(dias) && Number(dias) >= 1 && Number(dias) <= 30
@@ -277,6 +319,14 @@ export function aDatos(s: ServicioEnEdicion, publicar: boolean): DatosServicio {
     anticipoPct: Math.round(Number(s.pct)),
     exigeAnticipo: s.exige,
     saldoDias: saldoValido(s.saldoDias) ? Number(s.saldoDias) : 3,
+    variosDias:
+      s.variosDias && !Object.keys(erroresVariosDias(s)).length
+        ? {
+            max: Number(s.diasMax),
+            descuento: s.descuentoDias ? Number(s.descuentoDias) : null,
+            desde: s.descuentoDias ? Number(s.descuentoDesde) : null,
+          }
+        : { max: 1, descuento: null, desde: null },
     tarifas: tarifasDe(s).filter((t) => t.monto > 0),
     respuestas: s.respuestas,
     // Con la dirección completa, el lugar sale de ella; si no, se conserva el que había.

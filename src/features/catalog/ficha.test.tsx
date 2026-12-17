@@ -58,11 +58,12 @@ function abrir(
     sesion?: boolean
     fotos?: string
     direccion?: string
+    servicio?: Record<string, unknown>
   },
 ) {
   const filas: Record<string, unknown> = {
     providers: datos.providers,
-    services: [servicio],
+    services: [{ ...servicio, ...datos.servicio }],
     date_waits: (datos.esperas ?? []).map((day) => ({ day })),
     media: [
       {
@@ -82,7 +83,9 @@ function abrir(
             ? args?.p_wait
             : nombre === 'direccion_salon'
               ? (datos.direccion ?? null)
-              : [],
+              : nombre === 'opciones_renta'
+                ? OPCIONES
+                : [],
       error: null,
     }),
   )
@@ -238,6 +241,44 @@ describe('RF-020 · ficha', () => {
     expect(
       await screen.findByRole('heading', { name: 'Este negocio no está disponible' }),
     ).toBeInTheDocument()
+  })
+})
+
+const OPCIONES = [1, 2, 3].map((dias) => ({
+  dias,
+  hasta: `2031-03-${9 + dias}`,
+  libre: true,
+  subtotal: String(14000 * dias),
+  descuento_pct: dias >= 3 ? 10 : 0,
+  total: String(dias >= 3 ? 14000 * dias * 0.9 : 14000 * dias),
+  anticipo: String(dias >= 3 ? 14000 * dias * 0.9 * 0.3 : 14000 * dias * 0.3),
+}))
+
+describe('RF-126 · rentar varios días seguidos', () => {
+  it('elige el último día, ve el total con descuento y aparta una sola renta', async () => {
+    const rpc = abrir(`/negocio/salon-uno?categoria=salones&fecha=${DIA}&invitados=120`, {
+      providers: negocio,
+      servicio: { multi_day_max: 3, multi_day_discount_pct: 10, multi_day_discount_from: 3 },
+    })
+    expect(
+      await screen.findByText(/hasta 3 días seguidos, con 10 % menos desde 3 días/),
+    ).toBeInTheDocument()
+    await userEvent.click(await screen.findByRole('button', { name: /Vespertino.*Libre/ }))
+    expect(rpc).toHaveBeenCalledWith('opciones_renta', {
+      p_service: 's1',
+      p_from: DIA,
+      p_shift: 'v',
+      p_guests: 120,
+    })
+    await userEvent.click(await screen.findByRole('combobox', { name: 'Último día' }))
+    await userEvent.click(screen.getByRole('option', { name: /12\/03\/2031 · 3 días/ }))
+    expect(screen.getByText('Descuento por 3 días (10 %)')).toBeInTheDocument()
+    expect(screen.getAllByText('$37,800').length).toBeGreaterThan(0)
+    expect(screen.getByRole('link', { name: /10\/03\/2031 a 12\/03\/2031/ })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Apartar fecha' })).toHaveAttribute(
+      'href',
+      `/reservar?servicio=s1&turno=v&fecha=${DIA}&invitados=120&dias=3`,
+    )
   })
 })
 

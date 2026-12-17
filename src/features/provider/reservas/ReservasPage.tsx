@@ -147,7 +147,10 @@ function ListaEscritorio({ lista, ahora }: { lista: ReservaProveedor[]; ahora: n
                     {r.turno ? `${r.turno} · ` : ''}
                     {r.servicio}
                   </strong>
-                  <span>{r.invitados} invitados</span>
+                  <span>
+                    {r.dias > 1 ? `${r.dias} días · ` : ''}
+                    {r.invitados} invitados
+                  </span>
                 </span>
                 <span className={s.monto}>
                   <small>Total</small>

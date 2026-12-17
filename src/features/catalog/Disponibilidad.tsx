@@ -10,6 +10,8 @@ import s from './ficha.module.css'
 type Props = {
   servicio: string
   fecha: string
+  /** RF-126 · Último día, si se rentan varios seguidos. */
+  hasta?: string
   turno: string
   onFecha: (fecha: string) => void
   onTurno: (turno: TurnoDia) => void
@@ -24,7 +26,15 @@ const mesDe = (dia: string) => {
 }
 
 /** RF-021 · Calendario del servicio y los turnos del día elegido. */
-export function Disponibilidad({ servicio, fecha, turno, onFecha, onTurno, onSinAbrir }: Props) {
+export function Disponibilidad({
+  servicio,
+  fecha,
+  hasta: ultimo = fecha,
+  turno,
+  onFecha,
+  onTurno,
+  onSinAbrir,
+}: Props) {
   const { client } = useAuth()
   const [mes, setMes] = useState(() => mesDe(fecha || todayIn()))
   const [carga, setCarga] = useState<{ clave: string; turnos?: TurnoDia[] }>()
@@ -69,7 +79,7 @@ export function Disponibilidad({ servicio, fecha, turno, onFecha, onTurno, onSin
           year={mes.anio}
           month={mes.mes}
           days={estadoPorDia(actual?.turnos ?? [])}
-          selected={fecha ? { from: fecha, to: fecha } : undefined}
+          selected={fecha ? { from: fecha, to: ultimo } : undefined}
           onSelect={onFecha}
           selectUnopened
           onMonthChange={(anio, m) => {
@@ -81,7 +91,7 @@ export function Disponibilidad({ servicio, fecha, turno, onFecha, onTurno, onSin
           year={siguiente.getFullYear()}
           month={siguiente.getMonth()}
           days={estadoPorDia(actual?.turnos ?? [])}
-          selected={fecha ? { from: fecha, to: fecha } : undefined}
+          selected={fecha ? { from: fecha, to: ultimo } : undefined}
           onSelect={onFecha}
           selectUnopened
         />

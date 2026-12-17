@@ -15,6 +15,7 @@ function reserva(cambios: Partial<ReservaProveedor> = {}): ReservaProveedor {
     tipo_evento: 'Boda',
     cliente: 'Ana G.',
     dia: '2027-02-14',
+    dias: 1,
     turno: 'Noche',
     inicio: en(24 * 60),
     fin: en(24 * 60 + 7),

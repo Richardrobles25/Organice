@@ -218,6 +218,16 @@
   font-size: 13px;
   color: var(--color-secundario);
 }
+.ultimoDia {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-2);
+  max-width: 420px;
+  margin-top: var(--espacio-4);
+}
+.ultimoDia label {
+  font-weight: 600;
+}
 .turnos button:disabled {
   background: #f7f7f8;
   cursor: default;
