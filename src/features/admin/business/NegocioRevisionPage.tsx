@@ -22,6 +22,7 @@ import { SaludNegocio } from './SaludNegocio'
 import { usePrepararVideo } from './preparar-video'
 import { CompararRostro, VistaVideo } from './VideoRostro'
 import { NotasInternas } from '../notas/NotasInternas'
+import { agruparFotos, leerFotosPorRevisar, type GrupoFotos } from '../fotos/api'
 import s from './Admin.module.css'
 import c from './Comprobar.module.css'
 
@@ -53,6 +54,7 @@ function Revision({ alCambiar }: { alCambiar: () => void }) {
   const { client } = useAuth()
   const [n, setN] = useState<NegocioRevision>()
   usePrepararVideo(n?.documentos)
+  const [fotos, setFotos] = useState<GrupoFotos>()
   const [marcas, setMarcas] = useState<Record<string, 'aprobado' | 'rechazado'>>({})
   const [nota, setNota] = useState('')
   const [comprobando, setComprobando] = useState<string>()
@@ -87,6 +89,17 @@ function Revision({ alCambiar }: { alCambiar: () => void }) {
       vigente = false
     }
   }, [aplicar, client, id])
+
+  useEffect(() => {
+    let vigente = true
+    leerFotosPorRevisar(client).then(
+      (l) => vigente && setFotos(agruparFotos(l.filter((f) => f.negocio === id))[0]),
+      () => undefined,
+    )
+    return () => {
+      vigente = false
+    }
+  }, [client, id])
 
   if (!n) return <div className={s.cargando} aria-busy="true" />
 
@@ -382,6 +395,27 @@ function Revision({ alCambiar }: { alCambiar: () => void }) {
         </div>
 
         <aside className={s.lateral}>
+          {fotos && (
+            <section className={s.tarjeta}>
+              <h2>Fotos por revisar</h2>
+              <p className={s.atenuado}>El cliente no las ve hasta que se aprueban.</p>
+              <ul className={s.servicios}>
+                {fotos.lugares.map((l) => (
+                  <li key={l.clave}>
+                    <span>
+                      <strong>{l.nombre}</strong>
+                      <small>
+                        {l.fotos.length} {l.fotos.length === 1 ? 'foto' : 'fotos'}
+                      </small>
+                    </span>
+                    <Link to={`/admin/fotos?ver=${l.clave}`} className={s.cambiar}>
+                      Revisar fotos
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           <SaludNegocio negocio={id} />
           <section className={s.tarjeta}>
             <h2>Servicios</h2>

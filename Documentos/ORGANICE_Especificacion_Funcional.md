@@ -281,10 +281,11 @@ Todas las funcionalidades diseñadas para las personas que buscan organizar un e
 - Descripción detallada del servicio.
 - Precio o rango de precios (con nota si requiere cotización).
 - Capacidad (para salones), menú (para catering), duración (para shows).
-- Servicios incluidos y adicionales.
+- Servicios incluidos (con 4 o más, en dos columnas) y adicionales.
 - Políticas de reserva, cancelación, anticipo.
 - Reseñas y calificación promedio.
 - Información de contacto (WhatsApp, teléfono) — solo visible después de apartar. Antes de apartar, la comunicación es por el chat interno (RF-039).
+- Dónde queda: los salones enseñan la dirección completa (calle, número, interior, colonia, código postal, municipio y estado) y "Cómo llegar", que abre Google Maps (decisión del 16/12/2026). Los demás servicios enseñan solo la zona.
 - Ubicación en mapa.
 - Badge de verificación si es proveedor premium.
 - Botón principal de acción: "Ver disponibilidad y reservar".
@@ -785,7 +786,7 @@ Todas las funcionalidades diseñadas para los negocios que ofrecen servicios en 
      1. *Categoría* — las del negocio marcadas "De tu negocio"; cada una dice si pide permiso.
      2. *Datos* — nombre, principal o extra, capacidad, descripción y qué incluye.
      3. *Fotos* — mínimo 3, hasta 20, por secciones y con su portada aparte (RF-060); el visor en grande tiene flechas, teclado, secciones y tira de miniaturas; muestran el avance de carga y pasan por moderación.
-     4. *Permisos y documentos legales* — primero la dirección del lugar por campos (calle, número exterior, interior opcional, colonia, código postal de 5 números, municipio y estado), con atajo para usar la de otro de sus servicios; para salones va un permiso por lugar y si ya hay uno aprobado para esa dirección se reutiliza. El cliente ve solo la colonia y el municipio hasta que aparta. Luego los requisitos de la categoría; los que agrega una respuesta (alcohol, pirotecnia…) aparecen al final. Si la categoría no pide permisos, este paso se salta solo.
+     4. *Permisos y documentos legales* — primero la dirección del lugar por campos (calle, número exterior, interior opcional, colonia, código postal de 5 números, municipio y estado), con atajo para usar la de otro de sus servicios; para salones va un permiso por lugar y si ya hay uno aprobado para esa dirección se reutiliza. La dirección de un salón publicado se ve completa en su página (RF-020); la de las demás categorías no, porque puede ser la casa del proveedor. Luego los requisitos de la categoría; los que agrega una respuesta (alcohol, pirotecnia…) aparecen al final. Si la categoría no pide permisos, este paso se salta solo.
      5. *Precios y anticipo* — cómo cobra (por evento, persona, hora o día) y, junto a eso, las horas: por evento o por persona, las que incluye (un salón por evento no las pide: salen de sus horarios); por hora, el mínimo; por día no se piden (se guardan en `services.duration_min`). Debajo del precio normal, los horarios en que renta o trabaja (RF-067). Luego el **precio normal** (cualquier día) y las **excepciones**: nombre ("Semana Santa", "14 de febrero", "Fines de semana"), fechas del y al con "Se repite cada año" y/o días de la semana, y su precio; si dos se juntan, se cobra la más específica (la de menos días). Cada precio dice cuánto le queda al proveedor después de la comisión de su plan, y "Lo que recibirás" muestra además lo que paga el cliente (con la tarifa de servicio cuando esté activa). Después, anticipo en % o pesos enlazados.
      6. *Revisar y publicar* — resumen por paso con "Editar", casilla de confirmación y botón **"Enviar a revisión"** (si falta aprobar un permiso obligatorio) o **"Publicar"** (si no pide o ya están aprobados).
   3. Al terminar: **"¡Listo! Tu servicio está en revisión"** (o "ya está publicado"), con lo que sigue y los botones "Agregar otro servicio" y "Ver mis servicios".
@@ -1233,7 +1234,7 @@ Panel interno para el equipo de ORGANICE para operar y supervisar la plataforma.
 
 **Rol:** Soporte.
 
-- **Cola de fotos** (`/admin/fotos`, 16/12/2026): agrupada por negocio y servicio, la más antigua primero. Se aprueban o rechazan las marcadas (todas al inicio); rechazar pide motivo. Se avisa al proveedor y queda en la bitácora.
+- **Cola de fotos** (`/admin/fotos`, en el grupo Negocios del menú, 16/12/2026). También se abre desde el Inicio del dueño, la Bandeja de Soporte y la ficha del negocio. Va agrupada por negocio y servicio, la más antigua primero. Se aprueban o rechazan las marcadas (todas al inicio); rechazar pide motivo. Se avisa al proveedor y queda en la bitácora.
 - Una foto aprobada no se puede cambiar por otra: hay que subir una nueva, que vuelve a revisión.
 - Detección automática de contenido inapropiado (pendiente).
 - Cola de revisión de descripciones (pendiente).

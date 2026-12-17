@@ -11,6 +11,7 @@ import {
   type PermisoAdmin,
   type Solicitud,
 } from '../business/api'
+import { agruparFotos, leerFotosPorRevisar, type FotoPorRevisar } from '../fotos/api'
 import b from '../business/Admin.module.css'
 import {
   ACCIONES,
@@ -49,23 +50,33 @@ function Kpi({
   etiqueta,
   valor,
   nota,
+  href,
 }: {
   etiqueta: string
   valor: string | number
   nota?: string
+  /** A dónde se revisa. */
+  href?: string
 }) {
-  return (
-    <div className={s.kpi}>
+  const contenido = (
+    <>
       <span>{etiqueta}</span>
       <strong>{valor}</strong>
       {nota && <small>{nota}</small>}
-    </div>
+    </>
+  )
+  return href ? (
+    <Link to={href} className={s.kpi}>
+      {contenido}
+    </Link>
+  ) : (
+    <div className={s.kpi}>{contenido}</div>
   )
 }
 
 type Pendiente = {
   id: string
-  tipo: 'Negocio' | 'Permiso'
+  tipo: 'Negocio' | 'Permiso' | 'Fotos'
   asunto: string
   quien: string
   recibido: string
@@ -75,12 +86,20 @@ type Pendiente = {
 
 function usePendientes() {
   const { client } = useAuth()
-  const [datos, setDatos] = useState<{ sol: Solicitud[]; per: PermisoAdmin[] }>()
+  const [datos, setDatos] = useState<{
+    sol: Solicitud[]
+    per: PermisoAdmin[]
+    fotos: FotoPorRevisar[]
+  }>()
   useEffect(() => {
     let vigente = true
-    Promise.all([leerSolicitudes(client), leerPermisosPorRevisar(client)]).then(
-      ([sol, per]) => vigente && setDatos({ sol, per }),
-      () => vigente && setDatos({ sol: [], per: [] }),
+    Promise.all([
+      leerSolicitudes(client),
+      leerPermisosPorRevisar(client),
+      leerFotosPorRevisar(client).catch(() => []),
+    ]).then(
+      ([sol, per, fotos]) => vigente && setDatos({ sol, per, fotos }),
+      () => vigente && setDatos({ sol: [], per: [], fotos: [] }),
     )
     return () => {
       vigente = false
@@ -107,13 +126,24 @@ function usePendientes() {
         estado: 'Por revisar',
         href: '/admin/permisos',
       })),
+      ...agruparFotos(datos.fotos).flatMap((g) =>
+        g.lugares.map((l) => ({
+          id: 'f' + l.clave,
+          tipo: 'Fotos' as const,
+          asunto: `${l.fotos.length} ${l.fotos.length === 1 ? 'foto' : 'fotos'} · ${l.nombre}`,
+          quien: g.nombre,
+          recibido: l.fotos[0].subida,
+          estado: 'Por revisar',
+          href: `/admin/fotos?ver=${l.clave}`,
+        })),
+      ),
     ].sort((a, c) => a.recibido.localeCompare(c.recibido))
   return { lista, datos }
 }
 
 function Bandeja() {
   const { lista, datos } = usePendientes()
-  const [filtro, setFiltro] = useState<'todo' | 'Negocio' | 'Permiso'>('todo')
+  const [filtro, setFiltro] = useState<'todo' | Pendiente['tipo']>('todo')
   const filtrados = (lista ?? []).filter((x) => filtro === 'todo' || x.tipo === filtro)
   const paginas = usePaginas(filtrados, 10)
   const solicitudes = datos?.sol.filter((x) => x.status === 'pendiente') ?? []
@@ -135,7 +165,12 @@ function Bandeja() {
               : 'Ninguna esperando'
           }
         />
-        <Kpi etiqueta="Permisos por revisar" valor={datos?.per.length ?? '·'} />
+        <Kpi
+          etiqueta="Permisos por revisar"
+          valor={datos?.per.length ?? '·'}
+          href="/admin/permisos"
+        />
+        <Kpi etiqueta="Fotos por revisar" valor={datos?.fotos.length ?? '·'} href="/admin/fotos" />
         <Kpi
           etiqueta="Esperando correcciones"
           valor={datos ? datos.sol.length - solicitudes.length : '·'}
@@ -149,6 +184,7 @@ function Bandeja() {
               ['todo', `Todo · ${lista?.length ?? 0}`],
               ['Negocio', 'Negocios'],
               ['Permiso', 'Permisos'],
+              ['Fotos', 'Fotos'],
             ] as const
           ).map(([k, t]) => (
             <button key={k} type="button" aria-pressed={filtro === k} onClick={() => setFiltro(k)}>
@@ -280,12 +316,20 @@ function InicioDueno() {
         <Kpi
           etiqueta="Solicitudes por revisar"
           valor={datos?.sol.filter((x) => x.status === 'pendiente').length ?? '·'}
-          nota="Las revisa Soporte"
+          nota="Abrir solicitudes"
+          href="/admin/solicitudes"
         />
         <Kpi
           etiqueta="Permisos por revisar"
           valor={datos?.per.length ?? '·'}
-          nota="Las revisa Soporte"
+          nota="Abrir permisos"
+          href="/admin/permisos"
+        />
+        <Kpi
+          etiqueta="Fotos por revisar"
+          valor={datos?.fotos.length ?? '·'}
+          nota="Abrir fotos"
+          href="/admin/fotos"
         />
         <Kpi
           etiqueta="Equipo activo"

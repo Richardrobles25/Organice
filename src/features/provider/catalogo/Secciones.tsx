@@ -400,11 +400,9 @@ export function SeccionPermisos({
                 {faltaDir}
               </p>
             ) : !faltaEnDireccion(s.direccion) && s.lugar === textoDireccion(s.direccion) ? (
-              <p className={styles.atenuado}>Guardada. El cliente ve la colonia y el municipio.</p>
+              <p className={styles.atenuado}>Guardada. El cliente la ve en la página del salón.</p>
             ) : (
-              <p className={styles.atenuado}>
-                El cliente ve solo la colonia y el municipio hasta que aparta.
-              </p>
+              <p className={styles.atenuado}>El cliente la ve completa en la página del salón.</p>
             )}
             <button
               type="button"

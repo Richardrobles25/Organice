@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { useAuth } from '@/features/auth'
 import { VisorFotos } from '@/features/media'
 import { Button } from '@/shared/components'
@@ -42,11 +42,15 @@ export function FotosPage() {
 
 function Fotos({ alCambiar }: { alCambiar: () => void }) {
   const { client } = useAuth()
+  const [params] = useSearchParams()
   const [lista, setLista] = useState<FotoPorRevisar[]>()
   const [falla, setFalla] = useState(false)
   const [busqueda, setBusqueda] = useState('')
   const [abiertos, setAbiertos] = useState<Record<string, boolean>>({})
-  const [elegido, setElegido] = useState<string>()
+  const [elegido, setElegido] = useState<string | undefined>(
+    // La Bandeja y la ficha del negocio abren directo las de un servicio.
+    params.get('ver') ?? undefined,
+  )
   const [aviso, setAviso] = useState<Aviso>()
 
   const cargar = useCallback(
@@ -146,7 +150,7 @@ function Fotos({ alCambiar }: { alCambiar: () => void }) {
             <p className={p.sinResultados}>No encontramos fotos con esa búsqueda.</p>
           )}
           {paginas.visibles.map((n) => {
-            const abierto = abiertos[n.negocio] ?? false
+            const abierto = abiertos[n.negocio] ?? n === actual?.negocio
             return (
               <NegocioEnCola
                 key={n.negocio}
