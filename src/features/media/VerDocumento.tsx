@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useAuth } from '@/features/auth'
+import { esAfuera } from './afuera'
+import { CerrarVisor } from './CerrarVisor'
 import s from './VisorFotos.module.css'
 
 // "Ver" un documento del cubo privado (INE, permisos…) en una ventana sobre la misma página
@@ -73,19 +75,17 @@ function Ventana({
       role="dialog"
       aria-modal="true"
       aria-label={titulo}
-      onClick={(e) => e.target === e.currentTarget && alCerrar()}
+      onClick={(e) => esAfuera(e) && alCerrar()}
     >
       <div className={s.arriba}>
         <span className={s.titulo}>
           {titulo}
           {nombre && ` · ${nombre}`}
         </span>
-        <button ref={cerrar} type="button" className={s.cerrar} onClick={alCerrar}>
-          Cerrar
-        </button>
+        <CerrarVisor ref={cerrar} alCerrar={alCerrar} />
       </div>
       <div className={s.escenario}>
-        <div className={s.documento} onClick={(e) => e.target === e.currentTarget && alCerrar()}>
+        <div className={s.documento}>
           <Contenido ruta={ruta} titulo={titulo} />
         </div>
       </div>

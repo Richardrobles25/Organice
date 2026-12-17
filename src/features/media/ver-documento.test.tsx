@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { VerDocumento } from './VerDocumento'
@@ -28,6 +28,22 @@ describe('VerDocumento', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:prueba')
     expect(screen.getByRole('button', { name: 'Ver: INE' })).toHaveFocus()
+  })
+
+  it('se cierra con la X y al tocar lo negro de los lados, no la foto', async () => {
+    await ver('image/webp')
+    const foto = await screen.findByRole('img', { name: 'INE' })
+    // Una foto parada en una caja de 1000 por 500: se ve de 375 a 625.
+    Object.defineProperties(foto, { naturalWidth: { value: 100 }, naturalHeight: { value: 200 } })
+    foto.getBoundingClientRect = () => new DOMRect(0, 0, 1000, 500)
+    fireEvent.click(foto, { clientX: 500, clientY: 250 })
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    fireEvent.click(foto, { clientX: 200, clientY: 250 })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Ver: INE' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Cerrar' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
   it('muestra un PDF dentro de la ventana', async () => {

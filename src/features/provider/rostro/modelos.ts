@@ -5,14 +5,11 @@ import puntosJson from '@vladmandic/face-api/model/face_landmark_68_model-weight
 import puntosBin from '@vladmandic/face-api/model/face_landmark_68_model.bin?url'
 import ssdJson from '@vladmandic/face-api/model/ssd_mobilenetv1_model-weights_manifest.json?url'
 import ssdBin from '@vladmandic/face-api/model/ssd_mobilenetv1_model.bin?url'
-import rasgosJson from '@vladmandic/face-api/model/face_recognition_model-weights_manifest.json?url'
-import rasgosBin from '@vladmandic/face-api/model/face_recognition_model.bin?url'
 
 const MODELOS = {
   tinyFaceDetector: [caraJson, caraBin],
   faceLandmark68Net: [puntosJson, puntosBin],
   ssdMobilenetv1: [ssdJson, ssdBin],
-  faceRecognitionNet: [rasgosJson, rasgosBin],
 } as const
 
 async function bajar(dir: string): Promise<Response> {

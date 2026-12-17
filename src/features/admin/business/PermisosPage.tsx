@@ -4,9 +4,10 @@ import { useAuth } from '@/features/auth'
 import { VerDocumento, VistaDocumento } from '@/features/media'
 import { Button } from '@/shared/components'
 import { formatDate } from '@/shared/lib/formato'
-import { agruparPermisos } from './agrupar'
+import { agruparPermisos, POR_PAGINA } from './agrupar'
 import { leerPermisosPorRevisar, revisarPermiso, type PermisoAdmin } from './api'
-import { NegocioEnCola } from './Cola'
+import { usePaginas } from '../team/paginas'
+import { NegocioEnCola, PaginasDeCola } from './Cola'
 import { ComprobarPermiso } from './ComprobarPermiso'
 import { normalizar } from './comprobar'
 import { MarcoAdmin } from './MarcoAdmin'
@@ -79,6 +80,15 @@ function Permisos({ alCambiar }: { alCambiar: () => void }) {
   }, [lista, busqueda, filtro])
   const orden = negocios.flatMap((n) => n.servicios.flatMap((x) => x.permisos))
   const actual = orden.find((p) => p.id === elegido)
+  const paginas = usePaginas(
+    negocios,
+    POR_PAGINA,
+    actual ? negocios.findIndex((n) => n.negocio === (actual.negocio ?? '')) : -1,
+  )
+  // Cada página se empieza a ver desde arriba.
+  useEffect(() => {
+    if (cola.current) cola.current.scrollTop = 0
+  }, [paginas.pagina])
 
   // Al pasar al siguiente, su renglón se acerca si no se ve.
   useEffect(() => {
@@ -153,7 +163,10 @@ function Permisos({ alCambiar }: { alCambiar: () => void }) {
             aria-label="Buscar permisos"
             placeholder="Buscar negocio, servicio o permiso"
             value={busqueda}
-            onChange={(ev) => setBusqueda(ev.target.value)}
+            onChange={(ev) => {
+              setBusqueda(ev.target.value)
+              paginas.irA(0)
+            }}
           />
           <div className={`${e.chips} ${s.filtros}`} role="group" aria-label="Filtrar permisos">
             {(Object.keys(FILTROS) as Filtro[]).map((f) => (
@@ -161,18 +174,22 @@ function Permisos({ alCambiar }: { alCambiar: () => void }) {
                 key={f}
                 type="button"
                 aria-pressed={filtro === f}
-                onClick={() => setFiltro(f)}
+                onClick={() => {
+                  setFiltro(f)
+                  paginas.irA(0)
+                }}
               >
                 {FILTROS[f]}
               </button>
             ))}
           </div>
         </header>
+        <PaginasDeCola paginas={paginas} />
         <div ref={cola} className={s.negocios}>
           {negocios.length === 0 && (
             <p className={s.sinResultados}>No encontramos permisos con esa búsqueda.</p>
           )}
-          {negocios.map((n) => {
+          {paginas.visibles.map((n) => {
             // Al buscar, si quedan pocos negocios ya salen abiertos.
             const abierto = abiertos[n.negocio] ?? (busqueda.trim() !== '' && negocios.length <= 3)
             return (

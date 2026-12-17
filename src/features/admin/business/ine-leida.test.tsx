@@ -57,6 +57,20 @@ describe('datos leídos de la INE', () => {
     expect(screen.getByText('Sigue vigente')).toBeInTheDocument()
     expect(screen.queryByRole('textbox', { name: /^OCR/ })).toBeNull()
 
+    // El nombre y el vencimiento también se corrigen, y se vuelven a comparar.
+    const nombre = screen.getByRole('textbox', { name: /^Nombre/ })
+    await usuario.clear(nombre)
+    await usuario.type(nombre, 'soto mario')
+    expect(nombre).toHaveValue('SOTO MARIO')
+    expect(screen.getByText(/No coincide con Carmen López/)).toBeInTheDocument()
+    await usuario.clear(nombre)
+    await usuario.type(nombre, 'LOPEZ RUIZ CARMEN')
+    const vence = screen.getByRole('textbox', { name: /^Vence/ })
+    expect(vence).toHaveValue('31/12/2036')
+    await usuario.clear(vence)
+    await usuario.type(vence, '31/12/2020')
+    expect(screen.getByText('Ya venció')).toBeInTheDocument()
+
     const curp = screen.getByRole('textbox', { name: /^CURP/ })
     expect(curp).toHaveValue('LORC910520MNTPZR08')
     await usuario.clear(curp)

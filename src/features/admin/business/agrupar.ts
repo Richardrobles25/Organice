@@ -10,6 +10,9 @@ export type GrupoNegocio = {
   servicios: { nombre: string; lugar: string | null; permisos: PermisoAdmin[] }[]
 }
 
+/** Negocios que se ven a la vez en la cola de Solicitudes y en la de Permisos. */
+export const POR_PAGINA = 15
+
 const SIN_SERVICIO = 'Sin servicio todavía'
 
 /**

@@ -1,8 +1,20 @@
 import type { ReactNode } from 'react'
+import { Paginacion } from '../team/Paginacion'
+import type { Paginas } from '../team/paginas'
 import s from './Permisos.module.css'
 
 // Bloque B1 · RF-085 · Un negocio en la cola de la izquierda (Permisos y Solicitudes): su nombre, un
 // dato, y al abrirlo, sus documentos.
+
+/** "1 a 15 de 100" con flechas, fijo arriba de la cola. Con una sola página no sale. */
+export function PaginasDeCola<T>({ paginas }: { paginas: Paginas<T> }) {
+  if (paginas.paginas < 2) return null
+  return (
+    <div className={s.paginas}>
+      <Paginacion paginas={paginas} nombre="negocios" />
+    </div>
+  )
+}
 
 export function NegocioEnCola({
   nombre,

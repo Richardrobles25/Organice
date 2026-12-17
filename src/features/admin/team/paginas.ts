@@ -14,8 +14,18 @@ export type Paginas<T> = {
   irA: (pagina: number) => void
 }
 
-export function usePaginas<T>(lista: readonly T[] | undefined, porPagina = 10): Paginas<T> {
+/** `ver`: posición de la fila elegida; cuando cambia, se pasa a la página donde está. */
+export function usePaginas<T>(
+  lista: readonly T[] | undefined,
+  porPagina = 10,
+  ver = -1,
+): Paginas<T> {
   const [elegida, setElegida] = useState(0)
+  const [vista, setVista] = useState(-1)
+  if (ver !== vista) {
+    setVista(ver)
+    if (ver >= 0) setElegida(Math.floor(ver / porPagina))
+  }
   const total = lista?.length ?? 0
   const paginas = Math.max(1, Math.ceil(total / porPagina))
   // Si la lista se achica (por un filtro o un cambio), la página no se sale del final.

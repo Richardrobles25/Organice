@@ -21,15 +21,15 @@
 }
 
 .cerrar {
+  display: grid;
   flex-shrink: 0;
-  height: 38px;
-  padding: 0 16px;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
   background: rgb(255 255 255 / 12%);
   border: 0;
-  border-radius: var(--radio-pildora);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
+  border-radius: 50%;
   color: var(--color-blanco);
   cursor: pointer;
 }

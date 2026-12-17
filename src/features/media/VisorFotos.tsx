@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { fotoChica } from '@/shared/lib/archivos'
+import { esAfuera } from './afuera'
+import { CerrarVisor } from './CerrarVisor'
 import s from './VisorFotos.module.css'
 
 // Visor de fotos en grande (compartido, `media`): fondo oscuro, flechas y teclado (← → Escape),
@@ -50,18 +52,16 @@ export function VisorFotos({
       role="dialog"
       aria-modal="true"
       aria-label={`Foto ${i + 1} de ${total}`}
-      onClick={(e) => e.target === e.currentTarget && alCerrar()}
+      onClick={(e) => esAfuera(e) && alCerrar()}
     >
       <div className={s.arriba}>
         <span>
           {i + 1} de {total}
           {actual.texto && ` · ${actual.texto}`}
         </span>
-        <button ref={cerrar} type="button" className={s.cerrar} onClick={alCerrar}>
-          Cerrar
-        </button>
+        <CerrarVisor ref={cerrar} alCerrar={alCerrar} />
       </div>
-      <div className={s.escenario} onClick={(e) => e.target === e.currentTarget && alCerrar()}>
+      <div className={s.escenario}>
         {total > 1 && (
           <button
             type="button"
@@ -72,7 +72,7 @@ export function VisorFotos({
             ‹
           </button>
         )}
-        <div className={s.marco} onClick={(e) => e.target === e.currentTarget && alCerrar()}>
+        <div className={s.marco}>
           <img key={actual.id} src={actual.url} alt="" className={s.foto} />
         </div>
         {total > 1 && (
