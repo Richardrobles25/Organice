@@ -22,7 +22,13 @@ export type Servicio = {
   pideAnticipo: boolean
 }
 
-export type Foto = { id: string; url: string; serviceId: string | null }
+export type Foto = {
+  id: string
+  url: string
+  serviceId: string | null
+  principal: boolean
+  seccion: string | null
+}
 
 export type Ficha = {
   id: string
@@ -77,7 +83,7 @@ export async function cargarFicha(client: SupabaseClient, slug: string): Promise
       .order('created_at'),
     client
       .from('media')
-      .select('id, url, service_id')
+      .select('id, url, service_id, is_main, section')
       .eq('provider_id', p.id)
       .eq('type', 'foto')
       .eq('moderation_status', 'aprobado')
@@ -120,7 +126,14 @@ export async function cargarFicha(client: SupabaseClient, slug: string): Promise
       })
       .sort((a, b) => Number(a.kind === 'extra') - Number(b.kind === 'extra')),
     // Si las fotos fallan, la ficha se ve igual.
-    fotos: (fotos.data ?? []).map((f) => ({ id: f.id, url: f.url, serviceId: f.service_id })),
+    fotos: (fotos.data ?? []).map((f) => ({
+      id: f.id,
+      url: f.url,
+      serviceId: f.service_id,
+      principal: f.is_main,
+      // El logo y la portada del negocio también usan esta columna.
+      seccion: f.service_id ? f.section : null,
+    })),
   }
 }
 

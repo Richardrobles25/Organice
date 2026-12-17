@@ -140,7 +140,7 @@ erDiagram
 | `amenities` | B | Aire acondicionado, alberca, cocina, sonido… | name, category_id | 16, 25 |
 | `service_amenities` | B | Qué incluye cada servicio. | service_id, amenity_id | 16 |
 | `prices` | B | Precio normal (sin fechas ni días) y excepciones por fechas o días de la semana; también turno o anticipación. Precio de una fecha: `precio_de_fecha(servicio, fecha)` (gana la más específica: con fechas antes que sin fechas, el rango más corto, con días antes que sin días, la más cara). | service_id, unit (fijo, persona, hora, dia), amount<br>season_name, season_start, season_end, season_yearly (las fechas se repiten cada año; el rango puede cruzar el fin de año)<br>weekdays (0 = domingo), shift_id, early_discount_pct<br>Un solo precio normal por servicio | 63, 67 |
-| `media` | B | Fotos, videos y tour 360. Del negocio solo el logo y la portada (section `logo`, `portada`); el resto son fotos de cada servicio (service_id). | provider_id, service_id, type, url, section, position, is_main, moderation_status | 20, 22, 23, 60, 61, 94, 114, 115 |
+| `media` | B | Fotos, videos y tour 360. Del negocio solo el logo y la portada (section `logo`, `portada`); el resto son fotos de cada servicio (service_id): hasta 20, y `section` es su sección (`Cocina`, `Pista de baile`…; vacía = "Más fotos"). | provider_id, service_id, type, url, section, position, is_main, moderation_status | 20, 22, 23, 60, 61, 94, 114, 115 |
 | `floor_plans` | B | Acomodo de mesas de un salón. | provider_id, owner_id, layout (json), capacity | 24 |
 
 ## Calendario y disponibilidad

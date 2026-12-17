@@ -1,21 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '@/features/auth'
-import { CargaArchivos, VerDocumento, VisorFotos } from '@/features/media'
+import { CargaArchivos, VerDocumento } from '@/features/media'
 import { TextField, Select } from '@/shared/components'
 import { fotoChica } from '@/shared/lib/archivos'
 import { formatDate, formatDayMonth, formatMoney, todayIn } from '@/shared/lib/formato'
 import { Escanear } from '../escaner/Escanear'
 import {
-  agregarFoto,
   capturarPermiso,
   carpetaPermisos,
-  fotosDelServicio,
   guardarPermiso,
-  hacerPrincipal,
   misDirecciones,
   preguntasDeCategoria,
-  quitarFoto,
   quitarPermiso,
   requisitosDelServicio,
   leerCatalogo,
@@ -49,8 +45,6 @@ import {
 } from './catalogo'
 import {
   sugerenciasIncluye,
-  MAX_FOTOS,
-  MIN_FOTOS,
   ajustarDias,
   diasDisponibles,
   faltaEnDireccion,
@@ -189,136 +183,6 @@ export function SeccionDatos({ s, cambiar }: { s: ServicioEnEdicion; cambiar: Ca
           </button>
         </div>
       </fieldset>
-    </section>
-  )
-}
-
-// ============================================================ Fotos
-export function SeccionFotos({
-  negocio,
-  servicio,
-  fotos,
-  alCambiar,
-  alError,
-}: {
-  negocio: string
-  servicio: string
-  fotos: Foto[]
-  alCambiar: (fotos: Foto[]) => void
-  alError: (texto: string) => void
-}) {
-  const { client } = useAuth()
-  const [viendo, setViendo] = useState<number | null>(null)
-  const recargar = async () => alCambiar(await fotosDelServicio(client, servicio))
-
-  async function subida(ruta: string) {
-    try {
-      const actuales = await fotosDelServicio(client, servicio)
-      await agregarFoto(client, negocio, servicio, ruta, actuales.length === 0, actuales.length)
-      await recargar()
-    } catch {
-      alError('La foto se subió pero no pudimos guardarla. Inténtalo de nuevo.')
-    }
-  }
-  async function quitar(f: Foto) {
-    try {
-      await quitarFoto(client, f)
-      // Si era la principal, la siguiente toma su lugar.
-      const quedan = await fotosDelServicio(client, servicio)
-      if (f.principal && quedan.length && !quedan.some((x) => x.principal))
-        await hacerPrincipal(client, servicio, quedan[0].id)
-      await recargar()
-    } catch {
-      alError('No pudimos quitar la foto. Inténtalo de nuevo.')
-    }
-  }
-  async function principal(f: Foto) {
-    try {
-      await hacerPrincipal(client, servicio, f.id)
-      await recargar()
-      setViendo((v) => (v === null ? null : 0))
-    } catch {
-      alError('No pudimos cambiar la foto principal. Inténtalo de nuevo.')
-    }
-  }
-  const lleno = fotos.length >= MAX_FOTOS
-  return (
-    <section className={e.tarjeta}>
-      <h2>Fotos del servicio</h2>
-      <p className={styles.atenuado}>
-        JPG, PNG o WebP, hasta 10 MB cada una. Las reducimos para que carguen rápido y pasan por una
-        revisión rápida antes de mostrarse. Elige cuál es la principal: es la que se ve primero en
-        la búsqueda. Da clic en una foto para verla en grande.
-      </p>
-      {!lleno && (
-        <CargaArchivos
-          cubeta="publico"
-          carpeta={`proveedores/${negocio}/servicios/${servicio}`}
-          tipo="foto"
-          multiple
-          restantes={MAX_FOTOS - fotos.length}
-          textoBoton="Subir fotos"
-          onSubido={(ruta) => void subida(ruta)}
-        />
-      )}
-      <p className={a.conteo}>
-        {fotos.length} de {MAX_FOTOS} fotos · mínimo {MIN_FOTOS}
-        {lleno && ' · quita una para subir otra'}
-      </p>
-      {fotos.length > 0 && (
-        <ul className={e.fotos}>
-          {fotos.map((f, i) => (
-            <li key={f.id} data-principal={f.principal || undefined}>
-              <button
-                type="button"
-                className={e.verFoto}
-                aria-label={`Ver foto ${i + 1} en grande`}
-                onClick={() => setViendo(i)}
-              >
-                <img src={fotoChica(f.url)} alt="" loading="lazy" />
-              </button>
-              {f.principal ? (
-                <span className={e.principalFoto}>Principal</span>
-              ) : (
-                <button
-                  type="button"
-                  className={e.hacerPrincipal}
-                  onClick={() => void principal(f)}
-                >
-                  Hacer principal
-                </button>
-              )}
-              <button
-                type="button"
-                className={e.quitarFoto}
-                aria-label={`Quitar foto ${i + 1}`}
-                onClick={() => void quitar(f)}
-              >
-                ×
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      {viendo !== null && fotos.length > 0 && (
-        <VisorFotos
-          // Al cambiar la principal, las fotos se reordenan: el visor vuelve a abrir en ella.
-          key={fotos.find((f) => f.principal)?.id}
-          fotos={fotos.map((f) => ({ ...f, texto: f.principal ? 'Principal' : undefined }))}
-          inicio={viendo}
-          alCerrar={() => setViendo(null)}
-          acciones={(v) => {
-            const f = fotos.find((x) => x.id === v.id)
-            return f && !f.principal ? (
-              <button type="button" className={e.botonVisor} onClick={() => void principal(f)}>
-                Hacer principal
-              </button>
-            ) : (
-              <span className={e.esPrincipal}>Es la foto principal</span>
-            )
-          }}
-        />
-      )}
     </section>
   )
 }

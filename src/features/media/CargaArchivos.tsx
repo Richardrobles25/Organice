@@ -244,7 +244,9 @@ export function CargaArchivos({
             {accion}
           </div>
           <small>
-            {tipo === 'foto' ? 'JPG, PNG o WebP' : 'PDF, JPG, PNG o WebP'}, hasta 10 MB.
+            {cubeta === 'publico'
+              ? 'JPG, PNG o WebP. La achicamos y la guardamos en menos de 1 MB.'
+              : `${tipo === 'foto' ? 'JPG, PNG o WebP' : 'PDF, JPG, PNG o WebP'}, hasta 10 MB.`}
           </small>
           {campoArchivo}
         </div>

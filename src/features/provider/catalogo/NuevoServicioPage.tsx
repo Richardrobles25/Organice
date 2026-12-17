@@ -22,11 +22,11 @@ import { nombreTarifa, precioBase, revisarAnticipo } from './catalogo'
 import {
   LoQueRecibes,
   SeccionDatos,
-  SeccionFotos,
   SeccionPermisos,
   SeccionPrecios,
   VistaCliente,
 } from './Secciones'
+import { SeccionFotos } from './SeccionFotos'
 import {
   aDatos,
   desdeServicio,
@@ -314,6 +314,7 @@ function Asistente({ negocio }: { negocio: MiNegocio }) {
               <SeccionFotos
                 negocio={negocio.id}
                 servicio={id}
+                categoria={s.categoria}
                 fotos={fotos}
                 alCambiar={setFotos}
                 alError={error}

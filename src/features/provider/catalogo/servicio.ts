@@ -415,5 +415,5 @@ export const nombreCategoria = (slug: string) =>
   CATEGORIAS.find((c) => c.slug === slug)?.nombre ?? slug
 
 export const MIN_FOTOS = 3
-/** Hasta 10 fotos por servicio (RF-060). */
-export const MAX_FOTOS = 10
+/** Hasta 20 fotos por servicio (RF-060); la base también lo revisa. */
+export const MAX_FOTOS = 20

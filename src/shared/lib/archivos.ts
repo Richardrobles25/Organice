@@ -6,6 +6,14 @@ export type Cubeta = 'publico' | 'privado'
 export type TipoArchivo = 'foto' | 'documento'
 
 export const MAX_BYTES = 10 * 1024 * 1024
+/** Lo más que pesa una foto pública ya guardada (galerías, logos); la cubeta rechaza lo que pase. */
+export const MAX_FOTO_PUBLICA = 1024 * 1024
+/** Intentos para que quepa: lado más largo y calidad. */
+const ACHICAR = [
+  [2000, 0.7],
+  [1600, 0.7],
+  [1200, 0.6],
+] as const
 /** Lado más largo de una foto después de achicarla (buena calidad en pantalla, carga rápida). */
 export const MAX_LADO = 2000
 /** Lado más largo de la versión chica, la que usan tarjetas y miniaturas. */
@@ -46,11 +54,11 @@ export function medidasReducidas(ancho: number, alto: number, maximo = MAX_LADO)
   return { ancho: Math.round(ancho * escala), alto: Math.round(alto * escala) }
 }
 
-const aBlob = (lienzo: HTMLCanvasElement, tipo: string) =>
-  new Promise<Blob | null>((ok) => lienzo.toBlob(ok, tipo, 0.82))
+const aBlob = (lienzo: HTMLCanvasElement, tipo: string, calidad: number) =>
+  new Promise<Blob | null>((ok) => lienzo.toBlob(ok, tipo, calidad))
 
 /** Dibuja la foto a esa medida y la comprime: WebP o, si el navegador no puede, JPG. */
-async function dibujar(imagen: ImageBitmap, maximo: number, esPng: boolean) {
+async function dibujar(imagen: ImageBitmap, maximo: number, esPng: boolean, calidad = 0.82) {
   const { ancho, alto } = medidasReducidas(imagen.width, imagen.height, maximo)
   const lienzo = document.createElement('canvas')
   lienzo.width = ancho
@@ -58,7 +66,7 @@ async function dibujar(imagen: ImageBitmap, maximo: number, esPng: boolean) {
   const pincel = lienzo.getContext('2d')
   if (!pincel) return null
   pincel.drawImage(imagen, 0, 0, ancho, alto)
-  const blob = await aBlob(lienzo, 'image/webp')
+  const blob = await aBlob(lienzo, 'image/webp', calidad)
   // Safari no crea WebP: entrega un PNG, que en una foto pesa varios MB.
   if (!blob || blob.type === 'image/webp') return blob
   // Un logo PNG ligero se queda así para no perder su fondo transparente.
@@ -67,20 +75,28 @@ async function dibujar(imagen: ImageBitmap, maximo: number, esPng: boolean) {
   pincel.globalCompositeOperation = 'destination-over'
   pincel.fillStyle = '#fff'
   pincel.fillRect(0, 0, ancho, alto)
-  return aBlob(lienzo, 'image/jpeg')
+  return aBlob(lienzo, 'image/jpeg', calidad)
 }
 
 /**
  * Achica y comprime una foto antes de subirla (RF-060: compresión automática). Devuelve la grande
  * y, si la foto mide más que `LADO_CHICO`, también la versión chica. Si el navegador no puede
- * leerla, se sube la original.
+ * leerla, se sube la original. Con `tope`, baja la calidad y el tamaño hasta que pese menos.
  */
-export async function prepararFoto(archivo: File): Promise<{ grande: Blob; chica: Blob | null }> {
+export async function prepararFoto(
+  archivo: File,
+  tope = Infinity,
+): Promise<{ grande: Blob; chica: Blob | null }> {
   try {
     const imagen = await createImageBitmap(archivo)
     const esPng = archivo.type === 'image/png'
     const comprimida = await dibujar(imagen, MAX_LADO, esPng)
-    const grande = comprimida && comprimida.size < archivo.size ? comprimida : archivo
+    let grande: Blob = comprimida && comprimida.size < archivo.size ? comprimida : archivo
+    for (const [lado, calidad] of ACHICAR) {
+      if (grande.size <= tope) break
+      const otra = await dibujar(imagen, lado, esPng, calidad)
+      if (otra && otra.size < grande.size) grande = otra
+    }
     const mini =
       Math.max(imagen.width, imagen.height) > LADO_CHICO
         ? await dibujar(imagen, LADO_CHICO, esPng)
@@ -147,8 +163,10 @@ export async function subirArchivo({
   if (error) throw new Error(error)
   const esFoto = archivo.type.startsWith('image/')
   const { grande: cuerpo, chica } = esFoto
-    ? await prepararFoto(archivo)
+    ? await prepararFoto(archivo, cubeta === 'publico' ? MAX_FOTO_PUBLICA : undefined)
     : { grande: archivo, chica: null }
+  if (cubeta === 'publico' && cuerpo.size > MAX_FOTO_PUBLICA)
+    throw new Error('No pudimos achicar esta foto a menos de 1 MB. Prueba con otra o en JPG.')
   let ruta = rutaNueva(carpeta, cuerpo)
   if (senal?.aborted) throw new DOMException('Cancelado', 'AbortError')
 

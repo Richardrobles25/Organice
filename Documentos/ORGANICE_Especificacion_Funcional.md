@@ -748,9 +748,13 @@ Todas las funcionalidades diseñadas para los negocios que ofrecen servicios en 
 
 - La galería de "Mi negocio" muestra las fotos de **cada servicio, agrupadas** (filtro por servicio, cuántas tiene cada uno y "Editar fotos", que lleva al servicio). Las fotos se suben y ordenan desde cada servicio (asistente, paso 3), no desde la galería.
 - Del negocio solo se elige la foto de portada del perfil.
-- Por servicio: mínimo 3 fotos y hasta 10. El proveedor elige cuál es la principal (la que se ve primero en la búsqueda) y puede abrir cada foto en grande.
-- Compresión automática y optimización para carga rápida: antes de subirla, la foto se achica (lado máximo 2000 px) y se pasa a WebP; máximo 10 MB por archivo.
-- Reordenamiento con drag & drop; la primera foto es la principal.
+- Por servicio: mínimo 3 fotos y hasta 20 (decisión del 16/12/2026; la base también lo revisa). Un servicio publicado no puede quedarse con menos de 3.
+- **Secciones** (16/12/2026): cada foto puede ir en una sección, y es opcional. Se sugieren según la categoría (en salones: Salón, Pista de baile, Jardín, Fachada, Cocina, Baños, Estacionamiento y Área de niños) y el proveedor puede escribir una propia de hasta 30 letras, sin teléfonos, correos ni enlaces. Al subir varias se elige de qué son, y después se cambia la sección de cada una. Las que no tienen salen al final, en "Más fotos".
+- **Portada:** es la foto que se ve primero en la búsqueda. Va aparte, con el botón "Cambiar portada". Si se quita, la siguiente toma su lugar.
+- Se agregan, quitan, cambian de sección y reordenan al crear el servicio y después, en "Editar servicio". Cada cambio se guarda al momento.
+- **Lo que ve el cliente:** arriba, la portada y una foto de cada sección; debajo, un botón por sección con cuántas fotos tiene ("Cocina · 4"), que también sale en el visor en grande.
+- Compresión automática y optimización para carga rápida: antes de subirla, la foto se achica (lado máximo 2000 px) y se pasa a WebP. Se puede elegir un archivo de hasta 10 MB, pero ninguna foto se guarda con más de 1 MB: si hace falta se baja la calidad, y la base rechaza lo que pese más.
+- Orden: en computadora, arrastrando (también a otra sección o a la portada); sin arrastrar, como en el teléfono, con "Mover antes" y "Mover después" desde la foto en grande.
 - Aviso cuando un servicio no tiene fotos ("Un servicio sin fotos casi no recibe reservas").
 
 #### RF-061 — Gestión de videos
@@ -776,7 +780,7 @@ Todas las funcionalidades diseñadas para los negocios que ofrecen servicios en 
   2. **"+ Nuevo servicio" abre un asistente de 6 pasos** con indicador de avance, vista previa "Lo que verá el cliente" a la derecha y "Atrás · Guardar borrador · Continuar":
      1. *Categoría* — las del negocio marcadas "De tu negocio"; cada una dice si pide permiso.
      2. *Datos* — nombre, principal o extra, capacidad, descripción y qué incluye.
-     3. *Fotos* — mínimo 3, hasta 10; "Hacer principal" en cada foto o desde el visor en grande (flechas, teclado y tira de miniaturas); si se quita la principal, la siguiente toma su lugar; muestran el avance de carga y pasan por moderación.
+     3. *Fotos* — mínimo 3, hasta 20, por secciones y con su portada aparte (RF-060); el visor en grande tiene flechas, teclado, secciones y tira de miniaturas; muestran el avance de carga y pasan por moderación.
      4. *Permisos y documentos legales* — primero la dirección del lugar por campos (calle, número exterior, interior opcional, colonia, código postal de 5 números, municipio y estado), con atajo para usar la de otro de sus servicios; para salones va un permiso por lugar y si ya hay uno aprobado para esa dirección se reutiliza. El cliente ve solo la colonia y el municipio hasta que aparta. Luego los requisitos de la categoría; los que agrega una respuesta (alcohol, pirotecnia…) aparecen al final. Si la categoría no pide permisos, este paso se salta solo.
      5. *Precios y anticipo* — cómo cobra (por evento, persona, hora o día) y, junto a eso, las horas: por evento o por persona, las que incluye (un salón por evento no las pide: salen de sus horarios); por hora, el mínimo; por día no se piden (se guardan en `services.duration_min`). Debajo del precio normal, los horarios en que renta o trabaja (RF-067). Luego el **precio normal** (cualquier día) y las **excepciones**: nombre ("Semana Santa", "14 de febrero", "Fines de semana"), fechas del y al con "Se repite cada año" y/o días de la semana, y su precio; si dos se juntan, se cobra la más específica (la de menos días). Cada precio dice cuánto le queda al proveedor después de la comisión de su plan, y "Lo que recibirás" muestra además lo que paga el cliente (con la tarifa de servicio cuando esté activa). Después, anticipo en % o pesos enlazados.
      6. *Revisar y publicar* — resumen por paso con "Editar", casilla de confirmación y botón **"Enviar a revisión"** (si falta aprobar un permiso obligatorio) o **"Publicar"** (si no pide o ya están aprobados).
