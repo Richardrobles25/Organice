@@ -16,11 +16,11 @@ import { precioBase, revisarAnticipo } from './catalogo'
 import {
   LoQueRecibes,
   SeccionDatos,
-  SeccionFotos,
   SeccionPermisos,
   SeccionPrecios,
   VistaCliente,
 } from './Secciones'
+import { SeccionFotos } from './SeccionFotos'
 import {
   aDatos,
   desdeServicio,
@@ -226,6 +226,8 @@ function Editor({ negocio }: { negocio: MiNegocio }) {
           <SeccionFotos
             negocio={negocio.id}
             servicio={id}
+            categoria={s.categoria}
+            publicado={estado === 'publicado'}
             fotos={fotos}
             alCambiar={setFotos}
             alError={error}

@@ -101,6 +101,16 @@
   cursor: pointer;
 }
 
+.secciones {
+  display: flex;
+  gap: var(--espacio-2);
+  margin-top: var(--espacio-3);
+  overflow-x: auto;
+}
+.secciones button {
+  flex-shrink: 0;
+}
+
 .columnas {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 360px;

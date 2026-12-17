@@ -180,7 +180,7 @@ Acordado con Nicolás el 02/12/2026. Migración `20261202000002_almacenamiento.s
 
 | Cubeta | Quién lee | Carpeta | Quién sube y borra |
 |---|---|---|---|
-| `publico` (fotos JPG, PNG, WebP; máximo 10 MB) | Cualquiera, con el enlace | `proveedores/<negocio>/…` | El dueño del negocio |
+| `publico` (fotos JPG, PNG, WebP; máximo 1 MB ya achicadas) | Cualquiera, con el enlace | `proveedores/<negocio>/…` | El dueño del negocio |
 | | | `usuarios/<cuenta>/…` (foto de perfil) | Esa misma cuenta |
 | `privado` (fotos y PDF; máximo 10 MB) | El dueño y Soporte (Finanzas solo la constancia fiscal) | `proveedores/<negocio>/documentos/…` | El dueño del negocio |
 | `identidad` (video MP4 o WebM; máximo 10 MB) | Solo Soporte (`aprobar_negocios`); ni el proveedor | `<negocio>/…` | Solo el servidor (`video-rostro`) |

@@ -2,7 +2,7 @@ import { aMiFiesta, CompararNegocio, PanelFiesta, VentanaComparar } from '@/feat
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useAuth } from '@/features/auth'
-import { VisorFotos } from '@/features/media'
+import { MAS_FOTOS, VisorFotos } from '@/features/media'
 import {
   CATEGORIAS,
   Encabezado,
@@ -26,6 +26,7 @@ import {
   ServiciosExtra,
 } from './Maqueta'
 import { Sugeridos } from './Sugeridos'
+import { acomodarFotos } from './fotos'
 import s from './ficha.module.css'
 
 // RF-020 · Ficha del proveedor. Figma: "Ficha del salón" (escritorio y celular).
@@ -125,9 +126,12 @@ function Contenido({ ficha, slug }: { ficha: Ficha; slug: string }) {
     setParametros(p, { replace: true, preventScrollReset: true })
   }
   // Primero las fotos del servicio elegido.
-  const fotos = [...ficha.fotos].sort(
-    (a, b) => Number(b.serviceId === elegido) - Number(a.serviceId === elegido),
+  const { mosaico, todas, secciones } = acomodarFotos(
+    ficha.fotos,
+    elegido,
+    servicio?.categoria ?? '',
   )
+  const verFoto = (id: string) => setVisor(todas.findIndex((f) => f.id === id))
 
   return (
     <>
@@ -174,14 +178,14 @@ function Contenido({ ficha, slug }: { ficha: Ficha; slug: string }) {
         </p>
       </header>
 
-      {fotos.length > 0 && (
-        <div className={s.galeria} data-cuantas={Math.min(fotos.length, 5)}>
-          {fotos.slice(0, 5).map((f, i) => (
+      {todas.length > 0 && (
+        <div className={s.galeria} data-cuantas={mosaico.length}>
+          {mosaico.map((f, i) => (
             <button
               key={f.id}
               type="button"
-              aria-label={`Ver foto ${i + 1} de ${fotos.length}`}
-              onClick={() => setVisor(i)}
+              aria-label={`Ver foto ${i + 1} de ${todas.length}`}
+              onClick={() => verFoto(f.id)}
             >
               <img src={f.url} alt="" loading={i ? 'lazy' : 'eager'} />
             </button>
@@ -193,12 +197,26 @@ function Contenido({ ficha, slug }: { ficha: Ficha; slug: string }) {
             </div>
           )}
           <button type="button" className={s.verTodas} onClick={() => setVisor(0)}>
-            {fotos.length === 1 ? 'Ver la foto' : `Ver las ${fotos.length} fotos`}
+            {todas.length === 1 ? 'Ver la foto' : `Ver las ${todas.length} fotos`}
           </button>
         </div>
       )}
+      {secciones.length > 0 && (
+        <div className={s.secciones} role="group" aria-label="Fotos por sección">
+          {secciones.map((g) => (
+            <button
+              key={g.seccion ?? ''}
+              type="button"
+              className={s.pildora}
+              onClick={() => verFoto(g.fotos[0].id)}
+            >
+              {g.seccion ?? MAS_FOTOS} · {g.fotos.length}
+            </button>
+          ))}
+        </div>
+      )}
       {visor !== undefined && (
-        <VisorFotos fotos={fotos} inicio={visor} alCerrar={() => setVisor(undefined)} />
+        <VisorFotos fotos={todas} inicio={visor} alCerrar={() => setVisor(undefined)} />
       )}
 
       <div className={s.columnas}>
@@ -269,7 +287,7 @@ function Contenido({ ficha, slug }: { ficha: Ficha; slug: string }) {
 
           {verEjemplos() ? (
             <>
-              <ConoceElLugar fotos={fotos} />
+              <ConoceElLugar fotos={todas} />
               <ServiciosExtra />
               <Resenas />
             </>

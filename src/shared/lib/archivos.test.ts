@@ -4,6 +4,7 @@ import {
   errorDeArchivo,
   fotoChica,
   MAX_BYTES,
+  MAX_FOTO_PUBLICA,
   medidasReducidas,
   prepararFoto,
   rutaNueva,
@@ -111,6 +112,31 @@ describe('fotos en dos tamaños', () => {
     expect(grande.type).toBe('image/jpeg')
     expect(grande.size).toBeLessThan(300_000)
     expect(chica?.type).toBe('image/jpeg')
+  })
+
+  it('una foto pública que no cabe en 1 MB baja de calidad hasta caber', async () => {
+    navegador()
+    const pesos = [3_000_000, 1_500_000, 700_000, 90_000]
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((listo, tipo) =>
+      listo(new Blob([new Uint8Array(pesos.shift()!)], { type: tipo })),
+    )
+    const { grande } = await prepararFoto(archivo('image/jpeg', 9_000_000), MAX_FOTO_PUBLICA)
+    expect(grande.size).toBe(700_000)
+  })
+
+  it('si de plano no cabe, no se sube y lo dice', async () => {
+    vi.stubGlobal('createImageBitmap', () => Promise.reject(new Error('no se lee')))
+    const { client, cubeta } = nube()
+    await expect(
+      subirArchivo({
+        client,
+        cubeta: 'publico',
+        carpeta: 'p',
+        archivo: archivo('image/jpeg', 3_000_000),
+        tipo: 'foto',
+      }),
+    ).rejects.toThrow(/menos de 1 MB/)
+    expect(cubeta.createSignedUploadUrl).not.toHaveBeenCalled()
   })
 
   it('en Safari, un logo PNG ligero conserva su transparencia', async () => {

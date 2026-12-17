@@ -207,18 +207,31 @@ export async function anticipoDelNegocio(client: SupabaseClient, negocio: string
   return { pct: data.deposit_pct as number, exige: data.requires_deposit_to_book as boolean }
 }
 
-export type Foto = { id: string; url: string; principal: boolean }
+export type Foto = {
+  id: string
+  url: string
+  principal: boolean
+  /** Cocina, Pista de baile… `null` si todavía no tiene. */
+  seccion: string | null
+  posicion: number
+}
 
 export async function fotosDelServicio(client: SupabaseClient, servicio: string): Promise<Foto[]> {
   const { data, error } = await client
     .from('media')
-    .select('id, url, is_main')
+    .select('id, url, is_main, section, position')
     .eq('service_id', servicio)
     .eq('type', 'foto')
     .order('is_main', { ascending: false })
     .order('position')
   if (error) throw error
-  return (data ?? []).map((m) => ({ id: m.id, url: m.url, principal: m.is_main }))
+  return (data ?? []).map((m) => ({
+    id: m.id,
+    url: m.url,
+    principal: m.is_main,
+    seccion: m.section,
+    posicion: m.position,
+  }))
 }
 
 /** La foto que se ve primero en la búsqueda y en el perfil del servicio. */
@@ -240,8 +253,7 @@ export async function agregarFoto(
   negocio: string,
   servicio: string,
   ruta: string,
-  principal: boolean,
-  posicion: number,
+  { principal, posicion, seccion }: Pick<Foto, 'principal' | 'posicion' | 'seccion'>,
 ) {
   const { error } = await client.from('media').insert({
     provider_id: negocio,
@@ -250,8 +262,27 @@ export async function agregarFoto(
     url: urlPublica(client, ruta),
     is_main: principal,
     position: posicion,
+    section: seccion,
   })
   if (error) throw error
+}
+
+/** Guarda la sección y el lugar de las fotos que cambiaron. */
+export async function acomodarFotos(client: SupabaseClient, antes: Foto[], ahora: Foto[]) {
+  const cambios = ahora.filter((n) => {
+    const v = antes.find((x) => x.id === n.id)
+    return v?.seccion !== n.seccion || v?.posicion !== n.posicion
+  })
+  const r = await Promise.all(
+    cambios.map((n) =>
+      client
+        .from('media')
+        .update({ section: n.seccion, position: n.posicion })
+        .eq('id', n.id)
+        .select('id'),
+    ),
+  )
+  for (const { error } of r) if (error) throw error
 }
 
 export async function quitarFoto(client: SupabaseClient, foto: Foto) {

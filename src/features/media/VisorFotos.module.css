@@ -3,8 +3,8 @@
   position: fixed;
   inset: 0;
   z-index: 70;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  display: flex;
+  flex-direction: column;
   gap: 14px;
   padding: 18px 24px 22px;
   background: rgb(14 15 16 / 98%);
@@ -43,6 +43,7 @@
    nunca se mueven. */
 .escenario {
   position: relative;
+  flex: 1;
   min-height: 0;
 }
 
@@ -138,16 +139,44 @@
   left: auto;
 }
 
+.secciones {
+  display: flex;
+  flex-shrink: 0;
+  gap: 8px;
+  overflow-x: auto;
+}
+
+.secciones button {
+  flex-shrink: 0;
+  height: 38px;
+  padding: 0 14px;
+  background: rgb(255 255 255 / 12%);
+  border: 0;
+  border-radius: var(--radio-pildora);
+  font: inherit;
+  font-size: 14px;
+  color: var(--color-blanco);
+  cursor: pointer;
+}
+
+.secciones button[aria-pressed='true'] {
+  background: var(--color-blanco);
+  color: var(--color-tinta);
+}
+
 .acciones {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   justify-content: center;
 }
 
 .tiras {
   display: flex;
+  flex-shrink: 0;
   gap: 8px;
-  justify-content: center;
+  /* `safe`: con 20 fotos no caben, y centradas no se podría llegar a las primeras. */
+  justify-content: safe center;
   overflow-x: auto;
 }
 
