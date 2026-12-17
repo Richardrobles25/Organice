@@ -11,6 +11,8 @@ export function Marco({
   activo,
   titulo,
   pestana,
+  movil,
+  plano,
   children,
 }: {
   activo?: string
@@ -18,6 +20,10 @@ export function Marco({
   titulo?: string
   /** Pestaña principal en celular: título grande, avatar y barra inferior. */
   pestana?: boolean
+  /** La pantalla trae su propio diseño de celular: fondo blanco y sin márgenes de escritorio. */
+  movil?: boolean
+  /** En celular, sin tarjetas: fondo blanco y bloques uno tras otro, como el diseño de celular. */
+  plano?: boolean
   children: ReactNode
 }) {
   const { client, session, loading } = useAuth()
@@ -37,7 +43,7 @@ export function Marco({
     { label: 'Mensajes', href: '/mensajes' },
   ].map((l) => ({ ...l, active: l.href === activo }))
   return (
-    <div className={s.pagina}>
+    <div className={s.pagina} data-movil={movil || undefined} data-plano={plano || undefined}>
       <AppHeader
         celular={{ titulo, pestana }}
         links={enlaces}

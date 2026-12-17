@@ -1,0 +1,478 @@
+/* Diseño propio de celular del cliente (Figma · página Cliente · "CELULAR · … (nuevo, diseño
+   propio)"). Fondo blanco, márgenes de 20 px, títulos de 28 px y un solo botón negro por pantalla. */
+
+.redondo {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  background: var(--color-blanco);
+  border: 1px solid var(--color-borde);
+  border-radius: 50%;
+  font: inherit;
+  color: var(--color-tinta);
+  cursor: pointer;
+}
+
+.claro {
+  border-color: transparent;
+  box-shadow: 0 2px 8px rgb(23 24 26 / 15%);
+}
+
+.barra {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  min-height: 60px;
+  padding: calc(8px + env(safe-area-inset-top)) 16px 8px;
+  background: var(--color-blanco);
+}
+
+.barra > span:last-child {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.tituloBarra {
+  overflow: hidden;
+  font-size: 17px;
+  font-weight: 600;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.titulo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.titulo h1 {
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.titulo p {
+  font-size: 14px;
+  color: var(--color-secundario);
+}
+
+.subtitulo {
+  margin-bottom: 4px;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.seccion {
+  display: flex;
+  flex-direction: column;
+}
+
+.lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fila + .fila {
+  border-top: 1px solid var(--color-borde);
+}
+
+.filaToque {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  min-height: 56px;
+  padding: 12px 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  color: var(--color-tinta);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+div.filaToque {
+  cursor: default;
+}
+
+.miniatura {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  overflow: hidden;
+  background: var(--color-placeholder);
+  border-radius: 10px;
+}
+
+.miniatura img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.filaTexto {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.filaTexto strong {
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.filaTexto small {
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
+.filaTexto em {
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 600;
+}
+
+.dato {
+  flex: none;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: right;
+}
+
+.flecha {
+  display: inline-flex;
+  flex: none;
+  color: var(--color-secundario);
+}
+
+.accion {
+  flex: none;
+  padding: 8px 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-tinta);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.cuentas {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+}
+
+.cuentas > div {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  font-size: 14px;
+  color: var(--color-secundario);
+}
+
+.cuentas > div[data-fuerte] {
+  font-weight: 600;
+  color: var(--color-tinta);
+}
+
+.cuentas dd {
+  margin: 0;
+  color: var(--color-tinta);
+  white-space: nowrap;
+}
+
+.aviso {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  background: var(--color-fondo-claro);
+  border-radius: 14px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--color-secundario);
+}
+
+.aviso[data-atencion] {
+  background: var(--color-beige);
+}
+
+.aviso strong {
+  font-size: 15px;
+  color: var(--color-tinta);
+}
+
+.pastillas {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.pastillas button {
+  flex: none;
+  min-height: 36px;
+  padding: 0 16px;
+  background: var(--color-blanco);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-pildora);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-tinta);
+  cursor: pointer;
+}
+
+.pastillas button[aria-selected='true'] {
+  background: var(--color-tinta);
+  border-color: var(--color-tinta);
+  color: var(--color-blanco);
+}
+
+.opcion {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 14px 16px;
+  border: 1px solid var(--color-borde);
+  border-radius: 14px;
+  cursor: pointer;
+}
+
+.opcion[data-elegida] {
+  border: 2px solid var(--color-tinta);
+  padding: 13px 15px;
+}
+
+.opcion input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--color-tinta);
+}
+
+.boton {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 22px;
+  background: var(--color-tinta);
+  border: 1px solid var(--color-tinta);
+  border-radius: var(--radio-pildora);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-blanco);
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.boton:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.secundario {
+  background: var(--color-blanco);
+  color: var(--color-tinta);
+}
+
+.peligro {
+  background: var(--color-blanco);
+  border-color: var(--color-ocupado);
+  color: var(--color-ocupado);
+}
+
+.pie {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding: 12px 20px calc(12px + env(safe-area-inset-bottom));
+  background: var(--color-blanco);
+  border-top: 1px solid var(--color-borde);
+}
+
+.pieFijo {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 25;
+}
+
+.pie[data-ancho] {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.pie[data-ancho] .pieBotones {
+  flex-direction: column-reverse;
+}
+
+.piePrecio {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.piePrecio strong {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.piePrecio small {
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--color-secundario);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pieBotones {
+  display: flex;
+  gap: 10px;
+}
+
+.pie:not([data-ancho]) .pieBotones {
+  flex: none;
+}
+
+.huecoPie {
+  height: calc(96px + env(safe-area-inset-bottom));
+}
+
+.velo {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: flex-end;
+  background: rgb(23 24 26 / 45%);
+  animation: aparecer var(--mov-medio) var(--curva-suave);
+}
+
+.hoja {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  max-height: 88svh;
+  overflow-y: auto;
+  padding: 20px 20px calc(24px + env(safe-area-inset-bottom));
+  background: var(--color-blanco);
+  border-radius: 24px 24px 0 0;
+  animation: subir var(--mov-medio) var(--curva-suave);
+}
+
+.hojaArriba {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.hojaArriba h2 {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.capa {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-blanco);
+  animation: subir var(--mov-medio) var(--curva-suave);
+}
+
+.capa[data-oscura] {
+  background: var(--color-banner);
+  color: var(--color-blanco);
+}
+
+.capa[data-oscura] .barra {
+  background: transparent;
+}
+
+.capa[data-oscura] .redondo {
+  background: transparent;
+  border-color: transparent;
+  color: var(--color-blanco);
+}
+
+.capaCuerpo {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 18px;
+  overflow-y: auto;
+  padding: 4px 20px 24px;
+}
+
+.vacio {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 32px;
+}
+
+.vacio h2 {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.vacio p {
+  font-size: 14px;
+  color: var(--color-secundario);
+}
+
+.vacioBotones {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+/* Cuerpo de una pantalla de celular: blanco y con los márgenes del diseño. */
+.pantalla {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-height: 100svh;
+  padding: 8px 20px 24px;
+  background: var(--color-blanco);
+}
+
+@keyframes subir {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+  }
+}

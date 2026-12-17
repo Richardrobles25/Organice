@@ -27,6 +27,8 @@ import {
   ServiciosExtra,
 } from './Maqueta'
 import { Sugeridos } from './Sugeridos'
+import { FichaCelular } from './FichaCelular'
+import { useEsCelular } from '@/shared/lib/useEsCelular'
 import { textoVariosDias, useOpcionesRenta } from './rentas'
 import { UltimoDia } from './VariosDias'
 import { acomodarFotos } from './fotos'
@@ -68,11 +70,14 @@ export function FichaPage() {
   }, [client, slug, yo, loading])
 
   const actual = carga?.slug === slug ? carga : undefined
+  // En celular la ficha lleva su propio diseño, con la foto hasta arriba y sin pie de página.
+  const celular = useEsCelular()
+  const conFicha = Boolean(actual?.ficha)
 
   return (
     <div className={s.pagina}>
-      <Encabezado celular={{ titulo: '' }} />
-      <main className={s.principal}>
+      <Encabezado celular={celular && conFicha ? { oculto: true } : { titulo: '' }} />
+      <main className={celular && conFicha ? undefined : s.principal}>
         {!actual ? (
           <p role="status">Cargando…</p>
         ) : actual.ficha === undefined ? (
@@ -93,7 +98,7 @@ export function FichaPage() {
           />
         )}
       </main>
-      <PieDePagina />
+      {!(celular && conFicha) && <PieDePagina />}
     </div>
   )
 }
@@ -102,6 +107,7 @@ function Contenido({ ficha, slug, esMio }: { ficha: Ficha; slug: string; esMio: 
   const [parametros, setParametros] = useSearchParams()
   const lugar = useLocation()
   const navegar = useNavigate()
+  const celular = useEsCelular()
   // Si se llega desde una búsqueda, se conserva el servicio de esa categoría y la fecha.
   const [busqueda] = useState(() => leerBusqueda(parametros))
   const [elegido, setElegido] = useState(
@@ -152,6 +158,41 @@ function Contenido({ ficha, slug, esMio }: { ficha: Ficha; slug: string; esMio: 
   )
   const enRevision = todas.filter((f) => f.pendiente).length
   const verFoto = (id: string) => setVisor(todas.findIndex((f) => f.id === id))
+
+  if (celular)
+    return (
+      <>
+        <FichaCelular
+          ficha={ficha}
+          servicio={servicio}
+          elegirServicio={(id) => {
+            setElegido(id)
+            setTurno(undefined)
+            setDias(1)
+          }}
+          fecha={fecha}
+          onFecha={setFecha}
+          turno={turno}
+          onTurno={setTurno}
+          onSinAbrir={setSinAbrir}
+          renta={renta}
+          opcion={opcion}
+          dias={dias}
+          onDias={setDias}
+          asistentes={asistentes}
+          todas={todas}
+          secciones={secciones}
+          verFoto={verFoto}
+          esMio={esMio}
+          evento={evento}
+          colonia={colonia}
+          aApartar={aApartar}
+        />
+        {visor !== undefined && (
+          <VisorFotos fotos={todas} inicio={visor} alCerrar={() => setVisor(undefined)} />
+        )}
+      </>
+    )
 
   return (
     <>

@@ -4,7 +4,16 @@ import { useAuth } from '@/features/auth'
 import { diasHasta, faltan, leerEventos, type Evento } from '@/features/bookings/api'
 import { Marco } from '@/features/bookings/Marco'
 import s from '@/features/bookings/Reservas.module.css'
-import { Alert } from '@/shared/components'
+import {
+  Alert,
+  BotonMovil,
+  FilaMovil,
+  ListaMovil,
+  Pastillas,
+  VacioMovil,
+  movil,
+} from '@/shared/components'
+import { useEsCelular } from '@/shared/lib/useEsCelular'
 import { formatDate, formatMoney, todayIn } from '@/shared/lib/formato'
 
 // Bloque A2 · RF-047 · Mis eventos (Figma · "11 · Mis eventos"). Toda reserva pertenece a un evento:
@@ -23,7 +32,7 @@ const CATEGORIAS = [
 
 export function MisEventosPage() {
   return (
-    <Marco titulo="Mis eventos">
+    <Marco titulo="Mis eventos" movil>
       <MisEventos />
     </Marco>
   )
@@ -35,6 +44,7 @@ function MisEventos() {
   const [error, setError] = useState(false)
   const [pasados, setPasados] = useState(false)
   const [hoy] = useState(() => todayIn())
+  const celular = useEsCelular()
 
   useEffect(() => {
     let vigente = true
@@ -51,6 +61,68 @@ function MisEventos() {
   const proximos = (lista ?? []).filter((e) => !yaPaso(e) && e.estado !== 'cancelado')
   const viejos = (lista ?? []).filter(yaPaso)
   const visibles = pasados ? viejos : proximos
+
+  // Celular (Figma · Cliente · "4 · CELULAR · Mis eventos y armador · 1 Mis eventos"): una lista
+  // con lo que sigue de cada fiesta; el detalle, a un toque.
+  if (celular)
+    return (
+      <div className={movil.pantalla}>
+        {error && <Alert type="error" title="No pudimos cargar tus eventos." />}
+        <Pastillas
+          etiqueta="Filtrar eventos"
+          valor={pasados ? 'pasados' : 'proximos'}
+          onCambio={(v) => setPasados(v === 'pasados')}
+          opciones={[
+            { valor: 'proximos', texto: 'Próximos' },
+            { valor: 'pasados', texto: 'Pasados' },
+          ]}
+        />
+        {!lista && !error ? null : visibles.length === 0 ? (
+          <VacioMovil
+            titulo={pasados ? 'Todavía no tienes eventos pasados' : 'Todavía no tienes eventos'}
+            acciones={
+              <>
+                <BotonMovil a="/">Buscar servicios</BotonMovil>
+                <BotonMovil a="/armar" secundario>
+                  Armar mi fiesta
+                </BotonMovil>
+              </>
+            }
+          >
+            Se crea uno al apartar tu primer servicio, o al armar tu fiesta completa.
+          </VacioMovil>
+        ) : (
+          <ListaMovil>
+            {visibles.map((e) => {
+              const dias = e.fecha ? diasHasta(e.fecha, todayIn({ timeZone: e.zona })) : null
+              const servicios = `${e.reservas} ${e.reservas === 1 ? 'servicio reservado' : 'servicios reservados'}`
+              return (
+                <FilaMovil
+                  key={e.id}
+                  titulo={e.nombre ?? 'Mi evento'}
+                  detalle={[
+                    e.fecha ? formatDate(e.fecha) : 'Sin fecha',
+                    e.invitados && `${e.invitados} invitados`,
+                  ]
+                    .filter(Boolean)
+                    .join(', ')}
+                  extra={
+                    e.estado === 'borrador'
+                      ? 'A medio armar'
+                      : e.por_pagar > 0
+                        ? `Falta pagar ${dinero(e.por_pagar)}`
+                        : dias !== null && dias >= 0
+                          ? `${servicios}, ${faltan(dias).toLowerCase()}`
+                          : servicios
+                  }
+                  a={e.estado === 'borrador' ? `/armar/${e.id}` : `/eventos/${e.id}`}
+                />
+              )
+            })}
+          </ListaMovil>
+        )}
+      </div>
+    )
 
   return (
     <>

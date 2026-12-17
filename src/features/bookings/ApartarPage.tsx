@@ -16,6 +16,8 @@ import {
   type TurnoDia,
 } from './api'
 import { Marco } from './Marco'
+import { ApartarCelular } from './ApartarCelular'
+import { useEsCelular } from '@/shared/lib/useEsCelular'
 import s from './Reservas.module.css'
 
 // Bloque A2 · RF-031 y RF-032 · Apartar (Figma · "4 · Apartar fecha" y "5 · se ocupó"). La fecha,
@@ -34,7 +36,7 @@ const FORMAS: { id: PaymentMethod; nombre: string; plazo: string }[] = [
 
 export function ApartarPage() {
   return (
-    <Marco titulo="Apartar fecha">
+    <Marco titulo="Apartar fecha" movil>
       <Apartar />
     </Marco>
   )
@@ -61,6 +63,7 @@ function Apartar() {
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState<string>()
   const [ocupado, setOcupado] = useState<TurnoDia[] | null>(null)
+  const celular = useEsCelular()
 
   const primerDia = dias[0] ?? ''
   useEffect(() => {
@@ -158,6 +161,42 @@ function Apartar() {
       setEnviando(false)
     }
   }
+
+  if (celular)
+    return (
+      <ApartarCelular
+        datos={datos}
+        dias={dias}
+        seguidos={seguidos}
+        invitados={invitados}
+        eventos={eventos}
+        evento={evento}
+        onEvento={setEvento}
+        nombre={nombre}
+        onNombre={setNombre}
+        notas={notas}
+        onNotas={setNotas}
+        exige={exige}
+        conPago={conPago}
+        onPagarAhora={setPagarAhora}
+        forma={forma}
+        onForma={setForma}
+        total={total}
+        anticipo={anticipo}
+        pronto={pronto}
+        enviando={enviando}
+        error={error}
+        ocupado={ocupado}
+        onOtroTurno={(t) => {
+          const p = new URLSearchParams(params)
+          p.set('turno', t)
+          navigate(`/reservar?${p.toString()}`, { replace: true })
+          setOcupado(null)
+        }}
+        fichaHref={fichaHref}
+        onApartar={() => void enviar()}
+      />
+    )
 
   return (
     <>

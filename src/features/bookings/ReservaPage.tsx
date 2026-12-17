@@ -22,6 +22,8 @@ import {
 } from './api'
 import { Marco } from './Marco'
 import s from './Reservas.module.css'
+import { ReservaCelular } from './ReservaCelular'
+import { useEsCelular } from '@/shared/lib/useEsCelular'
 
 // Bloque A2 · Detalle de una reserva (Figma · "2 · Detalle de reserva" y "2b"). Un solo diseño para
 // todos los estados: arriba a la derecha siempre se ve lo que falta pagar y los botones cambian
@@ -90,7 +92,7 @@ function pasosDe(r: Reserva): Paso[] {
 
 export function ReservaPage() {
   return (
-    <Marco activo="/reservas" titulo="Reserva">
+    <Marco activo="/reservas" titulo="Reserva" movil>
       <Detalle />
     </Marco>
   )
@@ -103,6 +105,7 @@ function Detalle() {
   const [r, setR] = useState<Reserva | null>()
   const [version, setVersion] = useState(0)
   const [ahora] = useState(() => Date.now())
+  const celular = useEsCelular()
 
   useEffect(() => {
     let vigente = true
@@ -117,6 +120,16 @@ function Detalle() {
 
   if (r === undefined) return <div className={s.cargando} aria-busy="true" />
   if (r === null) return <p className={s.vacio}>No encontramos esa reserva.</p>
+
+  if (celular)
+    return (
+      <ReservaCelular
+        r={r}
+        aviso={aviso}
+        ahora={ahora}
+        propuesta={<PropuestaProveedor r={r} onRespondida={() => setVersion((v) => v + 1)} />}
+      />
+    )
 
   const est = estadoReserva(r)
   const viva = activa(r)

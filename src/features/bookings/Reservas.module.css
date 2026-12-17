@@ -803,3 +803,54 @@
   outline: 2px solid var(--color-tinta);
   outline-offset: 2px;
 }
+
+/* Pantallas con diseño propio de celular (Figma · Cliente · "CELULAR · … (nuevo, diseño propio)"). */
+@media (max-width: 899px) {
+  .pagina[data-movil] {
+    background: var(--color-blanco);
+  }
+
+  .pagina[data-movil] .cuerpo {
+    gap: 0;
+    padding: 0;
+  }
+}
+
+/* Pantallas sin componente propio de celular: sin tarjetas, en blanco y con separación entre bloques. */
+@media (max-width: 899px) {
+  .pagina[data-plano] {
+    background: var(--color-blanco);
+  }
+
+  .pagina[data-plano] .cuerpo {
+    padding: 8px 20px 32px;
+  }
+
+  .pagina[data-plano] .columna {
+    gap: 0;
+  }
+
+  .pagina[data-plano] .tarjeta {
+    padding: 22px 0;
+    background: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .pagina[data-plano] .columna > .tarjeta + .tarjeta,
+  .pagina[data-plano] .dos > .columna + .columna {
+    border-top: 1px solid var(--color-borde);
+  }
+
+  .pagina[data-plano] .aviso {
+    margin-top: 12px;
+  }
+}
+
+@media (max-width: 899px) {
+  .pagina[data-movil] .tarjeta {
+    padding: 0;
+    background: none;
+    border-radius: 0;
+  }
+}

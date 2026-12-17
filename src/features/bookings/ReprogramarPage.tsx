@@ -19,7 +19,7 @@ const mesDe = (dia: string) => {
 
 export function ReprogramarPage() {
   return (
-    <Marco activo="/reservas" titulo="Cambiar fecha">
+    <Marco activo="/reservas" titulo="Cambiar fecha" plano>
       <Reprogramar />
     </Marco>
   )
