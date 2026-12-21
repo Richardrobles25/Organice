@@ -2,8 +2,9 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { Link, useNavigate } from 'react-router'
 import { useAuth } from '@/features/auth'
 import { Icon } from '@/shared/components'
-import { formatMoney, todayIn } from '@/shared/lib/formato'
+import { formatMoney } from '@/shared/lib/formato'
 import { aDireccion, aFicha, CATEGORIAS, ultimaBusqueda } from './busqueda'
+import { diaDeInicio } from './dia'
 import { conFiltros, SIN_FILTROS } from './filtros'
 import s from './panel.module.css'
 import {
@@ -74,7 +75,7 @@ export function PanelBusqueda({ onCerrar }: { onCerrar: () => void }) {
     void navegar(aBusquedaTexto(limpio))
   }
   const aCategoria = (categoria: (typeof CATEGORIAS)[number]['slug'], zona?: string) => {
-    const direccion = aDireccion({ ...ultima, categoria, fecha: ultima.fecha || todayIn() })
+    const direccion = aDireccion({ ...ultima, categoria, fecha: ultima.fecha || diaDeInicio() })
     if (!zona) return direccion
     const [ruta, consulta] = direccion.split('?')
     return `${ruta}?${conFiltros(new URLSearchParams(consulta), { ...SIN_FILTROS, zonas: [zona] })}`
@@ -264,7 +265,7 @@ export function PanelBusqueda({ onCerrar }: { onCerrar: () => void }) {
                           <span className={s.detalle}>
                             {diaCorto
                               ? `Ver todo lo libre el ${diaCorto}`
-                              : 'Ver todo lo libre hoy'}
+                              : 'Ver todo lo libre mañana'}
                           </span>
                         </span>
                         <Flecha />

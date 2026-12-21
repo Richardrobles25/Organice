@@ -14,7 +14,6 @@ import {
   type DayStatus,
 } from '@/shared/components'
 import { formatDayMonth, formatMoney, todayIn } from '@/shared/lib/formato'
-import { libresDeCategoria, type Resultado } from '../api'
 import {
   aDireccion,
   aFicha,
@@ -25,6 +24,8 @@ import {
   type Busqueda,
   type Categoria,
 } from '../busqueda'
+import { SinLibres, TarjetasCargando } from './estados'
+import type { FilaInicio } from './filas'
 import { IconoCategoria } from './iconos'
 import s from './celular.module.css'
 
@@ -40,19 +41,18 @@ type Props = {
   categoria: Categoria
   fecha: string
   onCategoria: (c: Categoria) => void
-  proveedores?: Resultado[]
-  error: boolean
+  filas: FilaInicio[]
 }
 
-export function InicioCelular({
-  busqueda,
-  categoria,
-  fecha,
-  onCategoria,
-  proveedores,
-  error,
-}: Props) {
-  const segunda: Categoria = categoria === 'catering' ? 'salones' : 'catering'
+export function InicioCelular({ busqueda, categoria, fecha, onCategoria, filas }: Props) {
+  const [primera, ...otras] = filas.map((fila) => (
+    <Fila key={fila.categoria} {...fila} fecha={fecha} busqueda={busqueda} />
+  ))
+  const elegir = (c: Categoria) => {
+    onCategoria(c)
+    // Las categorías se quedan fijas arriba: si ya se bajó, se sube a ver la fila que cambió.
+    if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
 
   return (
     <div className={s.pagina}>
@@ -64,7 +64,7 @@ export function InicioCelular({
               key={c.slug}
               type="button"
               aria-pressed={categoria === c.slug}
-              onClick={() => onCategoria(c.slug)}
+              onClick={() => elegir(c.slug)}
             >
               <IconoCategoria slug={c.slug} size={26} />
               <span>{c.nombre}</span>
@@ -78,14 +78,7 @@ export function InicioCelular({
       </header>
 
       <main className={s.contenido}>
-        <Fila
-          titulo={`${categoriaDe(categoria).libres} hoy`}
-          ver={aDireccion({ ...busqueda, categoria, fecha })}
-          categoria={categoria}
-          fecha={fecha}
-          proveedores={proveedores}
-          error={error}
-        />
+        {primera}
         <Link to="/armar" className={s.armador}>
           <span>
             <strong>Arma toda tu fiesta</strong>
@@ -93,7 +86,7 @@ export function InicioCelular({
           </span>
           <span className={s.botonOscuro}>Empezar</span>
         </Link>
-        <FilaCargada categoria={segunda} fecha={fecha} busqueda={busqueda} />
+        {otras}
       </main>
 
       <BottomNav
@@ -193,67 +186,24 @@ export function BusquedaArriba({
 }
 
 // ------------------------------------------------------------ Carruseles
-function FilaCargada({
-  categoria,
-  fecha,
-  busqueda,
-}: {
-  categoria: Categoria
-  fecha: string
-  busqueda: Busqueda
-}) {
-  const { client } = useAuth()
-  const [datos, setDatos] = useState<{ clave: string; lista?: Resultado[] }>()
-  const clave = `${categoria}|${fecha}`
-  useEffect(() => {
-    let vivo = true
-    libresDeCategoria(client, categoria, fecha).then(
-      (lista) => vivo && setDatos({ clave, lista }),
-      () => vivo && setDatos({ clave }),
-    )
-    return () => {
-      vivo = false
-    }
-  }, [client, categoria, fecha, clave])
-  const actual = datos?.clave === clave ? datos : undefined
-  if (actual && actual.lista?.length === 0) return null
-  return (
-    <Fila
-      titulo={`${categoriaDe(categoria).libres} hoy`}
-      ver={aDireccion({ ...busqueda, categoria, fecha })}
-      categoria={categoria}
-      fecha={fecha}
-      proveedores={actual?.lista}
-      error={Boolean(actual && !actual.lista)}
-    />
-  )
-}
-
-function Fila(p: {
-  titulo: string
-  ver: string
-  categoria: Categoria
-  fecha: string
-  proveedores?: Resultado[]
-  error: boolean
-}) {
+function Fila(p: FilaInicio & { fecha: string; busqueda: Busqueda }) {
   const { esFavorito, alternar } = useFavoritos()
   return (
     <section className={s.seccion}>
       <div className={s.seccionTitulo}>
-        <h2>{p.titulo}</h2>
-        <Link to={p.ver}>Ver todos</Link>
+        <h2>{categoriaDe(p.categoria).libres} mañana</h2>
+        <Link to={aDireccion({ ...p.busqueda, categoria: p.categoria, fecha: p.fecha })}>
+          Ver todos
+        </Link>
       </div>
       {p.error ? (
         <p className={s.vacio} role="alert">
           No pudimos cargar los proveedores. Revisa tu internet.
         </p>
       ) : !p.proveedores ? (
-        <p className={s.vacio} role="status">
-          Buscando quién está libre…
-        </p>
+        <TarjetasCargando className={s.riel} cuantas={2} />
       ) : p.proveedores.length === 0 ? (
-        <p className={s.vacio}>Hoy no hay nada libre aquí. Prueba otra fecha con la búsqueda.</p>
+        <SinLibres className={s.vacio} categoria={p.categoria} />
       ) : (
         <ul className={s.riel}>
           {p.proveedores.map((x) => (

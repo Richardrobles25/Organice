@@ -7,6 +7,7 @@ import { routes } from '@/app/routes'
 import { AuthProvider } from '@/features/auth'
 import { todayIn } from '@/shared/lib/formato'
 import { aDireccion, leerBusqueda, sumarDias, ultimaBusqueda } from './busqueda'
+import { diaDeInicio } from './dia'
 
 const DIA = '2031-03-10'
 const salon = {
@@ -208,7 +209,7 @@ describe('Inicio', () => {
       expect(categorias.getByRole('button', { name: new RegExp(`^${nombre}`) })).toBeInTheDocument()
     }
     // El proveedor de ejemplo sale en la fila de libres y en "desde" de los servicios sueltos.
-    expect(await screen.findByRole('link', { name: 'Salón Uno' })).toBeInTheDocument()
+    expect((await screen.findAllByRole('link', { name: 'Salón Uno' }))[0]).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /DJ y sonido.*desde \$3,500/ })).toHaveAttribute(
       'href',
       '/buscar?categoria=espectaculos',
@@ -218,19 +219,21 @@ describe('Inicio', () => {
   it('elegir una categoría cambia la fila de proveedores libres', async () => {
     responder([salon])
     abrir('/')
-    await screen.findByRole('link', { name: 'Salón Uno' })
-    // La fila de libres del inicio es siempre la de hoy.
+    await screen.findAllByRole('link', { name: 'Salón Uno' })
+    // Las filas del inicio son siempre las de mañana.
     expect(rpc).toHaveBeenCalledWith(
       'search_services',
-      expect.objectContaining({ p_date: todayIn() }),
+      expect.objectContaining({ p_date: diaDeInicio() }),
     )
-    expect(rpc).toHaveBeenCalledWith('category_overview', { p_date: todayIn() })
+    expect(rpc).toHaveBeenCalledWith('category_overview', { p_date: diaDeInicio() })
     await userEvent.click(screen.getByRole('button', { name: /^Catering/ }))
     expect(rpc).toHaveBeenCalledWith(
       'search_services',
       expect.objectContaining({ p_category: 'catering', p_guests: null }),
     )
-    expect(await screen.findByRole('heading', { name: /Catering libre hoy/ })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { name: /Catering libre mañana/ }),
+    ).toBeInTheDocument()
   })
 
   it('con sesión, el menú de cuenta deja cerrar la sesión', async () => {
@@ -294,15 +297,15 @@ describe('RF-013 · buscador del inicio', () => {
 })
 
 describe('RF-014 · Ver todas', () => {
-  it('lista las 7 categorías con sus libres de hoy y lleva a sus resultados', async () => {
+  it('lista las 7 categorías con sus libres de mañana y lleva a sus resultados', async () => {
     responder([salon])
     const router = abrir('/categorias')
 
     const salones = await screen.findByRole('link', { name: /Salones.*1 libre el/ })
-    expect(rpc).toHaveBeenCalledWith('category_overview', { p_date: todayIn() })
+    expect(rpc).toHaveBeenCalledWith('category_overview', { p_date: diaDeInicio() })
     expect(within(screen.getByRole('main')).getAllByRole('listitem')).toHaveLength(7)
     await userEvent.click(salones)
-    expect(router.state.location.search).toBe(`?categoria=salones&fecha=${todayIn()}`)
+    expect(router.state.location.search).toBe(`?categoria=salones&fecha=${diaDeInicio()}`)
     expect(await screen.findByRole('link', { name: 'Salón Uno' })).toBeInTheDocument()
   })
 
