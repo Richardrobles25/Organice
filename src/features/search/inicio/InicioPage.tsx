@@ -1,9 +1,6 @@
-import { useEffect, useState } from 'react'
-import { useAuth } from '@/features/auth'
-import { libresDeCategoria, resumenCategorias, type Resultado, type ResumenCategoria } from '../api'
-import { todayIn } from '@/shared/lib/formato'
+import { useState } from 'react'
 import { useEsCelular } from '@/shared/lib/useEsCelular'
-import { ultimaBusqueda, type Categoria } from '../busqueda'
+import { ultimaBusqueda } from '../busqueda'
 import { Encabezado, Pestanas } from '../Marco'
 import {
   ArmadorYSueltos,
@@ -13,45 +10,15 @@ import {
   PieDePagina,
   Portada,
 } from './secciones'
+import { useFilas } from './filas'
 import { InicioCelular } from './InicioCelular'
 import s from './inicio.module.css'
 
-type Carga<T> = { clave: string; datos?: T }
-
 /** Página de inicio (RF-013 y RF-014). Figma: "Inicio · escritorio" e "Inicio · celular". */
 export function InicioPage() {
-  const { client } = useAuth()
-  // La fila de proveedores libres siempre es de hoy: el día en que se abre la página.
   const [busqueda] = useState(ultimaBusqueda)
-  const [fecha] = useState(() => todayIn())
-  const [categoria, setCategoria] = useState<Categoria>(busqueda.categoria)
-  const [resumen, setResumen] = useState<Carga<ResumenCategoria[]>>()
-  const [libres, setLibres] = useState<Carga<Resultado[]>>()
-  const claveLibres = `${categoria}|${fecha}`
-
-  useEffect(() => {
-    let activo = true
-    resumenCategorias(client, fecha).then(
-      (datos) => activo && setResumen({ clave: fecha, datos }),
-      () => activo && setResumen({ clave: fecha }),
-    )
-    return () => {
-      activo = false
-    }
-  }, [client, fecha])
-
-  useEffect(() => {
-    let activo = true
-    libresDeCategoria(client, categoria, fecha).then(
-      (datos) => activo && setLibres({ clave: claveLibres, datos }),
-      () => activo && setLibres({ clave: claveLibres }),
-    )
-    return () => {
-      activo = false
-    }
-  }, [client, categoria, fecha, claveLibres])
-
-  const actual = libres?.clave === claveLibres ? libres : undefined
+  // Las filas enseñan siempre lo libre de mañana.
+  const { fecha, resumen, elegida, elegir, filas } = useFilas(busqueda.categoria)
   const celular = useEsCelular()
 
   // En celular, el inicio tiene su propio diseño (mismos datos).
@@ -59,11 +26,10 @@ export function InicioPage() {
     return (
       <InicioCelular
         busqueda={busqueda}
-        categoria={categoria}
+        categoria={elegida}
         fecha={fecha}
-        onCategoria={setCategoria}
-        proveedores={actual?.datos}
-        error={Boolean(actual && !actual.datos)}
+        onCategoria={elegir}
+        filas={filas}
       />
     )
 
@@ -72,15 +38,17 @@ export function InicioPage() {
       <Encabezado />
       <main>
         <Portada />
-        <CategoriasFila activa={categoria} resumen={resumen?.datos} onElegir={setCategoria} />
-        <Carrusel
-          categoria={categoria}
-          fecha={fecha}
-          busqueda={busqueda}
-          proveedores={actual?.datos}
-          error={Boolean(actual && !actual.datos)}
-        />
-        <ArmadorYSueltos resumen={resumen?.datos} />
+        <CategoriasFila activa={elegida} resumen={resumen} onElegir={elegir} />
+        {filas.map((fila, i) => (
+          <Carrusel
+            key={fila.categoria}
+            {...fila}
+            fecha={fecha}
+            busqueda={busqueda}
+            conFecha={i === 0}
+          />
+        ))}
+        <ArmadorYSueltos resumen={resumen} />
         <FranjaProveedores />
       </main>
       <PieDePagina />

@@ -1,10 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router'
-import { useAuth } from '@/features/auth'
 import { Alert } from '@/shared/components'
-import { formatDate, formatDayMonth, todayIn } from '@/shared/lib/formato'
-import { resumenCategorias, type ResumenCategoria } from '../api'
+import { formatDate, formatDayMonth } from '@/shared/lib/formato'
 import { aDireccion, CATEGORIAS, ultimaBusqueda, type Categoria } from '../busqueda'
+import { useDiaDeInicio } from '../dia'
 import { Flecha, IconoCategoria } from '../inicio/iconos'
 import { Encabezado, Pestanas } from '../Marco'
 import s from './categorias.module.css'
@@ -32,26 +31,11 @@ const sinAcentos = (texto: string) =>
     .replace(/\p{Diacritic}/gu, '')
     .toLowerCase()
 
-type Carga = { datos?: ResumenCategoria[] }
-
 export function CategoriasPage() {
-  const { client } = useAuth()
-  // La fecha que se venía buscando; si no hay, la de hoy.
+  // La fecha que se venía buscando; si no hay, la misma del inicio: mañana.
   const [busqueda] = useState(ultimaBusqueda)
-  const [fecha] = useState(() => busqueda.fecha || todayIn())
-  const [resumen, setResumen] = useState<Carga>()
+  const { fecha, resumen, error } = useDiaDeInicio(busqueda.fecha)
   const [texto, setTexto] = useState('')
-
-  useEffect(() => {
-    let activo = true
-    resumenCategorias(client, fecha).then(
-      (datos) => activo && setResumen({ datos }),
-      () => activo && setResumen({}),
-    )
-    return () => {
-      activo = false
-    }
-  }, [client, fecha])
 
   const buscado = sinAcentos(texto.trim())
   const visibles = CATEGORIAS.filter((c) =>
@@ -86,7 +70,7 @@ export function CategoriasPage() {
           />
         </div>
 
-        {resumen && !resumen.datos && (
+        {error && (
           <Alert type="error" title="No pudimos contar los proveedores libres">
             Revisa tu internet y recarga la página.
           </Alert>
@@ -99,7 +83,7 @@ export function CategoriasPage() {
         ) : (
           <ul className={s.rejilla}>
             {visibles.map((c) => {
-              const libres = resumen?.datos?.find((r) => r.slug === c.slug)?.free_count
+              const libres = resumen?.find((r) => r.slug === c.slug)?.free_count
               const foto = FOTOS[c.slug]
               return (
                 <li key={c.slug}>
@@ -124,7 +108,7 @@ export function CategoriasPage() {
                       <span>
                         {typeof libres === 'number'
                           ? `${libres} ${libres === 1 ? 'libre' : 'libres'} el ${corta}`
-                          : resumen
+                          : resumen || error
                             ? 'Ver proveedores'
                             : 'Contando…'}
                       </span>

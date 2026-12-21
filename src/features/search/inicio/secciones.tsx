@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { useFavoritos } from '@/features/favorites'
 import { ProviderCard } from '@/shared/components'
 import { formatDayMonth, formatMoney } from '@/shared/lib/formato'
-import type { Resultado, ResumenCategoria } from '../api'
+import type { ResumenCategoria } from '../api'
 import { Buscador } from '../Buscador'
 import {
   aDireccion,
@@ -15,7 +15,9 @@ import {
 } from '../busqueda'
 import logo from '@/shared/assets/img/logo-tinta.png'
 import guirnalda from './assets/guirnalda.png'
+import type { FilaInicio } from './filas'
 import { Flecha, IconoCategoria } from './iconos'
+import { SinLibres, TarjetasCargando } from './estados'
 import s from './inicio.module.css'
 
 // Secciones de la página de inicio. Figma: "Inicio · escritorio · sin sesión iniciada" y
@@ -83,17 +85,23 @@ export function CategoriasFila({ activa, resumen, onElegir }: PropsFila) {
   )
 }
 
-type PropsCarrusel = {
-  categoria: Categoria
+type PropsCarrusel = FilaInicio & {
   fecha: string
   busqueda: Busqueda
-  /** `undefined` mientras carga. */
-  proveedores?: Resultado[]
-  error?: boolean
+  /** La primera fila dice también el día; las demás solo "mañana". */
+  conFecha: boolean
 }
 
 /** RF-013 · Los proveedores libres de la categoría en la fecha, con flechas para recorrerlos. */
-export function Carrusel({ categoria, fecha, busqueda, proveedores, error }: PropsCarrusel) {
+export function Carrusel({
+  categoria,
+  fecha,
+  busqueda,
+  proveedores,
+  error,
+  conFecha,
+}: PropsCarrusel) {
+  const titulo = `titulo-${categoria}`
   const riel = useRef<HTMLUListElement>(null)
   const [extremos, setExtremos] = useState({ inicio: true, fin: false })
   const { libres } = categoriaDe(categoria)
@@ -121,11 +129,12 @@ export function Carrusel({ categoria, fecha, busqueda, proveedores, error }: Pro
   const ver = aDireccion({ ...busqueda, categoria, fecha })
 
   return (
-    <section className={s.carrusel} aria-labelledby="titulo-carrusel">
+    <section className={s.carrusel} aria-labelledby={titulo}>
       <div className={s.encabezado}>
-        <h2 id="titulo-carrusel" className={s.tituloSeccion}>
+        <h2 id={titulo} className={s.tituloSeccion}>
           <Link to={ver}>
-            {libres} hoy, {formatDayMonth(fecha)}
+            {libres} mañana
+            {conFecha && `, ${formatDayMonth(fecha)}`}
             <Flecha lado="derecha-chica" />
           </Link>
         </h2>
@@ -154,13 +163,9 @@ export function Carrusel({ categoria, fecha, busqueda, proveedores, error }: Pro
           No pudimos cargar los proveedores. Revisa tu internet y recarga la página.
         </p>
       ) : !proveedores ? (
-        <p className={s.vacio} role="status">
-          Buscando quién está libre…
-        </p>
+        <TarjetasCargando className={s.riel} cuantas={5} />
       ) : proveedores.length === 0 ? (
-        <p className={s.vacio}>
-          Todavía no hay {libres.toLowerCase()} hoy. Prueba otra fecha con el buscador de arriba.
-        </p>
+        <SinLibres className={s.vacio} categoria={categoria} />
       ) : (
         <ul className={s.riel} ref={riel}>
           {proveedores.map((p) => (
