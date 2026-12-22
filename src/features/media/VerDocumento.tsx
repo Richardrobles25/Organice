@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { useAuth } from '@/features/auth'
 import { esAfuera } from './afuera'
 import { CerrarVisor } from './CerrarVisor'
-import s from './VisorFotos.module.css'
+import s from './VerDocumento.module.css'
 
 // "Ver" un documento del cubo privado (INE, permisos…) en una ventana sobre la misma página
 // (compartido, `media`). Lo usan el proveedor y el equipo; la base decide quién puede leerlo. El

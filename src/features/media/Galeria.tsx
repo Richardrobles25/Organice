@@ -4,29 +4,38 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type MouseEvent,
   type ReactNode,
   type TouchEvent,
 } from 'react'
 import { createPortal } from 'react-dom'
 import { fotoChica } from '@/shared/lib/archivos'
+import { useEsCelular } from '@/shared/lib/useEsCelular'
+import { esAfuera } from './afuera'
 import { acercar, distancia, ZOOM_DOBLE_TOQUE } from './acercar'
 import { MAS_FOTOS } from './secciones'
-import type { FotoVisor } from './VisorFotos'
-import s from './GaleriaCelular.module.css'
+import s from './Galeria.module.css'
 
-// Fotos en el teléfono, con diseño propio. Dos vistas: el recorrido (todas, por sección, para bajar
-// con el dedo) y una foto en grande (se pasa deslizando, se acerca con dos dedos o dos toques y se
-// cierra jalándola hacia abajo). Quien solo quiere ver una foto entra directo a la segunda.
+// Visor de fotos (compartido, `media`), el mismo diseño en teléfono y computadora. Dos vistas: el
+// recorrido (todas, por sección) y una foto en grande. En el teléfono se pasa deslizando, se acerca
+// con dos dedos o dos toques y se cierra jalándola hacia abajo; en la computadora hay flechas,
+// miniaturas y teclado (← → Escape), y se acerca con un clic. Abajo van las acciones que pase quien
+// lo abre (p. ej. "Usar como portada").
+
+export type FotoVisor = { id: string; url: string; texto?: string; seccion?: string | null }
 
 type Props = {
   fotos: FotoVisor[]
   inicio: number
   alCerrar: () => void
+  /** Botones para la foto que se está viendo. */
   acciones?: (foto: FotoVisor) => ReactNode
+  /** Abre primero todas las fotos, por sección. Con una sola foto se ve en grande de una vez. */
   recorrido?: boolean
 }
 
-export function GaleriaCelular({ fotos, inicio, alCerrar, acciones, recorrido }: Props) {
+export function VisorFotos({ fotos, inicio, alCerrar, acciones, recorrido: conTodas }: Props) {
+  const recorrido = conTodas && fotos.length > 1
   const [viendo, setViendo] = useState<string | null>(
     recorrido ? null : (fotos[inicio]?.id ?? null),
   )
@@ -78,7 +87,7 @@ function apuntar() {
   if (!estado?.galeria) window.history.pushState({ ...estado, galeria: true }, '')
 }
 
-/** El "atrás" del teléfono cierra la foto o la galería; no se sale de la página. */
+/** El "atrás" del navegador cierra la foto o la galería; no se sale de la página. */
 function useAtras(alRegresar: () => void) {
   const regresar = useEffectEvent(alRegresar)
   const abierta = useRef(false)
@@ -113,6 +122,7 @@ function Recorrido({
   alElegir: (id: string) => void
   alCerrar: () => void
 }) {
+  const celular = useEsCelular()
   const conSecciones = fotos.some((f) => f.seccion)
   const grupos = [...new Set(fotos.map((f) => f.seccion || null))].map((seccion) => ({
     seccion,
@@ -187,7 +197,7 @@ function Recorrido({
             <Trazo d="M14 5l-7 7 7 7" />
           </button>
           <h2>Fotos</h2>
-          <span>{fotos.length}</span>
+          <span>{fotos.length} fotos</span>
         </div>
         {conSecciones && (
           <nav ref={tira} className={s.secciones} aria-label="Secciones">
@@ -206,17 +216,18 @@ function Recorrido({
         )}
       </header>
       {grupos.map((g) => (
-        <section key={g.seccion ?? ''} className={s.grupo}>
+        <section key={g.seccion ?? ''} className={s.grupo} data-solo={!conSecciones || undefined}>
           {conSecciones && <h3>{g.seccion ?? MAS_FOTOS}</h3>}
           <ul>
-            {g.fotos.map((f) => (
+            {g.fotos.map((f, n) => (
               <li key={f.id}>
                 <button
                   type="button"
                   aria-label={`Ver foto ${fotos.indexOf(f) + 1} de ${fotos.length}`}
                   onClick={() => alElegir(f.id)}
                 >
-                  <img src={fotoChica(f.url)} alt="" loading="lazy" />
+                  {/* En computadora, las que van a todo lo ancho necesitan la grande. */}
+                  <img src={celular || n % 3 ? fotoChica(f.url) : f.url} alt="" loading="lazy" />
                 </button>
               </li>
             ))}
@@ -260,16 +271,52 @@ function EnGrande({
   const visor = useRef<HTMLDivElement>(null)
   const riel = useRef<HTMLDivElement>(null)
   const cerrar = useRef<HTMLButtonElement>(null)
+  const tira = useRef<HTMLDivElement>(null)
   const [cerca, setCerca] = useState(false)
+  const celular = useEsCelular()
 
   useEffect(() => cerrar.current?.focus(), [])
 
   // El dedo mueve el riel y el riel dice cuál es; si cambia por otra cosa, el riel la alcanza.
+  const anterior = useRef<number | null>(null)
   useLayoutEffect(() => {
     const r = riel.current
+    const antes = anterior.current
+    anterior.current = i
     if (!r?.clientWidth || Math.round(r.scrollLeft / r.clientWidth) === i) return
     r.scrollTo({ left: i * r.clientWidth, behavior: 'instant' })
+    // Con flecha, teclado o miniatura, la foto entra desde el lado hacia donde se va.
+    const quieto = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    if (antes === null || quieto) return
+    r.children[i]?.querySelector('img')?.animate?.(
+      [
+        { opacity: 0, transform: `translateX(${i > antes ? 32 : -32}px)` },
+        { opacity: 1, transform: 'none' },
+      ],
+      { duration: 260, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+    )
   }, [i])
+  // Al cambiar el tamaño de la ventana, el riel se queda en la misma foto.
+  const acomodar = useEffectEvent(() => {
+    const r = riel.current
+    r?.scrollTo?.({ left: i * r.clientWidth, behavior: 'instant' })
+  })
+  useEffect(() => {
+    const alCambiarTamano = () => acomodar()
+    window.addEventListener('resize', alCambiarTamano)
+    return () => window.removeEventListener('resize', alCambiarTamano)
+  }, [])
+  // La miniatura de la que se ve queda al centro de la tira.
+  useEffect(() => {
+    const t = tira.current
+    const boton = t?.children[i] as HTMLElement | undefined
+    if (t && boton)
+      t.scrollTo?.({
+        left: boton.offsetLeft - (t.clientWidth - boton.offsetWidth) / 2,
+        behavior: 'smooth',
+      })
+  }, [i])
+  const ir = (n: number) => alCambiar(fotos[(n + fotos.length) % fotos.length].id)
   const alDeslizar = () => {
     const r = riel.current
     if (!r?.clientWidth) return
@@ -280,8 +327,8 @@ function EnGrande({
   useEffect(() => {
     const tecla = (e: KeyboardEvent) => {
       if (e.key === 'Escape') alCerrar()
-      const n = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : -1
-      if (fotos[n]) alCambiar(fotos[n].id)
+      const paso = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
+      if (paso) alCambiar(fotos[(i + paso + fotos.length) % fotos.length].id)
     }
     document.addEventListener('keydown', tecla)
     return () => document.removeEventListener('keydown', tecla)
@@ -356,6 +403,23 @@ function EnGrande({
     if (doble) poner(zoom() > 1 ? 1 : ZOOM_DOBLE_TOQUE, t.clientX, t.clientY)
   }
 
+  // ---- Con el mouse: un clic acerca y otro aleja; acercada, se recorre moviendo el mouse.
+  const conMouse = useRef(false)
+  const recorrer = (e: MouseEvent) => {
+    const h = hoja()
+    if (!h || !conMouse.current || zoom() === 1) return
+    const caja = h.getBoundingClientRect()
+    h.scrollLeft = ((e.clientX - caja.left) / caja.width) * (h.scrollWidth - h.clientWidth)
+    h.scrollTop = ((e.clientY - caja.top) / caja.height) * (h.scrollHeight - h.clientHeight)
+  }
+  const alClic = (e: MouseEvent) => {
+    if (!conMouse.current) return
+    if (zoom() > 1) return poner(1, e.clientX, e.clientY)
+    if (esAfuera(e)) return alCerrar()
+    poner(ZOOM_DOBLE_TOQUE, e.clientX, e.clientY)
+    recorrer(e)
+  }
+
   // Al pasar a otra foto, la anterior vuelve a su tamaño.
   useEffect(() => {
     const h = riel.current?.children[i] as HTMLElement | undefined
@@ -384,37 +448,87 @@ function EnGrande({
         >
           <Trazo d="M6 6l12 12M18 6 6 18" />
         </button>
-        <span>
-          {i + 1} de {fotos.length}
-        </span>
+        <div>
+          {!celular && titulo && <strong>{titulo}</strong>}
+          <span>
+            {i + 1} de {fotos.length}
+          </span>
+        </div>
       </div>
-      <div
-        ref={riel}
-        className={s.riel}
-        data-cerca={cerca || undefined}
-        onScroll={alDeslizar}
-        onTouchStart={alTocar}
-        onTouchMove={alMover}
-        onTouchEnd={alSoltar}
-        onTouchCancel={() => (gesto.current = null)}
-      >
-        {fotos.map((f, n) => (
-          <div key={f.id} className={s.hoja} aria-hidden={n !== i}>
-            {/* La chica ya está en el teléfono: se ve mientras llega la grande. */}
-            <img
-              src={f.url}
-              alt=""
-              loading={Math.abs(n - i) <= 1 ? 'eager' : 'lazy'}
-              style={{ backgroundImage: `url("${fotoChica(f.url)}")` }}
-              draggable={false}
-            />
-          </div>
-        ))}
+      <div className={s.escenario}>
+        {!celular && fotos.length > 1 && (
+          <>
+            <button
+              type="button"
+              className={s.flecha}
+              aria-label="Foto anterior"
+              onClick={() => ir(i - 1)}
+            >
+              <Trazo d="M14 5l-7 7 7 7" />
+            </button>
+            <button
+              type="button"
+              className={s.flecha}
+              data-lado="siguiente"
+              aria-label="Foto siguiente"
+              onClick={() => ir(i + 1)}
+            >
+              <Trazo d="M10 5l7 7-7 7" />
+            </button>
+          </>
+        )}
+        <div
+          ref={riel}
+          className={s.riel}
+          data-cerca={cerca || undefined}
+          onScroll={alDeslizar}
+          onPointerDown={(e) => (conMouse.current = e.pointerType === 'mouse')}
+          onClick={alClic}
+          onMouseMove={recorrer}
+          onTouchStart={alTocar}
+          onTouchMove={alMover}
+          onTouchEnd={alSoltar}
+          onTouchCancel={() => (gesto.current = null)}
+        >
+          {fotos.map((f, n) => (
+            <div key={f.id} className={s.hoja} aria-hidden={n !== i}>
+              {/* La chica ya está en el teléfono: se ve mientras llega la grande. */}
+              <img
+                src={f.url}
+                alt=""
+                loading={Math.abs(n - i) <= 1 ? 'eager' : 'lazy'}
+                style={{ backgroundImage: `url("${fotoChica(f.url)}")` }}
+                draggable={false}
+                onLoad={(e) => {
+                  const { naturalWidth: ancho, naturalHeight: alto, style } = e.currentTarget
+                  if (alto) style.setProperty('--proporcion', String(ancho / alto))
+                }}
+              />
+            </div>
+          ))}
+        </div>
       </div>
       <div className={s.abajo}>
-        {titulo && <strong>{titulo}</strong>}
-        <small>{cerca ? 'Toca dos veces para alejar' : 'Toca dos veces para acercar'}</small>
+        {celular && titulo && <strong>{titulo}</strong>}
+        {celular && (
+          <small>{cerca ? 'Toca dos veces para alejar' : 'Toca dos veces para acercar'}</small>
+        )}
         {acciones && <div className={s.acciones}>{acciones(actual)}</div>}
+        {!celular && fotos.length > 1 && (
+          <div ref={tira} className={s.tira}>
+            {fotos.map((f, n) => (
+              <button
+                key={f.id}
+                type="button"
+                aria-label={`Ver foto ${n + 1}`}
+                aria-current={n === i || undefined}
+                onClick={() => ir(n)}
+              >
+                <img src={fotoChica(f.url)} alt="" />
+              </button>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   )

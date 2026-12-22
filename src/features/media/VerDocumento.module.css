@@ -1,4 +1,4 @@
-/* Visor de fotos en grande. */
+/* Documentos en grande y dentro de la página. */
 .visor {
   position: fixed;
   inset: 0;
@@ -34,22 +34,14 @@
   cursor: pointer;
 }
 
-.cerrar:hover,
-.flecha:hover {
+.cerrar:hover {
   background: rgb(255 255 255 / 22%);
 }
 
-/* Caja fija: cada foto se ajusta adentro (sin importar su tamaño o proporción) y las flechas
-   nunca se mueven. */
 .escenario {
   position: relative;
   flex: 1;
   min-height: 0;
-}
-
-.marco {
-  position: absolute;
-  inset: 0 64px;
 }
 
 .foto {
@@ -118,104 +110,8 @@
   font-weight: 600;
 }
 
-.flecha {
-  position: absolute;
-  top: 50%;
-  left: 0;
-  transform: translateY(-50%);
-  width: 48px;
-  height: 48px;
-  background: rgb(255 255 255 / 12%);
-  border: 0;
-  border-radius: 50%;
-  font-size: 28px;
-  line-height: 1;
-  color: var(--color-blanco);
-  cursor: pointer;
-}
-
-.flecha[data-lado='siguiente'] {
-  right: 0;
-  left: auto;
-}
-
-.secciones {
-  display: flex;
-  flex-shrink: 0;
-  gap: 8px;
-  overflow-x: auto;
-}
-
-.secciones button {
-  flex-shrink: 0;
-  height: 38px;
-  padding: 0 14px;
-  background: rgb(255 255 255 / 12%);
-  border: 0;
-  border-radius: var(--radio-pildora);
-  font: inherit;
-  font-size: 14px;
-  color: var(--color-blanco);
-  cursor: pointer;
-}
-
-.secciones button[aria-pressed='true'] {
-  background: var(--color-blanco);
-  color: var(--color-tinta);
-}
-
-.acciones {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  justify-content: center;
-}
-
-.tiras {
-  display: flex;
-  flex-shrink: 0;
-  gap: 8px;
-  /* `safe`: con 20 fotos no caben, y centradas no se podría llegar a las primeras. */
-  justify-content: safe center;
-  overflow-x: auto;
-}
-
-.tiras button {
-  flex-shrink: 0;
-  width: 64px;
-  height: 48px;
-  padding: 0;
-  overflow: hidden;
-  background: none;
-  border: 2px solid transparent;
-  border-radius: 8px;
-  opacity: 0.55;
-  cursor: pointer;
-}
-
-.tiras button[aria-current] {
-  border-color: var(--color-blanco);
-  opacity: 1;
-}
-
-.tiras img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
 @media (width < 700px) {
   .visor {
     padding: 14px 12px 18px;
-  }
-
-  .marco {
-    inset: 0 44px;
-  }
-
-  .flecha {
-    width: 36px;
-    height: 36px;
-    font-size: 22px;
   }
 }

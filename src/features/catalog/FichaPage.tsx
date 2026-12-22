@@ -154,7 +154,7 @@ function Contenido({ ficha, slug, esMio }: { ficha: Ficha; slug: string; esMio: 
   const nombre = servicio?.name ?? ficha.name
   const colonia = servicio?.colonia ?? ficha.colonia
   // Primero las fotos del servicio elegido.
-  const { mosaico, todas, secciones } = acomodarFotos(
+  const { mosaico, carrusel, todas, secciones } = acomodarFotos(
     ficha.fotos,
     elegido,
     servicio?.categoria ?? '',
@@ -164,7 +164,9 @@ function Contenido({ ficha, slug, esMio }: { ficha: Ficha; slug: string; esMio: 
   const [visitando, setVisitando] = useState(false)
   const verVisita = horasVisita.libres ? () => setVisitando(true) : undefined
   const enRevision = todas.filter((f) => f.pendiente).length
-  const verFoto = (id: string) => setVisor(todas.findIndex((f) => f.id === id))
+  // La portada abre la galería desde arriba; las demás, en la sección de esa foto.
+  const verFoto = (id: string) =>
+    setVisor(id === carrusel[0]?.id ? 0 : todas.findIndex((f) => f.id === id))
 
   if (celular)
     return (
@@ -187,7 +189,7 @@ function Contenido({ ficha, slug, esMio }: { ficha: Ficha; slug: string; esMio: 
           dias={dias}
           onDias={setDias}
           asistentes={asistentes}
-          todas={todas}
+          carrusel={carrusel}
           secciones={secciones}
           verFoto={verFoto}
           esMio={esMio}
@@ -227,7 +229,7 @@ function Contenido({ ficha, slug, esMio }: { ficha: Ficha; slug: string; esMio: 
 
       <header className={s.titulo}>
         <AccionesTitulo
-          negocio={{ id: ficha.id, name: ficha.name, photo: ficha.fotos[0]?.url }}
+          negocio={{ id: ficha.id, name: ficha.name, photo: mosaico[0]?.url }}
           titulo={nombre}
         />
         <h1>{nombre}</h1>
@@ -295,7 +297,7 @@ function Contenido({ ficha, slug, esMio }: { ficha: Ficha; slug: string; esMio: 
         </p>
       )}
       {visor !== undefined && (
-        <VisorFotos fotos={todas} inicio={visor} alCerrar={() => setVisor(undefined)} />
+        <VisorFotos recorrido fotos={todas} inicio={visor} alCerrar={() => setVisor(undefined)} />
       )}
 
       <div className={s.columnas}>

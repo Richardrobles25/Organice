@@ -55,7 +55,8 @@ export type EstadoFicha = {
   dias: number
   onDias: (d: number) => void
   asistentes: number
-  todas: Foto[]
+  /** Todas, con la portada primero. */
+  carrusel: Foto[]
   secciones: { seccion: string | null; fotos: Foto[] }[]
   verFoto: (id: string) => void
   esMio: boolean
@@ -70,6 +71,47 @@ export type EstadoFicha = {
   ) => string
 }
 
+/** Las fotos de arriba: se pasan con el dedo y, al tocar una, se abre la galería. */
+function Carrusel({ fotos, alTocar }: { fotos: Foto[]; alTocar: (id: string) => void }) {
+  const [i, setI] = useState(0)
+  return (
+    <>
+      <div
+        className={s.carrusel}
+        onScroll={(e) => {
+          const { scrollLeft, clientWidth } = e.currentTarget
+          if (clientWidth) setI(Math.round(scrollLeft / clientWidth))
+        }}
+      >
+        {fotos.map((f, n) => (
+          <button
+            key={f.id}
+            type="button"
+            className={s.foto}
+            aria-label={fotos.length === 1 ? 'Ver la foto' : `Ver las ${fotos.length} fotos`}
+            aria-hidden={n !== i}
+            tabIndex={n === i ? 0 : -1}
+            onClick={() => alTocar(f.id)}
+          >
+            {/* La que sigue se pide antes de llegar a ella. */}
+            <img
+              src={f.url}
+              alt=""
+              loading={Math.abs(n - i) <= 1 ? 'eager' : 'lazy'}
+              draggable={false}
+            />
+          </button>
+        ))}
+      </div>
+      {fotos.length > 1 && (
+        <span className={s.cuenta}>
+          {i + 1} de {fotos.length}
+        </span>
+      )}
+    </>
+  )
+}
+
 export function FichaCelular(e: EstadoFicha) {
   const { ficha, servicio, fecha, turno, dias, opcion, esMio, evento } = e
   const navegar = useNavigate()
@@ -77,7 +119,7 @@ export function FichaCelular(e: EstadoFicha) {
   const [eligiendo, setEligiendo] = useState(false)
   const [hoja, setHoja] = useState<'pagos' | 'resenas'>()
   const nombre = servicio?.name ?? ficha.name
-  const portada = e.todas[0]
+  const portada = e.carrusel[0]
   const guardado = esFavorito(ficha.id)
   const listo = Boolean(servicio && fecha && turno)
   const irApartar = () =>
@@ -115,14 +157,7 @@ export function FichaCelular(e: EstadoFicha) {
     <div className={s.pagina}>
       <div className={s.portada}>
         {portada ? (
-          <button
-            type="button"
-            className={s.foto}
-            aria-label={`Ver las ${e.todas.length} fotos`}
-            onClick={() => e.verFoto(e.todas[0].id)}
-          >
-            <img src={portada.url} alt="" />
-          </button>
+          <Carrusel key={portada.id} fotos={e.carrusel} alTocar={e.verFoto} />
         ) : (
           <div className={s.foto} />
         )}
@@ -148,7 +183,6 @@ export function FichaCelular(e: EstadoFicha) {
             />
           </span>
         </div>
-        {e.todas.length > 1 && <span className={s.cuenta}>1 de {e.todas.length}</span>}
       </div>
 
       <div className={s.cuerpo}>

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { VisorFotos } from './VisorFotos'
+import { VisorFotos } from './Galeria'
 
 // Visor de fotos en grande: flechas, teclado, contador y acciones de la foto que se ve.
 
@@ -19,7 +19,10 @@ describe('VisorFotos', () => {
     expect(screen.getByRole('dialog', { name: 'Foto 3 de 3' })).toBeInTheDocument()
     fireEvent.keyDown(document, { key: 'ArrowRight' })
     expect(screen.getByRole('dialog', { name: 'Foto 1 de 3' })).toBeInTheDocument()
-    expect(screen.getByText('1 de 3 · Principal')).toBeInTheDocument()
+    expect(screen.getByText('1 de 3')).toBeInTheDocument()
+    expect(screen.getByText('Principal')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Ver foto 3' }))
+    expect(screen.getByRole('dialog', { name: 'Foto 3 de 3' })).toBeInTheDocument()
   })
 
   it('muestra las acciones de la foto que se ve y se cierra con Escape', () => {
@@ -35,5 +38,17 @@ describe('VisorFotos', () => {
     expect(screen.getByRole('button', { name: 'Hacer principal c' })).toBeInTheDocument()
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(alCerrar).toHaveBeenCalled()
+  })
+
+  it('con recorrido enseña primero todas; con una sola foto la abre en grande', async () => {
+    const { rerender } = render(
+      <VisorFotos recorrido fotos={fotos} inicio={0} alCerrar={vi.fn()} />,
+    )
+    expect(screen.queryByRole('dialog', { name: /^Foto/ })).toHaveAccessibleName('Fotos')
+    await userEvent.click(screen.getByRole('button', { name: 'Ver foto 2 de 3' }))
+    expect(screen.getByRole('dialog', { name: 'Foto 2 de 3' })).toBeInTheDocument()
+    rerender(<VisorFotos key="una" recorrido fotos={[fotos[0]]} inicio={0} alCerrar={vi.fn()} />)
+    expect(screen.getByRole('dialog', { name: 'Foto 1 de 1' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Foto siguiente' })).toBeNull()
   })
 })

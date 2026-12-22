@@ -25,6 +25,7 @@ it('RF-060 · arriba va la portada y una de cada sección; las de otro servicio,
     'salones',
   )
   expect(r.mosaico.map((f) => f.id)).toEqual(['b', 'a', 'c', 'd', 'e'])
+  expect(r.carrusel.map((f) => f.id)).toEqual(['b', 'a', 'c', 'd', 'e', 'x'])
   expect(r.todas.map((f) => f.id)).toEqual(['a', 'b', 'c', 'd', 'e', 'x'])
   expect(r.secciones.map((g) => [g.seccion, g.fotos.length])).toEqual([
     ['Salón', 2],
