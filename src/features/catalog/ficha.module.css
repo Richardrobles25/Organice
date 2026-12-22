@@ -679,7 +679,7 @@
 
 /* Fechas que el proveedor todavía no abre. */
 .meses + .avisame,
-.rango {
+.meses ~ .rango {
   margin: var(--espacio-4) 0 0;
   padding: var(--espacio-3) var(--espacio-4);
   background: var(--color-fondo-claro);
