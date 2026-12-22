@@ -277,7 +277,7 @@ erDiagram
 | `billing_profiles` | A | Datos fiscales del usuario (RFC cifrado). | user_id, rfc_enc, legal_name, cfdi_use, tax_regime, zip | 36, 71 |
 | `invoices` | B | CFDI emitidos, XML y PDF. | concept (comision, tarifa_servicio, premium), receiver_id, payment_id, cfdi_uuid, xml_path, pdf_path | 36, 92, 119 |
 | `payouts` | B | Depósitos al proveedor según la pasarela. | provider_id, amount, scheduled_for, paid_at, gateway_ref, status | 73, 75, 91 |
-| `claims` | B | Reclamaciones de pagos no recibidos. | provider_id, payout_id, description, status, due_at | 76 |
+| `claims` | B | Reclamaciones de pagos no recibidos. Una sin resolver por reserva; se crean solo con `crear_reclamacion`. | folio, provider_id, booking_id, payout_id, description, expected_amount, received_amount, status, due_at, response, responded_at, handled_by | 76 |
 | `provider_penalties` | B | Multa por cancelar después de 24 h. | provider_id, booking_id, amount, status, applied_to_payout_id | 121 |
 | `subscriptions` | B | Plan gratuito o Premium. | provider_id, plan, status, current_period_end, next_plan | 60, 79-81, 92 |
 | `subscription_charges` | B | Cobros mensuales y sus 3 intentos. | subscription_id, amount, attempt, status, gateway_ref | 81, 92 |

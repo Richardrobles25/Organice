@@ -10,6 +10,7 @@ import { MODULOS, menuDe } from '../team/modulos'
 import { PermisosEquipo, usePanel } from '../team/usePanel'
 import { leerFotosPorRevisar, repartirFotos } from '../fotos/api'
 import { leerPermisosPorRevisar, leerSolicitudes } from './api'
+import { leerReclamacionesPago } from './reclamaciones'
 import m from '../team/Marco.module.css'
 import s from './Admin.module.css'
 
@@ -23,6 +24,7 @@ export type SeccionAdmin = string
 
 // Los números del menú se quedan al cambiar de módulo, mientras se vuelven a contar.
 let conteosRecordados = { solicitudes: 0, permisos: 0, fotos: 0 }
+let reclamacionesRecordadas = 0
 
 export function MarcoAdmin({
   seccion,
@@ -40,8 +42,11 @@ export function MarcoAdmin({
   const { client } = useAuth()
   const { cargandoSesion, session, permisos, conDosPasos } = usePanel()
   const [conteos, setConteos] = useState(conteosRecordados)
+  const [reclamaciones, setReclamaciones] = useState(reclamacionesRecordadas)
   const [menuMovil, setMenuMovil] = useState(false)
   const revisa = !!permisos && conDosPasos === true && puede(permisos, 'aprobar_negocios')
+  const atiendePagos =
+    !!permisos && conDosPasos === true && puede(permisos, 'atender_reclamaciones')
   useCierrePorInactividad(client, session, !!permisos)
 
   useEffect(() => {
@@ -63,6 +68,18 @@ export function MarcoAdmin({
     )
   }, [client, revisa, version])
 
+  // RF-076 · Aviso a Finanzas: las reclamaciones de pago sin resolver se cuentan en el menú.
+  useEffect(() => {
+    if (!atiendePagos) return
+    leerReclamacionesPago(client).then(
+      (l) => {
+        reclamacionesRecordadas = l.filter((x) => x.estado !== 'resuelta').length
+        setReclamaciones(reclamacionesRecordadas)
+      },
+      () => undefined,
+    )
+  }, [client, atiendePagos, version])
+
   if (!cargandoSesion && !session) return <Navigate to="/iniciar-sesion" replace />
   if (permisos === null) return <Navigate to="/" replace />
   const modulo = MODULOS.find((x) => x.id === seccion)
@@ -76,6 +93,7 @@ export function MarcoAdmin({
     solicitudes: conteos.solicitudes,
     permisos: conteos.permisos,
     fotos: conteos.fotos,
+    reclamaciones,
     bandeja:
       permisos && !permisos.roles.includes('dueno')
         ? conteos.solicitudes + conteos.permisos + conteos.fotos

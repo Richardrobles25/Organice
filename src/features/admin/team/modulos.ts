@@ -10,7 +10,7 @@ export type Modulo = {
   grupo: string
   ver: (p: Permisos) => boolean
   /** Número junto al nombre en el menú. */
-  cuenta?: 'solicitudes' | 'permisos' | 'fotos' | 'bandeja'
+  cuenta?: 'solicitudes' | 'permisos' | 'fotos' | 'bandeja' | 'reclamaciones'
 }
 
 const p = (permiso: string) => (x: Permisos) => puede(x, permiso)
@@ -165,9 +165,10 @@ export const MODULOS: Modulo[] = [
   {
     id: 'pagos',
     label: 'Pagos a proveedores',
-    href: pendiente('pagos'),
+    href: '/admin/pagos',
     grupo: 'Dinero',
     ver: p('ver_dinero'),
+    cuenta: 'reclamaciones',
   },
   {
     id: 'problemas',
@@ -330,13 +331,6 @@ export const PENDIENTES: Record<
     quien: 'Nicolás',
     rf: 'RF-089',
     que: 'Soporte los pide y Finanzas los ejecuta con su código de dos pasos.',
-  },
-  pagos: {
-    titulo: 'Pagos a proveedores',
-    bloque: 'B5, con la pasarela de A3',
-    quien: 'Ricardo y Nicolás',
-    rf: 'RF-075, RF-076',
-    que: 'Lo que libera la pasarela a cada proveedor y las reclamaciones de pagos.',
   },
   problemas: {
     titulo: 'Problemas de cobro',

@@ -292,6 +292,7 @@ export const ACCIONES: Record<string, string> = {
   revisar_permiso: 'Revisó un permiso',
   revisar_fotos: 'Revisó fotos de un negocio',
   fijar_comision: 'Cambió una comisión',
+  responder_reclamacion: 'Respondió una reclamación de pago',
   leer_chat: 'Leyó un chat con disputa',
   invitar_al_equipo: 'Invitó al equipo',
   revocar_invitacion: 'Canceló una invitación',

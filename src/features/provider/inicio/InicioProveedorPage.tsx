@@ -235,11 +235,6 @@ const PENDIENTES: Record<string, { titulo: string; texto: string; seccion?: Secc
     texto: 'Aquí platicarás con tus clientes y les enviarás cotizaciones.',
     seccion: 'mensajes',
   },
-  finanzas: {
-    titulo: 'Finanzas',
-    texto: 'Aquí verás tus cobros, tus pagos y las comisiones de cada reserva.',
-    seccion: 'finanzas',
-  },
   negocio: {
     titulo: 'Mi negocio y precios',
     texto: 'Aquí editarás tu perfil, tu galería, tus servicios y tus precios.',
@@ -254,10 +249,6 @@ const PENDIENTES: Record<string, { titulo: string; texto: string; seccion?: Secc
   'cuenta-de-pago': {
     titulo: 'Cuenta de pago',
     texto: 'Aquí darás de alta la cuenta donde recibes tus pagos.',
-  },
-  reclamaciones: {
-    titulo: 'Reclamaciones',
-    texto: 'Aquí atenderás las reclamaciones de tus clientes.',
   },
   exportacion: { titulo: 'Exportación', texto: 'Aquí descargarás tus reservas y cobros.' },
   integraciones: {
