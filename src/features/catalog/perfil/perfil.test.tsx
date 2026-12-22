@@ -5,7 +5,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { routes } from '@/app/routes'
 import { AuthProvider } from '@/features/auth'
-import { cargarGaleria, fotosDe, type Perfil } from './api'
+import { cargarGaleria, fotosDe, type Perfil, renglonesDe } from './api'
 import { aPerfil } from './enlace'
 
 const DIA = '2031-03-10'
@@ -110,7 +110,6 @@ describe('Perfil del negocio (RF-127)', () => {
     expect(screen.getByText('Negocio verificado')).toBeVisible()
     expect(screen.getByText('Desde 2014')).toBeVisible()
     expect(screen.getByText('Nuevo en ORGANICE')).toBeVisible()
-    expect(screen.getByText('BD')).toBeInTheDocument()
     expect(screen.getByText('Va a eventos hasta a 30 km de su zona.')).toBeVisible()
     expect(screen.getByRole('link', { name: 'Paquete básico' })).toHaveAttribute(
       'href',
@@ -152,6 +151,23 @@ describe('Perfil del negocio (RF-127)', () => {
     const { arriba, todas } = fotosDe(conPortada, { fotos: [plato, mesa], textos: {} })
     expect(arriba.map((f) => f.url)).toEqual([mesa.url])
     expect(todas.map((f) => f.url)).toEqual([mesa.url, plato.url])
+  })
+
+  it('cuelga hasta cinco fotos, con la portada al centro', () => {
+    const fotos = [1, 2, 3, 4, 5, 6].map((n) => ({
+      id: `${n}`,
+      url: `https://fotos.mx/${n}.jpg`,
+      seccion: 'Montaje',
+    }))
+    const conPortada = { ...base, portada: { url: 'https://fotos.mx/p.jpg', pendiente: false } }
+    const ids = (p: Perfil) => fotosDe(p, { fotos, textos: {} }).arriba.map((f) => f.id)
+    expect(ids(conPortada)).toEqual(['1', '2', 'portada', '3', '4'])
+    expect(ids(base)).toEqual(['2', '3', '1', '4', '5'])
+  })
+
+  it('acomoda los servicios sin dejar uno solo en el último renglón', () => {
+    const tamanos = (n: number) => renglonesDe(Array.from({ length: n })).map((r) => r.length)
+    expect([0, 1, 4, 5, 7, 9].map(tamanos)).toEqual([[], [1], [4], [2, 3], [3, 4], [3, 3, 3]])
   })
 
   it('si las fotos no cargan, el perfil se ve sin ellas', async () => {
@@ -213,6 +229,7 @@ describe('Perfil del negocio (RF-127)', () => {
     expect(await screen.findByRole('link', { name: /Paquete básico/ })).toHaveTextContent(
       'Desde $120 por personaLibre ese día',
     )
+    expect(screen.getByText('BD')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /Para el 10\/03\/2031/ }))
     const hoja = screen.getByRole('dialog', { name: '¿Qué día es tu fiesta?' })
     await userEvent.click(within(hoja).getByRole('button', { name: 'Quitar la fecha' }))

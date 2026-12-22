@@ -982,7 +982,7 @@ Para expos, ferias, convenciones o bodas de fin de semana, donde el montaje se q
 - **Sin huecos:** sin logo salen sus iniciales, sin portada sale la mejor foto de sus servicios, y sin reseñas dice "Nuevo en ORGANICE" en lugar de cero reseñas.
 - **Nunca enseña** teléfono, WhatsApp, correo ni redes, la dirección (la de los salones sale en cada servicio, RF-020), ni cancelaciones o tasas internas. Si un texto escrito antes de esta regla lleva un dato de contacto, sale tapado.
 - **Cuándo existe:** el negocio está aprobado y tiene al menos un servicio publicado. Si se suspende o apaga todos sus servicios, desaparece. Su dueño siempre lo puede ver, con un aviso de que aún no es público o de que su logo o portada están por aprobar.
-- **En la computadora:** a la izquierda, siempre a la vista, una ficha con quién es, su calificación y la fecha de la fiesta; a la derecha, sus fotos (la portada y las que no salen ya en sus servicios), sus servicios en renglones con el precio, su historia y sus reseñas. "Ver las fotos" abre todas, por servicio.
+- **En la computadora:** el nombre va en grande al centro y debajo cuelgan de un hilo hasta 5 de sus fotos, recortadas como papel picado, con la portada al centro (la portada y las que no salen ya en sus servicios; sin ellas, sale la guirnalda de ORGANICE). Una barra con Servicios, Sobre el negocio, Reseñas y la fecha de la fiesta se queda arriba al bajar. Los servicios van en tarjetas con foto grande y precio; si solo hay uno, ocupa todo el ancho. "Ver las fotos" abre todas, por servicio.
 - En el teléfono lleva su propio diseño.
 - Más adelante: seguir a un negocio y videos.
 
