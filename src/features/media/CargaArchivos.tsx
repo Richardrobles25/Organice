@@ -3,6 +3,7 @@ import { useAuth } from '@/features/auth'
 import { Alert, Button } from '@/shared/components'
 import { ACEPTA, subirArchivo, type Cubeta, type TipoArchivo } from '@/shared/lib/archivos'
 import {
+  aFotoQueSirve,
   COMO_TRAERLA,
   imagenesArrastradas,
   NO_SE_PUDO_TRAER,
@@ -129,9 +130,9 @@ export function CargaArchivos({
     for (const a of caben([...lista])) void subir(a)
   }
 
-  async function desdeOtraPagina(direccion: string) {
+  async function desdeOtraPagina(direcciones: string[]) {
     try {
-      await subir(await traerImagen(direccion))
+      await subir(await traerImagen(client, direcciones))
     } catch {
       setAvisoCopia((n) => n + 1)
     }
@@ -143,9 +144,30 @@ export function CargaArchivos({
     if (disabled) return
     if (e.dataTransfer.files.length) return elegir(e.dataTransfer.files)
     // Desde otra página no llega un archivo, solo la dirección de la imagen.
-    const direcciones = imagenesArrastradas(e.dataTransfer)
-    for (const d of caben(direcciones)) void desdeOtraPagina(d)
+    for (const d of caben(imagenesArrastradas(e.dataTransfer))) void desdeOtraPagina(d)
   }
+
+  // "Copiar imagen" en cualquier página y pegarla aquí: el navegador entrega la foto completa. Se
+  // pega donde está el mouse, porque una pantalla puede tener varias zonas.
+  const conMouse = useRef(false)
+  const pegar = useRef<(e: ClipboardEvent) => void>(() => {})
+  useEffect(() => {
+    pegar.current = (e) => {
+      const en = e.target instanceof Element ? e.target : null
+      if (!conMouse.current || disabled || e.defaultPrevented) return
+      if (en?.closest('input:not([type="file"]), textarea, [contenteditable="true"]')) return
+      const fotos = [...(e.clipboardData?.files ?? [])]
+      if (!fotos.length) return
+      e.preventDefault()
+      setAvisoCopia(0)
+      for (const a of caben(fotos)) void aFotoQueSirve(a).then(subir)
+    }
+  })
+  useEffect(() => {
+    const alPegar = (e: ClipboardEvent) => pegar.current(e)
+    document.addEventListener('paste', alPegar)
+    return () => document.removeEventListener('paste', alPegar)
+  }, [])
 
   // Un archivo soltado fuera de la zona no debe abrirse en el navegador: se perdería lo que la
   // persona llevaba escrito.
@@ -171,6 +193,12 @@ export function CargaArchivos({
     },
     onDragLeave: () => setEncima(false),
     onDrop: soltar,
+    onMouseEnter: () => {
+      conMouse.current = true
+    },
+    onMouseLeave: () => {
+      conMouse.current = false
+    },
   }
 
   const campoArchivo = (
@@ -234,7 +262,7 @@ export function CargaArchivos({
             {textoZona
               ? textoZona
               : multiple
-                ? 'Arrastra tus archivos aquí o elígelos desde tu equipo. También puedes arrastrar fotos desde otra página.'
+                ? 'Arrastra tus archivos aquí o elígelos desde tu equipo. También puedes arrastrar o pegar fotos de otra página.'
                 : 'Arrastra el archivo aquí o elígelo desde tu equipo'}
           </p>
           <div className={styles.botones}>
