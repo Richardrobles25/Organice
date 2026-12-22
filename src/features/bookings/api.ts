@@ -177,6 +177,8 @@ export async function apartar(
     formaDePago?: PaymentMethod
     /** RF-063 · Otros servicios del mismo negocio que se apartan juntos, con descuento. */
     paquete?: string[]
+    /** RF-063 · Cargos extra que agregó, con el precio que vio. */
+    extras?: ExtraElegido[]
   },
 ) {
   return rpc<CreatedBookings>(client, 'create_booking', {
@@ -192,6 +194,15 @@ export async function apartar(
     p_days: datos.seguidos ?? 1,
     // Solo si lo hay: así la app sigue apartando aunque la base todavía no conozca los paquetes.
     ...(datos.paquete?.length ? { p_package: datos.paquete } : {}),
+    ...(datos.extras?.length
+      ? {
+          p_addons: datos.extras.map((x) => ({
+            id: x.id,
+            cantidad: x.cantidad,
+            precio: x.precio,
+          })),
+        }
+      : {}),
   })
 }
 
@@ -235,6 +246,53 @@ const menos = (monto: number, pct: number) => Math.round(monto * (100 - pct)) / 
 export function totalPaquete(principal: number, juntos: OpcionPaquete[]) {
   const mayor = Math.max(0, ...juntos.map((o) => o.descuento))
   return juntos.reduce((t, o) => t + menos(o.precio, o.descuento), menos(principal, mayor))
+}
+
+// ------------------------------------------------------------ RF-063 · Cargos extra
+/** Algo con precio fijo que el proveedor ofrece aparte ("Hora extra"), hasta `maximo` por reserva. */
+export type OpcionExtra = { id: string; nombre: string; precio: number; maximo: number }
+export type ExtraElegido = OpcionExtra & { cantidad: number }
+
+export async function opcionesExtras(
+  client: SupabaseClient,
+  servicio: string,
+): Promise<OpcionExtra[]> {
+  const { data, error } = await client
+    .from('service_addons')
+    .select('id, name, price, max_quantity')
+    .eq('service_id', servicio)
+    .order('created_at')
+  if (error) throw error
+  return (data ?? []).map((x) => ({
+    id: x.id,
+    nombre: x.name,
+    precio: num(x.price),
+    maximo: x.max_quantity,
+  }))
+}
+
+type ConCantidad = { precio: number; cantidad: number }
+export const totalExtras = (extras: ConCantidad[]) =>
+  extras.reduce((t, x) => t + x.precio * x.cantidad, 0)
+
+/** "Mesero (3)", o solo el nombre si es uno. */
+export const nombreExtra = (x: { nombre: string; cantidad: number }) =>
+  x.cantidad > 1 ? `${x.nombre} (${x.cantidad})` : x.nombre
+
+export type ExtraReservado = { nombre: string; precio: number; cantidad: number }
+
+/** Lo que se agregó a una reserva, con el precio de ese día. */
+export async function extrasDeReserva(
+  client: SupabaseClient,
+  reserva: string,
+): Promise<ExtraReservado[]> {
+  const { data, error } = await client
+    .from('booking_addons')
+    .select('name, quantity, price')
+    .eq('booking_id', reserva)
+    .order('name')
+  if (error) throw error
+  return (data ?? []).map((x) => ({ nombre: x.name, cantidad: x.quantity, precio: num(x.price) }))
 }
 
 // ------------------------------------------------------------ Calendario de un servicio

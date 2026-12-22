@@ -11,9 +11,13 @@ import {
   plazoVencido,
   porPagar,
   totalPaquete,
+  totalExtras,
+  nombreExtra,
+  type Apartado,
   type OpcionPaquete,
   type Reserva,
 } from './api'
+import { conceptos } from './cuenta'
 
 const base = {
   status: 'confirmada',
@@ -30,6 +34,31 @@ describe('motor de reservas en la app', () => {
     expect(anticipoDe(18000, 30)).toBe(5400)
     expect(anticipoDe(1000, 20)).toBe(500)
     expect(anticipoDe(300, 20)).toBe(300)
+  })
+
+  it('RF-063 · los cargos extra se suman completos, también con paquete', () => {
+    const mesero = { id: 'm', nombre: 'Mesero', precio: 500, maximo: 10, cantidad: 3 }
+    expect(totalExtras([mesero])).toBe(1500)
+    expect(nombreExtra(mesero)).toBe('Mesero (3)')
+    const junto = { nombre: 'Mesas', precio: 4000, descuento: 10 } as OpcionPaquete
+    const renglones = conceptos({
+      datos: { servicio: { nombre: 'Salón' }, renta: null } as unknown as Apartado,
+      cuantos: 1,
+      seguidos: 1,
+      solo: 10000,
+      juntos: [junto],
+      extras: [mesero],
+      total: 12600 + 1500,
+    })
+    expect(renglones.map((c) => c.concepto)).toEqual([
+      'Salón',
+      'Mesas',
+      'Descuento por apartarlos juntos',
+      'Mesero (3)',
+      'Total',
+    ])
+    expect(renglones[2].monto).toContain('1,400')
+    expect(renglones[4].monto).toContain('14,100')
   })
 
   it('RF-063 · el paquete descuenta en los dos; con varios, el principal lleva el mayor', () => {

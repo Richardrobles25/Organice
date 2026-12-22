@@ -1,5 +1,11 @@
 import { formatMoney } from '@/shared/lib/formato'
-import type { Apartado, OpcionPaquete } from './api'
+import {
+  nombreExtra,
+  totalExtras,
+  type Apartado,
+  type ExtraElegido,
+  type OpcionPaquete,
+} from './api'
 
 const dinero = (n: number) => formatMoney(n, { cents: false })
 
@@ -10,6 +16,7 @@ export function conceptos({
   seguidos,
   solo,
   juntos,
+  extras,
   total,
 }: {
   datos: Apartado
@@ -18,11 +25,12 @@ export function conceptos({
   /** El servicio sin el paquete, ya con su descuento por días. */
   solo: number
   juntos: OpcionPaquete[]
+  extras: ExtraElegido[]
   total: number
 }) {
   const renta = datos.renta
   const porDias = renta && renta.descuentoPct > 0 ? renta : null
-  const rebaja = juntos.reduce((t, o) => t + o.precio, solo) - total
+  const rebaja = juntos.reduce((t, o) => t + o.precio, solo) + totalExtras(extras) - total
   return [
     {
       concepto: datos.servicio.nombre + (cuantos > 1 ? ` · ${cuantos} días` : ''),
@@ -40,6 +48,9 @@ export function conceptos({
     ...(juntos.length
       ? [{ concepto: 'Descuento por apartarlos juntos', monto: `−${dinero(rebaja)}` }]
       : []),
-    ...(porDias || juntos.length ? [{ concepto: 'Total', monto: dinero(total) }] : []),
+    ...extras.map((x) => ({ concepto: nombreExtra(x), monto: dinero(x.precio * x.cantidad) })),
+    ...(porDias || juntos.length || extras.length
+      ? [{ concepto: 'Total', monto: dinero(total) }]
+      : []),
   ]
 }

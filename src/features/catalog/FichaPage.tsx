@@ -546,7 +546,7 @@ function Detalle({ servicio }: { servicio: Servicio }) {
       {servicio.description && <p>{servicio.description}</p>}
       {servicio.adicionales.length > 0 && (
         <>
-          <h3>Adicionales</h3>
+          <h3>Extras que puedes agregar</h3>
           <ul>
             {servicio.adicionales.map((a) => (
               <li key={a.name}>

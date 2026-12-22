@@ -13,6 +13,8 @@ import {
   servicioNuevo,
   sugerenciasIncluye,
   textoDireccion,
+  faltaEnExtra,
+  nuevoExtra,
 } from './servicio'
 
 // Bloque B1 · RF-062 y RF-063: dirección por campos, excepciones con nombre, sugerencias y paquetes.
@@ -87,6 +89,27 @@ describe('excepciones, sugerencias y paquetes', () => {
     expect(faltaEnTarifas({ ...s, paquetes: [{ servicio: 'b', descuento: '40' }] })).toMatch(
       /1 % a 30 %/,
     )
+  })
+})
+
+describe('RF-063 · cargos extra', () => {
+  const base = { ...servicioNuevo('salones', { pct: 30, exige: true }), normal: '15000' }
+  const hora = nuevoExtra({ nombre: 'Hora extra', precio: '800' })
+  it('piden nombre, precio y un máximo de 1 a 50, sin repetirse', () => {
+    expect(faltaEnExtra(hora)).toBeNull()
+    expect(faltaEnExtra({ ...hora, nombre: '' })).toMatch(/nombre/)
+    expect(faltaEnExtra({ ...hora, precio: '' })).toMatch(/precio/)
+    expect(faltaEnExtra({ ...hora, maximo: '0' })).toMatch(/1 a 50/)
+    const otra = nuevoExtra({ nombre: ' hora EXTRA', precio: '900' })
+    expect(faltaEnExtra(otra, [hora, otra])).toMatch(/mismo nombre|ese nombre/)
+    expect(faltaEnTarifas({ ...base, extras: [{ ...hora, precio: '' }] })).toMatch(/^Hora extra:/)
+  })
+  it('se guardan como números y, si no se pudieron leer, no se tocan', () => {
+    expect(aDatos({ ...base, extras: [hora] }, false).extras).toEqual([
+      { nombre: 'Hora extra', precio: 800, maximo: 1 },
+    ])
+    expect(aDatos({ ...base, extras: [] }, false).extras).toEqual([])
+    expect(aDatos({ ...base, extras: null }, false)).not.toHaveProperty('extras')
   })
 })
 

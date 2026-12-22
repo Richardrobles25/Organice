@@ -16,8 +16,9 @@ import {
 } from '@/shared/components'
 import type { PaymentMethod } from '@/shared/contracts'
 import { addDays, formatDate, formatDays, formatMoney } from '@/shared/lib/formato'
-import type { Apartado, Evento, OpcionPaquete, TurnoDia } from './api'
+import type { Apartado, Evento, ExtraElegido, OpcionExtra, OpcionPaquete, TurnoDia } from './api'
 import { conceptos } from './cuenta'
+import { ElegirExtras } from './Extras'
 import { ElegirPaquete } from './Paquete'
 import s from './celular.module.css'
 
@@ -53,6 +54,10 @@ export type PropsApartarCelular = {
   paquetes: OpcionPaquete[]
   juntos: OpcionPaquete[]
   onPaquete: (ids: string[]) => void
+  /** RF-063 · Cargos extra que ofrece y los que ya agregó. */
+  extras: OpcionExtra[]
+  agregados: ExtraElegido[]
+  onExtra: (id: string, cantidad: number) => void
   /** Lo que cuesta el servicio sin el paquete. */
   solo: number | null
   total: number | null
@@ -226,6 +231,9 @@ export function ApartarCelular(p: PropsApartarCelular) {
       {p.solo !== null && (
         <ElegirPaquete opciones={p.paquetes} juntos={p.juntos} onCambio={p.onPaquete} celular />
       )}
+      {p.solo !== null && (
+        <ElegirExtras opciones={p.extras} elegidos={p.agregados} onCambio={p.onExtra} celular />
+      )}
 
       {total === null || anticipo === null ? (
         <AvisoMovil atencion>
@@ -236,7 +244,15 @@ export function ApartarCelular(p: PropsApartarCelular) {
       ) : (
         <Cuentas
           renglones={[
-            ...conceptos({ datos, cuantos, seguidos, solo: p.solo!, juntos: p.juntos, total }),
+            ...conceptos({
+              datos,
+              cuantos,
+              seguidos,
+              solo: p.solo!,
+              juntos: p.juntos,
+              extras: p.agregados,
+              total,
+            }),
             {
               concepto: p.pronto
                 ? 'Pagas al apartar, el total'

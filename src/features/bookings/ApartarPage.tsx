@@ -10,17 +10,22 @@ import {
   calendarioServicio,
   leerApartado,
   leerEventos,
+  opcionesExtras,
   opcionesPaquete,
   plazoVencido,
+  totalExtras,
   totalPaquete,
   type Apartado,
   type Evento,
+  type ExtraElegido,
+  type OpcionExtra,
   type OpcionPaquete,
   type TurnoDia,
 } from './api'
 import { Marco } from './Marco'
 import { ApartarCelular } from './ApartarCelular'
 import { conceptos } from './cuenta'
+import { ElegirExtras } from './Extras'
 import { ElegirPaquete } from './Paquete'
 import { useEsCelular } from '@/shared/lib/useEsCelular'
 import s from './Reservas.module.css'
@@ -70,6 +75,8 @@ function Apartar() {
   const [ocupado, setOcupado] = useState<TurnoDia[] | null>(null)
   const [paquetes, setPaquetes] = useState<OpcionPaquete[]>([])
   const [marcados, setMarcados] = useState<string[]>([])
+  const [extras, setExtras] = useState<OpcionExtra[]>([])
+  const [cantidades, setCantidades] = useState<Record<string, number>>({})
   const [intentos, setIntentos] = useState(0)
   const celular = useEsCelular()
 
@@ -106,6 +113,19 @@ function Apartar() {
     }
   }, [client, servicio, turno, primerDia, unaFecha, invitados, seguidos, intentos])
 
+  // RF-063 · Cargos extra con precio fijo, también solo para una fecha (o una renta seguida).
+  useEffect(() => {
+    if (!servicio || !unaFecha) return
+    let vigente = true
+    opcionesExtras(client, servicio).then(
+      (l) => vigente && setExtras(l),
+      () => vigente && setExtras([]),
+    )
+    return () => {
+      vigente = false
+    }
+  }, [client, servicio, unaFecha, intentos])
+
   if (!servicio || !turno || dias.length === 0)
     return (
       <p className={s.vacio}>
@@ -130,13 +150,24 @@ function Apartar() {
   const solo =
     seguidos > 1 ? (renta?.total ?? null) : totalDia === null ? null : totalDia * dias.length
   const juntos = paquetes.filter((o) => o.libre && marcados.includes(o.servicio))
-  const total = solo === null || !juntos.length ? solo : totalPaquete(solo, juntos)
+  const agregados: ExtraElegido[] = unaFecha
+    ? extras.flatMap((x) => {
+        const cantidad = Math.min(cantidades[x.id] ?? 0, x.maximo)
+        return cantidad > 0 ? [{ ...x, cantidad }] : []
+      })
+    : []
+  const cambiarExtra = (id: string, cantidad: number) =>
+    setCantidades((c) => ({ ...c, [id]: cantidad }))
+  const total =
+    solo === null
+      ? null
+      : (juntos.length ? totalPaquete(solo, juntos) : solo) + totalExtras(agregados)
   const cuantos = seguidos > 1 ? seguidos : dias.length
   // Regla P05 · Si el plazo del saldo ya pasó para alguno de los días, ese día se paga completo.
   const hoy = todayIn({ timeZone: datos.proveedor.zona })
   const pronto = dias.some((d) => plazoVencido(d, hoy, datos.saldoDias))
   const anticipo =
-    total !== null && juntos.length > 0
+    total !== null && juntos.length + agregados.length > 0
       ? pronto
         ? total
         : anticipoDe(total, datos.anticipoPct)
@@ -170,6 +201,7 @@ function Apartar() {
         nombreEvento: evento === 'nuevo' ? nombre.trim() || undefined : undefined,
         formaDePago: conPago ? forma : undefined,
         paquete: juntos.map((o) => o.servicio),
+        extras: agregados,
       })
       navigate(`/reservas/${res.bookings[0].id}`, {
         replace: true,
@@ -189,7 +221,7 @@ function Apartar() {
         setOcupado(libres.filter((t) => t.state === 'libre'))
       } else {
         setError((e as Error).message)
-        // Quizá se ocupó uno de los del paquete: se vuelve a revisar cuáles siguen libres.
+        // Quizá se ocupó uno del paquete o cambió el precio de un extra: se vuelven a leer.
         setIntentos((n) => n + 1)
       }
       setEnviando(false)
@@ -218,6 +250,9 @@ function Apartar() {
         paquetes={paquetes}
         juntos={juntos}
         onPaquete={setMarcados}
+        extras={unaFecha ? extras : []}
+        agregados={agregados}
+        onExtra={cambiarExtra}
         solo={solo}
         total={total}
         anticipo={anticipo}
@@ -344,6 +379,9 @@ function Apartar() {
           {solo !== null && (
             <ElegirPaquete opciones={paquetes} juntos={juntos} onCambio={setMarcados} />
           )}
+          {solo !== null && unaFecha && (
+            <ElegirExtras opciones={extras} elegidos={agregados} onCambio={cambiarExtra} />
+          )}
 
           <section className={s.tarjeta} aria-labelledby="como-reservar">
             <h2 id="como-reservar">¿Cómo quieres reservar?</h2>
@@ -411,7 +449,15 @@ function Apartar() {
               </p>
             ) : (
               <dl className={s.filas}>
-                {conceptos({ datos, cuantos, seguidos, solo: solo!, juntos, total }).map((c) => (
+                {conceptos({
+                  datos,
+                  cuantos,
+                  seguidos,
+                  solo: solo!,
+                  juntos,
+                  extras: agregados,
+                  total,
+                }).map((c) => (
                   <div key={c.concepto}>
                     <dt>{c.concepto}</dt>
                     <dd>{c.monto}</dd>

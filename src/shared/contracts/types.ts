@@ -68,7 +68,8 @@ export type NewBooking = {
    * proveedor (lo correcto al apartar un salón). Si el evento ya existe, se usa la suya.
    */
   eventTimeZone?: string
-  addonIds?: string[]
+  /** RF-063 · Cargos extra del servicio, con cuántos de cada uno. */
+  addons?: { id: string; quantity: number }[]
   /** RF-063 · Otros servicios del mismo negocio que se apartan juntos con descuento, en la misma reserva. */
   packageServiceIds?: string[]
   /** Obligatorio si el proveedor exige anticipo para apartar. */

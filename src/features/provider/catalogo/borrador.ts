@@ -13,9 +13,10 @@ export function leerBorrador(cuenta: string, servicio: string | null): Guardado 
   try {
     const texto = localStorage.getItem(clave(cuenta, servicio))
     if (!texto) return null
-    const g = JSON.parse(texto) as Guardado
-    // Un borrador de antes de RF-126 no trae los campos de varios días.
-    return { ...g, s: { ...UN_SOLO_DIA, ...g.s } }
+    const g = JSON.parse(texto) as { s: Omit<ServicioEnEdicion, 'extras'>; cuando: number }
+    // Un borrador viejo no trae los campos de varios días (RF-126) ni los cargos extra. Sin saber
+    // cuáles tenía un servicio ya guardado, no se tocan (`null`).
+    return { ...g, s: { ...UN_SOLO_DIA, extras: servicio ? null : [], ...g.s } }
   } catch {
     return null
   }

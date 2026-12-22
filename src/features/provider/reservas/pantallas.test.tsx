@@ -103,6 +103,7 @@ const detalle = (o: Record<string, unknown> = {}) => ({
   capacidadMin: 50,
   capacidadMax: 200,
   notas: 'Pista al fondo',
+  extras: [{ nombre: 'Mesero', cantidad: 3, precio: 500 }],
   total: 27900,
   anticipo: 1000,
   pagado: 1000,

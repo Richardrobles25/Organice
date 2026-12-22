@@ -43,6 +43,8 @@ export type ServicioEnEdicion = {
   lugar: string
   direccion: Direccion
   paquetes: Paquete[]
+  /** RF-063 · Cargos extra; `null` si no se pudieron leer (no se muestran ni se guardan). */
+  extras: ExtraEnEdicion[] | null
   respuestas: Record<string, boolean>
 }
 
@@ -90,6 +92,36 @@ export const textoDireccion = (d: Direccion) =>
 
 /** Un paquete con otro servicio del negocio: descuento como texto del campo. */
 export type Paquete = { servicio: string; descuento: string }
+
+/** Un cargo extra mientras se escribe: precio y máximo, como texto de los campos. */
+export type ExtraEnEdicion = {
+  clave: string
+  id?: string
+  nombre: string
+  precio: string
+  maximo: string
+}
+
+export const nuevoExtra = (parcial: Partial<ExtraEnEdicion> = {}): ExtraEnEdicion => ({
+  clave: crypto.randomUUID(),
+  nombre: '',
+  precio: '',
+  maximo: '1',
+  ...parcial,
+})
+
+export const EXTRAS_MAX = 20
+
+/** Qué le falta a un cargo extra para guardarse; null si está completo. */
+export function faltaEnExtra(x: ExtraEnEdicion, todos: ExtraEnEdicion[] = []): string | null {
+  const nombre = x.nombre.trim().toLowerCase()
+  if (nombre.length < 2) return 'Ponle un nombre (por ejemplo, "Hora extra").'
+  if (todos.some((y) => y.clave !== x.clave && y.nombre.trim().toLowerCase() === nombre))
+    return 'Ya hay otro con ese nombre.'
+  if (!(Number(x.precio) > 0 && Number(x.precio) <= 1_000_000)) return 'Escribe su precio.'
+  if (!entre(x.maximo, 1, 50)) return 'El máximo va de 1 a 50.'
+  return null
+}
 
 export const nuevaExcepcion = (parcial: Partial<Omit<Excepcion, 'clave'>> = {}): Excepcion => ({
   clave: crypto.randomUUID(),
@@ -164,6 +196,10 @@ export function faltaEnTarifas(s: ServicioEnEdicion, conNormal = true): string |
     const n = Number(p.descuento)
     if (!(n >= 1 && n <= 30)) return 'El descuento de cada paquete va de 1 % a 30 %.'
   }
+  for (const [i, x] of (s.extras ?? []).entries()) {
+    const falta = faltaEnExtra(x, s.extras ?? [])
+    if (falta) return `${x.nombre.trim() || `Cargo extra ${i + 1}`}: ${falta}`
+  }
   for (const [i, x] of s.excepciones.entries()) {
     const falta = faltaEnExcepcion(x)
     if (falta) return `${x.nombre.trim() || `Excepción ${i + 1}`}: ${falta}`
@@ -206,6 +242,7 @@ export function servicioNuevo(
     lugar: '',
     direccion: DIRECCION_VACIA,
     paquetes: [],
+    extras: [],
     respuestas: {},
   }
 }
@@ -248,6 +285,16 @@ export function desdeServicio(s: Servicio): ServicioEnEdicion {
     lugar: s.lugar,
     direccion: s.direccion ?? DIRECCION_VACIA,
     paquetes: s.paquetes.map((p) => ({ servicio: p.servicio, descuento: String(p.descuento) })),
+    extras:
+      s.extras?.map((x) =>
+        nuevoExtra({
+          clave: x.id,
+          id: x.id,
+          nombre: x.nombre,
+          precio: String(x.precio),
+          maximo: String(x.maximo),
+        }),
+      ) ?? null,
     respuestas: s.respuestas,
   }
 }
@@ -332,6 +379,16 @@ export function aDatos(s: ServicioEnEdicion, publicar: boolean): DatosServicio {
     // Con la dirección completa, el lugar sale de ella; si no, se conserva el que había.
     ...(faltaEnDireccion(s.direccion) ? { lugar: s.lugar } : { direccion: s.direccion }),
     paquetes: s.paquetes.map((p) => ({ servicio: p.servicio, descuento: Number(p.descuento) })),
+    ...(s.extras
+      ? {
+          extras: s.extras.map((x) => ({
+            ...(x.id ? { id: x.id } : {}),
+            nombre: x.nombre.trim(),
+            precio: Number(x.precio),
+            maximo: Number(x.maximo),
+          })),
+        }
+      : {}),
     publicar,
   }
 }

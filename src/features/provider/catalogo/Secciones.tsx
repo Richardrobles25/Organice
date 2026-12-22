@@ -57,6 +57,10 @@ import {
   type Direccion,
   type Excepcion,
   type ServicioEnEdicion,
+  EXTRAS_MAX,
+  faltaEnExtra,
+  nuevoExtra,
+  type ExtraEnEdicion,
   campoHoras,
   saldoValido,
   textoHoras,
@@ -102,7 +106,11 @@ export function SeccionDatos({ s, cambiar }: { s: ServicioEnEdicion; cambiar: Ca
                 'Servicio principal',
                 'Se aparta por sí solo: el salón, el banquete, el DJ.',
               ],
-              ['extra', 'Extra', 'Se agrega a otro servicio: meseros, horas extra, pista.'],
+              [
+                'extra',
+                'Extra',
+                'Un servicio aparte con su propio calendario: meseros, DJ, pista.',
+              ],
             ] as [TipoServicio, string, string][]
           ).map(([valor, titulo, detalle]) => (
             <label key={valor} className={a.opcion}>
@@ -715,6 +723,93 @@ function SeccionPaquetes({
   )
 }
 
+/** RF-063 · Cargos extra con precio fijo: el cliente los agrega al apartar. */
+function SeccionExtras({
+  extras,
+  cambiar,
+  cuotas,
+}: {
+  extras: ExtraEnEdicion[]
+  cambiar: Cambiar
+  cuotas: Cuotas
+}) {
+  const poner = (clave: string, cambio: Partial<ExtraEnEdicion>) =>
+    cambiar({ extras: extras.map((x) => (x.clave === clave ? { ...x, ...cambio } : x)) })
+  return (
+    <section className={e.tarjeta}>
+      <h2>Cargos extra</h2>
+      <p className={styles.atenuado}>
+        Cosas con precio fijo que el cliente puede agregar al apartar, como una hora extra, un
+        mesero o una mesa de dulces. Se suman al total y al anticipo. Lo que haces a la medida
+        acuérdalo por el chat.
+      </p>
+      {extras.length > 0 && (
+        <ul className={e.paquetes} aria-label="Tus cargos extra">
+          {extras.map((x, i) => {
+            const falta = faltaEnExtra(x, extras)
+            return (
+              <li key={x.clave}>
+                <div className={e.excepcionTitulo}>
+                  <TextField
+                    label={`Nombre del cargo ${i + 1}`}
+                    required
+                    value={x.nombre}
+                    maxLength={60}
+                    placeholder="Ej. Hora extra"
+                    onChange={(v) => poner(x.clave, { nombre: v.target.value })}
+                  />
+                  <button
+                    type="button"
+                    className={e.quitar}
+                    aria-label={`Quitar ${x.nombre.trim() || `cargo ${i + 1}`}`}
+                    onClick={() => cambiar({ extras: extras.filter((y) => y.clave !== x.clave) })}
+                  >
+                    ×
+                  </button>
+                </div>
+                <div className={e.dosCampos}>
+                  <TextField
+                    label="Precio de cada uno"
+                    inputMode="numeric"
+                    value={conSigno(x.precio)}
+                    placeholder="Escríbelo"
+                    onChange={(v) => poner(x.clave, { precio: soloNumeros(v.target.value) })}
+                  />
+                  <TextField
+                    label="Máximo por reserva"
+                    inputMode="numeric"
+                    value={x.maximo}
+                    onChange={(v) =>
+                      poner(x.clave, { maximo: v.target.value.replace(/\D/g, '').slice(0, 2) })
+                    }
+                  />
+                </div>
+                <TeQueda monto={x.precio} cuotas={cuotas} />
+                {falta && <p className={e.falta}>{falta}</p>}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      {extras.some((x) => /\bhoras?\b/i.test(x.nombre)) && (
+        <p className={styles.atenuado}>
+          Una hora extra no alarga el horario apartado en tu calendario. Deja ese tiempo libre entre
+          un horario y otro.
+        </p>
+      )}
+      {extras.length < EXTRAS_MAX && (
+        <button
+          type="button"
+          className={`${styles.botonContorno} ${e.agregarTarifa}`}
+          onClick={() => cambiar({ extras: [...extras, nuevoExtra()] })}
+        >
+          + Agregar cargo extra
+        </button>
+      )}
+    </section>
+  )
+}
+
 /** "Te quedan $4,650 (comisión de 7 %)" debajo de cada precio. */
 function TeQueda({ monto, cuotas }: { monto: string; cuotas: Cuotas }) {
   const n = Number(monto)
@@ -926,6 +1021,8 @@ export function SeccionPrecios({
           </button>
         </div>
       </section>
+
+      {s.extras && <SeccionExtras extras={s.extras} cambiar={cambiar} cuotas={cuotas} />}
 
       <SeccionPaquetes s={s} cambiar={cambiar} servicio={servicio} />
 
