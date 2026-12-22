@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router'
 import { useAuth } from '@/features/auth'
 import { VerDocumento, VistaDocumento } from '@/features/media'
 import { Button } from '@/shared/components'
+import { useEnPestana } from '@/shared/lib/enPestana'
 import { formatDate } from '@/shared/lib/formato'
 import {
   contarFotos,
@@ -60,7 +61,7 @@ export function PermisosPage() {
 }
 
 function Permisos({ alCambiar }: { alCambiar: () => void }) {
-  const { client } = useAuth()
+  const { client, session } = useAuth()
   const [params] = useSearchParams()
   const [lista, setLista] = useState<PermisoAdmin[]>()
   const [fotos, setFotos] = useState<FotoPorRevisar[]>([])
@@ -68,7 +69,11 @@ function Permisos({ alCambiar }: { alCambiar: () => void }) {
   const [busqueda, setBusqueda] = useState('')
   const [filtro, setFiltro] = useState<Filtro>('todos')
   const [abiertos, setAbiertos] = useState<Record<string, boolean>>({})
-  const [elegido, setElegido] = useState<string | undefined>(params.get('ver') ?? undefined)
+  const [elegido, setElegido] = useEnPestana<string | undefined>(
+    `organice.permisos.${session?.user.id}`,
+    undefined,
+    params.get('ver') ?? undefined,
+  )
   const [aviso, setAviso] = useState<Aviso>()
   // En celular se ve una parte a la vez: la cola o el permiso.
   const [viendo, setViendo] = useState(params.has('ver'))

@@ -7,7 +7,10 @@ import { leerMisPermisos, permisosRecordados, type Permisos } from './api'
 
 // Cada pantalla del panel monta su propio marco: se recuerda el nivel de la sesión para que el menú
 // no desaparezca un momento al cambiar de módulo. La base lo vuelve a revisar en cada función.
-let recordado: { token: string; nivel: string } | undefined
+let recordado: { cuenta: string; nivel: string } | undefined
+
+/** Cada cuánto se vuelven a pedir los permisos si no hubo conexión. */
+const OTRA_VEZ_MS = 3000
 
 export function usePanel() {
   const { client, session, loading } = useAuth()
@@ -19,27 +22,37 @@ export function usePanel() {
   useEffect(() => {
     if (!cuenta) return
     let vigente = true
-    leerMisPermisos(client, cuenta).then(
-      (permisos) => vigente && setLeidos({ cuenta, permisos }),
-      () => vigente && setLeidos({ cuenta, permisos: null }),
-    )
+    let espera: number | undefined
+    // Que falle la conexión no quiere decir que no sea del equipo: se vuelve a preguntar.
+    const leer = () =>
+      void leerMisPermisos(client, cuenta).then(
+        (permisos) => vigente && setLeidos({ cuenta, permisos }),
+        () => {
+          if (vigente) espera = window.setTimeout(leer, OTRA_VEZ_MS)
+        },
+      )
+    leer()
     return () => {
       vigente = false
+      window.clearTimeout(espera)
     }
   }, [client, cuenta])
 
   useEffect(() => {
-    if (!token) return
+    if (!token || !cuenta) {
+      recordado = undefined
+      return
+    }
     let vigente = true
     client.auth.mfa.getAuthenticatorAssuranceLevel().then(({ data }) => {
       if (!vigente) return
-      recordado = { token, nivel: data?.currentLevel ?? 'aal1' }
+      recordado = { cuenta, nivel: data?.currentLevel ?? 'aal1' }
       setNivel(recordado)
     })
     return () => {
       vigente = false
     }
-  }, [client, token])
+  }, [client, token, cuenta])
 
   const permisos = !cuenta
     ? undefined
@@ -51,8 +64,12 @@ export function usePanel() {
     session,
     /** `undefined` mientras se averigua. */
     permisos,
-    /** `true` si ya entró con los dos pasos; `undefined` mientras se averigua. */
-    conDosPasos: nivel && token && nivel.token === token ? nivel.nivel === 'aal2' : undefined,
+    /**
+     * `true` si ya entró con los dos pasos; `undefined` mientras se averigua. La sesión se renueva
+     * cada hora con otro token: mientras se revisa el nuevo vale el nivel anterior, para que la
+     * pantalla no se vacíe a media revisión.
+     */
+    conDosPasos: nivel && nivel.cuenta === cuenta ? nivel.nivel === 'aal2' : undefined,
   }
 }
 

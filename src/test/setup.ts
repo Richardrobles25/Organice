@@ -19,4 +19,7 @@ configure({
     }),
 })
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  sessionStorage.clear()
+})

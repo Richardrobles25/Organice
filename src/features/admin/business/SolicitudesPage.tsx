@@ -6,6 +6,7 @@ import { nombreCategoria } from '@/features/provider/catalogo/servicio'
 import { DOCUMENTOS, juntarNotas } from '@/features/provider/registro/documentos'
 import { limpiarRostros } from '@/features/provider/rostro/api'
 import { Button } from '@/shared/components'
+import { useEnPestana } from '@/shared/lib/enPestana'
 import { formatDate } from '@/shared/lib/formato'
 import { useEsCelular } from '@/shared/lib/useEsCelular'
 import {
@@ -78,21 +79,27 @@ export function SolicitudesPage() {
 }
 
 function Solicitudes({ alCambiar }: { alCambiar: () => void }) {
-  const { client } = useAuth()
+  const { client, session } = useAuth()
+  // Si la página se recarga a media revisión, se retoma con sus marcas y sus notas.
+  const guardado = `organice.solicitudes.${session?.user.id}`
   const celular = useEsCelular()
   const [params] = useSearchParams()
   const [lista, setLista] = useState<Solicitud[]>()
   const [falla, setFalla] = useState(false)
   const [busqueda, setBusqueda] = useState('')
   const [filtro, setFiltro] = useState<Filtro>('pendiente')
-  const [elegida, setElegida] = useState<string>()
+  const [elegida, setElegida] = useEnPestana<string | undefined>(`${guardado}.negocio`, undefined)
   const [negocio, setNegocio] = useState<NegocioRevision>()
   const [fallaNegocio, setFallaNegocio] = useState(false)
-  const [documento, setDocumento] = useState<string>()
+  const [documento, setDocumento] = useEnPestana<string | undefined>(
+    `${guardado}.documento`,
+    undefined,
+  )
+  const [retomar] = useState({ negocio: elegida, documento })
   // Se conservan al cambiar de solicitud, para retomarla donde iba.
-  const [marcas, setMarcas] = useState<Record<string, Marca>>({})
+  const [marcas, setMarcas] = useEnPestana<Record<string, Marca>>(`${guardado}.marcas`, {})
   /** Qué corregir de cada documento, mientras se revisa. */
-  const [notas, setNotas] = useState<Record<string, string>>({})
+  const [notas, setNotas] = useEnPestana<Record<string, string>>(`${guardado}.notas`, {})
   const [aviso, setAviso] = useState<Aviso>()
   // En celular se ve una parte a la vez: la cola o el documento.
   const [viendo, setViendo] = useState(false)
@@ -116,7 +123,7 @@ function Solicitudes({ alCambiar }: { alCambiar: () => void }) {
   }, [client])
 
   const abrir = useCallback(
-    async (id: string) => {
+    async (id: string, enDocumento?: string) => {
       pedida.current = id
       setElegida(id)
       setNegocio(undefined)
@@ -135,12 +142,18 @@ function Solicitudes({ alCambiar }: { alCambiar: () => void }) {
           ),
           ...m,
         }))
-        setDocumento((n.documentos.find((d) => d.status === 'pendiente') ?? n.documentos[0])?.id)
+        setDocumento(
+          (
+            n.documentos.find((d) => d.id === enDocumento) ??
+            n.documentos.find((d) => d.status === 'pendiente') ??
+            n.documentos[0]
+          )?.id,
+        )
       } catch {
         if (pedida.current === id) setFallaNegocio(true)
       }
     },
-    [client],
+    [client, setElegida, setDocumento, setMarcas],
   )
 
   // Desde el Inicio del panel se llega con la solicitud ya elegida (`?negocio=`).
@@ -153,18 +166,18 @@ function Solicitudes({ alCambiar }: { alCambiar: () => void }) {
       (l) => {
         if (!vigente) return
         setLista(l)
-        const x = l.find((y) => y.id === inicial)
-        if (!x) return
+        const x = l.find((y) => y.id === (inicial ?? retomar.negocio))
+        if (!x) return setElegida(undefined)
         setFiltro(x.status === 'pendiente' ? 'pendiente' : 'falta_info')
         setViendo(true)
-        void abrir(x.id)
+        void abrir(x.id, x.id === retomar.negocio ? retomar.documento : undefined)
       },
       () => vigente && setFalla(true),
     )
     return () => {
       vigente = false
     }
-  }, [client, inicial, abrir])
+  }, [client, inicial, abrir, retomar, setElegida])
 
   const cuantas = (f: Filtro) =>
     (lista ?? []).filter((x) => (x.status === 'pendiente') === (f === 'pendiente')).length
