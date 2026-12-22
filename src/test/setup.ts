@@ -21,5 +21,6 @@ configure({
 
 afterEach(() => {
   cleanup()
-  sessionStorage.clear()
+  // Las pruebas que no abren pantallas no tienen navegador.
+  globalThis.sessionStorage?.clear()
 })
