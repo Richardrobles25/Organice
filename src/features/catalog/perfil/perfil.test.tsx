@@ -5,7 +5,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { routes } from '@/app/routes'
 import { AuthProvider } from '@/features/auth'
-import type { Perfil } from './api'
+import { cargarGaleria, fotosDe, type Perfil } from './api'
 import { aPerfil } from './enlace'
 
 const DIA = '2031-03-10'
@@ -133,9 +133,35 @@ describe('Perfil del negocio (RF-127)', () => {
       `/negocio/dona-chuy?categoria=catering&fecha=${DIA}&invitados=80&servicio=s1&evento=e1`,
     )
 
-    await userEvent.click(screen.getByRole('button', { name: 'Quitar' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Quitar fecha' }))
     expect(await screen.findByText('¿Ya tienes fecha?')).toBeVisible()
     expect(router.state.location.search).toBe('?invitados=80&evento=e1')
+  })
+
+  it('arriba van la portada y las fotos que no salen ya junto a cada servicio', () => {
+    const foto = (id: string, url: string) => ({ id, url, seccion: 'Paquete básico' })
+    const plato = foto('f1', 'https://fotos.test/plato.jpg')
+    const mesa = foto('f2', 'https://fotos.test/mesa.jpg')
+    // Con una sola foto, que ya sale en su servicio, no se repite arriba.
+    expect(fotosDe(base, { fotos: [plato], textos: {} }).arriba).toEqual([])
+    expect(fotosDe(base, { fotos: [plato, mesa], textos: {} })).toEqual({
+      arriba: [mesa],
+      todas: [plato, mesa],
+    })
+    const conPortada = { ...base, portada: { url: mesa.url, pendiente: false } }
+    const { arriba, todas } = fotosDe(conPortada, { fotos: [plato, mesa], textos: {} })
+    expect(arriba.map((f) => f.url)).toEqual([mesa.url])
+    expect(todas.map((f) => f.url)).toEqual([mesa.url, plato.url])
+  })
+
+  it('si las fotos no cargan, el perfil se ve sin ellas', async () => {
+    const consulta: Record<string, unknown> = {
+      then: (listo: (r: unknown) => unknown) =>
+        listo({ data: null, error: { message: 'sin red' } }),
+    }
+    for (const m of ['select', 'eq', 'order']) consulta[m] = () => consulta
+    const client = { from: () => consulta } as unknown as SupabaseClient
+    expect(await cargarGaleria(client, 'dona-chuy')).toEqual({ fotos: [], textos: {} })
   })
 
   it('junta las reseñas y dice de qué servicio es cada una', async () => {
