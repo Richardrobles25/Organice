@@ -140,7 +140,7 @@ export function MarcoAdmin({
         <Cuenta
           nombre={nombre}
           rol={permisos?.roles.length ? nombreRoles(permisos.roles) : 'Equipo'}
-          alSalir={() => void client.auth.signOut()}
+          alSalir={() => void client.auth.signOut({ scope: 'local' })}
         />
       </header>
       <div className={m.cuerpo} data-sin-menu={!listo || undefined}>

@@ -262,7 +262,7 @@ describe('Inicio', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Mi cuenta' }))
     expect(screen.getByText('Ana Ramírez')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('menuitem', { name: 'Cerrar sesión' }))
-    expect(signOut).toHaveBeenCalled()
+    expect(signOut).toHaveBeenCalledWith({ scope: 'local' })
   })
 })
 

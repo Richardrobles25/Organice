@@ -80,7 +80,7 @@ export function BienvenidaPage() {
           { label: 'Mensajes', href: '/mensajes' },
         ]}
         hazteProveedor={hazte}
-        account={{ name: nombre, onSignOut: () => void client.auth.signOut() }}
+        account={{ name: nombre, onSignOut: () => void client.auth.signOut({ scope: 'local' }) }}
       />
       <main className={b.contenido}>
         <div className={b.columnas}>

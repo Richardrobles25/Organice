@@ -201,7 +201,7 @@ export function BusquedaArriba({
         <PerfilCelular
           datos={{
             nombre: session ? nombre : undefined,
-            onSalir: () => void client.auth.signOut().then(cerrarPerfil),
+            onSalir: () => void client.auth.signOut({ scope: 'local' }).then(cerrarPerfil),
             hazte,
             proveedor: menu,
           }}
