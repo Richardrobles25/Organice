@@ -11,7 +11,7 @@ import {
   type Categoria,
 } from '@/features/search'
 import { Alert, Button, Icon } from '@/shared/components'
-import { addDays, formatDays, formatMoney, todayIn } from '@/shared/lib/formato'
+import { formatDays, formatMoney, todayIn } from '@/shared/lib/formato'
 import type { OpcionRenta } from '@/features/bookings/api'
 import { cargarFicha, type Ficha, type Servicio, type TurnoDia, type Unidad } from './api'
 import { Disponibilidad } from './Disponibilidad'
@@ -32,7 +32,7 @@ import { Paquetes } from './Paquetes'
 import { Sugeridos } from './Sugeridos'
 import { FichaCelular } from './FichaCelular'
 import { useEsCelular } from '@/shared/lib/useEsCelular'
-import { textoVariosDias, useOpcionesRenta } from './rentas'
+import { diasEntre, textoVariosDias, useOpcionesRenta } from './rentas'
 import { UltimoDia } from './VariosDias'
 import { acomodarFotos } from './fotos'
 import s from './ficha.module.css'
@@ -133,10 +133,21 @@ function Contenido({ ficha, slug, esMio }: { ficha: Ficha; slug: string; esMio: 
   const evento = parametros.get('evento')
   const servicio = ficha.servicios.find((x) => x.id === elegido)
   const asistentes = Math.min(invitados, servicio?.capacityMax ?? 5000)
-  // RF-126 · Varios días seguidos: si ya no caben los que eligió, vuelve a un solo día.
+  // RF-126 · Varios días seguidos: si en ese turno no caben los que eligió, los más que sí caben.
   const renta = useOpcionesRenta(servicio, fecha, turno?.shift_id, asistentes)
-  const opcion = renta.opciones.find((o) => o.dias === diasElegidos) ?? renta.opciones[0]
+  const opcion = renta.opciones.findLast((o) => o.dias <= diasElegidos)
   const dias = opcion?.dias ?? 1
+  // En el calendario se ven los días elegidos aunque todavía falte el turno.
+  const diasALaVista = opcion ? dias : diasElegidos
+  /** Primero se toca el primer día y luego el último; otro toque empieza de nuevo. */
+  const elegirDia = (dia: string) => {
+    const lleva = diasEntre(fecha, dia)
+    if (fecha && !sinAbrir && diasElegidos === 1 && lleva > 0 && lleva < (servicio?.diasMax ?? 1))
+      return setDias(lleva + 1)
+    setFecha(dia)
+    setTurno(undefined)
+    setDias(1)
+  }
   // RF-025 · La ventana de comparar va en la dirección, para que "atrás" la cierre sin salir de aquí.
   const comparando = parametros.get('comparar') === '1'
   const abrirComparar = () => {
@@ -180,13 +191,14 @@ function Contenido({ ficha, slug, esMio }: { ficha: Ficha; slug: string; esMio: 
             setDias(1)
           }}
           fecha={fecha}
-          onFecha={setFecha}
+          onFecha={elegirDia}
           turno={turno}
           onTurno={setTurno}
           onSinAbrir={setSinAbrir}
           renta={renta}
           opcion={opcion}
           dias={dias}
+          diasALaVista={diasALaVista}
           onDias={setDias}
           asistentes={asistentes}
           carrusel={carrusel}
@@ -358,19 +370,16 @@ function Contenido({ ficha, slug, esMio }: { ficha: Ficha; slug: string; esMio: 
               <p>
                 Elige la fecha de tu fiesta para ver los turnos libres.
                 {servicio.diasMax > 1 &&
-                  ` ${textoVariosDias(servicio)} Elige el primer día y el turno, y después el último.`}
+                  ` ${textoVariosDias(servicio)} Toca el primer día y luego el último.`}
               </p>
               <Disponibilidad
                 key={servicio.id}
                 servicio={servicio.id}
                 fecha={fecha}
-                hasta={fecha && addDays(fecha, dias - 1)}
+                dias={diasALaVista}
+                diasMax={servicio.diasMax}
                 turno={turno?.shift_id ?? ''}
-                onFecha={(f) => {
-                  setFecha(f)
-                  setTurno(undefined)
-                  setDias(1)
-                }}
+                onFecha={elegirDia}
                 onTurno={setTurno}
                 onSinAbrir={setSinAbrir}
               />
@@ -503,7 +512,7 @@ function Contenido({ ficha, slug, esMio }: { ficha: Ficha; slug: string; esMio: 
         <div className={s.barraFija}>
           <p>
             <strong>
-              {dias > 1
+              {opcion && dias > 1
                 ? dinero(opcion.total)
                 : servicio.precio
                   ? dinero(servicio.precio.amount)

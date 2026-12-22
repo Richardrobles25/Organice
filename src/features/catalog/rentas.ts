@@ -11,6 +11,10 @@ export const textoVariosDias = ({ diasMax, descuento }: Servicio) =>
     descuento ? `, con ${descuento.pct} % menos desde ${descuento.desde} días` : ''
   }.`
 
+/** Días que hay de una fecha a otra (AAAA-MM-DD); negativo si va antes. */
+export const diasEntre = (desde: string, hasta: string) =>
+  Math.round((Date.parse(hasta) - Date.parse(desde)) / 86_400_000)
+
 /** Cuántos días seguidos quedan libres desde esa fecha y lo que cuesta cada opción. */
 export function useOpcionesRenta(
   servicio: Servicio | undefined,

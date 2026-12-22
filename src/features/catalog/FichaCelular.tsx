@@ -17,7 +17,7 @@ import {
   Redondo,
   Icon,
 } from '@/shared/components'
-import { addDays, formatDays, formatMoney } from '@/shared/lib/formato'
+import { formatDays, formatMoney } from '@/shared/lib/formato'
 import type { OpcionRenta } from '@/features/bookings/api'
 import type { Ficha, Foto, Servicio, TurnoDia, Unidad } from './api'
 import { Disponibilidad } from './Disponibilidad'
@@ -53,6 +53,8 @@ export type EstadoFicha = {
   renta: { opciones: OpcionRenta[]; fallo: boolean }
   opcion?: OpcionRenta
   dias: number
+  /** Los elegidos en el calendario, aunque todavía falte el turno. */
+  diasALaVista: number
   onDias: (d: number) => void
   asistentes: number
   /** Todas, con la portada primero. */
@@ -352,20 +354,17 @@ export function FichaCelular(e: EstadoFicha) {
         >
           {servicio.diasMax > 1 && (
             <p className={s.nota}>
-              {textoVariosDias(servicio)} Elige el primer día y el turno, y después el último.
+              {textoVariosDias(servicio)} Toca el primer día y luego el último.
             </p>
           )}
           <Disponibilidad
             key={servicio.id}
             servicio={servicio.id}
             fecha={fecha}
-            hasta={fecha && addDays(fecha, dias - 1)}
+            dias={e.diasALaVista}
+            diasMax={servicio.diasMax}
             turno={turno?.shift_id ?? ''}
-            onFecha={(f) => {
-              e.onFecha(f)
-              e.onTurno(undefined)
-              e.onDias(1)
-            }}
+            onFecha={e.onFecha}
             onTurno={e.onTurno}
             onSinAbrir={e.onSinAbrir}
           />
