@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'rea
 import { useAuth } from '@/features/auth'
 import { Alert, Button } from '@/shared/components'
 import { ACEPTA, subirArchivo, type Cubeta, type TipoArchivo } from '@/shared/lib/archivos'
+import { salir } from '@/shared/lib/movimiento'
 import {
   aFotoQueSirve,
   COMO_TRAERLA,
@@ -21,7 +22,7 @@ type Props = {
   carpeta: string
   tipo: TipoArchivo
   /** Se llama con la ruta guardada de cada archivo que terminó de subir. */
-  onSubido: (ruta: string, archivo: File) => void
+  onSubido: (ruta: string, archivo: File) => void | Promise<unknown>
   /** Varios archivos a la vez (galería). */
   multiple?: boolean
   /** Texto del botón; por defecto "Subir archivo". */
@@ -80,7 +81,12 @@ export function CargaArchivos({
 
   const cambiar = (id: string, cambio: Partial<EnCurso>) =>
     setSubidas((s) => s.map((x) => (x.id === id ? { ...x, ...cambio } : x)))
-  const quitar = (id: string) => setSubidas((s) => s.filter((x) => x.id !== id))
+  // Cada renglón se cierra poco a poco antes de quitarse, para que lo de abajo no brinque.
+  const renglones = useRef(new Map<string, HTMLDivElement>())
+  const quitar = (id: string) =>
+    void salir(renglones.current.get(id)).then(() =>
+      setSubidas((s) => s.filter((x) => x.id !== id)),
+    )
 
   async function subir(archivo: File) {
     const id = crypto.randomUUID()
@@ -97,8 +103,9 @@ export function CargaArchivos({
         senal: control.signal,
         onProgreso: (porcentaje) => cambiar(id, { porcentaje }),
       })
+      // El renglón se queda hasta que se guarda: si se quitara antes, por un momento no se vería nada.
+      await onSubido(ruta, archivo)
       quitar(id)
-      onSubido(ruta, archivo)
     } catch (e) {
       if ((e as Error).name === 'AbortError') quitar(id)
       else cambiar(id, { error: (e as Error).message })
@@ -281,8 +288,9 @@ export function CargaArchivos({
       )}
 
       {avisoCopia > 0 && (
-        <div key={avisoCopia} className={styles.aviso}>
+        <div className={styles.aviso}>
           <Alert
+            key={avisoCopia}
             type="warning"
             title={NO_SE_PUDO_TRAER}
             duracion={AVISO_MS}
@@ -294,7 +302,15 @@ export function CargaArchivos({
       )}
 
       {subidas.map((s) => (
-        <div key={s.id} className={styles.subida} data-error={s.error ? true : undefined}>
+        <div
+          key={s.id}
+          ref={(el) => {
+            if (el) renglones.current.set(s.id, el)
+            else renglones.current.delete(s.id)
+          }}
+          className={styles.subida}
+          data-error={s.error ? true : undefined}
+        >
           <div className={styles.fila}>
             <span className={styles.nombre}>
               {s.nombre}
@@ -331,7 +347,9 @@ export function CargaArchivos({
               >
                 <span style={{ width: `${s.porcentaje}%` }} />
               </div>
-              <small className={styles.porcentaje}>Subiendo {s.porcentaje}%</small>
+              <small className={styles.porcentaje}>
+                {s.porcentaje < 100 ? `Subiendo ${s.porcentaje}%` : 'Guardando…'}
+              </small>
             </>
           )}
         </div>
