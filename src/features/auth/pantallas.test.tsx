@@ -1,10 +1,11 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { routes } from '@/app/routes'
 import { AuthProvider } from './AuthProvider'
+import { esperarVerificacion, olvidarEspera } from './esperar-verificacion'
 import { olvidarCanjes } from './verificar-enlace'
 
 // Pantallas de acceso con un Supabase falso: se revisa qué le piden a Supabase y qué ve la persona
@@ -16,12 +17,18 @@ function respuestaFuncion(status: number, cuerpo: Record<string, unknown>) {
   return { data: null, error: { context: new Response(JSON.stringify(cuerpo), { status }) } }
 }
 
+let alCambiarSesion: (evento: string, session: unknown) => void
+
 function supabaseFalso() {
   const auth = {
     getSession: vi.fn().mockResolvedValue({ data: { session: null } }),
-    onAuthStateChange: vi.fn(() => ({ data: { subscription: { unsubscribe: vi.fn() } } })),
+    onAuthStateChange: vi.fn((f: typeof alCambiarSesion) => {
+      alCambiarSesion = f
+      return { data: { subscription: { unsubscribe: vi.fn() } } }
+    }),
     signOut: vi.fn().mockResolvedValue({ error: null }),
     signUp: vi.fn(),
+    signInWithPassword: vi.fn(),
     setSession: vi.fn().mockResolvedValue({ data: {}, error: null }),
     verifyOtp: vi.fn(),
     resend: vi.fn().mockResolvedValue({ error: null }),
@@ -48,6 +55,7 @@ beforeEach(() => {
   localStorage.clear()
   sessionStorage.clear()
   olvidarCanjes()
+  olvidarEspera()
 })
 
 afterEach(() => {
@@ -260,7 +268,7 @@ describe('inicio de sesión (RF-006)', () => {
       timeout: 3000,
     })
     expect(
-      screen.getByText('Antes de iniciar sesión, abre el enlace que te enviamos.'),
+      screen.getByText(/^Antes de iniciar sesión, abre el enlace que te enviamos\./),
     ).toBeInTheDocument()
   })
 
@@ -308,6 +316,80 @@ describe('verificar correo (RF-004)', () => {
       expect.objectContaining({ type: 'signup', email: 'ana@ejemplo.test' }),
     )
     expect(await screen.findByText('Te enviamos otro correo')).toBeInTheDocument()
+  })
+
+  describe('cuando el enlace se abre en otro equipo', () => {
+    const sesion = (tipo: string, email = 'ana@ejemplo.test') => ({
+      user: { id: 'u1', email, user_metadata: { account_type: tipo } },
+    })
+    const falta = { data: {}, error: { code: 'email_not_confirmed', status: 400 } }
+
+    beforeEach(() => {
+      vi.useFakeTimers({ shouldAdvanceTime: true })
+      localStorage.setItem('organice:correo-pendiente', 'ana@ejemplo.test')
+    })
+    afterEach(() => vi.useRealTimers())
+
+    it.each([
+      ['usuario', '/'],
+      ['proveedor', '/proveedor/registro'],
+    ])('una cuenta de %s entra sola a %s', async (tipo, destino) => {
+      esperarVerificacion('ana@ejemplo.test', 'Fiesta-2027')
+      falso.auth.signInWithPassword.mockResolvedValueOnce(falta).mockImplementation(async () => {
+        alCambiarSesion('SIGNED_IN', sesion(tipo))
+        return { data: {}, error: null }
+      })
+      const router = abrir('/verificar-correo')
+      expect(await screen.findByText('Puedes abrirlo en tu teléfono')).toBeInTheDocument()
+      await act(() => vi.advanceTimersByTimeAsync(5100))
+      expect(falso.auth.signInWithPassword).toHaveBeenCalledTimes(1)
+      expect(router.state.location.pathname).toBe('/verificar-correo')
+
+      await act(() => vi.advanceTimersByTimeAsync(5000))
+      expect(screen.getByRole('heading', { name: '¡Correo verificado!' })).toBeInTheDocument()
+      await act(() => vi.advanceTimersByTimeAsync(1300))
+      await waitFor(() => expect(router.state.location.pathname).toBe(destino))
+      // Ya dentro, no sigue preguntando.
+      await act(() => vi.advanceTimersByTimeAsync(20_000))
+      expect(falso.auth.signInWithPassword).toHaveBeenCalledTimes(2)
+    })
+
+    it('espera un minuto si Supabase pone límite, y nunca guarda la contraseña', async () => {
+      esperarVerificacion('ana@ejemplo.test', 'Fiesta-2027')
+      falso.auth.signInWithPassword.mockResolvedValue({ data: {}, error: { status: 429 } })
+      abrir('/verificar-correo')
+      await act(() => vi.advanceTimersByTimeAsync(50_000))
+      expect(falso.auth.signInWithPassword).toHaveBeenCalledTimes(1)
+      await act(() => vi.advanceTimersByTimeAsync(20_000))
+      expect(falso.auth.signInWithPassword).toHaveBeenCalledTimes(2)
+      expect(JSON.stringify({ ...localStorage, ...sessionStorage })).not.toContain('Fiesta-2027')
+    })
+
+    it('"Ya lo verifiqué" avisa si todavía falta', async () => {
+      esperarVerificacion('ana@ejemplo.test', 'Fiesta-2027')
+      falso.auth.signInWithPassword.mockResolvedValue(falta)
+      abrir('/verificar-correo')
+      await userEvent.click(await screen.findByRole('button', { name: 'Ya lo verifiqué' }))
+      expect(await screen.findByText('Todavía no está verificado')).toBeInTheDocument()
+    })
+
+    it('si se recargó la página, "Ya lo verifiqué" lleva a entrar con el correo escrito', async () => {
+      const router = abrir('/verificar-correo')
+      await userEvent.click(await screen.findByRole('button', { name: 'Ya lo verifiqué' }))
+      await waitFor(() => expect(router.state.location.pathname).toBe('/iniciar-sesion'))
+      expect(await screen.findByLabelText('Correo electrónico')).toHaveValue('ana@ejemplo.test')
+      expect(falso.auth.signInWithPassword).not.toHaveBeenCalled()
+    })
+
+    it('la sesión de otra cuenta no cuenta como verificada', async () => {
+      falso.auth.getSession.mockResolvedValue({
+        data: { session: sesion('usuario', 'otra@ejemplo.test') },
+      })
+      const router = abrir('/verificar-correo')
+      await act(() => vi.advanceTimersByTimeAsync(3000))
+      expect(screen.getByRole('heading', { name: 'Verifica tu correo' })).toBeInTheDocument()
+      expect(router.state.location.pathname).toBe('/verificar-correo')
+    })
   })
 
   it('canjea el enlace del correo (funciona en cualquier navegador)', async () => {

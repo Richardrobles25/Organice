@@ -112,6 +112,7 @@ Todas las funcionalidades relacionadas con el registro, inicio de sesión y gest
 - Al registrarse, se envía email automáticamente con link único (token válido 24 horas).
 - El link redirige a una página que confirma la verificación y activa la cuenta.
 - Opción de reenviar el email de verificación si el usuario no lo recibe.
+- Si el enlace se abre en otro equipo (se registró en la computadora y lo abre en el teléfono), la página que esperaba entra sola a su cuenta.
 - Mensaje claro en la app: "Verifica tu email antes de reservar".
 
 #### RF-005 — Verificación de teléfono por SMS

@@ -8,6 +8,7 @@ import { AuthLayout, Encabezado, Separador } from './AuthLayout'
 import { BarraTiempo } from './BarraTiempo'
 import { useAuth } from './AuthProvider'
 import { guardarCorreoPendiente } from './correo-pendiente'
+import { esperarVerificacion } from './esperar-verificacion'
 import { esLimiteDeIntentos, mensajeGeneral } from './errores'
 import { iniciarSesion } from './iniciar-sesion'
 import { recordarSesion } from './sesion-temporal'
@@ -41,7 +42,10 @@ export function IniciarSesionPage() {
     (location.state as { desde?: string } | null)?.desde ??
     (desdeEnlace?.startsWith('/') && !desdeEnlace.startsWith('//') ? desdeEnlace : undefined)
 
-  const [correo, setCorreo] = useState('')
+  // "Ya lo verifiqué" trae el correo escrito.
+  const [correo, setCorreo] = useState(
+    () => (location.state as { correo?: string } | null)?.correo ?? '',
+  )
   const [contrasena, setContrasena] = useState('')
   const [recordar, setRecordar] = useState(true)
   const [errores, setErrores] = useState<{ correo?: string; contrasena?: string }>({})
@@ -98,7 +102,8 @@ export function IniciarSesionPage() {
       setContrasena('')
     } else if (resultado.code === 'email_not_confirmed') {
       guardarCorreoPendiente(limpio)
-      navigate('/verificar-correo', { state: { correo: limpio, sinVerificar: true } })
+      esperarVerificacion(limpio, contrasena, recordar)
+      navigate('/verificar-correo', { state: { correo: limpio, sinVerificar: true, desde } })
     } else if (resultado.code === 'invalid_credentials') {
       setAviso({
         tipo: 'error',
