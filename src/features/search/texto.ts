@@ -46,6 +46,36 @@ export async function buscarTexto(
   return { hallazgos, total: hallazgos[0]?.total ?? 0 }
 }
 
+export type NegocioHallado = {
+  slug: string
+  name: string
+  municipality: string | null
+  state: string | null
+  /** Cuántos servicios tiene publicados. */
+  services: number
+  logo: string | null
+  rating_avg: number | string | null
+}
+
+/**
+ * RF-127 · Negocios que se llaman así, aparte de los servicios. Si falla, se queda sin negocios: la
+ * búsqueda de servicios sigue igual.
+ */
+export async function buscarNegocios(
+  client: SupabaseClient,
+  texto: string,
+  limite: number,
+): Promise<NegocioHallado[]> {
+  const { data, error } = await client.rpc('search_businesses', { p_query: texto, p_limit: limite })
+  return error ? [] : ((data ?? []) as NegocioHallado[])
+}
+
+/** "3 servicios · Tepic". */
+export const detalleNegocio = (n: NegocioHallado) =>
+  [n.services === 1 ? '1 servicio' : `${n.services} servicios`, n.municipality ?? n.state]
+    .filter(Boolean)
+    .join(' · ')
+
 /** Minúsculas y sin acentos, letra por letra (no cambia el largo del texto). */
 export function sinAcentos(texto: string): string {
   return [...texto]

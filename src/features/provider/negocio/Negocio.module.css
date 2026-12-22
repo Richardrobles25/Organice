@@ -239,3 +239,15 @@
     opacity: 1;
   }
 }
+
+/* Qué ve el cliente mientras falta ese dato. */
+.pasos .mientras {
+  display: block;
+  margin-top: 2px;
+}
+
+.botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}

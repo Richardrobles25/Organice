@@ -282,6 +282,54 @@
   color: var(--color-secundario);
 }
 
+/* Los negocios que se llaman así, arriba de los servicios. */
+.grupo {
+  margin: 0 0 var(--espacio-4);
+  font-size: 20px;
+}
+
+.negocios {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--espacio-4);
+  margin: 0 0 var(--espacio-6);
+  padding: 0;
+  list-style: none;
+}
+
+.negocios a {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--color-borde);
+  border-radius: 16px;
+  color: var(--color-tinta);
+  text-decoration: none;
+  transition: border-color var(--mov-rapido);
+}
+
+.negocios a:hover {
+  border-color: var(--color-tinta);
+}
+
+.negocios a > span:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.negocios strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.negocios small {
+  color: var(--color-secundario);
+  font-size: 13px;
+}
+
 @media (max-width: 899px) {
   /* En celular el buscador ocupa toda la pantalla. */
   .panel {

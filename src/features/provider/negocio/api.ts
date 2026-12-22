@@ -29,7 +29,9 @@ export async function leerPerfil(client: SupabaseClient, negocio: string) {
   const [p, c, m] = await Promise.all([
     client
       .from('providers')
-      .select('name, description, history, founded_year, state, municipality, colonia, coverage_km')
+      .select(
+        'slug, name, description, history, founded_year, state, municipality, colonia, coverage_km',
+      )
       .eq('id', negocio)
       .single(),
     client
@@ -64,7 +66,7 @@ export async function leerPerfil(client: SupabaseClient, negocio: string) {
     const x = (m.data ?? []).find((f) => f.section === seccion)
     return x ? { id: x.id as string, url: x.url as string } : null
   }
-  return { perfil, logo: img('logo'), portada: img('portada') }
+  return { perfil, slug: p.data.slug as string, logo: img('logo'), portada: img('portada') }
 }
 
 export async function guardarPerfil(client: SupabaseClient, negocio: string, p: Perfil) {

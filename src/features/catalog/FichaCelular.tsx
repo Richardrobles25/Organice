@@ -64,6 +64,8 @@ export type EstadoFicha = {
   esMio: boolean
   evento: string | null
   colonia: string | null
+  /** Dirección del perfil del negocio (RF-127). */
+  perfil: string
   aApartar: (
     servicio: string,
     turno: string,
@@ -190,7 +192,18 @@ export function FichaCelular(e: EstadoFicha) {
       <div className={s.cuerpo}>
         <header className={s.encabezado}>
           <h1>{nombre}</h1>
-          <p>{[servicio && `De ${ficha.name}`, e.colonia].filter(Boolean).join(' · ')}</p>
+          <p>
+            {servicio && (
+              <>
+                De{' '}
+                <Link to={e.perfil} className={s.negocio}>
+                  {ficha.name}
+                </Link>
+              </>
+            )}
+            {servicio && e.colonia && ' · '}
+            {e.colonia}
+          </p>
           {ficha.rating !== null && (
             <p className={s.calificacion}>
               <Icon name="star" size={14} />
@@ -312,9 +325,11 @@ export function FichaCelular(e: EstadoFicha) {
             detalle="Anticipo, saldo y qué se devuelve"
             onClick={() => setHoja('pagos')}
           />
-          {ficha.description && (
-            <FilaMovil titulo={`Sobre ${ficha.name}`} detalle={ficha.description} />
-          )}
+          <FilaMovil
+            titulo={`Ver el perfil de ${ficha.name}`}
+            detalle={ficha.description ?? 'Sus servicios y sus reseñas'}
+            a={e.perfil}
+          />
         </ListaMovil>
         <HuecoPie />
       </div>

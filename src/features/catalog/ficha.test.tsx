@@ -145,7 +145,11 @@ describe('RF-020 · ficha', () => {
     const rpc = abrir(`/negocio/salon-uno?categoria=salones&fecha=${DIA}`, { providers: negocio })
 
     expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Renta del salón')
-    expect(screen.getByText('De Salón Uno')).toBeInTheDocument()
+    // El nombre del negocio lleva a su perfil, con la fecha (RF-127).
+    expect(screen.getByRole('link', { name: 'Salón Uno' })).toHaveAttribute(
+      'href',
+      expect.stringMatching(/^\/negocio\/salon-uno(\?fecha=|$)/),
+    )
     expect(screen.getByText('Mesas y sillas')).toBeInTheDocument()
     expect(screen.getAllByText('$14,000', { selector: 'strong' }).length).toBeGreaterThan(0)
     expect(screen.getByText('El precio cambia según la fecha.')).toBeInTheDocument()
@@ -193,7 +197,7 @@ describe('RF-020 · ficha', () => {
   it('en la app publicada no enseña datos inventados', async () => {
     vi.stubEnv('DEV', false)
     try {
-      abrir('/negocio/salon-uno', { providers: negocio })
+      abrir('/negocio/salon-uno?servicio=s1', { providers: negocio })
       expect(await screen.findByText('Todavía no hay reseñas.')).toBeInTheDocument()
       expect(screen.queryByText('Ejemplo')).not.toBeInTheDocument()
       expect(screen.queryByText(/58 eventos/)).not.toBeInTheDocument()
@@ -204,7 +208,7 @@ describe('RF-020 · ficha', () => {
   })
 
   it('abre las fotos en grande', async () => {
-    abrir('/negocio/salon-uno', { providers: negocio })
+    abrir('/negocio/salon-uno?servicio=s1', { providers: negocio })
     await userEvent.click(await screen.findByRole('button', { name: 'Ver foto 1 de 1' }))
     expect(screen.getByRole('dialog')).toBeInTheDocument()
   })
@@ -228,7 +232,7 @@ describe('RF-020 · ficha', () => {
 
   it('un salón enseña su dirección completa y cómo llegar', async () => {
     const direccion = 'Insurgentes 120, Col. Bellavista, C.P. 63000, Tepic, Nayarit'
-    abrir('/negocio/salon-uno', { providers: negocio, direccion })
+    abrir('/negocio/salon-uno?servicio=s1', { providers: negocio, direccion })
     expect(await screen.findByText(direccion)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Cómo llegar' })).toHaveAttribute(
       'href',
@@ -237,7 +241,7 @@ describe('RF-020 · ficha', () => {
   })
 
   it('avisa si el negocio no está publicado', async () => {
-    abrir('/negocio/nadie', { providers: null })
+    abrir('/negocio/nadie?servicio=s1', { providers: null })
     expect(
       await screen.findByRole('heading', { name: 'Este negocio no está disponible' }),
     ).toBeInTheDocument()

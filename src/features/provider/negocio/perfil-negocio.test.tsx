@@ -34,7 +34,12 @@ const perfil = {
 }
 
 function abrir(portada: api.ImagenNegocio | null) {
-  vi.mocked(api.leerPerfil).mockResolvedValue({ perfil, logo: null, portada })
+  vi.mocked(api.leerPerfil).mockResolvedValue({
+    perfil,
+    slug: 'eventos-ricardo',
+    logo: null,
+    portada,
+  })
   render(
     <MemoryRouter>
       <PerfilNegocioPage />
@@ -70,5 +75,25 @@ describe('Perfil del negocio · logo y portada', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Quitar portada' }))
     expect(await screen.findByText('No pudimos quitar la imagen.')).toBeInTheDocument()
     expect(screen.getByAltText('Portada')).toBeInTheDocument()
+  })
+
+  it('abre su perfil como lo ve un cliente y dice qué pasa mientras falta algo (RF-127)', async () => {
+    abrir(null)
+    expect(await screen.findByRole('link', { name: 'Ver mi perfil como cliente' })).toHaveAttribute(
+      'href',
+      '/negocio/eventos-ricardo',
+    )
+    expect(screen.getByText('Mientras tanto salen tus iniciales.')).toBeVisible()
+    expect(screen.getByText('Mientras tanto sale una foto de tus servicios.')).toBeVisible()
+  })
+
+  it('si un texto lleva un dato de contacto, dice cuál', async () => {
+    vi.mocked(api.guardarPerfil).mockRejectedValue({
+      code: '22023',
+      message: 'La descripción no puede llevar teléfonos',
+    })
+    abrir(null)
+    await userEvent.click(await screen.findByRole('button', { name: 'Guardar cambios' }))
+    expect(await screen.findByText('La descripción no puede llevar teléfonos.')).toBeInTheDocument()
   })
 })

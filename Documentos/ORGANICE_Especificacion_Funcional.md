@@ -3,7 +3,9 @@
 *Documento de referencia para desarrollo del sistema*
 **Marketplace de servicios para eventos y fiestas**
 
-Autor: Nicolás · Tepic, Nayarit · Abril 2026 · *Versión 1.8 (actualizada el 17/12/2026)*
+Autor: Nicolás · Tepic, Nayarit · Abril 2026 · *Versión 1.9 (actualizada el 22/12/2026)*
+
+> **Cambios de la versión 1.9:** nuevo requisito **RF-127 · Perfil público del negocio** (decisión de Ricardo, 22/12/2026): cada negocio tiene su página, que se arma sola con lo que llena en "Mi negocio", con sus servicios y sus reseñas juntas. Se llega tocando su nombre, desde el buscador o con un enlace para compartir. Los textos del negocio ya no pueden llevar datos de contacto. Toca RF-015, RF-020 y RF-059.
 
 > **Cambios de la versión 1.8:** nuevo requisito **RF-126 · Rentar varios días seguidos** (decisión de Ricardo, 16/12/2026), para expos, ferias y bodas de fin de semana. Cada proveedor decide por servicio si lo permite, hasta cuántos días y si da descuento. Es **una sola renta**: un anticipo, un saldo y un folio, el lugar queda apartado todo el tiempo (también las noches) y se cancela o cambia de fecha completa. La reserva sigue siendo instantánea. Toca RF-021, RF-031, RF-037, RF-038 y RF-063.
 
@@ -233,6 +235,7 @@ Todas las funcionalidades diseñadas para las personas que buscan organizar un e
 
 - Barra de búsqueda con autocompletado.
 - Búsqueda en: nombre del servicio y del proveedor, descripción, categorías, tags.
+- Los resultados son servicios. Los negocios que se llaman como lo buscado salen aparte, arriba, con su logo o sus iniciales, cuántos servicios tienen y su municipio, y llevan a su perfil (RF-127).
 - Búsquedas recientes guardadas.
 - Búsquedas populares sugeridas.
 
@@ -280,7 +283,7 @@ Todas las funcionalidades diseñadas para las personas que buscan organizar un e
 *Página completa con toda la información de un proveedor/servicio.*
 
 - Galería de fotos (mínimo 5, máximo 20 según plan).
-- Título: el nombre del servicio (16/12/2026); debajo, el nombre del negocio, categoría y ubicación.
+- Título: el nombre del servicio (16/12/2026); debajo, el nombre del negocio (que lleva a su perfil, RF-127), categoría y ubicación.
 - Si quien la abre es el dueño del servicio, en lugar de "Apartar fecha" ve "Este servicio es tuyo" y "Editar servicio", y también sus fotos en revisión, con el aviso de que el cliente todavía no las ve.
 - Descripción detallada del servicio.
 - Precio o rango de precios (con nota si requiere cotización).
@@ -750,7 +753,9 @@ Todas las funcionalidades diseñadas para los negocios que ofrecen servicios en 
 
 - **No van aquí** la capacidad ni los horarios: dependen de cada servicio (`services.capacity_max`, `duration_min` y los turnos de su calendario, RF-062 y RF-067). La columna `providers.business_hours` queda sin uso en el perfil.
 - **Categorías:** se eligen en el registro (paso 1, "¿Qué tipo de servicios ofreces?") y se guardan en `provider_categories` para ubicar al negocio en el buscador; después se actualizan solas con las categorías de sus servicios publicados. No se editan en el perfil.
-- Avance del perfil: datos del negocio, ubicación, contacto, "Sobre tu negocio" y al menos un servicio publicado.
+- Avance del perfil: logo, portada, descripción, año en que empezó, contacto y al menos un servicio publicado. En lo que falta se dice qué ve el cliente mientras tanto.
+- Botón "Ver mi perfil como cliente": abre su perfil público (RF-127) en otra pestaña.
+- El nombre no puede llevar teléfonos ni correos; la descripción y la historia, tampoco enlaces ni redes. Al guardar se dice cuál de los textos hay que corregir.
 
 #### RF-060 — Gestión de galería de fotos
 
@@ -964,6 +969,21 @@ Para expos, ferias, convenciones o bodas de fin de semana, donde el montaje se q
 - **Se cancela o cambia de fecha completa** (RF-037, RF-038): al reprogramar se elige el nuevo primer día y se revisa que todos los días sigan libres. La cancelación y la multa del proveedor (RF-121) se calculan sobre el total.
 - **Reserva instantánea**, igual que un solo día (RF-070): sin aprobación del proveedor.
 - El proveedor ve en sus reservas y en su calendario cuántos días son y del cuándo al cuándo.
+
+#### RF-127 — Perfil público del negocio
+
+*Una página por negocio (la marca), con todo lo que ofrece (decisión de Ricardo, 22/12/2026).*
+
+- **Se arma sola** con lo que el proveedor llena en "Mi negocio" (RF-059): logo, portada, nombre, descripción, historia, año en que empezó y zona. No hay nada extra que editar.
+- **Cómo se llega:** tocando el nombre del negocio en cualquiera de sus servicios, desde el buscador (RF-015) o con el enlace que comparte el proveedor (`/negocio/<nombre>`).
+- **Qué se ve:** sus categorías y su municipio, "Negocio verificado", desde qué año trabaja, sus servicios publicados con su precio, y sus reseñas juntas, cada una con el servicio del que habla y la respuesta del proveedor. Se puede guardar en favoritos y compartir. El botón para escribirle llega con el chat (RF-039).
+- **La fecha se conserva:** si el cliente buscaba un día, el perfil dice qué servicios están libres ese día y cuáles ocupados; también puede elegir o quitar la fecha ahí. Desde el Armador se conserva la fiesta.
+- **Se aparta igual que siempre:** cada servicio lleva a su página, donde se eligen la fecha y el turno.
+- **Sin huecos:** sin logo salen sus iniciales, sin portada sale la mejor foto de sus servicios, y sin reseñas dice "Nuevo en ORGANICE" en lugar de cero reseñas.
+- **Nunca enseña** teléfono, WhatsApp, correo ni redes, la dirección (la de los salones sale en cada servicio, RF-020), ni cancelaciones o tasas internas. Si un texto escrito antes de esta regla lleva un dato de contacto, sale tapado.
+- **Cuándo existe:** el negocio está aprobado y tiene al menos un servicio publicado. Si se suspende o apaga todos sus servicios, desaparece. Su dueño siempre lo puede ver, con un aviso de que aún no es público o de que su logo o portada están por aprobar.
+- En el teléfono lleva su propio diseño.
+- Más adelante: seguir a un negocio y videos.
 
 #### RF-125 — Equipo del evento (coordinación entre proveedores)
 
@@ -1669,4 +1689,4 @@ Definiciones de términos técnicos y de negocio usados en este documento.
 
 *— Fin del documento —*
 
-**Total: 124 funcionalidades documentadas**
+**Total: 127 funcionalidades documentadas**

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useAuth } from '@/features/auth'
+import { aPerfil } from '@/features/catalog/perfil/enlace'
+import { Logo } from '@/features/catalog/perfil/Logo'
 import { Icon } from '@/shared/components'
 import { formatMoney } from '@/shared/lib/formato'
 import { aDireccion, aFicha, CATEGORIAS, ultimaBusqueda } from './busqueda'
@@ -10,24 +12,29 @@ import s from './panel.module.css'
 import {
   aBusquedaTexto,
   borrarRecientes,
+  buscarNegocios,
   buscarTexto,
+  detalleNegocio,
   guardarReciente,
   leerRecientes,
   MIN_LETRAS,
   resaltar,
   sinAcentos,
   type Hallazgo,
+  type NegocioHallado,
 } from './texto'
 
 // RF-015 · Buscador por nombre o palabra clave, con sugerencias mientras se escribe.
 // Figma: "Inicio · escritorio · búsqueda abierta" y "Búsqueda · autocompletado".
 
 const SUGERENCIAS = 6
+const NEGOCIOS = 3
 const ESPERA_MS = 220
 const UNIDAD = { fijo: '', persona: ' por persona', hora: ' por hora', dia: ' por día' } as const
 
 type Estado =
-  { texto: string; hallazgos: Hallazgo[]; total: number } | { texto: string; error: true }
+  | { texto: string; hallazgos: Hallazgo[]; total: number; negocios: NegocioHallado[] }
+  | { texto: string; error: true }
 
 export function PanelBusqueda({
   onCerrar,
@@ -60,8 +67,11 @@ export function PanelBusqueda({
     if (!busca) return
     let activo = true
     const reloj = setTimeout(() => {
-      buscarTexto(client, limpio, ultima.fecha, SUGERENCIAS).then(
-        (datos) => activo && setEstado({ texto: limpio, ...datos }),
+      Promise.all([
+        buscarTexto(client, limpio, ultima.fecha, SUGERENCIAS),
+        buscarNegocios(client, limpio, NEGOCIOS),
+      ]).then(
+        ([datos, negocios]) => activo && setEstado({ texto: limpio, ...datos, negocios }),
         () => activo && setEstado({ texto: limpio, error: true }),
       )
     }, ESPERA_MS)
@@ -178,10 +188,32 @@ export function PanelBusqueda({
           <div className={s.sugerencias} aria-live="polite" aria-busy={datos?.texto !== limpio}>
             {fallo && <p className={s.aviso}>No pudimos buscar. Revisa tu internet.</p>}
             {!datos && !fallo && <p className={s.aviso}>Buscando…</p>}
-            {datos && datos.total === 0 && categorias.length === 0 && !fallo && (
+            {datos && !datos.total && !datos.negocios.length && !categorias.length && !fallo && (
               <p className={s.aviso}>
                 No encontramos nada con “{datos.texto}”. Prueba con otra palabra.
               </p>
+            )}
+
+            {datos && datos.negocios.length > 0 && (
+              <section>
+                <h3 className={s.rotulo}>Negocios</h3>
+                <ul>
+                  {datos.negocios.map((n) => (
+                    <li key={n.slug}>
+                      <Link className={s.fila} to={aPerfil(n.slug, ultima)} onClick={elegir}>
+                        <Logo chico nombre={n.name} url={n.logo} />
+                        <span className={s.texto}>
+                          <span className={s.nombre}>
+                            <Resaltado texto={n.name} buscado={limpio} />
+                          </span>
+                          <span className={s.detalle}>{detalleNegocio(n)}</span>
+                        </span>
+                        <Flecha />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
             )}
 
             {[...grupos].map(([categoria, lista]) => (
