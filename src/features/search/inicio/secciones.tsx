@@ -25,15 +25,10 @@ import s from './inicio.module.css'
 
 const UNIDAD = { fijo: 'evento', persona: 'persona', hora: 'hora', dia: 'día' } as const
 
-/** El papel picado de ORGANICE. */
-export function Guirnalda() {
-  return <img className={s.guirnalda} src={guirnalda} alt="" width={204} height={74} />
-}
-
 export function Portada() {
   return (
     <section className={s.portada} aria-labelledby="titulo-portada">
-      <Guirnalda />
+      <img className={s.guirnalda} src={guirnalda} alt="" width={204} height={74} />
       <h1 id="titulo-portada" className={`titulo-grande ${s.tituloPortada}`}>
         Tu fiesta,
         <br />
