@@ -1,4 +1,4 @@
-import { formatDate, formatDayMonth, todayIn } from '@/shared/lib/formato'
+import { formatDate, formatDateLong, formatDayMonth, todayIn } from '@/shared/lib/formato'
 
 // Qué dice y a dónde lleva cada notificación según su tipo. Los tipos los escribe la base
 // (`private.avisar` y las funciones de administración).
@@ -76,6 +76,36 @@ export function presentar({ type, data }: Pick<Notificacion, 'type' | 'data'>): 
         texto: dato('nota'),
         enlace,
       }
+    case 'visita_nueva':
+      return {
+        titulo: `${dato('cliente') ?? 'Un cliente'} agendó una visita`,
+        texto: `${dato('servicio') ?? negocio}, ${cuandoVisita(dato('cuando'))}.`,
+        enlace,
+      }
+    case 'visita_cambiada':
+      return {
+        titulo: dato('cliente')
+          ? `${dato('cliente')} cambió la hora de su visita`
+          : `${negocio} cambió la hora de tu visita`,
+        texto: `${dato('servicio') ?? negocio}: ahora es el ${cuandoVisita(dato('cuando'))}.`,
+        enlace,
+      }
+    case 'visita_cancelada':
+      return {
+        titulo: dato('cliente')
+          ? `${dato('cliente')} canceló su visita`
+          : `${negocio} canceló tu visita`,
+        texto: [dato('cuando') && `Era el ${cuandoVisita(dato('cuando'))}`, dato('motivo')]
+          .filter(Boolean)
+          .join('. '),
+        enlace,
+      }
+    case 'visita_recordatorio':
+      return {
+        titulo: dato('cliente') ? `Mañana te visita ${dato('cliente')}` : 'Mañana es tu visita',
+        texto: `${dato('servicio') ?? negocio}, ${cuandoVisita(dato('cuando'))}.`,
+        enlace,
+      }
     case 'reserva_nueva':
       return {
         titulo:
@@ -150,4 +180,10 @@ export function presentar({ type, data }: Pick<Notificacion, 'type' | 'data'>): 
     default:
       return { titulo: dato('titulo') ?? 'Aviso de ORGANICE', texto: dato('texto'), enlace }
   }
+}
+
+/** `sábado 13 de febrero a las 10:00`, de la fecha y hora local que manda la base. */
+function cuandoVisita(cuando?: string) {
+  if (!cuando) return ''
+  return `${formatDateLong(cuando.slice(0, 10)).replace(/ de \d{4}$/, '')} a las ${cuando.slice(11, 16)}`
 }

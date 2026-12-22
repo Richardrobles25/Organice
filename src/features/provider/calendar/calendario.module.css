@@ -20,6 +20,14 @@
   line-height: 40px;
 }
 
+.titulo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-2) var(--espacio-4);
+  align-items: center;
+  margin-bottom: 2px;
+}
+
 .encabezado p {
   font-size: 14px;
   color: var(--color-secundario);
@@ -1508,4 +1516,70 @@
   .aviso {
     bottom: calc(84px + env(safe-area-inset-bottom));
   }
+}
+
+/* RF-040 · Las visitas que agendan los clientes. */
+.tarea[data-visita] i {
+  background: var(--color-disponible);
+}
+
+.sello {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  vertical-align: 1px;
+  background: var(--color-fondo-claro);
+  border-radius: var(--radio-pildora);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+/* RF-040 · Calendario de visitas. */
+.dia[data-estado='visitas'] {
+  background: color-mix(in srgb, var(--color-disponible) 14%, var(--color-blanco));
+  border-color: color-mix(in srgb, var(--color-disponible) 40%, var(--color-blanco));
+}
+
+.dia[data-estado='sin_visitas'] {
+  color: var(--color-secundario);
+}
+
+/* Con un horario distinto al de siempre: un puntito en la esquina. */
+.dia[data-especial]::after,
+.leyenda li[data-especial]::before {
+  width: 7px;
+  height: 7px;
+  background: var(--color-tinta);
+  border-radius: 50%;
+  content: '';
+}
+
+.dia[data-especial]::after {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  animation: var(--anim-aparecer) 320ms var(--curva-suave);
+}
+
+.leyenda li[data-estado='visitas']::before {
+  background: color-mix(in srgb, var(--color-disponible) 45%, var(--color-blanco));
+  border: 1.5px solid var(--color-disponible);
+}
+
+.leyenda li[data-estado='sin_visitas']::before {
+  background: var(--color-blanco);
+  border: 1.5px solid var(--color-borde);
+}
+
+.estado[data-estado='sin_visitas']::before {
+  background: var(--color-borde);
+}
+
+.editarVisitas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-3);
+  animation: var(--anim-aparecer) 320ms var(--curva-suave);
 }

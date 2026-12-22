@@ -64,6 +64,17 @@ import { SelectorMes } from './SelectorMes'
 import { Proximas, TareasDia } from './Tareas'
 import { Ventana } from './Ventana'
 import {
+  calendarioVisitas,
+  guardarDia,
+  HorariosVisitas,
+  VisitaDelNegocio,
+  type CalendarioVisitas,
+  type Rango,
+  type Visita,
+} from '@/features/visits'
+import { textoRangos } from '@/features/visits/horas'
+import { LeyendaVisitas, PanelVisitas, VistaMesVisitas } from './Visitas'
+import {
   Apertura,
   Etiqueta,
   FichaEvento,
@@ -111,7 +122,9 @@ function Calendario({ negocio, zona }: { negocio: string; zona: string }) {
   const { client } = useAuth()
   const celular = useEsCelular()
   const [params, setParams] = useSearchParams()
-  const vista = VISTAS.find((v) => v.id === params.get('vista'))?.id ?? 'mes'
+  // RF-040 · El mismo calendario, para las visitas: solo por mes.
+  const visitas = params.get('modo') === 'visitas'
+  const vista = visitas ? 'mes' : (VISTAS.find((v) => v.id === params.get('vista'))?.id ?? 'mes')
   const pedido = params.get('dia')
   const dia = esDia(pedido) ? pedido : todayIn({ timeZone: zona })
   const servicio = params.get('servicio')
@@ -130,6 +143,28 @@ function Calendario({ negocio, zona }: { negocio: string; zona: string }) {
   const [nota, setNota] = useState<Nota>()
   const [porQuitar, setPorQuitar] = useState<PorQuitar>()
   const [aviso, setAviso] = useState<Aviso>()
+  const [visita, setVisita] = useState<Visita>()
+  const [horariosVisitas, setHorariosVisitas] = useState(false)
+  // El horario de visitas de cada mes ya leído.
+  const [diasVisitas, setDiasVisitas] = useState<Record<string, CalendarioVisitas>>({})
+  const [vueltaVisitas, setVueltaVisitas] = useState(0)
+
+  useEffect(() => {
+    if (!visitas) return
+    let vigente = true
+    calendarioVisitas(client, negocio, desde, hasta).then(
+      (c) => vigente && setDiasVisitas((x) => ({ ...x, [mes]: c })),
+      () => vigente && setFallo(clave),
+    )
+    return () => {
+      vigente = false
+    }
+  }, [client, negocio, visitas, desde, hasta, mes, clave, vueltaVisitas])
+  const visitasMes = diasVisitas[mes]
+  // El panel conserva el último día leído mientras llega el mes nuevo.
+  const [diaVisitas, setDiaVisitas] = useState<CalendarioVisitas['dias'][number]>()
+  const infoDia = visitasMes?.dias.find((d) => d.dia === dia)
+  if (infoDia && infoDia !== diaVisitas) setDiaVisitas(infoDia)
 
   useEffect(() => {
     let vigente = true
@@ -163,7 +198,7 @@ function Calendario({ negocio, zona }: { negocio: string; zona: string }) {
   const general = agenda ?? firme?.agenda
 
   const ir = useCallback(
-    (cambios: { vista?: Vista; dia?: string; servicio?: string | null }) =>
+    (cambios: { vista?: Vista; dia?: string; servicio?: string | null; modo?: 'visitas' | null }) =>
       setParams(
         (p) => {
           const n = new URLSearchParams(p)
@@ -174,13 +209,42 @@ function Calendario({ negocio, zona }: { negocio: string; zona: string }) {
           return n
         },
         // Cambiar de vista se puede deshacer con "atrás"; moverse de día, no llena el historial.
-        { replace: !cambios.vista },
+        { replace: !cambios.vista && !('modo' in cambios) },
       ),
     [setParams],
   )
 
   const avisar = (tipo: Aviso['tipo'], titulo: string, texto?: string) =>
     setAviso((a) => ({ n: (a?.n ?? 0) + 1, tipo, titulo, texto }))
+  const guardarDiaVisitas = async (d: string, horarios: Rango[] | null) => {
+    setOcupado(true)
+    try {
+      const r = await guardarDia(client, negocio, d, horarios)
+      setDiasVisitas((x) => {
+        const c = x[mes]
+        return c ? { ...x, [mes]: { ...c, dias: c.dias.map((y) => (y.dia === r.dia ? r : y)) } } : x
+      })
+      avisar(
+        'success',
+        horarios === null
+          ? 'Volvió a tu horario de siempre'
+          : horarios.length
+            ? 'Horario de este día guardado'
+            : 'Este día no recibes visitas',
+        `${mayuscula(formatDateLong(d))}${r.horarios.length ? `, de ${textoRangos(r.horarios)}` : ''}.${
+          general?.tareas.some((x) => x.visita && x.dia === d)
+            ? ' Las visitas que ya estaban agendadas se quedan.'
+            : ''
+        }`,
+      )
+      return true
+    } catch (e) {
+      avisar('error', 'No se guardó', mensaje(e))
+      return false
+    } finally {
+      setOcupado(false)
+    }
+  }
   const recargar = () => {
     // Los otros meses pudieron cambiar también: se olvidan y se vuelven a leer.
     setLeidas((x) => (x[clave] ? { [clave]: x[clave] } : {}))
@@ -309,7 +373,8 @@ function Calendario({ negocio, zona }: { negocio: string; zona: string }) {
   const tareas = {
     ocupado,
     onMarcar: (t: Tarea, hecho: boolean) => void marcar(t, hecho),
-    onEditar: (t: Tarea) => setNota({ tipo: t.tipo, tarea: t, dia: t.dia }),
+    onEditar: (t: Tarea) =>
+      t.visita ? setVisita(t.visita) : setNota({ tipo: t.tipo, tarea: t, dia: t.dia }),
   }
 
   const pedirQuitar = (b: Bloqueo) => {
@@ -354,41 +419,71 @@ function Calendario({ negocio, zona }: { negocio: string; zona: string }) {
     <>
       <header className={s.encabezado}>
         <div>
-          <h1>Calendario</h1>
+          {/* Va junto al título: no se mueve al cambiar entre reservas y visitas. */}
+          <div className={s.titulo}>
+            <h1>Calendario</h1>
+            <div className={s.segmentos} role="group" aria-label="Qué ver en el calendario">
+              <button
+                type="button"
+                aria-pressed={!visitas}
+                onClick={() => visitas && ir({ modo: null })}
+              >
+                Reservas
+              </button>
+              <button
+                type="button"
+                aria-pressed={visitas}
+                onClick={() => !visitas && ir({ modo: 'visitas', vista: undefined })}
+              >
+                Visitas
+              </button>
+            </div>
+          </div>
           <p>
-            Tus reservas de ORGANICE salen solas. Agrega lo que vendas por tu cuenta y los días que
-            no trabajas.
+            {visitas
+              ? 'Los días y horas en que recibes visitas al lugar. Toca un día para abrirlo, cambiarlo o cerrarlo.'
+              : 'Tus reservas de ORGANICE salen solas. Agrega lo que vendas por tu cuenta y los días que no trabajas.'}
           </p>
         </div>
         <div className={s.acciones}>
-          <div className={s.segmentos} role="group" aria-label="Vista del calendario">
-            {VISTAS.map((v) => (
+          {visitas ? (
+            <button type="button" className={s.oscuro} onClick={() => setHorariosVisitas(true)}>
+              Horario de siempre
+            </button>
+          ) : (
+            <>
+              <div className={s.segmentos} role="group" aria-label="Vista del calendario">
+                {VISTAS.map((v) => (
+                  <button
+                    key={v.id}
+                    type="button"
+                    aria-pressed={vista === v.id}
+                    onClick={() => vista !== v.id && ir({ vista: v.id, dia })}
+                  >
+                    {v.texto}
+                  </button>
+                ))}
+              </div>
               <button
-                key={v.id}
                 type="button"
-                aria-pressed={vista === v.id}
-                onClick={() => vista !== v.id && ir({ vista: v.id, dia })}
+                className={s.contorno}
+                disabled={!general || general.servicios.length === 0}
+                onClick={() => setBloqueando('fechas')}
               >
-                {v.texto}
+                Bloquear fechas
               </button>
-            ))}
-          </div>
-          <button
-            type="button"
-            className={s.contorno}
-            disabled={!general || general.servicios.length === 0}
-            onClick={() => setBloqueando('fechas')}
-          >
-            Bloquear fechas
-          </button>
-          <button
-            type="button"
-            className={s.oscuro}
-            disabled={!general}
-            onClick={() => setNota({ tipo: general?.servicios.length ? 'evento' : 'cita', dia })}
-          >
-            Agregar
-          </button>
+              <button
+                type="button"
+                className={s.oscuro}
+                disabled={!general}
+                onClick={() =>
+                  setNota({ tipo: general?.servicios.length ? 'evento' : 'cita', dia })
+                }
+              >
+                Agregar
+              </button>
+            </>
+          )}
         </div>
       </header>
 
@@ -427,7 +522,7 @@ function Calendario({ negocio, zona }: { negocio: string; zona: string }) {
             Hoy
           </button>
         </div>
-        {general && general.servicios.length > 1 && (
+        {!visitas && general && general.servicios.length > 1 && (
           <label className={s.filtro}>
             <span>Servicio</span>
             <Select
@@ -472,7 +567,23 @@ function Calendario({ negocio, zona }: { negocio: string; zona: string }) {
         >
           {/* En mes y semana la tarjeta se queda quieta y solo cambia lo de adentro. */}
           <div key={vista === 'dia' ? `dia|${dia}` : vista} className={s.principal}>
-            {vista === 'mes' ? (
+            {visitas ? (
+              <div className={s.tarjeta}>
+                <LeyendaVisitas />
+                <AltoSuave>
+                  <VistaMesVisitas
+                    agenda={agenda}
+                    dias={visitasMes?.dias}
+                    mes={mes}
+                    desde={desde}
+                    hasta={hasta}
+                    hoy={hoy}
+                    elegido={dia}
+                    onElegir={(d) => ir({ dia: d })}
+                  />
+                </AltoSuave>
+              </div>
+            ) : vista === 'mes' ? (
               <div className={s.tarjeta}>
                 <Leyenda
                   sinAbrir={!!firme && porAbrir(firme.agenda, firme.dia.slice(0, 7)).length > 0}
@@ -527,7 +638,22 @@ function Calendario({ negocio, zona }: { negocio: string; zona: string }) {
               />
             )}
           </div>
-          {vista !== 'semana' && (
+          {visitas && (
+            <aside className={s.lado}>
+              {diaVisitas && (
+                <PanelVisitas
+                  agenda={general}
+                  info={diaVisitas}
+                  hoy={hoy}
+                  ocupado={ocupado || !visitasMes}
+                  onGuardar={guardarDiaVisitas}
+                  onVer={setVisita}
+                />
+              )}
+              {general && <Proximas agenda={general} {...tareas} />}
+            </aside>
+          )}
+          {!visitas && vista !== 'semana' && (
             <aside className={s.lado}>
               {vista === 'mes' && firme && (
                 <PanelDia
@@ -671,6 +797,49 @@ function Calendario({ negocio, zona }: { negocio: string; zona: string }) {
         />
       )}
 
+      {visita && (
+        <Ventana
+          titulo={`Visita de ${visita.cliente ?? 'un cliente'}`}
+          onCerrar={() => setVisita(undefined)}
+        >
+          {(cerrar) => (
+            <VisitaDelNegocio
+              visita={visita}
+              onCancelada={() => {
+                cerrar()
+                recargar()
+                avisar('success', 'Visita cancelada', 'Le avisamos al cliente.')
+              }}
+            />
+          )}
+        </Ventana>
+      )}
+      {horariosVisitas && (
+        <Ventana
+          titulo="Horario de siempre"
+          tocarAfuera={false}
+          onCerrar={() => setHorariosVisitas(false)}
+        >
+          {(cerrar) => (
+            <HorariosVisitas
+              negocio={negocio}
+              onGuardado={(a) => {
+                cerrar()
+                // Los meses ya leídos cambian con el horario nuevo.
+                setDiasVisitas({})
+                setVueltaVisitas((n) => n + 1)
+                avisar(
+                  'success',
+                  'Horarios guardados',
+                  a.horarios.length
+                    ? 'Los clientes ya pueden agendar una visita desde tus servicios.'
+                    : 'Ya no recibirás visitas nuevas. Las que ya están agendadas siguen en pie.',
+                )
+              }}
+            />
+          )}
+        </Ventana>
+      )}
       {porQuitar && (
         <Ventana titulo="¿Quitar este bloqueo?" onCerrar={() => setPorQuitar(undefined)}>
           {(cerrar) => {

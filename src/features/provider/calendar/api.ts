@@ -1,6 +1,8 @@
 // RF-064 · Funciones de la base del calendario (20261217000001_calendario_proveedor.sql).
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { aError } from '@/features/bookings/api'
+import { visitasDelNegocio, type Visita } from '@/features/visits/api'
+import { addDays, todayIn } from '@/shared/lib/formato'
 import type { Agenda, Bloqueo, EventoPropio, FechaAnual, Tarea, Ventana } from './agenda'
 
 async function rpc<T>(client: SupabaseClient, nombre: string, args: Record<string, unknown>) {
@@ -16,7 +18,9 @@ export async function leerAgenda(
   hasta: string,
   servicio: string | null,
 ): Promise<Agenda> {
-  const [a, ventana, anuales, eventos, tareas] = await Promise.all([
+  // Las visitas de estas fechas y las del próximo mes, para "Lo que sigue".
+  const hoy = todayIn()
+  const [a, ventana, anuales, eventos, tareas, visitas] = await Promise.all([
     rpc<Omit<Agenda, 'ventana' | 'anuales' | 'eventos' | 'tareas'>>(
       client,
       'calendario_proveedor',
@@ -36,13 +40,19 @@ export async function leerAgenda(
       p_service: servicio,
     }),
     rpc<Tarea[]>(client, 'list_agenda_items', { p_provider: negocio, p_from: desde, p_to: hasta }),
+    visitasDelNegocio(
+      client,
+      negocio,
+      desde < hoy ? desde : hoy,
+      hasta > addDays(hoy, 31) ? hasta : addDays(hoy, 31),
+    ).catch(() => [] as Visita[]),
   ])
   return {
     ...a,
     ventana,
     anuales,
     eventos,
-    tareas,
+    tareas: [...tareas, ...visitas.map(comoTarea)],
     reservas: a.reservas.map((r) => ({
       ...r,
       anticipo: Number(r.anticipo),
@@ -165,3 +175,21 @@ export const marcarTarea = (client: SupabaseClient, id: string, hecho: boolean) 
 
 export const eliminarTarea = (client: SupabaseClient, id: string) =>
   rpc<null>(client, 'delete_agenda_item', { p_item: id })
+
+/** RF-040 · Una visita sale junto a las citas, con su etiqueta. */
+function comoTarea(v: Visita): Tarea {
+  return {
+    id: `visita-${v.id}`,
+    tipo: 'cita',
+    titulo: `Visita de ${v.cliente ?? 'un cliente'}`,
+    dia: v.inicio.slice(0, 10),
+    inicio: v.inicio.slice(11, 16),
+    fin: v.fin.slice(11, 16),
+    cliente: `${v.personas} ${v.personas === 1 ? 'persona' : 'personas'}`,
+    telefono: null,
+    lugar: v.servicio?.nombre ?? null,
+    notas: v.nota,
+    hecho: false,
+    visita: v,
+  }
+}

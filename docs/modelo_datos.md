@@ -216,6 +216,8 @@ erDiagram
   profiles ||--o{ visits : ""
   providers ||--o{ visits : ""
   providers ||--o{ visit_hours : ""
+  providers ||--o{ visit_days : ""
+  services ||--o{ visits : ""
   profiles ||--o{ visit_questions : ""
   categories ||--o{ visit_questions : ""
   providers ||--o{ visit_questions : ""
@@ -232,8 +234,9 @@ erDiagram
 | `booking_changes` | A | Solicitudes de cambio, aprobación e historial. | booking_id, requested_by, before, after, status, fee | 38, 72 |
 | `quote_requests` | A | Solicitud de cotización. | user_id, provider_id, event_id, date, guest_count, requirements, budget | 42 |
 | `quotes` | A | Propuesta del proveedor con vigencia. | request_id, amount, detail, valid_until, status, booking_id | 42 |
-| `visits` | A | Visitas al salón. | user_id, provider_id, scheduled_at, status | 40 |
-| `visit_hours` | B | Horarios en que el proveedor recibe visitas. | provider_id, weekday, start_time, end_time | 40 |
+| `visits` | A | Visitas al salón: se agendan, cambian y cancelan solo con funciones; dos confirmadas del mismo negocio no se enciman. | user_id, provider_id, service_id, scheduled_at, ends_at, people, status, cancelled_by | 40 |
+| `visit_hours` | B | Horario de siempre en que el proveedor recibe visitas (la duración va en `providers.visit_minutes`). | provider_id, weekday, start_time, end_time | 40 |
+| `visit_days` | B | Días sueltos con otro horario de visitas; sin horas, ese día no hay visitas. Mandan sobre el horario de siempre. | provider_id, day, start_time, end_time | 40 |
 | `visit_questions` | A | "Qué preguntar": plantillas y preguntas propias marcadas. | user_id (vacío = plantilla), category_id, provider_id, question, asked | 41 |
 
 ## Pagos y dinero

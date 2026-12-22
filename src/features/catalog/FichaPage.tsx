@@ -15,6 +15,7 @@ import { addDays, formatDays, formatMoney, todayIn } from '@/shared/lib/formato'
 import type { OpcionRenta } from '@/features/bookings/api'
 import { cargarFicha, type Ficha, type Servicio, type TurnoDia, type Unidad } from './api'
 import { Disponibilidad } from './Disponibilidad'
+import { AgendarVisita } from '@/features/visits'
 import { DondeQueda } from './DondeQueda'
 import { verEjemplos } from './ejemplos'
 import {
@@ -433,6 +434,14 @@ function Contenido({ ficha, slug, esMio }: { ficha: Ficha; slug: string; esMio: 
               <p>Puedes pedir otra fecha. Depende de que esté libre y de que la acepten.</p>
             </div>
           </section>
+          {servicio && !esMio && (
+            <AgendarVisita
+              key={`visita-${servicio.id}`}
+              servicio={servicio.id}
+              negocio={ficha.id}
+              className={s.caja}
+            />
+          )}
           {servicio && (
             <DondeQueda
               key={`lugar-${servicio.id}`}

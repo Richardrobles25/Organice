@@ -52,7 +52,10 @@ function FilaTarea({
   const atrasado = t.tipo === 'pendiente' && !t.hecho && t.dia < hoy
   const texto = (
     <span>
-      <strong>{t.titulo}</strong>
+      <strong>
+        {t.titulo}
+        {t.visita && <em className={s.sello}>ORGANICE</em>}
+      </strong>
       <small>
         {[
           atrasado && 'Atrasado',
@@ -67,7 +70,12 @@ function FilaTarea({
     </span>
   )
   return (
-    <li className={s.tarea} data-hecho={t.hecho || undefined} data-atrasado={atrasado || undefined}>
+    <li
+      className={s.tarea}
+      data-hecho={t.hecho || undefined}
+      data-atrasado={atrasado || undefined}
+      data-visita={t.visita ? '' : undefined}
+    >
       {t.tipo === 'pendiente' ? (
         <label>
           <input
@@ -87,10 +95,10 @@ function FilaTarea({
         type="button"
         className={s.claro}
         disabled={ocupado}
-        aria-label={`Editar ${t.tipo}: ${t.titulo}`}
+        aria-label={t.visita ? `Ver ${t.titulo}` : `Editar ${t.tipo}: ${t.titulo}`}
         onClick={() => onEditar(t)}
       >
-        Editar
+        {t.visita ? 'Ver' : 'Editar'}
       </button>
       {!conFecha && t.notas && <p className={s.notas}>{t.notas}</p>}
       {!conFecha && t.telefono && (

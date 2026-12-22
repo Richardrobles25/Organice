@@ -24,6 +24,7 @@ import { ReportesUsuariosPage } from '@/features/admin/reportes'
 import { CasoPage, CasosPage } from '@/features/admin/casos'
 import { IntentosContactoPage } from '@/features/admin/contacto'
 import { NotificacionesPage } from '@/features/notifications'
+import { VisitasPage } from '@/features/visits'
 import {
   ApartarPage,
   CancelarReservaPage,
@@ -105,6 +106,7 @@ export const routes: RouteObject[] = [
   { path: '/cuenta/privacidad', element: <PrivacidadCuentaPage /> },
   { path: '/terminos', element: <TerminosPage /> },
   { path: '/notificaciones', element: <NotificacionesPage /> },
+  { path: '/visitas', element: <VisitasPage /> },
   { path: '/armar', element: <ArmadorPage /> },
   { path: '/armar/:id', element: <ArmadorPage /> },
   // Bloque A4 · Comparador (RF-025)
