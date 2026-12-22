@@ -21,6 +21,7 @@ import { addDays, formatDays, formatMoney } from '@/shared/lib/formato'
 import type { OpcionRenta } from '@/features/bookings/api'
 import type { Ficha, Foto, Servicio, TurnoDia, Unidad } from './api'
 import { Disponibilidad } from './Disponibilidad'
+import { AgendarVisita } from '@/features/visits'
 import { DondeQueda } from './DondeQueda'
 import { textoVariosDias } from './rentas'
 import { UltimoDia } from './VariosDias'
@@ -227,6 +228,15 @@ export function FichaCelular(e: EstadoFicha) {
               }))}
             />
           </section>
+        )}
+
+        {servicio && !esMio && (
+          <AgendarVisita
+            key={`visita-${servicio.id}`}
+            servicio={servicio.id}
+            negocio={ficha.id}
+            className={s.bloque}
+          />
         )}
 
         {servicio && (

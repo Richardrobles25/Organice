@@ -1,3 +1,4 @@
+import type { Visita } from '@/features/visits/api'
 // RF-064 · Reglas de presentación del calendario del proveedor (sin llamadas a la base).
 import type { BookingStatus } from '@/shared/contracts'
 import { formatDayMonth } from '@/shared/lib/formato'
@@ -56,6 +57,8 @@ export type Tarea = {
   lugar: string | null
   notas: string | null
   hecho: boolean
+  /** RF-040 · Una visita agendada por un cliente desde ORGANICE: no se edita como cita propia. */
+  visita?: Visita
 }
 export type Bloqueo = {
   id: string

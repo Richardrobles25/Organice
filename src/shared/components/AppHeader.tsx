@@ -79,6 +79,7 @@ const MENU_CUENTA: { label: string; href: string; badge?: number }[] = [
   { label: 'Mi perfil', href: '/cuenta' },
   { label: 'Mis eventos', href: '/cuenta/eventos' },
   { label: 'Mis reservas', href: '/reservas' },
+  { label: 'Mis visitas', href: '/visitas' },
   { label: 'Favoritos', href: '/favoritos' },
   { label: 'Mensajes', href: '/mensajes' },
   { label: 'Mis facturas', href: '/cuenta/facturas' },

@@ -9,6 +9,7 @@ import styles from './Celular.module.css'
 const OPCIONES = [
   { label: 'Mis eventos', href: '/cuenta/eventos' },
   { label: 'Mis reservas', href: '/reservas' },
+  { label: 'Mis visitas', href: '/visitas' },
   { label: 'Favoritos', href: '/favoritos' },
   { label: 'Mensajes', href: '/mensajes' },
   { label: 'Notificaciones', href: '/notificaciones' },
