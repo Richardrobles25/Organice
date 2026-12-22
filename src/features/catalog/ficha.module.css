@@ -679,6 +679,13 @@
 
 /* Fechas que el proveedor todavía no abre. */
 .meses + .avisame,
+.meses ~ .rango {
+  margin: var(--espacio-4) 0 0;
+  padding: var(--espacio-3) var(--espacio-4);
+  background: var(--color-fondo-claro);
+  border-radius: 12px;
+  font-size: 14px;
+}
 .meses + .sinAbrir {
   margin: var(--espacio-4) 0 0;
   padding: var(--espacio-3) var(--espacio-4);

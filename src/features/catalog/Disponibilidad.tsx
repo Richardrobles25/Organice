@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '@/features/auth'
 import { Alert, Calendar, toIsoDay } from '@/shared/components'
-import { formatDayMonth, todayIn } from '@/shared/lib/formato'
+import { addDays, formatDayMonth, todayIn } from '@/shared/lib/formato'
 import { calendario, type TurnoDia } from './api'
 import { Avisame } from './Avisame'
 import { avisoSinAbrir, diaSinAbrir, estadoPorDia } from './estados'
@@ -10,8 +10,9 @@ import s from './ficha.module.css'
 type Props = {
   servicio: string
   fecha: string
-  /** RF-126 · Último día, si se rentan varios seguidos. */
-  hasta?: string
+  /** RF-126 · Días seguidos elegidos y cuántos permite el servicio. */
+  dias: number
+  diasMax: number
   turno: string
   onFecha: (fecha: string) => void
   onTurno: (turno: TurnoDia) => void
@@ -29,7 +30,8 @@ const mesDe = (dia: string) => {
 export function Disponibilidad({
   servicio,
   fecha,
-  hasta: ultimo = fecha,
+  dias,
+  diasMax,
   turno,
   onFecha,
   onTurno,
@@ -63,6 +65,7 @@ export function Disponibilidad({
   const cerrado = diaSinAbrir(delDia, fecha)
   const sinAbrir = avisoSinAbrir(actual?.turnos ?? [])
   const visto = delDia.length > 0
+  const ultimo = fecha && addDays(fecha, dias - 1)
   useEffect(() => {
     if (visto) onSinAbrir(cerrado)
   }, [visto, cerrado, onSinAbrir])
@@ -104,6 +107,23 @@ export function Disponibilidad({
             {sinAbrir} Toca una y te avisamos cuando la abra.
           </p>
         )
+      )}
+      {diasMax > 1 && fecha && visto && !cerrado && (
+        <p className={s.rango} role="status">
+          {dias > 1 ? (
+            <>
+              <strong>
+                {dias} días: del {formatDayMonth(fecha)} al {formatDayMonth(ultimo)}.
+              </strong>{' '}
+              {turno ? 'Toca otra fecha para cambiarlos.' : 'Ahora elige el turno.'}
+            </>
+          ) : (
+            <>
+              <strong>¿Varios días?</strong> Toca también el último, hasta el{' '}
+              {formatDayMonth(addDays(fecha, diasMax - 1))}. Si es uno solo, elige el turno.
+            </>
+          )}
+        </p>
       )}
       {fecha && visto && !cerrado && (
         <fieldset className={s.turnos}>

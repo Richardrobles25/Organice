@@ -282,6 +282,54 @@ describe('RF-126 · rentar varios días seguidos', () => {
   })
 })
 
+describe('RF-126 · elegir los días en el calendario', () => {
+  const dia = (n: number) => `2031-03-${n}`
+  const conDias = (max: number) => ({
+    providers: negocio,
+    servicio: { multi_day_max: max, multi_day_discount_pct: null, multi_day_discount_from: null },
+    turnos: [10, 11, 12, 13, 14].map((n) => turno(dia(n), 'v', 'libre')),
+  })
+  const tocar = async (n: number) =>
+    userEvent.click(await screen.findByRole('button', { name: new RegExp(`^${n} de marzo`) }))
+  const marcados = () =>
+    screen
+      .getAllByRole('button', { pressed: true })
+      .map((b) => b.textContent)
+      .filter((t) => /^\d+$/.test(t ?? ''))
+  const ruta = `/negocio/salon-uno?categoria=salones&fecha=${DIA}&invitados=120`
+
+  it('se toca el primer día y luego el último, y con el turno se apartan todos', async () => {
+    abrir(ruta, conDias(3))
+    expect(await screen.findByText(/Toca también el último, hasta el 12 de marzo/)).toBeVisible()
+    await tocar(12)
+    expect(marcados()).toEqual(['10', '11', '12'])
+    expect(screen.getByText('3 días: del 10 de marzo al 12 de marzo.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /Vespertino.*Libre/ }))
+    expect(await screen.findByRole('link', { name: 'Apartar fecha' })).toHaveAttribute(
+      'href',
+      expect.stringContaining('&dias=3'),
+    )
+    // Otro toque empieza de nuevo.
+    await tocar(11)
+    expect(marcados()).toEqual(['11'])
+  })
+
+  it('un día más lejos de lo que permite, o antes, empieza de nuevo', async () => {
+    abrir(ruta, conDias(3))
+    await tocar(14)
+    expect(marcados()).toEqual(['14'])
+    await tocar(13)
+    expect(marcados()).toEqual(['13'])
+  })
+
+  it('si solo se renta por día, cada toque cambia la fecha', async () => {
+    abrir(ruta, conDias(1))
+    await tocar(11)
+    expect(marcados()).toEqual(['11'])
+    expect(screen.queryByText('¿Varios días?')).not.toBeInTheDocument()
+  })
+})
+
 describe('RF-064 · "Avísame cuando abra"', () => {
   const cerrado = [turno(DIA, 'm', 'sin_abrir'), turno('2031-03-11', 'm', 'sin_abrir')]
   const ruta = `/negocio/salon-uno?categoria=salones&fecha=${DIA}`
