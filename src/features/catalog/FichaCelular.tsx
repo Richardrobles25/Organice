@@ -23,6 +23,7 @@ import type { Ficha, Foto, Servicio, TurnoDia, Unidad } from './api'
 import { Disponibilidad } from './Disponibilidad'
 import { AgendarVisita } from '@/features/visits'
 import { DondeQueda } from './DondeQueda'
+import { Paquetes } from './Paquetes'
 import { textoVariosDias } from './rentas'
 import { UltimoDia } from './VariosDias'
 import s from './fichaCelular.module.css'
@@ -228,6 +229,10 @@ export function FichaCelular(e: EstadoFicha) {
               }))}
             />
           </section>
+        )}
+
+        {servicio && !esMio && !evento && (
+          <Paquetes key={`paquetes-${servicio.id}`} servicio={servicio.id} className={s.bloque} />
         )}
 
         {servicio && !esMio && (

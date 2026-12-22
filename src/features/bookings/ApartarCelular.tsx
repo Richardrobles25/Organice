@@ -16,7 +16,9 @@ import {
 } from '@/shared/components'
 import type { PaymentMethod } from '@/shared/contracts'
 import { addDays, formatDate, formatDays, formatMoney } from '@/shared/lib/formato'
-import type { Apartado, Evento, TurnoDia } from './api'
+import type { Apartado, Evento, OpcionPaquete, TurnoDia } from './api'
+import { conceptos } from './cuenta'
+import { ElegirPaquete } from './Paquete'
 import s from './celular.module.css'
 
 // Apartar en celular (Figma · Cliente · "2 · CELULAR · Apartar y pagar": 1 Revisa tu reserva,
@@ -47,6 +49,12 @@ export type PropsApartarCelular = {
   onPagarAhora: (v: boolean) => void
   forma: PaymentMethod
   onForma: (f: PaymentMethod) => void
+  /** RF-063 · Lo que se puede apartar junto y lo que ya eligió. */
+  paquetes: OpcionPaquete[]
+  juntos: OpcionPaquete[]
+  onPaquete: (ids: string[]) => void
+  /** Lo que cuesta el servicio sin el paquete. */
+  solo: number | null
   total: number | null
   anticipo: number | null
   pronto: boolean
@@ -74,7 +82,6 @@ export function ApartarCelular(p: PropsApartarCelular) {
   const saldo = total !== null && anticipo !== null ? total - anticipo : 0
   // El saldo vence los días que fijó el proveedor antes del primer día (regla P05).
   const venceSaldo = addDays(primerDia, -datos.saldoDias)
-  const renta = datos.renta
 
   if (p.ocupado)
     return (
@@ -216,6 +223,10 @@ export function ApartarCelular(p: PropsApartarCelular) {
         />
       </ListaMovil>
 
+      {p.solo !== null && (
+        <ElegirPaquete opciones={p.paquetes} juntos={p.juntos} onCambio={p.onPaquete} celular />
+      )}
+
       {total === null || anticipo === null ? (
         <AvisoMovil atencion>
           {seguidos > 1
@@ -225,19 +236,7 @@ export function ApartarCelular(p: PropsApartarCelular) {
       ) : (
         <Cuentas
           renglones={[
-            {
-              concepto: `Precio${cuantos > 1 ? `, ${cuantos} días` : ''}`,
-              monto: dinero(renta?.subtotal ?? total),
-            },
-            ...(renta && renta.descuentoPct > 0
-              ? [
-                  {
-                    concepto: `Descuento por ${seguidos} días (${renta.descuentoPct} %)`,
-                    monto: `−${dinero(renta.subtotal - renta.total)}`,
-                  },
-                  { concepto: 'Total', monto: dinero(renta.total) },
-                ]
-              : []),
+            ...conceptos({ datos, cuantos, seguidos, solo: p.solo!, juntos: p.juntos, total }),
             {
               concepto: p.pronto
                 ? 'Pagas al apartar, el total'

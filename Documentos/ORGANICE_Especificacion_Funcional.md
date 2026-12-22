@@ -813,7 +813,7 @@ Todas las funcionalidades diseñadas para los negocios que ofrecen servicios en 
   - **Cómo se muestran los estados** (en todo el panel del proveedor): con una palabra ("Publicado", "En revisión", "Borrador", "Falta", "Subido", "Aprobado"), sin puntos de color, palomitas en círculo ni íconos decorativos. Solo lo que requiere atención se destaca: "En revisión" o "por revisar" con fondo beige y los errores ("Con error", "Requiere correcciones") en rojo. El avance del asistente es texto ("Paso 2 de 6 · Datos") con una barra segmentada.
   - La lista de requisitos **no se programa fija**: vive en una tabla que administración puede editar (categoría, documento, obligatorio u opcional, pregunta que lo activa y estado o municipio donde aplica), para ajustarla a lo que diga el abogado y al crecer a otras ciudades.
   - Los requisitos de esta tabla son una propuesta: **hay que confirmarlos con un abogado y en el Ayuntamiento de Tepic** antes del lanzamiento.
-- **Paquetes con otros servicios del negocio** (decisión del 02/12/2026): en "Precios y anticipo" el proveedor marca qué otros servicios suyos se pueden apartar junto con este y el descuento (1 % a 30 % sobre la suma). Al cliente se le sugiere "Apártalo junto con… y ahorra 10 %"; el descuento se aplica al apartar los dos en el mismo evento y sale de lo que recibe el proveedor.
+- **Paquetes con otros servicios del negocio** (decisión del 02/12/2026): en "Precios y anticipo" el proveedor marca qué otros servicios suyos se pueden apartar junto con este y el descuento (1 % a 30 % sobre la suma). Al cliente se le sugiere "Apártalo junto con… y ahorra 10 %"; el descuento sale de lo que recibe el proveedor. **Cómo se aparta (21/12/2026):** el cliente los suma en la pantalla de apartar y quedan en **una sola reserva**, con un total, un anticipo y un saldo (con las reglas del servicio que abrió); se cancela o cambia de fecha completa, así nadie cancela una parte y se queda con el descuento. Cada servicio ocupa su propio calendario; si uno está ocupado, no se puede sumar. Con varios servicios, cada uno lleva su descuento y el principal el mayor. El descuento queda fijo al apartar. En el Armador (RF-027) todavía no se aplica.
 - Mejora futura: espacios compartidos entre servicios.
 
 #### RF-063 — Gestión de precios
@@ -823,7 +823,6 @@ Todas las funcionalidades diseñadas para los negocios que ofrecen servicios en 
 - Precio fijo, por persona, por hora, por día.
 - Precios diferenciados por temporada (alta, media, baja).
 - Precios diferenciados por día de la semana.
-- Descuentos por reserva anticipada.
 - Renta de varios días seguidos y su descuento opcional (RF-126).
 - Cargos adicionales por servicios extras.
 - Anticipo para apartar: el proveedor lo escribe en **porcentaje o en pesos**, en dos campos enlazados (al cambiar uno, el otro se recalcula). Se guarda el porcentaje (20 % a 50 %, mínimo $500) y se aplica a cada tarifa; los pesos se calculan sobre el precio base. La pantalla muestra si cumple la regla y cuánto pagaría el cliente en cada tarifa; fuera de la regla no se guarda.

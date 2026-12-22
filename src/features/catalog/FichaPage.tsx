@@ -28,6 +28,7 @@ import {
   Resenas,
   ServiciosExtra,
 } from './Maqueta'
+import { Paquetes } from './Paquetes'
 import { Sugeridos } from './Sugeridos'
 import { FichaCelular } from './FichaCelular'
 import { useEsCelular } from '@/shared/lib/useEsCelular'
@@ -343,6 +344,10 @@ function Contenido({ ficha, slug, esMio }: { ficha: Ficha; slug: string; esMio: 
               </ul>
               {servicio && <Detalle servicio={servicio} />}
             </section>
+          )}
+
+          {servicio && !evento && !esMio && (
+            <Paquetes key={`paquetes-${servicio.id}`} servicio={servicio.id} className={s.caja} />
           )}
 
           {servicio && !evento && (

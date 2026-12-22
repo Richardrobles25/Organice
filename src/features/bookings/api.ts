@@ -175,6 +175,8 @@ export async function apartar(
     evento?: string
     nombreEvento?: string
     formaDePago?: PaymentMethod
+    /** RF-063 · Otros servicios del mismo negocio que se apartan juntos, con descuento. */
+    paquete?: string[]
   },
 ) {
   return rpc<CreatedBookings>(client, 'create_booking', {
@@ -188,7 +190,51 @@ export async function apartar(
     p_payment_method: datos.formaDePago ?? null,
     p_event_name: datos.nombreEvento ?? null,
     p_days: datos.seguidos ?? 1,
+    // Solo si lo hay: así la app sigue apartando aunque la base todavía no conozca los paquetes.
+    ...(datos.paquete?.length ? { p_package: datos.paquete } : {}),
   })
+}
+
+// ------------------------------------------------------------ RF-063 · Paquetes
+/** Un servicio del mismo negocio que se puede apartar junto con el elegido. */
+export type OpcionPaquete = {
+  servicio: string
+  nombre: string
+  categoria: string
+  foto: string | null
+  /** Porcentaje que se descuenta de los dos al apartarlos juntos. */
+  descuento: number
+  /** Lo que cuesta esos días, antes del descuento. */
+  precio: number
+  libre: boolean
+  /** Por qué no se puede sumar; `null` si se puede. */
+  motivo: string | null
+}
+
+export async function opcionesPaquete(
+  client: SupabaseClient,
+  servicio: string,
+  dia: string,
+  turno: string,
+  invitados: number,
+  dias: number,
+): Promise<OpcionPaquete[]> {
+  const filas = await rpc<OpcionPaquete[]>(client, 'opciones_paquete', {
+    p_service: servicio,
+    p_from: dia,
+    p_shift: turno,
+    p_guests: invitados,
+    p_days: dias,
+  })
+  return (filas ?? []).map((f) => ({ ...f, precio: num(f.precio) }))
+}
+
+const menos = (monto: number, pct: number) => Math.round(monto * (100 - pct)) / 100
+
+/** Mismo cálculo que la base: cada servicio con su descuento y el principal con el mayor. */
+export function totalPaquete(principal: number, juntos: OpcionPaquete[]) {
+  const mayor = Math.max(0, ...juntos.map((o) => o.descuento))
+  return juntos.reduce((t, o) => t + menos(o.precio, o.descuento), menos(principal, mayor))
 }
 
 // ------------------------------------------------------------ Calendario de un servicio
