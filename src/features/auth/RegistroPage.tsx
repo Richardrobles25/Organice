@@ -7,6 +7,7 @@ import { AuthLayout, Encabezado, Separador } from './AuthLayout'
 import { esCuentaProveedor, useAuth } from './AuthProvider'
 import { mensajeGeneral } from './errores'
 import { guardarCorreoPendiente } from './correo-pendiente'
+import { esperarVerificacion } from './esperar-verificacion'
 import { TarjetaNegocio, TarjetaTestimonio } from './Tarjetas'
 import {
   REGLAS_CONTRASENA,
@@ -110,6 +111,7 @@ export function RegistroPage() {
     }
 
     guardarCorreoPendiente(correo, esProveedor ? 'proveedor' : 'usuario')
+    esperarVerificacion(correo, datos.contrasena)
     navigate('/verificar-correo', { state: { correo } })
   }
 
