@@ -1,7 +1,7 @@
 -- RF-040: visitas al lugar antes de apartar.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(49);
+select plan(52);
 
 -- 1 = dueño del salón, 2 y 3 = clientes.
 insert into auth.users (instance_id, id, aud, role, email, raw_user_meta_data, created_at, updated_at)
@@ -58,7 +58,7 @@ select is(public.save_visit_settings('9f400000-0000-4000-8000-0000000000a1', 60,
 
 -- El cliente ve las horas libres
 select pg_temp.soy(2);
-select is(pg_temp.horas(pg_temp.sabado()), '["10:00", "10:30", "11:00", "16:00", "16:30"]'::jsonb, 'cada media hora, y que quepa la visita completa');
+select is(pg_temp.horas(pg_temp.sabado()), '["10:00", "11:00", "16:00"]'::jsonb, 'una tras otra según lo que dura la visita, y que quepa completa');
 select is(pg_temp.horas(pg_temp.hoy()), null, 'hoy ya no se puede');
 select is(jsonb_array_length(public.visit_slots('9f400000-0000-4000-8000-0000000000b1', pg_temp.hoy() + 31, pg_temp.hoy() + 60) -> 'dias'), 0, 'más de 30 días tampoco');
 
@@ -71,7 +71,7 @@ select is(public.book_visit('9f400000-0000-4000-8000-0000000000b1', pg_temp.a(pg
 select is((select status || ' ' || people || ' ' || note || ' ' || (ends_at - scheduled_at)::text from public.visits where user_id = '9f400000-0000-4000-8000-000000000002'),
   'confirmada 3 Vamos con mi mamá 01:00:00', 'queda confirmada, de una hora');
 select throws_ok($$ select public.book_visit('9f400000-0000-4000-8000-0000000000b1', pg_temp.a(pg_temp.sabado(), '16:00')) $$, 'ORDUP', null, 'una visita a la vez con el mismo negocio');
-select is(pg_temp.horas(pg_temp.sabado()), '["11:00", "16:00", "16:30"]'::jsonb, 'esa hora y la media anterior ya no salen');
+select is(pg_temp.horas(pg_temp.sabado()), '["11:00", "16:00"]'::jsonb, 'esa hora ya no sale');
 
 select pg_temp.soy(3);
 select throws_ok($$ select public.book_visit('9f400000-0000-4000-8000-0000000000b1', pg_temp.a(pg_temp.sabado(), '10:30')) $$, 'ORTKN', null, 'otro cliente no se encima');
@@ -92,8 +92,9 @@ select throws_ok($$ select public.list_visits('9f400000-0000-4000-8000-000000000
 
 -- Cambiar de hora y cancelar
 select set_config('prueba.visita', (select id::text from public.visits where user_id = '9f400000-0000-4000-8000-000000000002'), true);
-select is(public.reschedule_visit(current_setting('prueba.visita')::uuid, pg_temp.a(pg_temp.sabado(), '16:30')) ->> 'inicio',
-  pg_temp.a(pg_temp.sabado(), '16:30'), 'el cliente la cambia de hora');
+select throws_ok($$ select public.reschedule_visit(current_setting('prueba.visita')::uuid, pg_temp.a(pg_temp.sabado(), '16:30')) $$, 'ORTKN', null, 'solo a las horas en que empiezan las visitas');
+select is(public.reschedule_visit(current_setting('prueba.visita')::uuid, pg_temp.a(pg_temp.sabado(), '16:00')) ->> 'inicio',
+  pg_temp.a(pg_temp.sabado(), '16:00'), 'el cliente la cambia de hora');
 select is(pg_temp.horas(pg_temp.sabado()), '["10:00"]'::jsonb, 'libera la hora anterior y ocupa la nueva');
 select ok((select d -> 'horas' from jsonb_array_elements(public.visit_slots('9f400000-0000-4000-8000-0000000000b1',
   pg_temp.sabado(), pg_temp.sabado(), current_setting('prueba.visita')::uuid) -> 'dias') d) ? '16:00',
@@ -138,7 +139,7 @@ select is(public.save_visit_day('9f400000-0000-4000-8000-0000000000a1', pg_temp.
 select is(public.save_visit_day('9f400000-0000-4000-8000-0000000000a1', pg_temp.sabado() + 2, '[]') - 'dia',
   '{"especial": true, "horarios": []}'::jsonb, 'cierra un lunes solo para visitas');
 select pg_temp.soy(2);
-select is(pg_temp.horas(pg_temp.sabado() + 3), '["10:00", "10:30", "11:00"]'::jsonb, 'el cliente ve las horas del día abierto');
+select is(pg_temp.horas(pg_temp.sabado() + 3), '["10:00", "11:00"]'::jsonb, 'el cliente ve las horas del día abierto');
 select is(pg_temp.horas(pg_temp.sabado() + 2), null, 'y no ve el lunes cerrado');
 select throws_ok($$ select * from public.visit_days $$, '42501', null, 'los días especiales no se leen directo');
 select pg_temp.soy(1);
@@ -149,6 +150,12 @@ select is(public.visit_calendar('9f400000-0000-4000-8000-0000000000a1', pg_temp.
     jsonb_build_object('dia', pg_temp.sabado() + 2, 'especial', false, 'horarios', '[{"fin": "19:00", "inicio": "17:00"}]'::jsonb),
     jsonb_build_object('dia', pg_temp.sabado() + 3, 'especial', true, 'horarios', '[{"fin": "12:00", "inicio": "10:00"}]'::jsonb)),
   'el calendario dice el horario de cada día');
+
+-- Con visitas de 30 minutos, empiezan cada media hora
+select pg_temp.soy(1);
+select lives_ok($$ select public.save_visit_settings('9f400000-0000-4000-8000-0000000000a1', 30, '[{"dia": 6, "inicio": "10:00", "fin": "11:00"}]') $$, 'cambia a visitas de 30 minutos');
+select pg_temp.soy(2);
+select is(pg_temp.horas(pg_temp.sabado() + 7), '["10:00", "10:30"]'::jsonb, 'y las horas salen cada media hora');
 
 select * from finish();
 rollback;

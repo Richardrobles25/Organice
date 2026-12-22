@@ -47,7 +47,7 @@ export function VisitaDelNegocio({
         )}
         {v.nota && (
           <>
-            <dt>Su nota</dt>
+            <dt>Quiere revisar</dt>
             <dd>{v.nota}</dd>
           </>
         )}

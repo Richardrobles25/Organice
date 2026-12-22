@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { useAuth } from '@/features/auth'
 import { Select } from '@/shared/components'
 import { guardarAjustes, leerAjustes, mensaje, type Ajustes, type Horario } from './api'
-import { MINUTOS } from './horas'
+import { MINUTOS, sumar } from './horas'
+import { duracion } from './textos'
 import { Rangos } from './Rangos'
 import s from './visitas.module.css'
 
@@ -76,6 +77,10 @@ export function HorariosVisitas({
           onChange={(minutos) => setAjustes({ ...ajustes, minutos })}
         />
       </label>
+      <p className={s.nota}>
+        Las visitas empiezan una tras otra desde que abre tu horario: con{' '}
+        {duracion(ajustes.minutos)} y horario de 10:00, a las {ejemplo(ajustes.minutos)}.
+      </p>
       <ul className={s.semana}>
         {ORDEN.map((dia) => {
           const lista = delDia(dia)
@@ -109,4 +114,10 @@ export function HorariosVisitas({
       </button>
     </div>
   )
+}
+
+/** `10:00, 11:00 y 12:00` para la duración elegida. */
+function ejemplo(minutos: number) {
+  const horas = [0, 1, 2].map((n) => sumar('10:00', n * minutos))
+  return `${horas[0]}, ${horas[1]} y ${horas[2]}`
 }

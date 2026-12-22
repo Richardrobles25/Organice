@@ -15,7 +15,8 @@ import { addDays, formatDays, formatMoney, todayIn } from '@/shared/lib/formato'
 import type { OpcionRenta } from '@/features/bookings/api'
 import { cargarFicha, type Ficha, type Servicio, type TurnoDia, type Unidad } from './api'
 import { Disponibilidad } from './Disponibilidad'
-import { AgendarVisita } from '@/features/visits'
+import { AgendarVisita, useHorasLibres } from '@/features/visits'
+import { Ventana } from '@/features/provider/calendar/Ventana'
 import { DondeQueda } from './DondeQueda'
 import { verEjemplos } from './ejemplos'
 import {
@@ -157,6 +158,10 @@ function Contenido({ ficha, slug, esMio }: { ficha: Ficha; slug: string; esMio: 
     elegido,
     servicio?.categoria ?? '',
   )
+  // RF-040 · Si el lugar recibe visitas, "Agendar una visita" abre la ventana para elegir la hora.
+  const horasVisita = useHorasLibres(!celular && servicio && !esMio ? servicio.id : undefined)
+  const [visitando, setVisitando] = useState(false)
+  const verVisita = horasVisita.libres ? () => setVisitando(true) : undefined
   const enRevision = todas.filter((f) => f.pendiente).length
   const verFoto = (id: string) => setVisor(todas.findIndex((f) => f.id === id))
 
@@ -397,6 +402,7 @@ function Contenido({ ficha, slug, esMio }: { ficha: Ficha; slug: string; esMio: 
               invitados={asistentes}
               opcion={opcion}
               onInvitados={setInvitados}
+              onVisita={verVisita}
             />
           )}
           {servicio && (
@@ -434,14 +440,6 @@ function Contenido({ ficha, slug, esMio }: { ficha: Ficha; slug: string; esMio: 
               <p>Puedes pedir otra fecha. Depende de que esté libre y de que la acepten.</p>
             </div>
           </section>
-          {servicio && !esMio && (
-            <AgendarVisita
-              key={`visita-${servicio.id}`}
-              servicio={servicio.id}
-              negocio={ficha.id}
-              className={s.caja}
-            />
-          )}
           {servicio && (
             <DondeQueda
               key={`lugar-${servicio.id}`}
@@ -450,11 +448,27 @@ function Contenido({ ficha, slug, esMio }: { ficha: Ficha; slug: string; esMio: 
               colonia={colonia}
             />
           )}
-          {!esMio && <QuePreguntar />}
+          {!esMio && <QuePreguntar onVisita={verVisita} />}
           {verEjemplos() && <Frecuentes />}
         </aside>
       </div>
 
+      {servicio && visitando && (
+        <Ventana
+          titulo="Agenda una visita"
+          tocarAfuera={false}
+          onCerrar={() => setVisitando(false)}
+        >
+          {() => (
+            <AgendarVisita
+              servicio={servicio.id}
+              negocio={ficha.id}
+              horas={horasVisita}
+              enVentana
+            />
+          )}
+        </Ventana>
+      )}
       {servicio && comparando && (
         <VentanaComparar
           negocio={slug}
@@ -585,6 +599,8 @@ type PropsResumen = {
   onInvitados: (invitados: number) => void
   /** RF-126 · Lo que cuesta con los días elegidos, si el servicio se renta varios días. */
   opcion?: OpcionRenta
+  /** RF-040 · Solo si el lugar recibe visitas. */
+  onVisita?: () => void
 }
 
 function Resumen({
@@ -595,6 +611,7 @@ function Resumen({
   invitados,
   onInvitados,
   opcion,
+  onVisita,
 }: PropsResumen) {
   const navegar = useNavigate()
   // Si se toca "Apartar" sin fecha o turno, se dice qué falta.
@@ -701,9 +718,11 @@ function Resumen({
       >
         Apartar fecha
       </Button>
-      <Button variant="secondary" fullWidth>
-        Agendar una visita
-      </Button>
+      {onVisita && (
+        <Button variant="secondary" fullWidth onClick={onVisita}>
+          Agendar una visita
+        </Button>
+      )}
       {falta && !listo ? (
         <p className={s.nota} role="alert">
           {sinAbrir

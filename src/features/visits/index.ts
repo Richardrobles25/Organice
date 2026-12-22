@@ -1,4 +1,5 @@
 export { AgendarVisita } from './AgendarVisita'
+export { useHorasLibres } from './useHorasLibres'
 export { VisitasPage } from './VisitasPage'
 export { HorariosVisitas } from './HorariosVisitas'
 export { VisitaDelNegocio } from './VisitaDelNegocio'
