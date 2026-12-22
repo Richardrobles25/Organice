@@ -3,7 +3,8 @@
   overflow: hidden;
   /* Con `overflow: hidden`, una columna flexible sin espacio lo aplastaría y cortaría el texto. */
   min-height: fit-content;
-  animation: var(--anim-bajar) var(--mov-medio) var(--curva-suave) both;
+  /* Entra y sale con `movimiento.ts`; aquí solo se evita la entrada de los bloques de la pantalla. */
+  animation: none;
   display: flex;
   gap: var(--espacio-3);
   align-items: flex-start;
@@ -25,7 +26,6 @@
   border-radius: var(--radio-pildora);
   font-size: 12px;
   font-weight: 700;
-  animation: var(--anim-crecer) var(--mov-medio) var(--curva-rebote) 80ms both;
 }
 
 .title {
@@ -73,39 +73,6 @@
 .cuerpo {
   flex: 1;
   min-width: 0;
-}
-
-/* Errores: se sacuden una vez al aparecer (cada intento fallido monta un aviso nuevo). */
-.alert.error {
-  animation:
-    var(--anim-bajar) var(--mov-medio) var(--curva-suave) both,
-    var(--anim-sacudir) 450ms ease-in-out var(--mov-medio);
-}
-
-/* Advertencias: el "!" se mece para llamar la atención sin alarmar. */
-.warning .icon {
-  animation:
-    var(--anim-crecer) var(--mov-medio) var(--curva-rebote) 80ms both,
-    var(--anim-mecer) 700ms ease-in-out 400ms;
-}
-
-/* Éxito: onda que sale de la palomita. */
-.success .icon {
-  position: relative;
-}
-
-.success .icon::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: var(--color-disponible);
-  opacity: 0;
-  animation: var(--anim-onda) 900ms var(--curva-suave) 300ms;
-}
-
-.alert[data-saliendo] {
-  animation: var(--anim-salir) var(--mov-salida) var(--curva-salida) forwards;
 }
 
 .cerrar {

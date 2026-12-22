@@ -43,13 +43,58 @@
   height: 44px;
 }
 
+.porAprobar {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 14px 16px;
+  background: var(--color-beige);
+  border-radius: 14px;
+  font-size: 14px;
+  animation: var(--anim-aparecer) var(--mov-medio) var(--curva-suave);
+}
+
+.porAprobar strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* Franja al pie de la foto. */
 .estado {
-  font-size: 12px;
+  position: absolute;
+  inset: auto 0 0;
+  padding: 7px 8px;
+  background: var(--color-beige);
+  border-radius: 0 0 10px 10px;
+  font-size: 13px;
+  font-weight: 600;
   line-height: 16px;
-  color: var(--color-secundario);
+  text-align: center;
+  color: var(--color-tinta);
+  pointer-events: none;
 }
 
 .estado[data-estado='rechazado'] {
+  background: var(--color-ocupado);
+  color: var(--color-blanco);
+}
+
+.deshacer {
+  min-height: 32px;
+  padding: 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-tinta);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.nota {
+  font-size: 12px;
+  line-height: 16px;
   color: var(--color-ocupado);
 }
 
@@ -111,10 +156,8 @@
   border-radius: 16px;
 }
 
-.portada > img {
-  width: 100%;
+.portada > .foto img {
   aspect-ratio: 4 / 3;
-  object-fit: cover;
   border-radius: 10px;
 }
 

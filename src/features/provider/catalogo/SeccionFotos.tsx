@@ -1,7 +1,9 @@
-import { useRef, useState, type HTMLAttributes } from 'react'
+import { useEffect, useRef, useState, type HTMLAttributes } from 'react'
 import { useAuth } from '@/features/auth'
 import { CargaArchivos, MAS_FOTOS, porSeccion, SECCIONES, VisorFotos } from '@/features/media'
+import { Alert } from '@/shared/components'
 import { fotoChica } from '@/shared/lib/archivos'
+import { AvisoFijo } from './Avisos'
 import {
   acomodarFotos,
   agregarFoto,
@@ -18,6 +20,9 @@ import f from './SeccionFotos.module.css'
 // Bloque B1 · RF-060 · Fotos de un servicio, por secciones (Cocina, Pista de baile…). La portada va
 // aparte, con su botón. En computadora se acomodan arrastrando; todo se puede hacer también sin
 // arrastrar, que es como se usa en el teléfono. Cada cambio se guarda al momento.
+
+/** Tiempo para deshacer una foto quitada. */
+const PARA_DESHACER = 10_000
 
 const ARRASTRE = 'application/x-organice-foto'
 
@@ -46,17 +51,66 @@ export function SeccionFotos({
   // Los cambios van en fila: varias fotos que terminan de subir a la vez no se pisan.
   const fila = useRef(Promise.resolve())
 
+  // Lo que se quita desaparece al momento, pero se borra de verdad hasta que se cierra su aviso: si
+  // fue sin querer, "Deshacer" la regresa tal como estaba.
+  const quitadas = useRef<Foto[]>([])
+  const [avisoQuitar, setAvisoQuitar] = useState<{ cuantas: number; clave: number }>()
+
+  const leer = async () =>
+    (await fotosDelServicio(client, servicio)).filter(
+      (x) => !quitadas.current.some((q) => q.id === x.id),
+    )
+
   function enFila(trabajo: () => Promise<void>, falla: string) {
     fila.current = fila.current
       .then(trabajo)
       .catch(() => alError(falla))
-      .then(async () => alCambiar(await fotosDelServicio(client, servicio)))
+      .then(async () => alCambiar(await leer()))
       .catch(() => undefined)
+    return fila.current
   }
+
+  /** Borra de verdad las que se quitaron. */
+  async function borrarQuitadas() {
+    const lista = quitadas.current
+    if (!lista.length) return
+    try {
+      for (const foto of lista) await quitarFoto(client, foto)
+    } finally {
+      quitadas.current = quitadas.current.filter((q) => !lista.includes(q))
+    }
+    // Si se fue la portada, la siguiente toma su lugar.
+    const quedan = enOrden(await leer(), categoria)
+    if (quedan.length && !quedan.some((x) => x.principal))
+      await hacerPrincipal(client, servicio, quedan[0].id)
+  }
+  function terminarDeQuitar() {
+    setAvisoQuitar(undefined)
+    if (quitadas.current.length)
+      enFila(borrarQuitadas, 'No pudimos quitar la foto. Inténtalo de nuevo.')
+  }
+  function deshacer() {
+    quitadas.current = []
+    setAvisoQuitar(undefined)
+    enFila(async () => {}, '')
+  }
+
+  // Al salir de aquí ya no hay dónde deshacer.
+  const alSalir = useRef(terminarDeQuitar)
+  useEffect(() => {
+    alSalir.current = terminarDeQuitar
+  })
+  useEffect(() => () => alSalir.current(), [])
 
   const subida = (ruta: string, seccion: string | null) =>
     enFila(async () => {
-      const actuales = await fotosDelServicio(client, servicio)
+      let actuales = await fotosDelServicio(client, servicio)
+      // Con el servicio lleno, la que se quitó tiene que dejar su lugar.
+      if (actuales.length >= MAX_FOTOS && quitadas.current.length) {
+        setAvisoQuitar(undefined)
+        await borrarQuitadas()
+        actuales = await fotosDelServicio(client, servicio)
+      }
       await agregarFoto(client, negocio, servicio, ruta, {
         principal: !actuales.some((x) => x.principal),
         posicion: Math.max(-1, ...actuales.map((x) => x.posicion)) + 1,
@@ -70,13 +124,9 @@ export function SeccionFotos({
         `Un servicio publicado necesita al menos ${MIN_FOTOS} fotos. Sube otra antes de quitar esta.`,
       )
     if (fotos.length === 1) setViendo(null)
-    enFila(async () => {
-      await quitarFoto(client, foto)
-      // Si era la portada, la siguiente toma su lugar.
-      const quedan = enOrden(await fotosDelServicio(client, servicio), categoria)
-      if (quedan.length && !quedan.some((x) => x.principal))
-        await hacerPrincipal(client, servicio, quedan[0].id)
-    }, 'No pudimos quitar la foto. Inténtalo de nuevo.')
+    quitadas.current = [...quitadas.current, foto]
+    alCambiar(fotos.filter((x) => x.id !== foto.id))
+    setAvisoQuitar((a) => ({ cuantas: quitadas.current.length, clave: (a?.clave ?? 0) + 1 }))
   }
 
   function portada(id: string) {
@@ -111,6 +161,7 @@ export function SeccionFotos({
   ]
   const faltan = (SECCIONES[categoria] ?? []).filter((x) => !grupos.some((g) => g.seccion === x))
   const lleno = fotos.length >= MAX_FOTOS
+  const porAprobar = fotos.filter((x) => x.estado === 'pendiente').length
 
   return (
     <section className={e.tarjeta}>
@@ -144,15 +195,27 @@ export function SeccionFotos({
         {fotos.length} de {MAX_FOTOS} fotos · mínimo {MIN_FOTOS}
         {lleno && ' · quita una para subir otra'}
       </p>
-      {fotos.some((x) => x.estado === 'pendiente') && (
-        <p className={f.ayuda}>
-          Las fotos en revisión las ve el cliente en cuanto nuestro equipo las apruebe.
-        </p>
+      {porAprobar > 0 && (
+        <div className={f.porAprobar} role="status">
+          <strong>
+            {porAprobar === 1
+              ? 'Tienes 1 foto por aprobar'
+              : `Tienes ${porAprobar} fotos por aprobar`}
+          </strong>
+          <span>
+            {porAprobar === 1
+              ? 'Ya se guardó, pero el cliente todavía no la ve. Nuestro equipo la revisa y sale sola en cuanto la apruebe.'
+              : 'Ya se guardaron, pero el cliente todavía no las ve. Nuestro equipo las revisa y salen solas en cuanto las apruebe.'}
+          </span>
+        </div>
       )}
 
       {principal && (
         <Recibe como="div" className={f.portada} alSoltar={portada}>
-          <img src={fotoChica(principal.url)} alt="Portada del servicio" draggable={false} />
+          <div className={f.foto}>
+            <img src={fotoChica(principal.url)} alt="Portada del servicio" draggable={false} />
+            <EstadoFoto foto={principal} />
+          </div>
           <div>
             <h3>Portada</h3>
             <p>Es la foto que se ve primero en la búsqueda.</p>
@@ -228,20 +291,17 @@ export function SeccionFotos({
                       >
                         ×
                       </button>
+                      <EstadoFoto foto={x} />
                     </div>
-                    {x.estado !== 'aprobado' && (
-                      <small className={f.estado} data-estado={x.estado}>
-                        {x.estado === 'pendiente'
-                          ? 'En revisión'
-                          : `No aprobada${x.nota ? `: ${x.nota}` : ''}`}
-                      </small>
-                    )}
                     <SelectorSeccion
                       etiqueta={`Sección de la foto ${n}`}
                       valor={x.seccion}
                       opciones={opciones}
                       alElegir={(seccion) => acomodar(x.id, seccion)}
                     />
+                    {x.estado === 'rechazado' && x.nota && (
+                      <small className={f.nota}>{x.nota}</small>
+                    )}
                   </Recibe>
                 )
               })}
@@ -251,6 +311,26 @@ export function SeccionFotos({
       })}
       {fotos.length > 0 && faltan.length > 0 && !lleno && (
         <p className={f.ayuda}>Todavía sin fotos: {faltan.join(', ')}.</p>
+      )}
+
+      {avisoQuitar && (
+        <AvisoFijo>
+          <Alert
+            key={avisoQuitar.clave}
+            type="info"
+            title={
+              avisoQuitar.cuantas === 1
+                ? 'Quitaste una foto'
+                : `Quitaste ${avisoQuitar.cuantas} fotos`
+            }
+            duracion={PARA_DESHACER}
+            onCerrar={terminarDeQuitar}
+          >
+            <button type="button" className={f.deshacer} onClick={deshacer}>
+              {avisoQuitar.cuantas === 1 ? 'Deshacer' : 'Deshacer todas'}
+            </button>
+          </Alert>
+        </AvisoFijo>
       )}
 
       {viendo && fotos.length > 0 && (
@@ -297,6 +377,16 @@ export function SeccionFotos({
         />
       )}
     </section>
+  )
+}
+
+/** Encima de la foto y siempre en el mismo lugar: así todas las listas de abajo quedan parejas. */
+function EstadoFoto({ foto }: { foto: Foto }) {
+  if (foto.estado === 'aprobado') return null
+  return (
+    <span className={f.estado} data-estado={foto.estado}>
+      {foto.estado === 'pendiente' ? 'Por aprobar' : 'No aprobada'}
+    </span>
   )
 }
 

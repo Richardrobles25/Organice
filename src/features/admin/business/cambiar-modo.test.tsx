@@ -103,6 +103,25 @@ describe('Cambiar de modo', () => {
     expect(screen.getByRole('menu', { name: 'Mi cuenta' })).toBeInTheDocument()
   })
 
+  it('el interruptor no regresa mientras se abre el modo proveedor', async () => {
+    const router = abrir('/', false)
+    await abrirMenu()
+    const modo = await screen.findByRole('menuitemcheckbox', { name: /Modo proveedor/ })
+    const visto: (string | null)[] = []
+    const vigia = new MutationObserver(() => visto.push(modo.getAttribute('aria-checked')))
+    vigia.observe(modo, { attributes: true, attributeFilter: ['aria-checked'] })
+    await userEvent.click(modo)
+    await waitFor(() => expect(router.state.location.pathname).toBe('/proveedor'))
+    await waitFor(() =>
+      expect(screen.getByRole('menuitemcheckbox', { name: /Modo proveedor/ })).toHaveAttribute(
+        'aria-checked',
+        'true',
+      ),
+    )
+    vigia.disconnect()
+    expect(visto).toEqual(['true'])
+  })
+
   it('una cuenta del equipo no cambia a modo cliente ni a modo proveedor', async () => {
     abrir('/admin/solicitudes', true)
     await abrirMenu()

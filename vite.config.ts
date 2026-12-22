@@ -27,6 +27,26 @@ export default defineConfig({
         navigateFallback: null,
         runtimeCaching: [
           {
+            // Cada foto lleva un nombre único que no se reutiliza: ya bajada, no se vuelve a pedir.
+            urlPattern: ({ url, request }) =>
+              request.destination === 'image' &&
+              url.protocol === 'https:' &&
+              url.pathname.startsWith('/storage/v1/object/public/'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'fotos',
+              fetchOptions: { mode: 'cors', credentials: 'omit' },
+              cacheableResponse: { statuses: [200] },
+              // Si guardarla no se puede, la foto se pide como siempre: nunca sale rota por esto.
+              plugins: [{ handlerDidError: ({ request }) => fetch(request) }],
+              expiration: {
+                maxEntries: 300,
+                maxAgeSeconds: 30 * 24 * 60 * 60,
+                purgeOnQuotaError: true,
+              },
+            },
+          },
+          {
             // Las páginas siempre se piden a la red primero; la copia guardada es solo para cuando
             // no hay conexión.
             urlPattern: ({ request }) => request.mode === 'navigate',

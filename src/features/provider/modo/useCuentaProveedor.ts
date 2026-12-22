@@ -28,7 +28,8 @@ type CuentaProveedor = {
   estado: EstadoNegocio
   /** Modo proveedor activo (solo puede estarlo con el negocio aprobado). */
   modoProveedor: boolean
-  cambiarModo: (activo: boolean) => void
+  /** Cambia de pantalla cuando termina `animacion` (el interruptor deslizándose). */
+  cambiarModo: (activo: boolean, animacion?: Promise<void>) => void
   /**
    * Arriba del menú de cuenta (`AppHeader` · `account.proveedor`): el interruptor "Modo proveedor"
    * con el negocio aprobado. Las cuentas del equipo no usan este menú (pieza 1.11).
@@ -86,16 +87,16 @@ export function useCuentaProveedor(): CuentaProveedor {
   const modoProveedor = estado === 'aprobado' && modo
 
   const cambiarModo = useCallback(
-    (activo: boolean) => {
+    (activo: boolean, animacion: Promise<void> = Promise.resolve()) => {
       if (!cuenta) return
-      guardarModoProveedor(cuenta, activo)
-      redibujar((n) => n + 1)
-      const ir = (a: string) => navigate(a, { viewTransition: true })
-      if (!activo) return void ir('/')
-      // Si le aprobaron servicios y no lo ha visto, directo a "Servicios" con su aviso.
-      void hayServiciosAprobados(client).then((hay) =>
-        ir(hay ? '/proveedor/servicios' : '/proveedor'),
-      )
+      // Si le aprobaron servicios y no lo ha visto, directo a "Servicios" con su aviso. Se pregunta
+      // mientras el interruptor se desliza, para no esperar después.
+      const aprobados = activo ? hayServiciosAprobados(client) : Promise.resolve(false)
+      void Promise.all([aprobados, animacion]).then(([hay]) => {
+        guardarModoProveedor(cuenta, activo)
+        redibujar((n) => n + 1)
+        void navigate(!activo ? '/' : hay ? '/proveedor/servicios' : '/proveedor')
+      })
     },
     [client, cuenta, navigate],
   )

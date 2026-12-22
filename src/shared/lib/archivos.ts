@@ -1,6 +1,9 @@
 // Carga de archivos a Supabase Storage (compartida, acordada con Nicolás el 02/12/2026).
 // Cubetas y carpetas: supabase/migrations/20261202000002_almacenamiento.sql y docs/permisos.md.
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { achicarFoto, type FotoLista } from './achicar'
+
+export { LADO_CHICO, MAX_LADO, medidasReducidas } from './achicar'
 
 export type Cubeta = 'publico' | 'privado'
 export type TipoArchivo = 'foto' | 'documento'
@@ -8,21 +11,8 @@ export type TipoArchivo = 'foto' | 'documento'
 export const MAX_BYTES = 10 * 1024 * 1024
 /** Lo más que pesa una foto pública ya guardada (galerías, logos); la cubeta rechaza lo que pase. */
 export const MAX_FOTO_PUBLICA = 1024 * 1024
-/** Intentos para que quepa: lado más largo y calidad. */
-const ACHICAR = [
-  [2000, 0.7],
-  [1600, 0.7],
-  [1200, 0.6],
-] as const
-/** Lado más largo de una foto después de achicarla (buena calidad en pantalla, carga rápida). */
-export const MAX_LADO = 2000
-/** Lado más largo de la versión chica, la que usan tarjetas y miniaturas. */
-export const LADO_CHICO = 800
 /** Cada foto lleva un nombre único que nunca se reutiliza: el navegador la puede guardar un año. */
 const UN_ANIO = '31536000'
-/** Un PNG más pesado que esto se pasa a JPG cuando el navegador no sabe crear WebP (Safari). */
-const MAX_PNG = 300 * 1024
-
 const TIPOS: Record<TipoArchivo, string[]> = {
   foto: ['image/jpeg', 'image/png', 'image/webp'],
   documento: ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'],
@@ -48,61 +38,56 @@ export function errorDeArchivo(archivo: File, tipo: TipoArchivo): string | null 
   return null
 }
 
-/** Medidas de una foto achicada para que su lado más largo no pase de `maximo`. */
-export function medidasReducidas(ancho: number, alto: number, maximo = MAX_LADO) {
-  const escala = Math.min(1, maximo / Math.max(ancho, alto))
-  return { ancho: Math.round(ancho * escala), alto: Math.round(alto * escala) }
-}
+/** Un solo ayudante para todas las fotos; `null` si el navegador no puede y se hace aquí mismo. */
+let ayudante: Worker | null | undefined
+let pedidos = 0
 
-const aBlob = (lienzo: HTMLCanvasElement, tipo: string, calidad: number) =>
-  new Promise<Blob | null>((ok) => lienzo.toBlob(ok, tipo, calidad))
-
-/** Dibuja la foto a esa medida y la comprime: WebP o, si el navegador no puede, JPG. */
-async function dibujar(imagen: ImageBitmap, maximo: number, esPng: boolean, calidad = 0.82) {
-  const { ancho, alto } = medidasReducidas(imagen.width, imagen.height, maximo)
-  const lienzo = document.createElement('canvas')
-  lienzo.width = ancho
-  lienzo.height = alto
-  const pincel = lienzo.getContext('2d')
-  if (!pincel) return null
-  pincel.drawImage(imagen, 0, 0, ancho, alto)
-  const blob = await aBlob(lienzo, 'image/webp', calidad)
-  // Safari no crea WebP: entrega un PNG, que en una foto pesa varios MB.
-  if (!blob || blob.type === 'image/webp') return blob
-  // Un logo PNG ligero se queda así para no perder su fondo transparente.
-  if (esPng && blob.size <= MAX_PNG) return blob
-  // El JPG no tiene transparencia: lo transparente queda blanco y no negro.
-  pincel.globalCompositeOperation = 'destination-over'
-  pincel.fillStyle = '#fff'
-  pincel.fillRect(0, 0, ancho, alto)
-  return aBlob(lienzo, 'image/jpeg', calidad)
+function conAyudante(archivo: File, tope: number): Promise<FotoLista> | null {
+  if (ayudante === undefined)
+    ayudante =
+      typeof Worker !== 'undefined' && typeof OffscreenCanvas !== 'undefined'
+        ? new Worker(new URL('./achicar.worker.ts', import.meta.url), { type: 'module' })
+        : null
+  const w = ayudante
+  if (!w) return null
+  const id = ++pedidos
+  return new Promise((listo, fallo) => {
+    const terminar = () => {
+      w.removeEventListener('message', alRecibir)
+      w.removeEventListener('error', alFallar)
+    }
+    const alRecibir = (e: MessageEvent<{ id: number; lista?: FotoLista }>) => {
+      if (e.data.id !== id) return
+      terminar()
+      if (e.data.lista) listo(e.data.lista)
+      else fallo(new Error('No se pudo achicar'))
+    }
+    const alFallar = () => {
+      terminar()
+      ayudante = null
+      fallo(new Error('Sin ayudante'))
+    }
+    w.addEventListener('message', alRecibir)
+    w.addEventListener('error', alFallar)
+    w.postMessage({ id, archivo, tope })
+  })
 }
 
 /**
  * Achica y comprime una foto antes de subirla (RF-060: compresión automática). Devuelve la grande
  * y, si la foto mide más que `LADO_CHICO`, también la versión chica. Si el navegador no puede
- * leerla, se sube la original. Con `tope`, baja la calidad y el tamaño hasta que pese menos.
+ * leerla, se sube la original. Con `tope`, baja la calidad y el tamaño hasta que pese menos. Se
+ * hace en otro hilo, para que la página no se trabe mientras tanto.
  */
-export async function prepararFoto(
-  archivo: File,
-  tope = Infinity,
-): Promise<{ grande: Blob; chica: Blob | null }> {
+export async function prepararFoto(archivo: File, tope = Infinity): Promise<FotoLista> {
   try {
-    const imagen = await createImageBitmap(archivo)
-    const esPng = archivo.type === 'image/png'
-    const comprimida = await dibujar(imagen, MAX_LADO, esPng)
-    let grande: Blob = comprimida && comprimida.size < archivo.size ? comprimida : archivo
-    for (const [lado, calidad] of ACHICAR) {
-      if (grande.size <= tope) break
-      const otra = await dibujar(imagen, lado, esPng, calidad)
-      if (otra && otra.size < grande.size) grande = otra
-    }
-    const mini =
-      Math.max(imagen.width, imagen.height) > LADO_CHICO
-        ? await dibujar(imagen, LADO_CHICO, esPng)
-        : null
-    imagen.close()
-    return { grande, chica: mini && mini.size < grande.size ? mini : null }
+    const lista = await conAyudante(archivo, tope)
+    if (lista) return lista
+  } catch {
+    // Se intenta aquí mismo.
+  }
+  try {
+    return await achicarFoto(archivo, tope)
   } catch {
     return { grande: archivo, chica: null }
   }

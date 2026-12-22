@@ -22,7 +22,8 @@ export type OtroModo = { label: string; detalle: string; onElegir: () => void }
  */
 export type MenuProveedor = {
   activo: boolean
-  onCambiar?: (activo: boolean) => void
+  /** Cambia de pantalla en cuanto termina `animacion`. */
+  onCambiar?: (activo: boolean, animacion?: Promise<void>) => void
   otros?: OtroModo[]
 }
 
@@ -161,7 +162,8 @@ export function Encabezado({
   const [perfil, setPerfil] = useState(false)
   const [menu, setMenu] = useState(false)
   const [cuenta, setCuenta] = useState(sigueAbierto)
-  // Mientras el interruptor se desliza, muestra el modo al que va.
+  // Muestra el modo al que va hasta que llega la pantalla nueva: si se soltara antes, el interruptor
+  // regresaría a su lugar un instante.
   const [cambiando, setCambiando] = useState<boolean | null>(null)
   // La barra no se vuelve a crear al cambiar de pantalla: sus menús se cierran aquí. Al cambiar de
   // modo, el de cuenta se queda abierto.
@@ -170,6 +172,7 @@ export function Encabezado({
     setEnRuta(ruta)
     setPerfil(false)
     setMenu(false)
+    setCambiando(null)
     if (!sigueAbierto()) setCuenta(false)
   }
   const botonCuenta = useRef<HTMLButtonElement>(null)
@@ -422,19 +425,16 @@ export function Encabezado({
                         onClick={() => {
                           const p = account.proveedor
                           if (!p?.onCambiar || cambiando !== null) return
-                          const nuevo = !p.activo
-                          const cambiar = p.onCambiar
                           // Primero se desliza el interruptor; luego cambia la página con el menú abierto.
-                          setCambiando(nuevo)
-                          window.setTimeout(
-                            () => {
-                              cambioDeModo.cuando = Date.now()
-                              cambiar(nuevo)
-                              setCambiando(null)
-                            },
-                            window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
-                              ? 0
-                              : ANIMACION_INTERRUPTOR,
+                          setCambiando(!p.activo)
+                          cambioDeModo.cuando = Date.now()
+                          const espera = window.matchMedia?.('(prefers-reduced-motion: reduce)')
+                            ?.matches
+                            ? 0
+                            : ANIMACION_INTERRUPTOR
+                          p.onCambiar(
+                            !p.activo,
+                            new Promise((listo) => window.setTimeout(listo, espera)),
                           )
                         }}
                       >

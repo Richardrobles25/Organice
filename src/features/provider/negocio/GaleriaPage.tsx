@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { useAuth } from '@/features/auth'
 import { Alert } from '@/shared/components'
 import { fotoChica } from '@/shared/lib/archivos'
+import { AvisoFijo } from '../catalogo/Avisos'
 import { MarcoProveedor } from '../inicio/MarcoProveedor'
 import type { MiNegocio } from '../registro/api'
 import { leerGaleria, ponerImagen, type GrupoGaleria } from './api'
@@ -24,13 +25,16 @@ function Galeria({ negocio }: { negocio: MiNegocio }) {
   const { client } = useAuth()
   const [grupos, setGrupos] = useState<GrupoGaleria[]>()
   const [filtro, setFiltro] = useState('todos')
-  const [aviso, setAviso] = useState<{ tipo: 'error' | 'success'; texto: string }>()
+  const [aviso, setAviso] = useState<{ tipo: 'error' | 'success'; texto: string; clave: number }>()
+
+  const avisar = (tipo: 'error' | 'success', texto: string) =>
+    setAviso((a) => ({ tipo, texto, clave: (a?.clave ?? 0) + 1 }))
 
   useEffect(() => {
     let vigente = true
     leerGaleria(client, negocio.id).then(
       (g) => vigente && setGrupos(g),
-      () => vigente && setAviso({ tipo: 'error', texto: 'No pudimos cargar tu galería.' }),
+      () => vigente && avisar('error', 'No pudimos cargar tu galería.'),
     )
     return () => {
       vigente = false
@@ -40,9 +44,9 @@ function Galeria({ negocio }: { negocio: MiNegocio }) {
   async function portada(url: string) {
     try {
       await ponerImagen(client, negocio.id, 'portada', url)
-      setAviso({ tipo: 'success', texto: 'Listo: es la nueva portada de tu perfil.' })
+      avisar('success', 'Listo: es la nueva portada de tu perfil.')
     } catch {
-      setAviso({ tipo: 'error', texto: 'No pudimos cambiar la portada.' })
+      avisar('error', 'No pudimos cambiar la portada.')
     }
   }
 
@@ -66,7 +70,15 @@ function Galeria({ negocio }: { negocio: MiNegocio }) {
       </header>
       <PestanasMiNegocio />
       {aviso && (
-        <Alert type={aviso.tipo} title={aviso.texto} onCerrar={() => setAviso(undefined)} />
+        <AvisoFijo>
+          <Alert
+            key={aviso.clave}
+            type={aviso.tipo}
+            title={aviso.texto}
+            duracion={aviso.tipo === 'success' ? 5000 : undefined}
+            onCerrar={() => setAviso(undefined)}
+          />
+        </AvisoFijo>
       )}
 
       {grupos && lista.length === 0 && (

@@ -1,5 +1,8 @@
 /* Figma · D04 · Precios y anticipo · editar servicio. */
 .pagina {
+  /* Aquí los errores salen mientras se escribe: el campo solo cambia de color, no se sacude. */
+  --anim-sacudir: none;
+
   display: flex;
   flex-direction: column;
   gap: var(--espacio-4);
@@ -10,6 +13,11 @@
 
 .cargando {
   min-height: 60vh;
+}
+
+/* Aparta el lugar de una sección que llega después, para que lo de abajo no brinque. */
+.tarjeta[aria-busy='true'] {
+  min-height: 260px;
 }
 
 .migas {
@@ -49,8 +57,18 @@
   z-index: 60;
   max-width: 440px;
   margin: 0 auto;
-  border-radius: var(--radio-campo);
+}
+
+/* La sombra va en el aviso, no en su lugar: así entra y sale junto con él. */
+.avisoFijo > * {
   box-shadow: 0 8px 30px rgb(23 24 26 / 18%);
+}
+
+/* En celular, arriba de las pestañas de abajo. */
+@media (width < 900px) {
+  .avisoFijo {
+    bottom: calc(84px + env(safe-area-inset-bottom));
+  }
 }
 
 .columnas {
@@ -90,7 +108,6 @@
   background: var(--color-blanco);
   border-radius: 24px;
   box-shadow: 0 1px 2px rgb(23 24 26 / 5%);
-  animation: var(--anim-subir) var(--mov-lento) var(--curva-suave) both;
 }
 
 .tarjeta h2 {
@@ -221,10 +238,6 @@
 
 .calculo[data-error] .regla {
   color: var(--color-ocupado);
-}
-
-.calculo[data-error] {
-  animation: var(--anim-sacudir) 400ms var(--curva-suave);
 }
 
 .interruptor {
@@ -781,6 +794,12 @@
 }
 
 /* RF-126 · Descuento y desde cuántos días, lado a lado. */
+.subtitulo {
+  margin-bottom: 4px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
 .dosCampos {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

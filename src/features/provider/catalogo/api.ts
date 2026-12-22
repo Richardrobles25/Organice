@@ -105,28 +105,9 @@ export async function leerCatalogo(client: SupabaseClient): Promise<Servicio[]> 
   const { data, error } = await client.rpc('mi_catalogo')
   if (error) throw error
   const filas = (data ?? []) as Fila[]
-  // Regla P05 · El plazo del saldo vive en la tabla del servicio (si falla, se toman 3 días).
-  const plazos = new Map<string, FilaPlazo>()
-  try {
-    if (filas.length) {
-      const { data: p } = await client
-        .from('services')
-        .select(
-          'id, balance_due_days, multi_day_max, multi_day_discount_pct, multi_day_discount_from',
-        )
-        .in(
-          'id',
-          filas.map((f) => f.id),
-        )
-      for (const x of (p ?? []) as FilaPlazo[]) plazos.set(x.id, x)
-    }
-  } catch {
-    // Sin el plazo, el formulario muestra 3 días.
-  }
-  const extras = await leerExtras(
-    client,
-    filas.map((f) => f.id),
-  )
+  const ids = filas.map((f) => f.id)
+  // Lo que falta se pide a la vez: cada ida y vuelta a la base cuesta cerca de medio segundo.
+  const [plazos, extras] = await Promise.all([leerPlazos(client, ids), leerExtras(client, ids)])
   return filas.map((f) => ({
     extras: extras && (extras.get(f.id) ?? []),
     saldoDias: plazos.get(f.id)?.balance_due_days ?? null,
@@ -162,6 +143,24 @@ export async function leerCatalogo(client: SupabaseClient): Promise<Servicio[]> 
 }
 
 /** Los cargos extra de esos servicios, en el orden en que se escribieron; `null` si falla. */
+/** Regla P05 · El plazo del saldo vive en la tabla del servicio (si falla, se toman 3 días). */
+async function leerPlazos(client: SupabaseClient, servicios: string[]) {
+  const plazos = new Map<string, FilaPlazo>()
+  if (!servicios.length) return plazos
+  try {
+    const { data } = await client
+      .from('services')
+      .select(
+        'id, balance_due_days, multi_day_max, multi_day_discount_pct, multi_day_discount_from',
+      )
+      .in('id', servicios)
+    for (const x of (data ?? []) as FilaPlazo[]) plazos.set(x.id, x)
+  } catch {
+    // Sin el plazo, el formulario muestra 3 días.
+  }
+  return plazos
+}
+
 async function leerExtras(client: SupabaseClient, servicios: string[]) {
   const mapa = new Map<string, Extra[]>()
   if (!servicios.length) return mapa

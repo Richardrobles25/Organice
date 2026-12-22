@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useAuth } from '@/features/auth'
-import { borrarBorrador, haceCuanto, leerBorrador, useBorradorAutomatico } from './borrador'
+import { borrarBorrador, leerBorrador, useBorradorAutomatico } from './borrador'
 import { Alert } from '@/shared/components'
 import { MarcoProveedor } from '../inicio/MarcoProveedor'
 import type { MiNegocio } from '../registro/api'
@@ -13,6 +12,7 @@ import {
   type EstadoServicio,
   type Foto,
 } from './api'
+import { AvisoFijo, Recuperado } from './Avisos'
 import { precioBase, revisarAnticipo } from './catalogo'
 import {
   LoQueRecibes,
@@ -26,6 +26,7 @@ import {
   aDatos,
   desdeServicio,
   faltaEnTarifas,
+  MIN_FOTOS,
   nombreCategoria,
   tarifasDe,
   type ServicioEnEdicion,
@@ -75,7 +76,12 @@ function Editor({ negocio }: { negocio: MiNegocio }) {
   useEffect(() => {
     let vigente = true
     async function cargar() {
-      const encontrado = (await leerCatalogo(client)).find((x) => x.id === id)
+      // Las fotos llegan junto con lo demás: si llegaran después, empujarían toda la página.
+      const [catalogo, suyas] = await Promise.all([
+        leerCatalogo(client),
+        fotosDelServicio(client, id),
+      ])
+      const encontrado = catalogo.find((x) => x.id === id)
       if (!vigente) return
       if (!encontrado) return navigate('/proveedor/servicios', { replace: true })
       const base = desdeServicio(encontrado)
@@ -84,7 +90,7 @@ function Editor({ negocio }: { negocio: MiNegocio }) {
       setS(local?.s ?? base)
       setRecuperado(local?.cuando ?? null)
       setEstado(encontrado.estado)
-      setFotos(await fotosDelServicio(client, id))
+      setFotos(suyas)
     }
     cargar().catch(() => vigente && error('No pudimos cargar el servicio. Recarga la página.'))
     return () => {
@@ -101,6 +107,8 @@ function Editor({ negocio }: { negocio: MiNegocio }) {
     if (horarioAbierto.current && servicio === s)
       return error('Guarda o cancela el horario que estás escribiendo.')
     if (servicio.nombre.trim().length < 2) return error('Escribe el nombre del servicio.')
+    if (publicar && fotos.length < MIN_FOTOS)
+      return error(`Sube al menos ${MIN_FOTOS} fotos para publicar.`)
     const tarifas = tarifasDe(servicio)
     const falta = faltaEnTarifas(servicio, publicar)
     if (falta) return error(falta)
@@ -127,7 +135,10 @@ function Editor({ negocio }: { negocio: MiNegocio }) {
         clave: nuevaClave(),
       })
     } catch (err) {
-      const m = (err as { message?: string }).message
+      const m = (err as { message?: string }).message?.replace(
+        'Sube los 1 permisos obligatorios',
+        'Sube el permiso obligatorio',
+      )
       error(m ? `${m}.` : 'No pudimos guardar. Inténtalo de nuevo.')
     } finally {
       setGuardando(false)
@@ -162,22 +173,14 @@ function Editor({ negocio }: { negocio: MiNegocio }) {
       <div className={e.columnas}>
         <div className={e.principal}>
           {recuperado && (
-            <div className={a.recuperado} role="status">
-              <span>
-                Recuperamos lo que llevabas sin guardar ({haceCuanto(recuperado)}). Se guarda solo
-                mientras escribes.
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  setS(guardado)
-                  if (cuenta) borrarBorrador(cuenta, id)
-                  setRecuperado(null)
-                }}
-              >
-                Descartar
-              </button>
-            </div>
+            <Recuperado
+              cuando={recuperado}
+              alDescartar={() => {
+                setS(guardado)
+                if (cuenta) borrarBorrador(cuenta, id)
+                setRecuperado(null)
+              }}
+            />
           )}
           <SeccionDatos s={s} cambiar={cambiar} />
           <SeccionFotos
@@ -212,20 +215,17 @@ function Editor({ negocio }: { negocio: MiNegocio }) {
         <aside className={e.lateral}>
           <VistaCliente s={s} fotos={fotos} conPrecio servicio={id} />
           <LoQueRecibes s={s} />
-          {/* Fuera de la página: su animación de entrada movería lo que va fijo. */}
-          {aviso &&
-            createPortal(
-              <div className={e.avisoFijo}>
-                <Alert
-                  key={aviso.clave}
-                  type={aviso.tipo}
-                  title={aviso.texto}
-                  duracion={aviso.tipo === 'success' ? 5000 : undefined}
-                  onCerrar={() => setAviso(undefined)}
-                />
-              </div>,
-              document.body,
-            )}
+          {aviso && (
+            <AvisoFijo>
+              <Alert
+                key={aviso.clave}
+                type={aviso.tipo}
+                title={aviso.texto}
+                duracion={aviso.tipo === 'success' ? 5000 : undefined}
+                onCerrar={() => setAviso(undefined)}
+              />
+            </AvisoFijo>
+          )}
           <div className={e.guardar}>
             <Link className={styles.botonContorno} to="/proveedor/servicios">
               Cancelar
