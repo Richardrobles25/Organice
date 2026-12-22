@@ -69,6 +69,8 @@ export type NewBooking = {
    */
   eventTimeZone?: string
   addonIds?: string[]
+  /** RF-063 · Otros servicios del mismo negocio que se apartan juntos con descuento, en la misma reserva. */
+  packageServiceIds?: string[]
   /** Obligatorio si el proveedor exige anticipo para apartar. */
   paymentMethod?: PaymentMethod
 }

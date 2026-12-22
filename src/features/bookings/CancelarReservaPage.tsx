@@ -155,7 +155,7 @@ function Cancelar() {
           <section className={s.tarjeta} aria-labelledby="reembolso">
             <h2 id="reembolso">Tu reembolso</h2>
             <p className={s.atenuado}>
-              {r.proveedor} · {formatDays(r.dia, r.dias)}
+              {r.proveedor} · {r.servicio} · {formatDays(r.dia, r.dias)}
               {r.dias > 1 ? ` (${r.dias} días, se cancelan juntos)` : ''}
               {r.turno ? ` · ${r.turno.toLowerCase()}` : ''}
             </p>

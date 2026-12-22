@@ -139,7 +139,7 @@ erDiagram
 | `service_addons` | B | Extras con precio. | service_id, name, price | 62, 63 |
 | `amenities` | B | Aire acondicionado, alberca, cocina, sonido… | name, category_id | 16, 25 |
 | `service_amenities` | B | Qué incluye cada servicio. | service_id, amenity_id | 16 |
-| `prices` | B | Precio normal (sin fechas ni días) y excepciones por fechas o días de la semana; también turno o anticipación. Precio de una fecha: `precio_de_fecha(servicio, fecha)` (gana la más específica: con fechas antes que sin fechas, el rango más corto, con días antes que sin días, la más cara). | service_id, unit (fijo, persona, hora, dia), amount<br>season_name, season_start, season_end, season_yearly (las fechas se repiten cada año; el rango puede cruzar el fin de año)<br>weekdays (0 = domingo), shift_id, early_discount_pct<br>Un solo precio normal por servicio | 63, 67 |
+| `prices` | B | Precio normal (sin fechas ni días) y excepciones por fechas o días de la semana; también turno. Precio de una fecha: `precio_de_fecha(servicio, fecha)` (gana la más específica: con fechas antes que sin fechas, el rango más corto, con días antes que sin días, la más cara). | service_id, unit (fijo, persona, hora, dia), amount<br>season_name, season_start, season_end, season_yearly (las fechas se repiten cada año; el rango puede cruzar el fin de año)<br>weekdays (0 = domingo), shift_id<br>Un solo precio normal por servicio | 63, 67 |
 | `media` | B | Fotos, videos y tour 360. Del negocio solo el logo y la portada (section `logo`, `portada`); el resto son fotos de cada servicio (service_id): hasta 20, y `section` es su sección (`Cocina`, `Pista de baile`…; vacía = "Más fotos"). | provider_id, service_id, type, url, section, position, is_main, moderation_status, moderation_note (motivo si no se aprueba) | 20, 22, 23, 60, 61, 94, 114, 115 |
 | `floor_plans` | B | Acomodo de mesas de un salón. | provider_id, owner_id, layout (json), capacity | 24 |
 
@@ -204,6 +204,8 @@ erDiagram
   services ||--o{ bookings : ""
   resources ||--o{ bookings : ""
   coupons ||--o{ bookings : ""
+  bookings ||--o{ booking_package_items : ""
+  services ||--o{ booking_package_items : ""
   bookings ||--o{ booking_addons : ""
   service_addons ||--o{ booking_addons : ""
   bookings ||--o{ booking_changes : ""
@@ -230,6 +232,7 @@ erDiagram
 | `event_templates` | A | Checklist por tipo de evento. | event_type, items (con esencial u opcional) | 28 |
 | `event_tasks` | A | Checklist de cada evento. | event_id, title, essential, done_at, remind_at<br>category (la que la palomea sola al apartar), due_date (fecha límite)<br>source (plantilla o propia), done_by (persona o reserva) | 28, 47 |
 | `bookings` | A | Reserva de un servicio. | event_id, user_id, provider_id, service_id, resource_id, during<br>guest_count, notes<br>status (confirmada, anticipo_pagado, pagada, completada, esperando_pago, expirada, cancelada)<br>total, deposit_amount, user_fee, commission_rate, commission_amount, discount<br>confirmed_at, deposit_due_at, provider_free_cancel_until<br>folio, shift_id, deposit_paid_at (bloque A2)<br>balance_due_at (regla P05: hasta cuándo se paga el saldo; se congela al apartar; si ya pasó, deposit_amount = total y vence con el anticipo)<br>cancelled_at, cancelled_by, cancel_reason, policy_snapshot | 31, 32, 37, 38, 46, 68-72, 87, 121<br>days (RF-126: días seguidos; `during` va del primero al último) |
+| `booking_package_items` | A | Los otros servicios de un paquete en una reserva (el principal es `bookings.service_id`). Se escribe solo con `create_booking`. | booking_id, service_id, discount_pct, days_discount_pct (como estaban al apartar) | 63 |
 | `booking_addons` | A | Extras contratados. | booking_id, addon_id, quantity, price | 31, 62 |
 | `booking_changes` | A | Solicitudes de cambio, aprobación e historial. | booking_id, requested_by, before, after, status, fee | 38, 72 |
 | `quote_requests` | A | Solicitud de cotización. | user_id, provider_id, event_id, date, guest_count, requirements, budget | 42 |

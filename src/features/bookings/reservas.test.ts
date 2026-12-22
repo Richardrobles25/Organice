@@ -10,6 +10,8 @@ import {
   pagaTodo,
   plazoVencido,
   porPagar,
+  totalPaquete,
+  type OpcionPaquete,
   type Reserva,
 } from './api'
 
@@ -28,6 +30,13 @@ describe('motor de reservas en la app', () => {
     expect(anticipoDe(18000, 30)).toBe(5400)
     expect(anticipoDe(1000, 20)).toBe(500)
     expect(anticipoDe(300, 20)).toBe(300)
+  })
+
+  it('RF-063 · el paquete descuenta en los dos; con varios, el principal lleva el mayor', () => {
+    const o = (precio: number, descuento: number) => ({ precio, descuento }) as OpcionPaquete
+    expect(totalPaquete(10000, [])).toBe(10000)
+    expect(totalPaquete(10000, [o(4000, 10)])).toBe(12600)
+    expect(totalPaquete(10000, [o(4000, 10), o(2000, 20)])).toBe(8000 + 3600 + 1600)
   })
 
   it('lo que falta pagar depende de lo ya pagado', () => {

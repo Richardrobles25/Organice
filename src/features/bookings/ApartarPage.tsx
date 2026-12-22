@@ -10,13 +10,18 @@ import {
   calendarioServicio,
   leerApartado,
   leerEventos,
+  opcionesPaquete,
   plazoVencido,
+  totalPaquete,
   type Apartado,
   type Evento,
+  type OpcionPaquete,
   type TurnoDia,
 } from './api'
 import { Marco } from './Marco'
 import { ApartarCelular } from './ApartarCelular'
+import { conceptos } from './cuenta'
+import { ElegirPaquete } from './Paquete'
 import { useEsCelular } from '@/shared/lib/useEsCelular'
 import s from './Reservas.module.css'
 
@@ -63,6 +68,9 @@ function Apartar() {
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState<string>()
   const [ocupado, setOcupado] = useState<TurnoDia[] | null>(null)
+  const [paquetes, setPaquetes] = useState<OpcionPaquete[]>([])
+  const [marcados, setMarcados] = useState<string[]>([])
+  const [intentos, setIntentos] = useState(0)
   const celular = useEsCelular()
 
   const primerDia = dias[0] ?? ''
@@ -82,6 +90,21 @@ function Apartar() {
       vigente = false
     }
   }, [client, servicio, turno, primerDia, invitados, seguidos])
+
+  // RF-063 · Lo que se puede apartar junto con descuento. Solo para una fecha (o una renta seguida).
+  const unaFecha = dias.length === 1
+  useEffect(() => {
+    if (!servicio || !turno || !primerDia || !unaFecha) return
+    let vigente = true
+    opcionesPaquete(client, servicio, primerDia, turno, invitados, seguidos).then(
+      (l) => vigente && setPaquetes(l),
+      // Si falla, se aparta el servicio solo, como siempre.
+      () => vigente && setPaquetes([]),
+    )
+    return () => {
+      vigente = false
+    }
+  }, [client, servicio, turno, primerDia, unaFecha, invitados, seguidos, intentos])
 
   if (!servicio || !turno || dias.length === 0)
     return (
@@ -104,25 +127,31 @@ function Apartar() {
   const conPago = exige || pagarAhora
   const totalDia = datos.totalPorDia
   const renta = datos.renta
-  const total =
+  const solo =
     seguidos > 1 ? (renta?.total ?? null) : totalDia === null ? null : totalDia * dias.length
+  const juntos = paquetes.filter((o) => o.libre && marcados.includes(o.servicio))
+  const total = solo === null || !juntos.length ? solo : totalPaquete(solo, juntos)
   const cuantos = seguidos > 1 ? seguidos : dias.length
   // Regla P05 · Si el plazo del saldo ya pasó para alguno de los días, ese día se paga completo.
   const hoy = todayIn({ timeZone: datos.proveedor.zona })
   const pronto = dias.some((d) => plazoVencido(d, hoy, datos.saldoDias))
   const anticipo =
-    seguidos > 1
-      ? (renta?.anticipo ?? null)
-      : totalDia === null
-        ? null
-        : dias.reduce(
-            (t, d) =>
-              t +
-              (plazoVencido(d, hoy, datos.saldoDias)
-                ? totalDia
-                : anticipoDe(totalDia, datos.anticipoPct)),
-            0,
-          )
+    total !== null && juntos.length > 0
+      ? pronto
+        ? total
+        : anticipoDe(total, datos.anticipoPct)
+      : seguidos > 1
+        ? (renta?.anticipo ?? null)
+        : totalDia === null
+          ? null
+          : dias.reduce(
+              (t, d) =>
+                t +
+                (plazoVencido(d, hoy, datos.saldoDias)
+                  ? totalDia
+                  : anticipoDe(totalDia, datos.anticipoPct)),
+              0,
+            )
   const fichaHref = `/negocio/${datos.proveedor.slug}?servicio=${servicio}`
 
   async function enviar() {
@@ -140,6 +169,7 @@ function Apartar() {
         evento: evento === 'nuevo' ? undefined : evento,
         nombreEvento: evento === 'nuevo' ? nombre.trim() || undefined : undefined,
         formaDePago: conPago ? forma : undefined,
+        paquete: juntos.map((o) => o.servicio),
       })
       navigate(`/reservas/${res.bookings[0].id}`, {
         replace: true,
@@ -157,7 +187,11 @@ function Apartar() {
             ? []
             : await calendarioServicio(client, servicio, primerDia, primerDia).catch(() => [])
         setOcupado(libres.filter((t) => t.state === 'libre'))
-      } else setError((e as Error).message)
+      } else {
+        setError((e as Error).message)
+        // Quizá se ocupó uno de los del paquete: se vuelve a revisar cuáles siguen libres.
+        setIntentos((n) => n + 1)
+      }
       setEnviando(false)
     }
   }
@@ -181,6 +215,10 @@ function Apartar() {
         onPagarAhora={setPagarAhora}
         forma={forma}
         onForma={setForma}
+        paquetes={paquetes}
+        juntos={juntos}
+        onPaquete={setMarcados}
+        solo={solo}
         total={total}
         anticipo={anticipo}
         pronto={pronto}
@@ -303,6 +341,10 @@ function Apartar() {
             </label>
           </section>
 
+          {solo !== null && (
+            <ElegirPaquete opciones={paquetes} juntos={juntos} onCambio={setMarcados} />
+          )}
+
           <section className={s.tarjeta} aria-labelledby="como-reservar">
             <h2 id="como-reservar">¿Cómo quieres reservar?</h2>
             <label className={s.opcion}>
@@ -369,27 +411,12 @@ function Apartar() {
               </p>
             ) : (
               <dl className={s.filas}>
-                <div>
-                  <dt>
-                    {datos.servicio.nombre}
-                    {cuantos > 1 ? ` · ${cuantos} días` : ''}
-                  </dt>
-                  <dd>{dinero(renta?.subtotal ?? total)}</dd>
-                </div>
-                {renta && renta.descuentoPct > 0 && (
-                  <>
-                    <div>
-                      <dt>
-                        Descuento por {seguidos} días ({renta.descuentoPct} %)
-                      </dt>
-                      <dd>−{dinero(renta.subtotal - renta.total)}</dd>
-                    </div>
-                    <div>
-                      <dt>Total</dt>
-                      <dd>{dinero(renta.total)}</dd>
-                    </div>
-                  </>
-                )}
+                {conceptos({ datos, cuantos, seguidos, solo: solo!, juntos, total }).map((c) => (
+                  <div key={c.concepto}>
+                    <dt>{c.concepto}</dt>
+                    <dd>{c.monto}</dd>
+                  </div>
+                ))}
                 <div>
                   <dt>{pronto ? 'Se paga al apartar' : `Anticipo (${datos.anticipoPct} %)`}</dt>
                   <dd>{dinero(anticipo!)}</dd>
