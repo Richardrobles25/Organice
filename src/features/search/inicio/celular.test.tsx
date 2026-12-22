@@ -62,12 +62,31 @@ describe('Inicio en celular', () => {
     await userEvent.click(within(capa).getByRole('button', { name: /Catering/ }))
     expect(within(capa).getByRole('heading', { name: '¿Cuándo es tu fiesta?' })).toBeInTheDocument()
     // Sin fecha, "Buscar" se queda en el paso de la fecha.
-    await userEvent.click(within(capa).getByRole('button', { name: /Buscar/ }))
+    await userEvent.click(within(capa).getByRole('button', { name: 'Buscar' }))
     expect(within(capa).getByRole('heading', { name: '¿Cuándo es tu fiesta?' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/')
     await userEvent.click(within(capa).getByRole('button', { name: /¿Cuántos invitados\?/ }))
     await userEvent.click(within(capa).getByRole('button', { name: '150' }))
     expect(within(capa).getByRole('spinbutton', { name: 'Invitados' })).toHaveValue(150)
+  })
+
+  it('se puede buscar un lugar por su nombre', async () => {
+    celular(true)
+    const router = abrir()
+    await userEvent.click(await screen.findByRole('button', { name: 'Buscar proveedores' }))
+    await userEvent.click(screen.getByRole('button', { name: /Buscar por nombre/ }))
+    const campo = screen.getByRole('searchbox', { name: 'Buscar un local o servicio' })
+    expect(campo).toHaveFocus()
+    await userEvent.type(campo, 'jardín{Enter}')
+    expect(router.state.location.pathname).toBe('/buscar')
+    expect(new URLSearchParams(router.state.location.search).get('q')).toBe('jardín')
+    // En los resultados se corrige lo escrito desde la misma píldora.
+    const pildora = await screen.findByRole('button', { name: 'Buscar proveedores' })
+    expect(pildora).toHaveTextContent('jardín')
+    await userEvent.click(pildora)
+    expect(screen.getByRole('searchbox', { name: 'Buscar un local o servicio' })).toHaveValue(
+      'jardín',
+    )
   })
 
   it('sin sesión, el avatar abre el perfil con iniciar sesión y Hazte proveedor', async () => {

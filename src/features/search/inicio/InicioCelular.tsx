@@ -24,6 +24,7 @@ import {
   type Busqueda,
   type Categoria,
 } from '../busqueda'
+import { PanelBusqueda } from '../PanelBusqueda'
 import { SinLibres, TarjetasCargando } from './estados'
 import type { FilaInicio } from './filas'
 import { IconoCategoria } from './iconos'
@@ -106,9 +107,12 @@ export function InicioCelular({ busqueda, categoria, fecha, onCategoria, filas }
 export function BusquedaArriba({
   busqueda,
   categoria,
+  texto,
 }: {
   busqueda: Busqueda
   categoria: Categoria
+  /** Lo que se buscó por nombre: la píldora lo enseña y al tocarla se corrige. */
+  texto?: string
 }) {
   const { client, session } = useAuth()
   const { menu, hazte } = useCuentaProveedor()
@@ -120,12 +124,16 @@ export function BusquedaArriba({
     (session?.user.user_metadata as { full_name?: string } | undefined)?.full_name ||
     session?.user.email ||
     ''
-  const titulo = busqueda.fecha ? categoriaDe(busqueda.categoria).nombre : '¿Qué fiesta organizas?'
-  const detalle = busqueda.fecha
-    ? [formatDayMonth(busqueda.fecha), busqueda.invitados && `${busqueda.invitados} invitados`]
-        .filter(Boolean)
-        .join(' · ')
-    : 'Cualquier fecha · Invitados'
+  const titulo =
+    texto || (busqueda.fecha ? categoriaDe(busqueda.categoria).nombre : '¿Qué fiesta organizas?')
+  const detalle =
+    texto !== undefined
+      ? 'Buscar por nombre'
+      : busqueda.fecha
+        ? [formatDayMonth(busqueda.fecha), busqueda.invitados && `${busqueda.invitados} invitados`]
+            .filter(Boolean)
+            .join(' · ')
+        : 'Por nombre, categoría o fecha'
   return (
     <>
       <div className={s.busqueda}>
@@ -141,22 +149,38 @@ export function BusquedaArriba({
             <small>{detalle}</small>
           </span>
         </button>
-        <Link
-          to={aDireccion({ ...busqueda, categoria })}
-          className={s.filtros}
-          aria-label="Filtros"
-        >
-          <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
-            <path
-              d="M3 6h9M15 6h2M3 14h2M8 14h9"
-              stroke="currentColor"
-              strokeWidth="1.7"
-              strokeLinecap="round"
-            />
-            <circle cx="13.5" cy="6" r="1.8" fill="none" stroke="currentColor" strokeWidth="1.7" />
-            <circle cx="6.5" cy="14" r="1.8" fill="none" stroke="currentColor" strokeWidth="1.7" />
-          </svg>
-        </Link>
+        {texto === undefined && (
+          <Link
+            to={aDireccion({ ...busqueda, categoria })}
+            className={s.filtros}
+            aria-label="Filtros"
+          >
+            <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+              <path
+                d="M3 6h9M15 6h2M3 14h2M8 14h9"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                strokeLinecap="round"
+              />
+              <circle
+                cx="13.5"
+                cy="6"
+                r="1.8"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+              />
+              <circle
+                cx="6.5"
+                cy="14"
+                r="1.8"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+              />
+            </svg>
+          </Link>
+        )}
         <button
           type="button"
           className={s.avatar}
@@ -167,9 +191,12 @@ export function BusquedaArriba({
           {session ? (nombre.trim()[0] ?? 'C').toUpperCase() : <Icon name="user" size={22} />}
         </button>
       </div>
-      {buscador && (
-        <BuscadorCelular inicial={{ ...busqueda, categoria }} onCerrar={cerrarBuscador} />
-      )}
+      {buscador &&
+        (texto !== undefined ? (
+          <PanelBusqueda inicial={texto} onCerrar={cerrarBuscador} />
+        ) : (
+          <BuscadorCelular inicial={{ ...busqueda, categoria }} onCerrar={cerrarBuscador} />
+        ))}
       {perfil && (
         <PerfilCelular
           datos={{
@@ -247,6 +274,7 @@ function BuscadorCelular({ inicial, onCerrar }: { inicial: Busqueda; onCerrar: (
   const hoy = todayIn()
   const [datos, setDatos] = useState<Busqueda>(inicial)
   const [paso, setPaso] = useState<Paso>('que')
+  const [porNombre, setPorNombre] = useState(false)
   const [mes, setMes] = useState(() => {
     const [a, m] = (inicial.fecha || hoy).split('-').map(Number)
     return { anio: a!, mes: m! - 1 }
@@ -275,6 +303,9 @@ function BuscadorCelular({ inicial, onCerrar }: { inicial: Busqueda; onCerrar: (
     </button>
   )
 
+  // RF-015 · Buscar por nombre: el mismo buscador de la computadora, a pantalla completa.
+  if (porNombre) return <PanelBusqueda onCerrar={onCerrar} />
+
   return (
     <div className={s.capa} role="dialog" aria-modal="true" aria-label="Buscar">
       <div className={s.capaCabecera}>
@@ -285,6 +316,14 @@ function BuscadorCelular({ inicial, onCerrar }: { inicial: Busqueda; onCerrar: (
         <span />
       </div>
       <div className={s.pasos}>
+        <button type="button" className={s.porNombre} onClick={() => setPorNombre(true)}>
+          <Icon name="search" size={20} />
+          <span>
+            <strong>Buscar por nombre</strong>
+            <small>Un salón, un negocio o un servicio</small>
+          </span>
+        </button>
+        <p className={s.separador}>O encuentra lo que está libre en tu fecha</p>
         {paso === 'que' ? (
           <section className={s.abierto}>
             <h2>¿Qué necesitas?</h2>

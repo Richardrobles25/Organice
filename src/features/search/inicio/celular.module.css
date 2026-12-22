@@ -282,6 +282,43 @@
   overflow-y: auto;
 }
 
+/* Se ve como el campo que abre: al tocarlo ya se puede escribir. */
+.porNombre {
+  display: flex;
+  flex: none;
+  gap: 12px;
+  align-items: center;
+  min-height: 60px;
+  padding: 8px 20px;
+  background: var(--color-blanco);
+  border: 2px solid var(--color-tinta);
+  border-radius: var(--radio-pildora);
+  font: inherit;
+  color: var(--color-tinta);
+  text-align: left;
+  cursor: pointer;
+}
+
+.porNombre span {
+  display: flex;
+  flex-direction: column;
+}
+
+.porNombre strong {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.porNombre small,
+.separador {
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
+.separador {
+  padding: 4px 8px 0;
+}
+
 .abierto {
   display: flex;
   flex-direction: column;

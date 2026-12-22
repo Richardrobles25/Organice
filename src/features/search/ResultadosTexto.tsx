@@ -45,7 +45,7 @@ export function ResultadosTexto({ texto }: { texto: string }) {
   if (!estado || (cargando && !estado.hallazgos)) {
     return (
       <p className={s.mensaje} role="status">
-        Buscando «{texto}»…
+        Buscando “{texto}”…
       </p>
     )
   }
@@ -69,7 +69,7 @@ export function ResultadosTexto({ texto }: { texto: string }) {
       aria-labelledby="titulo-texto"
       aria-busy={cargando}
     >
-      <h1 id="titulo-texto">Resultados para «{texto}»</h1>
+      <h1 id="titulo-texto">Resultados para “{texto}”</h1>
       <p role="status">
         {total} {total === 1 ? 'resultado' : 'resultados'}
         {total > hallazgos.length && ` · se muestran los primeros ${hallazgos.length}`}
@@ -106,7 +106,7 @@ export function ResultadosTexto({ texto }: { texto: string }) {
         </ul>
       ) : (
         <div className={s.vacio}>
-          <h2>No encontramos nada con «{texto}»</h2>
+          <h2>No encontramos nada con “{texto}”</h2>
           <p>Revisa que esté bien escrito o prueba con otra palabra.</p>
         </div>
       )}

@@ -53,7 +53,10 @@ export function ResultadosPage() {
   if (texto !== undefined) {
     return (
       <div className={s.pagina}>
-        <Encabezado celular={{ titulo: 'Búsqueda' }} />
+        <Encabezado celular={{ oculto: true }} />
+        <div className={s.arribaCelular}>
+          <BusquedaArriba busqueda={busqueda} categoria={busqueda.categoria} texto={texto} />
+        </div>
         <main className={s.principal}>
           <ResultadosTexto texto={texto} />
         </main>
