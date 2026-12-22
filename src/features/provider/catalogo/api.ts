@@ -24,6 +24,8 @@ export type Servicio = {
   direccion: Direccion | null
   /** Paquetes con otros servicios del negocio y su descuento (1 % a 30 %). */
   paquetes: { servicio: string; descuento: number }[]
+  /** Cargos extra con precio fijo; `null` si no se pudieron leer (así no se borran al guardar). */
+  extras: Extra[] | null
   /** Respuestas a las preguntas de su categoría ({ alcohol: true }). */
   respuestas: Record<string, boolean>
   creado: string
@@ -50,6 +52,9 @@ export type Servicio = {
   foto: string | null
   tarifas: Tarifa[]
 }
+
+/** RF-063 · "Hora extra, $800": lo que el cliente puede agregar al apartar, hasta `maximo` veces. */
+export type Extra = { id?: string; nombre: string; precio: number; maximo: number }
 
 /** `max` 1 = un solo día; `descuento` y `desde` van juntos. */
 export type VariosDias = { max: number; descuento: number | null; desde: number | null }
@@ -118,7 +123,12 @@ export async function leerCatalogo(client: SupabaseClient): Promise<Servicio[]> 
   } catch {
     // Sin el plazo, el formulario muestra 3 días.
   }
+  const extras = await leerExtras(
+    client,
+    filas.map((f) => f.id),
+  )
   return filas.map((f) => ({
+    extras: extras && (extras.get(f.id) ?? []),
     saldoDias: plazos.get(f.id)?.balance_due_days ?? null,
     variosDias: {
       max: plazos.get(f.id)?.multi_day_max ?? 1,
@@ -151,6 +161,27 @@ export async function leerCatalogo(client: SupabaseClient): Promise<Servicio[]> 
   }))
 }
 
+/** Los cargos extra de esos servicios, en el orden en que se escribieron; `null` si falla. */
+async function leerExtras(client: SupabaseClient, servicios: string[]) {
+  const mapa = new Map<string, Extra[]>()
+  if (!servicios.length) return mapa
+  try {
+    const { data, error } = await client
+      .from('service_addons')
+      .select('id, service_id, name, price, max_quantity')
+      .in('service_id', servicios)
+      .order('created_at')
+    if (error || !data) return null
+    for (const x of data) {
+      const suyo = { id: x.id, nombre: x.name, precio: Number(x.price), maximo: x.max_quantity }
+      mapa.set(x.service_id, [...(mapa.get(x.service_id) ?? []), suyo])
+    }
+    return mapa
+  } catch {
+    return null
+  }
+}
+
 export type DatosServicio = {
   nombre: string
   descripcion: string
@@ -172,6 +203,8 @@ export type DatosServicio = {
   /** Si viene, el lugar sale de ella (y los permisos de la dirección vieja pasan a esta). */
   direccion?: Direccion
   paquetes?: { servicio: string; descuento: number }[]
+  /** Reemplaza la lista completa; sin él, los extras se quedan como están. */
+  extras?: Extra[]
   publicar: boolean
 }
 
@@ -221,6 +254,11 @@ export async function guardarServicio(
       p_descuento: d.variosDias.descuento,
       p_desde: d.variosDias.desde,
     })
+    if (r.error) throw r.error
+  }
+  // Un servicio nuevo sin extras no tiene nada que guardar.
+  if (d.extras && (id || d.extras.length)) {
+    const r = await client.rpc('fijar_extras', { p_servicio: data, p_extras: d.extras })
     if (r.error) throw r.error
   }
   return data as string

@@ -13,11 +13,15 @@ import {
 import {
   activa,
   estadoReserva,
+  extrasDeReserva,
   faltaAnticipo,
   leerReservas,
+  nombreExtra,
   pagaTodo,
   responderCambio,
   porPagar,
+  totalExtras,
+  type ExtraReservado,
   type Reserva,
 } from './api'
 import { Marco } from './Marco'
@@ -103,6 +107,7 @@ function Detalle() {
   const { client } = useAuth()
   const aviso = (useLocation().state as { aviso?: string } | null)?.aviso
   const [r, setR] = useState<Reserva | null>()
+  const [extras, setExtras] = useState<ExtraReservado[]>([])
   const [version, setVersion] = useState(0)
   const [ahora] = useState(() => Date.now())
   const celular = useEsCelular()
@@ -118,6 +123,18 @@ function Detalle() {
     }
   }, [client, id, version])
 
+  useEffect(() => {
+    let vigente = true
+    extrasDeReserva(client, id).then(
+      (l) => vigente && setExtras(l),
+      // Si falla, el total se ve en un solo renglón, como siempre.
+      () => vigente && setExtras([]),
+    )
+    return () => {
+      vigente = false
+    }
+  }, [client, id])
+
   if (r === undefined) return <div className={s.cargando} aria-busy="true" />
   if (r === null) return <p className={s.vacio}>No encontramos esa reserva.</p>
 
@@ -127,6 +144,7 @@ function Detalle() {
         r={r}
         aviso={aviso}
         ahora={ahora}
+        extras={extras}
         propuesta={<PropuestaProveedor r={r} onRespondida={() => setVersion((v) => v + 1)} />}
       />
     )
@@ -246,8 +264,20 @@ function Detalle() {
             <dl className={s.filas}>
               <div>
                 <dt>Servicio</dt>
-                <dd>{dinero(r.total)}</dd>
+                <dd>{dinero(r.total - totalExtras(extras))}</dd>
               </div>
+              {extras.map((x) => (
+                <div key={x.nombre}>
+                  <dt>{nombreExtra(x)}</dt>
+                  <dd>{dinero(x.precio * x.cantidad)}</dd>
+                </div>
+              ))}
+              {extras.length > 0 && (
+                <div>
+                  <dt>Total</dt>
+                  <dd>{dinero(r.total)}</dd>
+                </div>
+              )}
               <div>
                 <dt>
                   {pagaTodo(r)

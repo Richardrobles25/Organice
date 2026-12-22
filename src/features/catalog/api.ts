@@ -98,7 +98,8 @@ export async function cargarFicha(
       )
       .eq('provider_id', p.id)
       .eq('active', true)
-      .order('created_at'),
+      .order('created_at')
+      .order('created_at', { referencedTable: 'service_addons' }),
     client
       .from('media')
       .select('id, url, service_id, is_main, section, moderation_status')

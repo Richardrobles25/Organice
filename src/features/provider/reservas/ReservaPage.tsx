@@ -4,6 +4,8 @@ import { useAuth } from '@/features/auth'
 import { Alert } from '@/shared/components'
 import { formatDate, formatDateLong, formatDateTime, formatDays } from '@/shared/lib/formato'
 import { MarcoProveedor } from '../inicio/MarcoProveedor'
+import { nombreExtra } from '@/features/bookings/api'
+
 import { responderReprogramacion, responderResena, type DetalleReservaProveedor } from './api'
 import { useReserva } from './useReserva'
 import { Chevron, Estado, Iniciales, NavCel, Par } from './comun'
@@ -130,6 +132,20 @@ function DetalleEscritorio({ r, aviso, recargar }: Props) {
                 <dd>{r.invitados} personas</dd>
               </div>
             </dl>
+            {r.extras.length > 0 && (
+              <>
+                <h3>Extras que agregó el cliente</h3>
+                <dl className={s.cuentas}>
+                  {r.extras.map((x) => (
+                    <div key={x.nombre}>
+                      <dt>{nombreExtra(x)}</dt>
+                      <dd>{dinero(x.precio * x.cantidad)}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <p className={s.atenuado}>Ya están sumados en el total.</p>
+              </>
+            )}
             {r.notas && (
               <>
                 <h3>Notas de la reserva</h3>
@@ -426,6 +442,16 @@ function DetalleCelular({ r, aviso, recargar }: Props) {
           </button>
         )}
       </div>
+      {r.extras.length > 0 && (
+        <>
+          <span className={s.etiqueta}>Extras que agregó el cliente</span>
+          <div className={s.grupo}>
+            {r.extras.map((x) => (
+              <Par key={x.nombre} k={nombreExtra(x)} v={dinero(x.precio * x.cantidad)} />
+            ))}
+          </div>
+        </>
+      )}
       <Cambio r={r} recargar={recargar} />
       <Equipo key={r.id} r={r} celular />
       <span className={s.etiqueta}>Pago</span>

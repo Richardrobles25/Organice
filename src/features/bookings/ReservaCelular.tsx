@@ -20,7 +20,16 @@ import {
   formatMoney,
   formatTime,
 } from '@/shared/lib/formato'
-import { activa, estadoReserva, faltaAnticipo, pagaTodo, porPagar, type Reserva } from './api'
+import {
+  activa,
+  estadoReserva,
+  faltaAnticipo,
+  nombreExtra,
+  pagaTodo,
+  porPagar,
+  type ExtraReservado,
+  type Reserva,
+} from './api'
 import s from './celular.module.css'
 
 // Detalle de una reserva en celular (Figma · Cliente · "3 · CELULAR · Mis reservas": 3 Anticipo
@@ -35,11 +44,14 @@ export function ReservaCelular({
   aviso,
   propuesta,
   ahora,
+  extras,
 }: {
   r: Reserva
   /** Cuándo se abrió la pantalla (para saber si sigue el reembolso completo). */
   ahora: number
   aviso?: string
+  /** Los cargos extra que agregó al apartar. */
+  extras: ExtraReservado[]
   /** El aviso de "el proveedor propone un cambio", con sus botones (el mismo de escritorio). */
   propuesta: ReactNode
 }) {
@@ -153,6 +165,9 @@ export function ReservaCelular({
           detalle={todo ? 'Pago total y comprobantes' : 'Anticipo, saldo y comprobantes'}
           onClick={() => setHoja('pagos')}
         />
+        {extras.length > 0 && (
+          <FilaMovil titulo="Extras" detalle={extras.map(nombreExtra).join(', ')} />
+        )}
         {r.notas && <FilaMovil titulo="Tu nota para el proveedor" detalle={r.notas} />}
         {viva && (
           <FilaMovil
@@ -246,6 +261,10 @@ export function ReservaCelular({
                   },
                 ]
               : []),
+            ...extras.map((x) => ({
+              concepto: `Incluye ${nombreExtra(x)}`,
+              monto: dinero(x.precio * x.cantidad),
+            })),
             { concepto: 'Precio total', monto: dinero(r.total), fuerte: true },
             { concepto: 'Te falta pagar', monto: dinero(deuda), fuerte: true },
           ]}

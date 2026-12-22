@@ -781,7 +781,7 @@ Todas las funcionalidades diseñadas para los negocios que ofrecen servicios en 
 - Nombre del servicio, descripción, precio (o rango), fotos.
 - Categorización dentro del negocio (ej: paquete básico, plata, oro).
 - Servicios incluidos en cada paquete (checklist).
-- Servicios opcionales/adicionales con precios.
+- Servicios opcionales/adicionales con precios (cargos extra, RF-063).
 - Duración típica del servicio.
 - Cada servicio es **principal** (salón, banquete) o **extra** (DJ, meseros) y se publica o se queda como borrador; solo los publicados se ven y se pueden apartar. Cada uno se aparta por separado y tiene su propio calendario, así un negocio puede tener varios salones. Las fotos de cada servicio se suben desde su pantalla (la primera es la principal) y pasan por moderación.
 - **Dónde se dan de alta:** en **"Servicios"**, una sección propia del encabezado del proveedor (Inicio · Calendario · Reservas · Mensajes · Finanzas · **Servicios** · Mi negocio), y también en el menú de cuenta. "Mi negocio" queda para la marca (perfil y galería). Figma · PROVEEDOR · fila **D · Alta de servicios**:
@@ -824,7 +824,7 @@ Todas las funcionalidades diseñadas para los negocios que ofrecen servicios en 
 - Precios diferenciados por temporada (alta, media, baja).
 - Precios diferenciados por día de la semana.
 - Renta de varios días seguidos y su descuento opcional (RF-126).
-- Cargos adicionales por servicios extras.
+- **Cargos extra con precio fijo** ("Hora extra, $800", "Mesero, $500"): el proveedor escribe hasta 20 por servicio, con su precio y cuántos se pueden agregar por reserva. El cliente los agrega al apartar y se suman al total, al anticipo y a la comisión. No llevan el descuento por paquete ni por varios días, no alargan el horario apartado y, en una renta de varios días, se cobran una vez. La reserva guarda el nombre y el precio de ese día. Lo que se hace a la medida se acuerda por el chat (RF-042). En el Armador (RF-027) todavía no se pueden agregar.
 - Anticipo para apartar: el proveedor lo escribe en **porcentaje o en pesos**, en dos campos enlazados (al cambiar uno, el otro se recalcula). Se guarda el porcentaje (20 % a 50 %, mínimo $500) y se aplica a cada tarifa; los pesos se calculan sobre el precio base. La pantalla muestra si cumple la regla y cuánto pagaría el cliente en cada tarifa; fuera de la regla no se guarda.
 - Interruptor "Exigir el anticipo para apartar" (encendido por defecto): apagado, el cliente aparta sin pagar y tiene 24 horas para pagar el anticipo.
 - Cada servicio puede tener su propio anticipo; si no, usa el del negocio. La pantalla muestra lo que verá el cliente y lo que recibirá el proveedor después de la comisión (7 % o 4 % con Premium).

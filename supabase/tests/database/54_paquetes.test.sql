@@ -146,7 +146,7 @@ reset role;
 select is((select total from public.bookings where id = pg_temp.res('renta')),
   (select round(private.total_renta(uno, dia + 40, 2, turno, 50, 20) * 0.7, 2) + round(private.total_renta(dos, dia + 40, 2, turno, 50, 0) * 0.7, 2) from d),
   'Varios días: cada servicio con su descuento por días y luego el del paquete');
-select is(has_function_privilege('anon', 'public.create_booking(uuid, date[], uuid, int, text, uuid, text, text, text, int, uuid[])', 'execute'), false,
+select is(has_function_privilege('anon', 'public.create_booking(uuid, date[], uuid, int, text, uuid, text, text, text, int, uuid[], jsonb)', 'execute'), false,
   'Sin sesión no se aparta');
 select * from finish();
 rollback;

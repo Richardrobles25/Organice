@@ -221,7 +221,7 @@ export function FichaCelular(e: EstadoFicha) {
 
         {servicio && servicio.adicionales.length > 0 && (
           <section className={s.bloque}>
-            <h2>Adicionales</h2>
+            <h2>Extras que puedes agregar</h2>
             <Cuentas
               renglones={servicio.adicionales.map((a) => ({
                 concepto: a.name,

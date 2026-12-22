@@ -70,6 +70,8 @@ export type DetalleReservaProveedor = {
   capacidadMin: number | null
   capacidadMax: number | null
   notas: string | null
+  /** Cargos extra que agregó el cliente, ya sumados en el total. */
+  extras: { nombre: string; cantidad: number; precio: number }[]
   total: number
   anticipo: number
   pagado: number
@@ -130,6 +132,7 @@ export async function leerReservaProveedor(client: SupabaseClient, id: string) {
   const d = await rpc<DetalleReservaProveedor>(client, 'reserva_proveedor', { p_booking: id })
   return {
     ...d,
+    extras: (d.extras ?? []).map((x) => ({ ...x, precio: Number(x.precio) })),
     total: Number(d.total),
     anticipo: Number(d.anticipo),
     pagado: Number(d.pagado),
