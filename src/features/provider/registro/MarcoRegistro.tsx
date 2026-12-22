@@ -33,7 +33,11 @@ export function MarcoRegistro({ paso, children }: { paso: 1 | 2 | 3; children: R
         hazteProveedor={hazte}
         account={
           session
-            ? { name: nombre, onSignOut: () => void client.auth.signOut(), proveedor: menu }
+            ? {
+                name: nombre,
+                onSignOut: () => void client.auth.signOut({ scope: 'local' }),
+                proveedor: menu,
+              }
             : undefined
         }
       />

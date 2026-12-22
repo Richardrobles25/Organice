@@ -78,7 +78,7 @@ export function MarcoProveedor({
           name: negocio.nombre,
           foto: logo && fotoChica(logo),
           subtitle: 'Cuenta de proveedor',
-          onSignOut: () => void client.auth.signOut(),
+          onSignOut: () => void client.auth.signOut({ scope: 'local' }),
           // En cualquier pantalla del proveedor el modo está encendido.
           proveedor: menu ? { ...menu, activo: true } : menu,
           items: MENU_PROVEEDOR,

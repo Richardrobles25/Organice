@@ -54,7 +54,7 @@ export function Marco({
                   (session.user.user_metadata as { full_name?: string }).full_name ||
                   session.user.email ||
                   'Mi cuenta',
-                onSignOut: () => void client.auth.signOut(),
+                onSignOut: () => void client.auth.signOut({ scope: 'local' }),
               }
             : undefined
         }

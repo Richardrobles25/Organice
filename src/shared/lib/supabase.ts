@@ -11,6 +11,8 @@ if (!url || !anonKey) {
   )
 }
 
+// Al cerrar sesión se usa siempre `signOut({ scope: 'local' })`: sin eso, Supabase cierra la cuenta en
+// todos los navegadores y teléfonos. Solo el cambio de contraseña las cierra todas (RF-007).
 export const supabase = createClient(url, anonKey, {
   auth: {
     persistSession: true,

@@ -148,6 +148,7 @@ Todas las funcionalidades relacionadas con el registro, inicio de sesión y gest
 - El equipo interno también la cambia desde el panel, en su cuenta (arriba a la derecha), "Cambiar contraseña": pide la contraseña actual y el código de dos pasos.
 - Notificación al usuario cuando su contraseña se cambia exitosamente.
 - Invalidación de todas las sesiones activas al cambiar contraseña.
+- "Cerrar sesión" solo cierra la de ese navegador o teléfono; en los demás sigue abierta.
 
 #### RF-008 — Autenticación de dos factores (2FA)
 
