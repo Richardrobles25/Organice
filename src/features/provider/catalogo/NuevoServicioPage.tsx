@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useAuth } from '@/features/auth'
-import { borrarBorrador, haceCuanto, leerBorrador, useBorradorAutomatico } from './borrador'
+import { borrarBorrador, leerBorrador, useBorradorAutomatico } from './borrador'
 import { Alert } from '@/shared/components'
 import { formatMoney } from '@/shared/lib/formato'
 import { MarcoProveedor } from '../inicio/MarcoProveedor'
@@ -18,6 +18,7 @@ import {
   type Requisito,
   type ResumenPermisos,
 } from './api'
+import { AvisoFijo, Recuperado } from './Avisos'
 import { nombreTarifa, precioBase, revisarAnticipo } from './catalogo'
 import {
   LoQueRecibes,
@@ -182,7 +183,10 @@ function Asistente({ negocio }: { negocio: MiNegocio }) {
       }
       return nuevo
     } catch (err) {
-      const m = (err as { message?: string }).message
+      const m = (err as { message?: string }).message?.replace(
+        'Sube los 1 permisos obligatorios',
+        'Sube el permiso obligatorio',
+      )
       error(m ? `${m}.` : 'No pudimos guardar. Inténtalo de nuevo.')
       return null
     } finally {
@@ -267,7 +271,16 @@ function Asistente({ negocio }: { negocio: MiNegocio }) {
         </ol>
       </div>
 
-      {aviso && <Alert key={aviso.clave} type="error" title={aviso.texto} />}
+      {aviso && (
+        <AvisoFijo>
+          <Alert
+            key={aviso.clave}
+            type="error"
+            title={aviso.texto}
+            onCerrar={() => setAviso(undefined)}
+          />
+        </AvisoFijo>
+      )}
 
       {paso === 1 ? (
         <div className={a.categorias} role="group" aria-label="Categoría del servicio">
@@ -292,22 +305,14 @@ function Asistente({ negocio }: { negocio: MiNegocio }) {
         <div className={e.columnas}>
           <div className={e.principal}>
             {recuperado && (
-              <div className={a.recuperado} role="status">
-                <span>
-                  Recuperamos lo que llevabas sin guardar ({haceCuanto(recuperado)}). Se guarda solo
-                  mientras escribes.
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setS(guardado)
-                    if (cuenta) borrarBorrador(cuenta, id ?? null)
-                    setRecuperado(null)
-                  }}
-                >
-                  Descartar
-                </button>
-              </div>
+              <Recuperado
+                cuando={recuperado}
+                alDescartar={() => {
+                  setS(guardado)
+                  if (cuenta) borrarBorrador(cuenta, id ?? null)
+                  setRecuperado(null)
+                }}
+              />
             )}
             {paso === 2 && <SeccionDatos s={s} cambiar={cambiar} />}
             {paso === 3 && id && (

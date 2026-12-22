@@ -191,7 +191,8 @@ export function faltaEnTarifas(s: ServicioEnEdicion, conNormal = true): string |
   const dias = erroresVariosDias(s)
   if (dias.max) return 'Rentar varios días: escribe hasta cuántos días, de 2 a 30.'
   if (dias.descuento) return 'Rentar varios días: el descuento va de 1 % a 50 %.'
-  if (dias.desde) return `Rentar varios días: el descuento empieza entre 2 y ${s.diasMax} días.`
+  if (dias.desde)
+    return `Rentar varios días: escribe desde cuántos días das el descuento, de 2 a ${s.diasMax}.`
   for (const p of s.paquetes) {
     const n = Number(p.descuento)
     if (!(n >= 1 && n <= 30)) return 'El descuento de cada paquete va de 1 % a 30 %.'

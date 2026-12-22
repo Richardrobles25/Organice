@@ -119,7 +119,7 @@ export function FichaCelular(e: EstadoFicha) {
             type="button"
             className={s.foto}
             aria-label={`Ver las ${e.todas.length} fotos`}
-            onClick={() => e.verFoto(portada.id)}
+            onClick={() => e.verFoto(e.todas[0].id)}
           >
             <img src={portada.url} alt="" />
           </button>

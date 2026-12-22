@@ -761,10 +761,12 @@ Todas las funcionalidades diseñadas para los negocios que ofrecen servicios en 
 - **Portada:** es la foto que se ve primero en la búsqueda. Va aparte, con el botón "Cambiar portada". Si se quita, la siguiente toma su lugar.
 - Se agregan, quitan, cambian de sección y reordenan al crear el servicio y después, en "Editar servicio". Cada cambio se guarda al momento.
 - **Lo que ve el cliente:** arriba, la portada y una foto de cada sección; debajo, un botón por sección con cuántas fotos tiene ("Cocina · 4"), que también sale en el visor en grande.
+- **En el teléfono** (22/12/2026) la galería tiene su propio diseño: primero todas las fotos por sección, para bajar con el dedo, con las secciones fijas arriba en miniatura; al tocar una se ve en grande, se pasa deslizando, se acerca con dos toques o dos dedos y se cierra jalándola hacia abajo o con "atrás".
 - Compresión automática y optimización para carga rápida: antes de subirla, la foto se achica (lado máximo 2000 px) y se pasa a WebP. Se puede elegir un archivo de hasta 10 MB, pero ninguna foto se guarda con más de 1 MB: si hace falta se baja la calidad, y la base rechaza lo que pese más.
 - De otra página (Google, Pinterest…) se pueden arrastrar o pegar ("Copiar imagen" y Ctrl + V con el mouse sobre el recuadro). Si la página no deja descargarla desde el navegador, la trae el servidor (`traer-imagen`).
 - Orden: en computadora, arrastrando (también a otra sección o a la portada); sin arrastrar, como en el teléfono, con "Mover antes" y "Mover después" desde la foto en grande.
-- Cada foto dice si está "En revisión" o "No aprobada" con su motivo (RF-094). El cliente solo ve las aprobadas.
+- Cada foto lleva encima "Por aprobar" o "No aprobada" con su motivo (RF-094), y arriba un aviso dice cuántas faltan por aprobar. El cliente solo ve las aprobadas.
+- **Deshacer** (22/12/2026): al quitar una foto sale el aviso "Quitaste una foto" con el botón "Deshacer" durante 10 segundos; la foto se borra hasta que termina ese tiempo o al salir de la página.
 - Aviso cuando un servicio no tiene fotos ("Un servicio sin fotos casi no recibe reservas").
 
 #### RF-061 — Gestión de videos

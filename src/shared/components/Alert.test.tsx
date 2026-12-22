@@ -42,6 +42,17 @@ describe('Alert con tiempo', () => {
     expect(aviso).toHaveAttribute('data-saliendo')
   })
 
+  it('otro aviso en el mismo lugar lo reemplaza sin volver a entrar', () => {
+    const animate = vi.fn(() => ({ finished: Promise.resolve() }))
+    HTMLElement.prototype.animate = animate as never
+    const { rerender } = render(<Alert key={1} type="error" title="Falta el nombre" />)
+    rerender(<Alert key={2} type="error" title="Falta el precio" />)
+    const [entrada, cambio] = animate.mock.calls as unknown as [Keyframe[]][]
+    expect(entrada[0][0]).toHaveProperty('height', '0px')
+    expect(cambio[0][0]).not.toHaveProperty('height')
+    delete (HTMLElement.prototype as { animate?: unknown }).animate
+  })
+
   it('se cierra con el botón', () => {
     const onCerrar = vi.fn()
     render(<Alert type="success" title="Listo" duracion={5000} onCerrar={onCerrar} />)

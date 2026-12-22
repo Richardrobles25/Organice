@@ -35,6 +35,6 @@ export function hayServiciosAprobados(client: SupabaseClient): Promise<boolean> 
       (avisos) => avisos.length > 0,
       () => false,
     ),
-    new Promise<boolean>((listo) => setTimeout(() => listo(false), 2000)),
+    new Promise<boolean>((listo) => setTimeout(() => listo(false), 700)),
   ])
 }

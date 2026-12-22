@@ -245,7 +245,7 @@ function Checklist({ id }: { id: string }) {
               {!evento.avisos
                 ? 'Los recordatorios están apagados.'
                 : proximo
-                  ? `Siguiente aviso: «${proximo.tarea.title}» · ${formatDate(proximo.dia)}`
+                  ? `Siguiente aviso: “${proximo.tarea.title}” · ${formatDate(proximo.dia)}`
                   : 'No hay avisos pendientes.'}
             </p>
           </section>
@@ -364,7 +364,7 @@ function Grupo({
                 <button
                   type="button"
                   className={s.quitar}
-                  aria-label={`Quitar «${t.title}»`}
+                  aria-label={`Quitar “${t.title}”`}
                   onClick={() => onQuitar(t)}
                 >
                   ×

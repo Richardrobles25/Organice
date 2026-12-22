@@ -1,8 +1,10 @@
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { fotoChica } from '@/shared/lib/archivos'
+import { useEsCelular } from '@/shared/lib/useEsCelular'
 import { esAfuera } from './afuera'
 import { CerrarVisor } from './CerrarVisor'
+import { GaleriaCelular } from './GaleriaCelular'
 import { MAS_FOTOS } from './secciones'
 import s from './VisorFotos.module.css'
 
@@ -11,18 +13,22 @@ import s from './VisorFotos.module.css'
 
 export type FotoVisor = { id: string; url: string; texto?: string; seccion?: string | null }
 
-export function VisorFotos({
-  fotos,
-  inicio,
-  alCerrar,
-  acciones,
-}: {
+type Props = {
   fotos: FotoVisor[]
   inicio: number
   alCerrar: () => void
   /** Botones para la foto que se está viendo. */
   acciones?: (foto: FotoVisor) => ReactNode
-}) {
+  /** En celular, abre primero todas las fotos por sección en lugar de una en grande. */
+  recorrido?: boolean
+}
+
+export function VisorFotos(props: Props) {
+  // El teléfono lleva su propio diseño: se desliza con el dedo, sin flechas.
+  return useEsCelular() ? <GaleriaCelular {...props} /> : <Visor {...props} />
+}
+
+function Visor({ fotos, inicio, alCerrar, acciones }: Props) {
   // Se recuerda cuál es y no solo su lugar: si se reordenan con el visor abierto, sigue la misma.
   const [en, setEn] = useState({ i: inicio, id: fotos[inicio]?.id })
   const cerrar = useRef<HTMLButtonElement>(null)

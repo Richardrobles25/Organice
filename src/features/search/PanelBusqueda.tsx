@@ -29,11 +29,18 @@ const UNIDAD = { fijo: '', persona: ' por persona', hora: ' por hora', dia: ' po
 type Estado =
   { texto: string; hallazgos: Hallazgo[]; total: number } | { texto: string; error: true }
 
-export function PanelBusqueda({ onCerrar }: { onCerrar: () => void }) {
+export function PanelBusqueda({
+  onCerrar,
+  inicial = '',
+}: {
+  onCerrar: () => void
+  /** Lo que ya se buscó, para corregirlo en vez de escribirlo otra vez. */
+  inicial?: string
+}) {
   const { client } = useAuth()
   const navegar = useNavigate()
   const campo = useRef<HTMLInputElement>(null)
-  const [texto, setTexto] = useState('')
+  const [texto, setTexto] = useState(inicial)
   const [estado, setEstado] = useState<Estado>()
   const [recientes, setRecientes] = useState(leerRecientes)
   // Lo último que se buscó por fecha: sirve para decir quién está libre y para armar los enlaces.
@@ -173,7 +180,7 @@ export function PanelBusqueda({ onCerrar }: { onCerrar: () => void }) {
             {!datos && !fallo && <p className={s.aviso}>Buscando…</p>}
             {datos && datos.total === 0 && categorias.length === 0 && !fallo && (
               <p className={s.aviso}>
-                No encontramos nada con «{datos.texto}». Prueba con otra palabra.
+                No encontramos nada con “{datos.texto}”. Prueba con otra palabra.
               </p>
             )}
 
@@ -281,8 +288,8 @@ export function PanelBusqueda({ onCerrar }: { onCerrar: () => void }) {
                 <Icon name="search" size={16} />
                 <strong>
                   {datos.total === 1
-                    ? `Ver el resultado para «${datos.texto}»`
-                    : `Ver los ${datos.total} resultados para «${datos.texto}»`}
+                    ? `Ver el resultado para “${datos.texto}”`
+                    : `Ver los ${datos.total} resultados para “${datos.texto}”`}
                 </strong>
                 <span>Intro ↵</span>
               </Link>

@@ -196,7 +196,7 @@ function Contenido({ ficha, slug, esMio }: { ficha: Ficha; slug: string; esMio: 
           aApartar={aApartar}
         />
         {visor !== undefined && (
-          <VisorFotos fotos={todas} inicio={visor} alCerrar={() => setVisor(undefined)} />
+          <VisorFotos recorrido fotos={todas} inicio={visor} alCerrar={() => setVisor(undefined)} />
         )}
       </>
     )

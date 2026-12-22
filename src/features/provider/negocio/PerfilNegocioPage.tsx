@@ -7,6 +7,7 @@ import { fotoChica, urlPublica } from '@/shared/lib/archivos'
 import { formatMoney } from '@/shared/lib/formato'
 import { leerTelefono, numeroCompleto } from '@/shared/lib/telefono'
 import { leerCatalogo, type Servicio } from '../catalogo/api'
+import { AvisoFijo } from '../catalogo/Avisos'
 import { MarcoProveedor } from '../inicio/MarcoProveedor'
 import { recordarLogo } from '../modo/logo'
 import type { MiNegocio } from '../registro/api'
@@ -173,19 +174,21 @@ function PerfilNegocio({ negocio }: { negocio: MiNegocio }) {
       </header>
       <PestanasMiNegocio />
       {aviso && (
-        <Alert
-          key={aviso.clave}
-          type={aviso.tipo}
-          title={aviso.texto}
-          duracion={aviso.deshacer ? 10000 : aviso.tipo === 'success' ? 4000 : undefined}
-          onCerrar={aviso.tipo === 'success' ? () => setAviso(undefined) : undefined}
-        >
-          {aviso.deshacer && (
-            <button type="button" className={n.enlace} onClick={aviso.deshacer}>
-              Deshacer
-            </button>
-          )}
-        </Alert>
+        <AvisoFijo>
+          <Alert
+            key={aviso.clave}
+            type={aviso.tipo}
+            title={aviso.texto}
+            duracion={aviso.deshacer ? 10000 : aviso.tipo === 'success' ? 4000 : undefined}
+            onCerrar={() => setAviso(undefined)}
+          >
+            {aviso.deshacer && (
+              <button type="button" className={n.enlace} onClick={aviso.deshacer}>
+                Deshacer
+              </button>
+            )}
+          </Alert>
+        </AvisoFijo>
       )}
 
       <div className={e.columnas}>

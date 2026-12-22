@@ -177,7 +177,7 @@ describe('RF-028 · checklist del evento', () => {
     const opcionales = screen.getByRole('region', { name: 'Opcionales' })
     expect(within(opcionales).getByText('Sin fecha')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'XV años' })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByText(/Siguiente aviso: «Contratar banquete» · 03\/11\/2030/)).toBeVisible()
+    expect(screen.getByText(/Siguiente aviso: “Contratar banquete” · 03\/11\/2030/)).toBeVisible()
   })
 
   it('palomea, quita y cambia de plantilla', async () => {
@@ -191,7 +191,7 @@ describe('RF-028 · checklist del evento', () => {
       datos: { done_at: expect.any(String) },
     })
 
-    await userEvent.click(screen.getByRole('button', { name: 'Quitar «Vestido y accesorios»' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Quitar “Vestido y accesorios”' }))
     expect(escrituras.at(-1)).toMatchObject({ tabla: 'event_tasks', accion: 'delete' })
     expect(await screen.findByText('2 de 2 listas')).toBeInTheDocument()
     expect(screen.queryByText('Vestido y accesorios')).not.toBeInTheDocument()

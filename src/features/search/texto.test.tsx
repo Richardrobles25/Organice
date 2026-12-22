@@ -172,7 +172,7 @@ describe('RF-015 · buscador de la lupa', () => {
     expect(router.state.location.search).toBe('?q=jaca')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Resultados para «jaca»' }),
+      await screen.findByRole('heading', { level: 1, name: 'Resultados para “jaca”' }),
     ).toBeVisible()
     expect(screen.getByText('3 resultados')).toBeInTheDocument()
     expect(screen.getAllByRole('article')).toHaveLength(3)
@@ -187,7 +187,7 @@ describe('RF-015 · buscador de la lupa', () => {
   it('avisa cuando no hay nada, y se cierra con Escape', async () => {
     const { panel } = await abrirPanel()
     await userEvent.type(within(panel).getByRole('searchbox'), 'nada')
-    expect(await within(panel).findByText(/No encontramos nada con «nada»/)).toBeVisible()
+    expect(await within(panel).findByText(/No encontramos nada con “nada”/)).toBeVisible()
 
     await userEvent.keyboard('{Escape}')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
@@ -198,7 +198,7 @@ describe('RF-015 · página de resultados por texto', () => {
   it('sin coincidencias lo dice claro', async () => {
     abrir('/buscar?q=nada')
     expect(
-      await screen.findByRole('heading', { name: 'No encontramos nada con «nada»' }),
+      await screen.findByRole('heading', { name: 'No encontramos nada con “nada”' }),
     ).toBeVisible()
   })
 

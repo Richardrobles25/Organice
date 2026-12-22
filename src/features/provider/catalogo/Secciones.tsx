@@ -1187,31 +1187,53 @@ function SeccionVariosDias({
             error={errores.max}
             onChange={(x) => cambiar({ diasMax: numero(x.target.value) })}
           />
+          <div>
+            <h3 className={e.subtitulo}>Descuento por rentar más días (opcional)</h3>
+            <p className={styles.atenuado}>
+              Sirve para animar al cliente a quedarse más días. Tú dices cuántos días tiene que
+              rentar para ganárselo; si renta menos, paga el precio normal. Déjalo vacío si no das
+              descuento.
+            </p>
+          </div>
           <div className={e.dosCampos}>
             <TextField
-              label="Descuento (opcional)"
-              inputMode="numeric"
-              value={s.descuentoDias}
-              placeholder="Sin descuento"
-              trailing={<span className={e.sufijo}>%</span>}
-              error={errores.descuento}
-              onChange={(x) => cambiar({ descuentoDias: numero(x.target.value) })}
-            />
-            <TextField
-              label="Desde cuántos días"
+              label="Si renta por lo menos"
               inputMode="numeric"
               value={s.descuentoDesde}
+              placeholder="Por ejemplo, 3"
               trailing={<span className={e.sufijo}>días</span>}
-              error={errores.desde}
+              // Un campo vacío no se marca: quizá apenas va a llenarlo.
+              error={s.descuentoDesde ? errores.desde : undefined}
               onChange={(x) => cambiar({ descuentoDesde: numero(x.target.value) })}
+            />
+            <TextField
+              label="Le descuentas del total"
+              inputMode="numeric"
+              value={s.descuentoDias}
+              placeholder="Por ejemplo, 10"
+              trailing={<span className={e.sufijo}>%</span>}
+              error={s.descuentoDias ? errores.descuento : undefined}
+              onChange={(x) => cambiar({ descuentoDias: numero(x.target.value) })}
             />
           </div>
           <p className={styles.atenuado}>
             El cliente paga la suma de los días, cada uno con su tarifa.{' '}
-            {conDescuento && base > 0 && s.unidad === 'fijo' && (
+            {conDescuento && (
               <>
-                Con tu precio normal, {desde} días cuestan {pesos(base * desde)} y con el descuento{' '}
-                <strong>{pesos((base * desde * (100 - Number(s.descuentoDias))) / 100)}</strong>.
+                {desde > 2 && (
+                  <>
+                    {desde === 3 ? 'Si renta 2 días' : `Si renta de 2 a ${desde - 1} días`}, paga el
+                    precio normal.{' '}
+                  </>
+                )}
+                Si renta {desde} días o más, le descuentas {s.descuentoDias} % de todos sus días.{' '}
+                {base > 0 && s.unidad === 'fijo' && (
+                  <>
+                    Por ejemplo, {desde} días cuestan {pesos(base * desde)} y con el descuento paga{' '}
+                    <strong>{pesos((base * desde * (100 - Number(s.descuentoDias))) / 100)}</strong>
+                    .
+                  </>
+                )}
               </>
             )}
           </p>

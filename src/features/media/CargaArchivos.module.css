@@ -80,9 +80,6 @@
 
 .subida[data-error] {
   background: var(--color-beige);
-  animation:
-    var(--anim-bajar) var(--mov-medio) var(--curva-suave) both,
-    var(--anim-sacudir) 400ms var(--curva-suave) var(--mov-medio);
 }
 
 .fila {

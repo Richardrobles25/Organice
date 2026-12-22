@@ -1,10 +1,19 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react'
+import { entrar, renovar, salir, SALIDA_MS } from '../lib/movimiento'
 import styles from './Alert.module.css'
 
 const ICON = { info: 'i', success: '✓', warning: '!', error: '!' }
 
-/** Tiempo de la animación de salida antes de quitar el aviso. */
-const SALIDA_MS = 220
+// El último aviso que se quitó y de dónde: si otro llega ahí mismo en ese momento, lo reemplaza sin
+// volver a entrar (así un segundo intento fallido no parpadea).
+let quitado: { aviso: HTMLElement; lugar: HTMLElement; cuando: number } | undefined
 
 type Props = {
   type?: keyof typeof ICON
@@ -26,9 +35,23 @@ export function Alert({ type = 'info', title, children, duracion, onCerrar }: Pr
   const [pausado, setPausado] = useState(false)
   const restante = useRef(duracion ?? 0)
   const alCerrar = useRef(onCerrar)
+  const caja = useRef<HTMLDivElement>(null)
   useEffect(() => {
     alCerrar.current = onCerrar
   }, [onCerrar])
+
+  useLayoutEffect(() => {
+    const aviso = caja.current
+    const lugar = aviso?.parentElement
+    if (!aviso || !lugar) return
+    const reemplaza =
+      quitado?.lugar === lugar && quitado.aviso !== aviso && performance.now() - quitado.cuando < 60
+    if (reemplaza) renovar(aviso)
+    else entrar(aviso)
+    return () => {
+      quitado = { aviso, lugar, cuando: performance.now() }
+    }
+  }, [])
 
   // Cuenta regresiva que se detiene mientras está en pausa y continúa con el tiempo que faltaba.
   useEffect(() => {
@@ -52,6 +75,7 @@ export function Alert({ type = 'info', title, children, duracion, onCerrar }: Pr
   // Al salir: espera la animación y luego se quita.
   useEffect(() => {
     if (!saliendo) return
+    void salir(caja.current)
     const t = setTimeout(() => {
       setOculto(true)
       alCerrar.current?.()
@@ -66,6 +90,7 @@ export function Alert({ type = 'info', title, children, duracion, onCerrar }: Pr
 
   return (
     <div
+      ref={caja}
       className={`${styles.alert} ${styles[type]}`}
       role={type === 'error' ? 'alert' : 'status'}
       data-saliendo={saliendo || undefined}

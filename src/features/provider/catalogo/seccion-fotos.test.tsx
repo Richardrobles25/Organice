@@ -86,8 +86,10 @@ describe('RF-060 · fotos por sección', () => {
 
   it('RF-094 · dice cuáles están en revisión y por qué no se aprobó una', () => {
     render(<Prueba />)
-    expect(screen.getAllByText('En revisión')).toHaveLength(1)
-    expect(screen.getByText('No aprobada: Sale borrosa')).toBeInTheDocument()
+    expect(screen.getAllByText('Por aprobar')).toHaveLength(1)
+    expect(screen.getByText('Tienes 1 foto por aprobar')).toBeInTheDocument()
+    expect(screen.getByText('No aprobada')).toBeInTheDocument()
+    expect(screen.getByText('Sale borrosa')).toBeInTheDocument()
   })
 
   it('cambia la portada', async () => {
@@ -110,6 +112,26 @@ describe('RF-060 · fotos por sección', () => {
     await waitFor(() => expect(leer().map((x) => x.id)).toEqual(['a', 'c', 'b']))
   })
 
+  it('una foto quitada sin querer regresa igual con "Deshacer"', async () => {
+    const { unmount } = render(<Prueba />)
+    const antes = leer()
+    await userEvent.click(screen.getByRole('button', { name: 'Quitar foto 1' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Quitar foto 1' }))
+    expect(screen.getByText('Quitaste 2 fotos')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Deshacer todas' }))
+    expect(await screen.findByRole('button', { name: 'Ver foto 3 en grande' })).toBeInTheDocument()
+    unmount()
+    expect(nube.quitar).not.toHaveBeenCalled()
+    expect(leer()).toEqual(antes)
+  })
+
+  it('si se sale de la pantalla, la foto quitada sí se borra', async () => {
+    const { unmount } = render(<Prueba />)
+    await userEvent.click(screen.getByRole('button', { name: 'Quitar foto 2' }))
+    unmount()
+    await waitFor(() => expect(leer().map((x) => x.id)).toEqual(['a', 'c']))
+  })
+
   it('un servicio publicado no se queda con menos de 3; en borrador sí se puede quitar', async () => {
     const { unmount } = render(<Prueba publicado />)
     await userEvent.click(screen.getByRole('button', { name: 'Quitar foto 1' }))
@@ -119,6 +141,10 @@ describe('RF-060 · fotos por sección', () => {
 
     render(<Prueba />)
     await userEvent.click(screen.getByRole('button', { name: 'Quitar foto 1' }))
+    // Mientras se puede deshacer no se borra nada.
+    expect(screen.queryByRole('button', { name: 'Ver foto 3 en grande' })).toBeNull()
+    expect(nube.quitar).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'Cerrar aviso' }))
     // Era la portada: la siguiente toma su lugar.
     await waitFor(() =>
       expect(leer().map((x) => [x.id, x.principal])).toEqual([

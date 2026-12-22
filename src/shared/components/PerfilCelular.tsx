@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { inicial } from '../lib/inicial'
 import type { MenuProveedor } from './AppHeader'
 import styles from './Celular.module.css'
@@ -37,6 +37,7 @@ export function PerfilCelular({ datos, onCerrar }: { datos: DatosPerfil; onCerra
     }
   }, [onCerrar])
   const { nombre, onSalir, hazte, proveedor } = datos
+  const [cambiando, setCambiando] = useState(false)
   return (
     <div className={styles.capa} role="dialog" aria-modal="true" aria-label="Perfil">
       <div className={styles.capaCabecera}>
@@ -102,9 +103,13 @@ export function PerfilCelular({ datos, onCerrar }: { datos: DatosPerfil; onCerra
         <button
           type="button"
           className={styles.flotante}
-          onClick={() => proveedor.onCambiar!(true)}
+          disabled={cambiando}
+          onClick={() => {
+            setCambiando(true)
+            proveedor.onCambiar!(true)
+          }}
         >
-          Cambiar a modo proveedor
+          {cambiando ? 'Abriendo tu negocio…' : 'Cambiar a modo proveedor'}
         </button>
       )}
     </div>

@@ -1390,9 +1390,11 @@
   left: 50%;
   z-index: 70;
   width: min(460px, calc(100% - 32px));
-  border-radius: var(--radio-tarjeta);
-  box-shadow: var(--sombra-flotante);
   transform: translateX(-50%);
+}
+
+.aviso > * {
+  box-shadow: var(--sombra-flotante);
 }
 
 /* ---------- Celular */
