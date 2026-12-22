@@ -124,28 +124,10 @@ export function fotosDe(
   const sinPortada = galeria.fotos.filter((f) => f.url !== portada?.url)
   const enServicios = new Set(p.servicios.map((x) => x.foto && fotoChica(x.foto)))
   const otras = sinPortada.filter((f) => !enServicios.has(fotoChica(f.url)))
-  const arriba = [...(portada ? [portada] : []), ...otras].slice(0, 5)
-  // La primera (la portada, si tiene) va al centro, donde es más grande.
-  const [primera, ...lados] = arriba
-  const mitad = Math.floor(lados.length / 2)
   return {
-    arriba: arriba.length < 3 ? arriba : [...lados.slice(0, mitad), primera, ...lados.slice(mitad)],
+    arriba: [...(portada ? [portada] : []), ...otras].slice(0, 3),
     todas: [...(portada ? [portada] : []), ...sinPortada],
   }
-}
-
-/** Parte los servicios en renglones de 2 a 4 sin dejar uno solo al final (5 son 2 y 3, 7 son 3 y 4). */
-export function renglonesDe<T>(servicios: T[]): T[][] {
-  const n = servicios.length
-  if (n <= 4) return n ? [servicios] : []
-  const cuantos = Math.ceil(n / 4)
-  const renglones: T[][] = []
-  for (let i = 0, desde = 0; i < cuantos; i++) {
-    const tamano = Math.floor((n - desde) / (cuantos - i))
-    renglones.push(servicios.slice(desde, desde + tamano))
-    desde += tamano
-  }
-  return renglones
 }
 
 /** Sin portada se usa la mejor foto de sus servicios. */
