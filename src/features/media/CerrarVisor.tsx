@@ -1,5 +1,5 @@
 import type { RefObject } from 'react'
-import s from './VisorFotos.module.css'
+import s from './VerDocumento.module.css'
 
 /** La X de los visores (fotos y documentos). */
 export function CerrarVisor({

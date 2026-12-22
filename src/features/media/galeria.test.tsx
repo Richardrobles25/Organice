@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { VisorFotos } from './VisorFotos'
+import { VisorFotos } from './Galeria'
 
 // Galería de fotos en el teléfono: el recorrido por secciones, la foto en grande y el "atrás".
 
@@ -58,7 +58,7 @@ describe('Galería en el teléfono', () => {
   it('jalar la foto hacia abajo la cierra; un jalón corto no', () => {
     const alCerrar = vi.fn()
     render(<VisorFotos fotos={fotos} inicio={0} alCerrar={alCerrar} />)
-    const riel = screen.getByRole('dialog').children[1]
+    const riel = screen.getByRole('dialog').children[1].children[0]
     const jalar = (hasta: number) => {
       const fin = { clientX: 100, clientY: hasta }
       fireEvent.touchStart(riel, { touches: [{ clientX: 100, clientY: 100 }] })

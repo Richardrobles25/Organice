@@ -1,4 +1,4 @@
-/* Galería de fotos en el teléfono. */
+/* Visor de fotos: primero el teléfono; al final, lo que cambia en la computadora. */
 .recorrido,
 .grande {
   position: fixed;
@@ -182,16 +182,35 @@
   padding: 10px 16px;
 }
 
+.arriba > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: center;
+}
+
+.arriba strong {
+  font-family: var(--fuente-titulo);
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 1.2;
+}
+
 .arriba span {
   font-size: 15px;
   font-weight: 600;
   text-align: center;
 }
 
-.riel {
-  display: flex;
+.escenario {
+  position: relative;
   flex: 1;
   min-height: 0;
+}
+
+.riel {
+  display: flex;
+  height: 100%;
   overflow: auto hidden;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
@@ -271,4 +290,202 @@
   font-size: 14px;
   font-weight: 600;
   color: var(--color-tinta);
+}
+
+/* ---------- Computadora (el mismo corte que `useEsCelular`) */
+.flecha {
+  position: absolute;
+  top: 50%;
+  left: 32px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  background: var(--color-blanco);
+  border: 1px solid var(--color-borde);
+  border-radius: 50%;
+  color: var(--color-tinta);
+  transform: translateY(-50%);
+  cursor: pointer;
+  transition: background-color var(--mov-rapido) var(--curva-suave);
+}
+
+.flecha[data-lado='siguiente'] {
+  right: 32px;
+  left: auto;
+}
+
+.redondo:hover,
+.flecha:hover {
+  background: var(--color-borde);
+}
+
+.tira {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  /* `safe`: con 20 fotos no caben, y centradas no se podría llegar a las primeras. */
+  justify-content: safe center;
+  width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tira button {
+  flex-shrink: 0;
+  width: 84px;
+  height: 60px;
+  padding: 0;
+  overflow: hidden;
+  background: var(--color-fondo-claro);
+  border: 0;
+  border-radius: 12px;
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+  opacity: 0.6;
+  cursor: pointer;
+  transition: opacity var(--mov-rapido) var(--curva-suave);
+}
+
+.tira button:hover,
+.tira button[aria-current] {
+  opacity: 1;
+}
+
+.tira button[aria-current],
+.tira button:focus-visible {
+  outline-color: var(--color-tinta);
+}
+
+.tira img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (width >= 900px) {
+  .titulo,
+  .secciones,
+  .grupo {
+    width: 100%;
+    max-width: 1184px;
+    padding-inline: 32px;
+    margin-inline: auto;
+  }
+
+  .titulo {
+    gap: 16px;
+    padding-block: 20px 14px;
+  }
+
+  .titulo h2 {
+    font-size: 34px;
+  }
+
+  .titulo span {
+    font-size: 15px;
+  }
+
+  .secciones {
+    gap: 16px;
+    padding-bottom: 18px;
+  }
+
+  .secciones button {
+    width: 132px;
+    font-size: 14px;
+    line-height: 18px;
+  }
+
+  .secciones img {
+    width: 132px;
+    height: 92px;
+  }
+
+  .secciones button:hover {
+    color: var(--color-tinta);
+  }
+
+  /* El nombre de la sección a la izquierda y sus fotos a la derecha. */
+  .grupo,
+  .grupo:first-of-type {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    gap: 32px;
+    padding-top: 40px;
+  }
+
+  .grupo[data-solo] {
+    display: block;
+    max-width: 960px;
+  }
+
+  .grupo h3 {
+    font-size: 30px;
+  }
+
+  .grupo ul {
+    gap: 12px;
+  }
+
+  .grupo li {
+    aspect-ratio: 4 / 3;
+  }
+
+  .grupo li button {
+    border-radius: 18px;
+  }
+
+  .grupo li img {
+    transition: transform var(--mov-lento) var(--curva-suave);
+  }
+
+  .grupo li button:hover img {
+    transform: scale(1.03);
+  }
+
+  .arriba {
+    min-height: 84px;
+    padding: 16px 32px;
+  }
+
+  .arriba span {
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--color-secundario);
+  }
+
+  .hoja {
+    display: grid;
+    padding-inline: 112px;
+    container-type: size;
+  }
+
+  /* La caja mide justo lo que la foto, para que se vean sus esquinas redondeadas. */
+  .hoja img {
+    width: min(100cqw, 100cqh * var(--proporcion, 1.5));
+    height: auto;
+    margin: auto;
+    aspect-ratio: var(--proporcion, 1.5);
+    border-radius: 20px;
+    cursor: zoom-in;
+  }
+
+  .riel[data-cerca] .hoja img {
+    border-radius: 0;
+    cursor: zoom-out;
+  }
+
+  .abajo {
+    gap: 14px;
+    min-height: 0;
+    padding: 20px 32px 24px;
+  }
+
+  .acciones {
+    margin-top: 0;
+  }
 }
