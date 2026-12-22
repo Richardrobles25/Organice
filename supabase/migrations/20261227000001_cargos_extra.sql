@@ -36,7 +36,7 @@ declare
   lista jsonb := coalesce(nullif(p_extras, 'null'::jsonb), '[]'::jsonb);
   x record;
   uno uuid;
-  puestos uuid[] := '{}';
+  puestos uuid[] := '{}'::uuid[];
   enviados uuid[];
 begin
   if not private.owns_service(p_servicio) then
