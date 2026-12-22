@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { VisorFotos } from './Galeria'
 
 // Visor de fotos en grande: flechas, teclado, contador y acciones de la foto que se ve.
@@ -12,6 +12,9 @@ const fotos = [
 ]
 
 describe('VisorFotos', () => {
+  // Al cerrarse, el visor quita su marca del historial un momento después: que no toque a la siguiente.
+  beforeEach(() => new Promise((listo) => setTimeout(listo, 30)))
+
   it('abre en la foto elegida y se mueve con las flechas y el teclado', async () => {
     render(<VisorFotos fotos={fotos} inicio={1} alCerrar={vi.fn()} />)
     expect(screen.getByRole('dialog', { name: 'Foto 2 de 3' })).toBeInTheDocument()

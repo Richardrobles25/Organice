@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
 import { createMemoryRouter, RouterProvider } from 'react-router'
@@ -65,6 +65,8 @@ const FOTO = {
   nombre_servicio: 'Salón Uno',
 }
 
+let alCambiarSesion: (evento: string, session: Session) => void
+
 function abrir(ruta: string, permisos: unknown, negocios: unknown[] = []) {
   const rpc = vi.fn((nombre: string) =>
     Promise.resolve(
@@ -98,7 +100,10 @@ function abrir(ruta: string, permisos: unknown, negocios: unknown[] = []) {
   const client = {
     auth: {
       getSession: vi.fn().mockResolvedValue({ data: { session: SESION } }),
-      onAuthStateChange: vi.fn(() => ({ data: { subscription: { unsubscribe: vi.fn() } } })),
+      onAuthStateChange: vi.fn((f: typeof alCambiarSesion) => {
+        alCambiarSesion = f
+        return { data: { subscription: { unsubscribe: vi.fn() } } }
+      }),
       signOut: vi.fn(),
       mfa: mfaCon('aal2'),
     },
@@ -111,11 +116,39 @@ function abrir(ruta: string, permisos: unknown, negocios: unknown[] = []) {
       <RouterProvider router={router} />
     </AuthProvider>,
   )
-  return { router, rpc }
+  return { router, rpc, client }
 }
 
 describe('Panel del equipo', () => {
   beforeEach(() => olvidarPermisos())
+
+  it('al renovarse la sesión, la pantalla no se vacía ni pierde lo que se escribió', async () => {
+    const { client } = abrir('/admin/solicitudes', PERMISOS_SOPORTE)
+    const buscar = await screen.findByLabelText('Buscar solicitudes')
+    await userEvent.type(buscar, 'nayar')
+    // La respuesta de los dos pasos tarda: antes, en ese rato se desmontaba todo.
+    vi.spyOn(client.auth.mfa, 'getAuthenticatorAssuranceLevel').mockReturnValue(
+      new Promise(() => {}),
+    )
+    act(() => alCambiarSesion('TOKEN_REFRESHED', { ...SESION, access_token: 'otro' }))
+    expect(screen.getByLabelText('Buscar solicitudes')).toBe(buscar)
+    expect(buscar).toHaveValue('nayar')
+  })
+
+  it('si falla la conexión al leer los permisos, no manda al inicio: vuelve a preguntar', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const { router, rpc } = abrir('/admin/solicitudes', PERMISOS_SOPORTE)
+      rpc.mockResolvedValueOnce({ data: null, error: { message: 'Failed to fetch' } } as never)
+      await waitFor(() => expect(rpc).toHaveBeenCalledWith('mis_permisos'))
+      expect(screen.queryByLabelText('Buscar solicitudes')).toBeNull()
+      expect(router.state.location.pathname).toBe('/admin/solicitudes')
+      await act(async () => vi.advanceTimersByTimeAsync(3100))
+      expect(await screen.findByLabelText('Buscar solicitudes')).toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 
   it('Soporte abre su Bandeja con solicitudes y permisos juntos, el más antiguo primero', async () => {
     abrir('/admin', PERMISOS_SOPORTE)

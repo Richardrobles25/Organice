@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
 import { createMemoryRouter, RouterProvider } from 'react-router'
@@ -187,6 +187,22 @@ describe('Administración · revisión', () => {
       p_nota: '',
       p_documentos: {},
     })
+  })
+
+  it('si la página se recarga a media revisión, sigue en el mismo documento con sus marcas', async () => {
+    abrir('/admin/solicitudes')
+    const fila = await screen.findByRole('region', { name: 'Salón Las Palmas' })
+    await userEvent.click(within(fila).getByRole('button', { name: /Salón Las Palmas/ }))
+    await screen.findByRole('heading', { name: 'INE o pasaporte' })
+    await userEvent.click(screen.getByRole('button', { name: 'Está bien' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Por corregir' }))
+    await userEvent.type(screen.getByLabelText('¿Qué tiene que corregir?'), 'Falta una hoja.')
+    cleanup()
+
+    abrir('/admin/solicitudes')
+    expect(await screen.findByRole('heading', { name: /Constancia/ })).toBeInTheDocument()
+    expect(screen.getByLabelText('¿Qué tiene que corregir?')).toHaveValue('Falta una hoja.')
+    expect(screen.getByRole('button', { name: /INE o pasaporte.*Bien/ })).toBeInTheDocument()
   })
 
   it('cada documento por corregir lleva su nota y se mandan juntas', async () => {

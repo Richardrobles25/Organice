@@ -1,6 +1,7 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { Outlet, useLocation, useNavigationType } from 'react-router'
 import { Barras } from './Barras'
+import { actualizarSiHaceFalta } from '@/shared/lib/actualizaciones'
 import { useEnlacesInternos } from './enlaces'
 
 // Transición entre pantallas: el encabezado, las pestañas de abajo y el fondo se quedan quietos
@@ -23,6 +24,9 @@ export function Pantalla() {
     anterior.current = pathname
     if (nueva && tipo !== 'POP' && !hash) window.scrollTo({ top: 0, behavior: 'instant' })
   }, [pathname, tipo, hash])
+
+  // Si se publicó una versión nueva, se toma ahora y no a media tarea.
+  useEffect(() => void actualizarSiHaceFalta(), [pathname])
 
   const propia = CON_TRANSICION_PROPIA.some((ruta) => pathname.startsWith(ruta))
   // La clave es la ruta sin lo que va después de "?": cambiar un filtro no repite la entrada.

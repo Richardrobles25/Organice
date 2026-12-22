@@ -19,4 +19,8 @@ configure({
     }),
 })
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  // Las pruebas que no abren pantallas no tienen navegador.
+  globalThis.sessionStorage?.clear()
+})
