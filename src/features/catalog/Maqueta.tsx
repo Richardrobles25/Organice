@@ -184,7 +184,7 @@ const PREGUNTAS = [
   '¿Cuántos autos caben en el estacionamiento?',
 ]
 
-export function QuePreguntar() {
+export function QuePreguntar({ onVisita }: { onVisita?: () => void }) {
   return (
     <section className={s.caja}>
       <h2>Qué preguntar al visitar</h2>
@@ -194,7 +194,11 @@ export function QuePreguntar() {
           <Checkbox key={p}>{p}</Checkbox>
         ))}
       </div>
-      <Button fullWidth>Agendar una visita</Button>
+      {onVisita && (
+        <Button fullWidth onClick={onVisita}>
+          Agendar una visita
+        </Button>
+      )}
       <Button variant="secondary" fullWidth>
         Agregar una pregunta
       </Button>
