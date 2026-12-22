@@ -6,7 +6,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { routes } from '@/app/routes'
 import { AuthProvider } from '@/features/auth'
 import { sumarDias } from './busqueda'
-import { guardarReciente, leerRecientes, resaltar, type Hallazgo } from './texto'
+import {
+  guardarReciente,
+  leerRecientes,
+  resaltar,
+  type Hallazgo,
+  type NegocioHallado,
+} from './texto'
 
 const DIA = '2031-03-10'
 
@@ -45,7 +51,18 @@ const HALLAZGOS = [
   }),
 ]
 
+const NEGOCIO: NegocioHallado = {
+  slug: 'marca-jaca',
+  name: 'Jacarandas Eventos',
+  municipality: 'Tepic',
+  state: 'Nayarit',
+  services: 3,
+  logo: null,
+  rating_avg: null,
+}
+
 let rpc: ReturnType<typeof vi.fn>
+let negocios: { data: NegocioHallado[] | null; error: unknown }
 
 function abrir(ruta: string) {
   const consulta: Record<string, unknown> = {
@@ -72,8 +89,10 @@ function abrir(ruta: string) {
 beforeEach(() => {
   localStorage.clear()
   sessionStorage.clear()
-  rpc = vi.fn((nombre: string, args: { p_query?: string }) =>
-    Promise.resolve({
+  negocios = { data: [], error: null }
+  rpc = vi.fn((nombre: string, args: { p_query?: string }) => {
+    if (nombre === 'search_businesses') return Promise.resolve(negocios)
+    return Promise.resolve({
       data:
         nombre === 'search_services_text'
           ? args.p_query === 'nada'
@@ -83,8 +102,8 @@ beforeEach(() => {
             ? []
             : [-2, -1, 0, 1, 2].map((n) => ({ day: sumarDias(DIA, n), free_count: 0 })),
       error: null,
-    }),
-  )
+    })
+  })
 })
 
 describe('RF-015 · piezas', () => {
@@ -138,7 +157,7 @@ describe('RF-015 · buscador de la lupa', () => {
 
     await userEvent.type(within(panel).getByRole('searchbox'), 'aca')
     const libre = await within(panel).findByRole('link', { name: /Salón Las Jacarandas/ })
-    expect(rpc).toHaveBeenLastCalledWith('search_services_text', {
+    expect(rpc).toHaveBeenCalledWith('search_services_text', {
       p_query: 'jaca',
       p_date: DIA,
       p_limit: 6,
@@ -176,7 +195,7 @@ describe('RF-015 · buscador de la lupa', () => {
     ).toBeVisible()
     expect(screen.getByText('3 resultados')).toBeInTheDocument()
     expect(screen.getAllByRole('article')).toHaveLength(3)
-    expect(rpc).toHaveBeenLastCalledWith('search_services_text', {
+    expect(rpc).toHaveBeenCalledWith('search_services_text', {
       p_query: 'jaca',
       p_date: null,
       p_limit: 60,
@@ -191,6 +210,39 @@ describe('RF-015 · buscador de la lupa', () => {
 
     await userEvent.keyboard('{Escape}')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('los negocios salen aparte, arriba de los servicios, y llevan a su perfil con la fecha', async () => {
+    negocios = { data: [NEGOCIO], error: null }
+    const { panel } = await abrirPanel(`/buscar?categoria=salones&fecha=${DIA}&invitados=100`)
+    await userEvent.type(within(panel).getByRole('searchbox'), 'jaca')
+    const enlace = await within(panel).findByRole('link', { name: /Jacarandas Eventos/ })
+    expect(enlace).toHaveTextContent('3 servicios · Tepic')
+    expect(enlace).toHaveAttribute('href', `/negocio/marca-jaca?fecha=${DIA}&invitados=100`)
+    const titulos = within(panel)
+      .getAllByRole('heading', { level: 3 })
+      .map((h) => h.textContent)
+    expect(titulos[0]).toBe('Negocios')
+    expect(rpc).toHaveBeenCalledWith('search_businesses', { p_query: 'jaca', p_limit: 3 })
+  })
+})
+
+describe('RF-127 · negocios en el buscador', () => {
+  it('también en la página de resultados', async () => {
+    negocios = { data: [{ ...NEGOCIO, services: 1 }], error: null }
+    abrir('/buscar?q=jaca')
+    expect(await screen.findByRole('link', { name: /Jacarandas Eventos/ })).toHaveTextContent(
+      '1 servicio · Tepic',
+    )
+    expect(screen.getByRole('heading', { level: 2, name: 'Servicios' })).toBeVisible()
+    expect(screen.getAllByRole('article')).toHaveLength(3)
+  })
+
+  it('si los negocios fallan, los servicios salen igual', async () => {
+    negocios = { data: null, error: { message: 'no existe' } }
+    abrir('/buscar?q=jaca')
+    expect(await screen.findAllByRole('article')).toHaveLength(3)
+    expect(screen.queryByRole('heading', { name: 'Negocios' })).not.toBeInTheDocument()
   })
 })
 

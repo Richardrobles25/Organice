@@ -1,19 +1,37 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router'
 import { useAuth } from '@/features/auth'
+import { aPerfil } from '@/features/catalog/perfil/enlace'
+import { Logo } from '@/features/catalog/perfil/Logo'
 import { useFavoritos } from '@/features/favorites'
 import { Alert, Button, ProviderCard } from '@/shared/components'
 import { formatMoney } from '@/shared/lib/formato'
 import { aFicha, ultimaBusqueda } from './busqueda'
 import s from './search.module.css'
 import p from './panel.module.css'
-import { buscarTexto, guardarReciente, MIN_LETRAS, type Hallazgo } from './texto'
+import {
+  buscarNegocios,
+  buscarTexto,
+  detalleNegocio,
+  guardarReciente,
+  MIN_LETRAS,
+  type Hallazgo,
+  type NegocioHallado,
+} from './texto'
 
-// RF-015 · Todos los negocios que coinciden con un texto ("Ver los N resultados").
+// RF-015 · Todos los servicios que coinciden con un texto ("Ver los N resultados") y, aparte, los
+// negocios que se llaman así (RF-127).
 
 const LIMITE = 60
+const NEGOCIOS = 6
 const UNIDAD = { fijo: 'evento', persona: 'persona', hora: 'hora', dia: 'día' } as const
 
-type Estado = { clave: string; hallazgos?: Hallazgo[]; total?: number }
+type Estado = {
+  clave: string
+  hallazgos?: Hallazgo[]
+  total?: number
+  negocios?: NegocioHallado[]
+}
 
 export function ResultadosTexto({ texto }: { texto: string }) {
   const { client } = useAuth()
@@ -28,8 +46,11 @@ export function ResultadosTexto({ texto }: { texto: string }) {
     if (!valido) return
     let activo = true
     guardarReciente(texto)
-    buscarTexto(client, texto, ultima.fecha, LIMITE).then(
-      (datos) => activo && setEstado({ clave, ...datos }),
+    Promise.all([
+      buscarTexto(client, texto, ultima.fecha, LIMITE),
+      buscarNegocios(client, texto, NEGOCIOS),
+    ]).then(
+      ([datos, negocios]) => activo && setEstado({ clave, ...datos, negocios }),
       () => activo && setEstado({ clave }),
     )
     return () => {
@@ -62,7 +83,7 @@ export function ResultadosTexto({ texto }: { texto: string }) {
     )
   }
 
-  const { hallazgos, total = 0 } = estado
+  const { hallazgos, total = 0, negocios = [] } = estado
   return (
     <section
       className={`${s.resultados} ${p.buscado}`}
@@ -74,6 +95,25 @@ export function ResultadosTexto({ texto }: { texto: string }) {
         {total} {total === 1 ? 'resultado' : 'resultados'}
         {total > hallazgos.length && ` · se muestran los primeros ${hallazgos.length}`}
       </p>
+      {negocios.length > 0 && (
+        <>
+          <h2 className={p.grupo}>Negocios</h2>
+          <ul className={p.negocios}>
+            {negocios.map((n) => (
+              <li key={n.slug}>
+                <Link to={aPerfil(n.slug, ultima)}>
+                  <Logo chico nombre={n.name} url={n.logo} />
+                  <span>
+                    <strong>{n.name}</strong>
+                    <small>{detalleNegocio(n)}</small>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          {hallazgos.length > 0 && <h2 className={p.grupo}>Servicios</h2>}
+        </>
+      )}
       {hallazgos.length ? (
         <ul className={s.rejilla} key={estado.clave}>
           {hallazgos.map((h, i) => (
@@ -104,7 +144,7 @@ export function ResultadosTexto({ texto }: { texto: string }) {
             </li>
           ))}
         </ul>
-      ) : (
+      ) : negocios.length ? null : (
         <div className={s.vacio}>
           <h2>No encontramos nada con “{texto}”</h2>
           <p>Revisa que esté bien escrito o prueba con otra palabra.</p>

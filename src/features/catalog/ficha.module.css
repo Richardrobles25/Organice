@@ -43,6 +43,10 @@
   font-size: 14px;
   color: var(--color-secundario);
 }
+.negocio {
+  font-weight: 600;
+  color: var(--color-tinta);
+}
 .dato {
   display: inline-flex;
   align-items: center;

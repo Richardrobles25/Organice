@@ -35,7 +35,7 @@ import {
 } from '@/features/bookings'
 import { EventoPage, MisEventosPage } from '@/features/events'
 import { Navigate, type RouteObject } from 'react-router'
-import { FichaPage } from '@/features/catalog'
+import { NegocioPublicoPage } from '@/features/catalog'
 import { CompartidosPage, FavoritosPage } from '@/features/favorites'
 import {
   CorreoConfirmadoPage,
@@ -94,8 +94,9 @@ export const routes: RouteObject[] = [
   // Bloque A1 · Búsqueda (RF-013) y categorías (RF-014)
   { path: '/buscar', element: <ResultadosPage /> },
   { path: '/categorias', element: <CategoriasPage /> },
-  // Bloque A1 · Ficha del proveedor y su calendario (RF-020, RF-021)
-  { path: '/negocio/:slug', element: <FichaPage /> },
+  // Bloque A1 · Ficha del proveedor y su calendario (RF-020, RF-021); sin servicio, el perfil del
+  // negocio (RF-127)
+  { path: '/negocio/:slug', element: <NegocioPublicoPage /> },
   // Bloque A1 · Favoritos (RF-026)
   { path: '/favoritos', element: <FavoritosPage /> },
   { path: '/favoritos/compartidos/:codigo', element: <CompartidosPage /> },

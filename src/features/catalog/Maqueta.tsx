@@ -2,6 +2,7 @@
 // Los datos inventados llevan la etiqueta "Ejemplo" y solo salen en local (ver ejemplos.ts).
 // Cada bloque que llegue reemplaza la suya.
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { useFavoritos, type Negocio } from '@/features/favorites'
 import { Button, Checkbox, Icon } from '@/shared/components'
 import type { Foto } from './api'
@@ -13,7 +14,16 @@ export function Ejemplo() {
 }
 
 /** Compartir la ficha y guardarla en favoritos (RF-026). */
-export function AccionesTitulo({ negocio, titulo }: { negocio: Negocio; titulo: string }) {
+export function AccionesTitulo({
+  negocio,
+  titulo,
+  enlace,
+}: {
+  negocio: Negocio
+  titulo: string
+  /** Lo que se comparte; si no se dice, la página como está. */
+  enlace?: string
+}) {
   const { esFavorito, alternar } = useFavoritos()
   const [copiado, setCopiado] = useState(false)
   const guardado = esFavorito(negocio.id)
@@ -21,10 +31,10 @@ export function AccionesTitulo({ negocio, titulo }: { negocio: Negocio; titulo: 
   const compartir = async () => {
     try {
       if (navigator.share) {
-        await navigator.share({ title: titulo, url: location.href })
+        await navigator.share({ title: titulo, url: enlace ?? location.href })
         return
       }
-      await navigator.clipboard.writeText(location.href)
+      await navigator.clipboard.writeText(enlace ?? location.href)
       setCopiado(true)
       setTimeout(() => setCopiado(false), 2500)
     } catch {
@@ -161,7 +171,7 @@ export function Resenas() {
 }
 
 /** Chat (A5). */
-export function Organizador({ nombre }: { nombre: string }) {
+export function Organizador({ nombre, perfil }: { nombre: string; perfil: string }) {
   return (
     <section className={`${s.caja} ${s.organizador}`}>
       <span className={s.sobre}>Organizado por</span>
@@ -171,6 +181,9 @@ export function Organizador({ nombre }: { nombre: string }) {
           58 eventos realizados · responde en menos de 1 hora. <Ejemplo />
         </p>
       )}
+      <Link to={perfil} className={s.enlace}>
+        Ver su perfil
+      </Link>
       <Button fullWidth>Enviar mensaje por el chat</Button>
     </section>
   )

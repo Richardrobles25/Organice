@@ -98,6 +98,11 @@
   color: var(--color-secundario);
 }
 
+.negocio {
+  font-weight: 600;
+  color: var(--color-tinta);
+}
+
 .calificacion {
   display: flex;
   gap: 6px;

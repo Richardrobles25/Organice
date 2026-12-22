@@ -35,6 +35,7 @@ import { useEsCelular } from '@/shared/lib/useEsCelular'
 import { diasEntre, textoVariosDias, useOpcionesRenta } from './rentas'
 import { UltimoDia } from './VariosDias'
 import { acomodarFotos } from './fotos'
+import { aPerfil } from './perfil/enlace'
 import s from './ficha.module.css'
 
 // RF-020 · Ficha del proveedor. Figma: "Ficha del salón" (escritorio y celular).
@@ -163,6 +164,8 @@ function Contenido({ ficha, slug, esMio }: { ficha: Ficha; slug: string; esMio: 
   }
   // Se entra a un servicio: su nombre es el título; el del negocio va debajo.
   const nombre = servicio?.name ?? ficha.name
+  // RF-127 · El perfil del negocio conserva la fecha, los invitados y la fiesta.
+  const perfil = aPerfil(slug, { fecha, invitados: busqueda.invitados, evento })
   const colonia = servicio?.colonia ?? ficha.colonia
   // Primero las fotos del servicio elegido.
   const { mosaico, carrusel, todas, secciones } = acomodarFotos(
@@ -208,6 +211,7 @@ function Contenido({ ficha, slug, esMio }: { ficha: Ficha; slug: string; esMio: 
           evento={evento}
           colonia={colonia}
           aApartar={aApartar}
+          perfil={perfil}
         />
         {visor !== undefined && (
           <VisorFotos recorrido fotos={todas} inicio={visor} alCerrar={() => setVisor(undefined)} />
@@ -246,7 +250,14 @@ function Contenido({ ficha, slug, esMio }: { ficha: Ficha; slug: string; esMio: 
         />
         <h1>{nombre}</h1>
         <p>
-          {servicio && <span>De {ficha.name}</span>}
+          {servicio && (
+            <span>
+              De{' '}
+              <Link to={perfil} className={s.negocio}>
+                {ficha.name}
+              </Link>
+            </span>
+          )}
           {ficha.rating !== null && (
             <span className={s.dato}>
               <Icon name="star" size={14} />
@@ -429,7 +440,7 @@ function Contenido({ ficha, slug, esMio }: { ficha: Ficha; slug: string; esMio: 
               onAbrir={abrirComparar}
             />
           )}
-          <Organizador nombre={ficha.name} />
+          <Organizador nombre={ficha.name} perfil={perfil} />
           <section className={s.caja}>
             <h2>Políticas</h2>
             <p>Lo que debes saber antes de apartar.</p>

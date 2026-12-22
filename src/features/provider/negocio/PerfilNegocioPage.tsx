@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink } from 'react-router'
 import { useAuth } from '@/features/auth'
+import { aPerfil } from '@/features/catalog/perfil/enlace'
 import { CargaArchivos } from '@/features/media'
 import { Alert, PhoneField, TextField } from '@/shared/components'
 import { fotoChica, urlPublica } from '@/shared/lib/archivos'
@@ -55,6 +56,7 @@ export function PerfilNegocioPage() {
 function PerfilNegocio({ negocio }: { negocio: MiNegocio }) {
   const { client } = useAuth()
   const [p, setP] = useState<Perfil>()
+  const [slug, setSlug] = useState('')
   const [logo, setLogo] = useState<ImagenNegocio | null>(null)
   const [portada, setPortada] = useState<ImagenNegocio | null>(null)
   const [servicios, setServicios] = useState<Servicio[]>([])
@@ -72,6 +74,7 @@ function PerfilNegocio({ negocio }: { negocio: MiNegocio }) {
       .then(([r, s]) => {
         if (!vigente) return
         setP(r.perfil)
+        setSlug(r.slug)
         setLogo(r.logo)
         setPortada(r.portada)
         setServicios(s)
@@ -101,8 +104,10 @@ function PerfilNegocio({ negocio }: { negocio: MiNegocio }) {
     try {
       await guardarPerfil(client, negocio.id, p!)
       setAviso({ tipo: 'success', texto: 'Cambios guardados.', clave: nuevaClave() })
-    } catch {
-      err('No pudimos guardar. Inténtalo de nuevo.')
+    } catch (x) {
+      // La base explica qué texto lleva un teléfono, un correo o una red.
+      const { code, message } = x as { code?: string; message?: string }
+      err(code === '22023' && message ? `${message}.` : 'No pudimos guardar. Inténtalo de nuevo.')
     } finally {
       setGuardando(false)
     }
@@ -145,12 +150,14 @@ function PerfilNegocio({ negocio }: { negocio: MiNegocio }) {
 
   const publicados = servicios.filter((s) => s.estado === 'publicado')
   const desde = publicados.map((s) => s.precioDesde ?? 0).filter(Boolean)
-  const pasos: [string, boolean][] = [
-    ['Datos del negocio', !!(p.nombre.trim() && p.descripcion.trim() && logo)],
-    ['Ubicación', !!(p.estado && p.municipio)],
-    ['Contacto', !!p.whatsapp],
-    ['Sobre tu negocio', !!p.anio],
-    ['Al menos un servicio publicado', publicados.length > 0],
+  // Lo que se ve en su perfil público (RF-127) y qué pasa mientras falta.
+  const pasos: [string, boolean, string][] = [
+    ['Logo', !!logo, 'Mientras tanto salen tus iniciales.'],
+    ['Portada', !!portada, 'Mientras tanto sale una foto de tus servicios.'],
+    ['Descripción', !!p.descripcion.trim(), 'Cuenta qué ofreces y para cuántas personas.'],
+    ['Año en que empezaste', !!p.anio, 'Da confianza a quien no te conoce.'],
+    ['Contacto', !!p.whatsapp, 'El cliente lo ve al apartar con el anticipo.'],
+    ['Al menos un servicio publicado', publicados.length > 0, 'Sin él tu perfil no es público.'],
   ]
   const hechos = pasos.filter(([, ok]) => ok).length
 
@@ -159,9 +166,15 @@ function PerfilNegocio({ negocio }: { negocio: MiNegocio }) {
       <header className={styles.cabecera}>
         <div>
           <h1>Perfil del negocio</h1>
-          <p className={styles.atenuado}>Así te ven los clientes en las búsquedas y en tu ficha.</p>
+          <p className={styles.atenuado}>
+            Así te ven los clientes en las búsquedas y en tu perfil.
+          </p>
         </div>
-        <div className={e.acciones}>
+        <div className={n.botones}>
+          {/* En otra pestaña, para no perder lo que está escribiendo. */}
+          <a className={styles.botonContorno} href={aPerfil(slug)} target="_blank" rel="noreferrer">
+            Ver mi perfil como cliente
+          </a>
           <button
             type="button"
             className={styles.botonOscuro}
@@ -427,9 +440,12 @@ function PerfilNegocio({ negocio }: { negocio: MiNegocio }) {
               </span>
             </p>
             <ul className={n.pasos}>
-              {pasos.map(([t, ok]) => (
+              {pasos.map(([t, ok, mientras]) => (
                 <li key={t}>
-                  <span>{t}</span>
+                  <span>
+                    {t}
+                    {!ok && <small className={n.mientras}>{mientras}</small>}
+                  </span>
                   {ok ? (
                     <small>Listo</small>
                   ) : t.startsWith('Al menos') ? (
