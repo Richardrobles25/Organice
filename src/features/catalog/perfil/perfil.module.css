@@ -1,142 +1,21 @@
-/* RF-127 · Perfil público del negocio. Lo demás sale de la ficha (ficha.module.css). */
-.portada {
-  height: 300px;
-  margin-top: var(--espacio-3);
-  overflow: hidden;
-  background: var(--color-beige);
-  border-radius: 16px;
-}
-
-.portada[data-vacia] {
-  height: 140px;
-}
-
-.portada img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
+/* RF-127 · Perfil del negocio en el teléfono y lo que comparte con la computadora
+   (escritorio.module.css). */
 .logo {
   position: relative;
   box-shadow: 0 0 0 4px var(--color-blanco);
 }
 
-.cabecera {
-  display: flex;
-  gap: var(--espacio-5);
-  padding-left: var(--espacio-5);
-}
-
-.cabecera > .logo {
-  margin-top: -44px;
-}
-
-.cabecera > div:nth-child(2) {
-  flex: 1;
-  min-width: 0;
-}
-
-.cabecera p {
-  margin-bottom: var(--espacio-2);
-}
-
-.tuyo {
-  margin: var(--espacio-4) 0 0;
-  padding: var(--espacio-4) var(--espacio-5);
-  background: var(--color-fondo-claro);
-  border-radius: 14px;
-  font-size: 14px;
-  color: var(--color-secundario);
-}
-
-.tuyo a {
-  font-weight: 600;
-  color: var(--color-tinta);
-}
-
-.seccion {
-  margin-top: var(--espacio-6);
-}
-
-.arriba {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--espacio-3);
-  margin-bottom: var(--espacio-4);
-}
-
-.arriba h2 {
-  font-size: 22px;
-}
-
-.fecha {
-  position: relative;
-  display: flex;
-  gap: var(--espacio-3);
-  align-items: baseline;
-  font-size: 14px;
-  color: var(--color-secundario);
-}
-
-.calendario {
-  position: absolute;
-  top: calc(100% + 12px);
-  right: 0;
-  z-index: 20;
-  width: 340px;
-  padding: var(--espacio-4);
-  background: var(--color-blanco);
-  border-radius: var(--radio-tarjeta);
-  box-shadow: var(--sombra-flotante);
-}
-
-.servicios {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: var(--espacio-5);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.servicios,
 .listaCelular {
   transition: opacity var(--mov-medio) var(--curva-suave);
 }
 
-[aria-busy='true'] > .servicios,
 .listaCelular[aria-busy='true'] {
   opacity: 0.45;
-}
-
-.apoyo {
-  color: var(--color-secundario);
-}
-
-.columnas {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--espacio-5);
-  align-items: start;
-  margin-top: var(--espacio-6);
-}
-
-.columnas[data-una] {
-  grid-template-columns: minmax(0, 1fr);
 }
 
 .parrafo {
   white-space: pre-line;
   overflow-wrap: anywhere;
-}
-
-.subtitulo {
-  margin: var(--espacio-4) 0 var(--espacio-2);
-  font-size: 16px;
 }
 
 .resenas {

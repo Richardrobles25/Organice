@@ -2,6 +2,7 @@
 // 20261228000001_perfil_negocio.sql). Nunca trae contacto ni dirección.
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Categoria } from '@/features/search'
+import { fotoChica } from '@/shared/lib/archivos'
 import { formatMoney } from '@/shared/lib/formato'
 import type { Unidad } from '../api'
 
@@ -68,6 +69,65 @@ export async function cargarPerfil(
   })
   if (error) throw error
   return data as Perfil | null
+}
+
+export type FotoPerfil = { id: string; url: string; seccion: string | null }
+
+export type Galeria = {
+  /** Las fotos aprobadas de sus servicios, agrupadas por el nombre del servicio. */
+  fotos: FotoPerfil[]
+  /** La descripción de cada servicio. */
+  textos: Record<string, string>
+}
+
+/** Lo que el perfil enseña de más en la computadora. Si falla, el perfil se ve sin ello. */
+export async function cargarGaleria(client: SupabaseClient, slug: string): Promise<Galeria> {
+  const [fotos, servicios] = await Promise.all([
+    client
+      .from('media')
+      .select('id, url, service_id, services!inner(name, active), providers!inner(slug)')
+      .eq('providers.slug', slug)
+      .eq('services.active', true)
+      .eq('type', 'foto')
+      .eq('moderation_status', 'aprobado')
+      .order('is_main', { ascending: false })
+      .order('position')
+      .order('created_at'),
+    client
+      .from('services')
+      .select('id, description, providers!inner(slug)')
+      .eq('providers.slug', slug)
+      .eq('active', true),
+  ])
+  const filas = (fotos.data ?? []) as unknown as {
+    id: string
+    url: string
+    services: { name: string } | null
+  }[]
+  return {
+    fotos: filas.map((f) => ({ id: f.id, url: f.url, seccion: f.services?.name ?? null })),
+    textos: Object.fromEntries(
+      (servicios.data ?? []).filter((x) => x.description).map((x) => [x.id, x.description]),
+    ),
+  }
+}
+
+/**
+ * Las fotos de arriba: su portada y las que no salen ya junto a cada servicio, para no repetir.
+ * `todas` es lo que abre la galería.
+ */
+export function fotosDe(
+  p: Perfil,
+  galeria: Galeria,
+): { arriba: FotoPerfil[]; todas: FotoPerfil[] } {
+  const portada = p.portada && { id: 'portada', url: p.portada.url, seccion: 'Portada' }
+  const sinPortada = galeria.fotos.filter((f) => f.url !== portada?.url)
+  const enServicios = new Set(p.servicios.map((x) => x.foto && fotoChica(x.foto)))
+  const otras = sinPortada.filter((f) => !enServicios.has(fotoChica(f.url)))
+  return {
+    arriba: [...(portada ? [portada] : []), ...otras].slice(0, 3),
+    todas: [...(portada ? [portada] : []), ...sinPortada],
+  }
 }
 
 /** Sin portada se usa la mejor foto de sus servicios. */
