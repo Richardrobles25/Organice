@@ -147,7 +147,7 @@
 }
 
 .segmentado button {
-  min-height: 36px;
+  min-height: 44px;
   background: none;
   border: 0;
   border-radius: var(--radio-pildora);
@@ -278,8 +278,8 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   background: var(--color-fondo-claro);
   border-radius: 50%;
   color: var(--color-tinta);
@@ -604,8 +604,8 @@
 }
 
 .contadorNumero button {
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   background: var(--color-fondo-claro);
   border: 0;
   border-radius: 50%;
@@ -637,8 +637,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   background: var(--color-fondo-claro);
   border: 0;
   border-radius: 50%;
@@ -847,7 +847,7 @@
 }
 
 .chips button {
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 14px;
   background: var(--color-blanco);
   border: 1px solid var(--color-borde);
