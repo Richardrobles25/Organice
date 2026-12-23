@@ -157,6 +157,10 @@
   color: var(--color-secundario);
 }
 
+.cabecera p + dl {
+  margin-top: 10px;
+}
+
 .linea {
   border: 0;
   border-top: 1px solid var(--color-borde);

@@ -31,6 +31,7 @@ import {
   type Reserva,
 } from './api'
 import type { MiResena } from '@/features/reviews'
+import { puedeCancelar, quienCancelo, textoCancelada, textoDevolucion, yaEmpezo } from './plazos'
 import { TuResena } from './TuResena'
 import s from './celular.module.css'
 
@@ -69,10 +70,10 @@ export function ReservaCelular({
   const todo = pagaTodo(r)
   const cancelada = r.status === 'cancelada' || r.status === 'expirada'
   const puedeReprogramar =
-    ['confirmada', 'anticipo_pagado', 'pagada'].includes(r.status) && !r.cambio_pendiente
-  const reembolsoHasta = r.anticipo_pagado_el
-    ? new Date(new Date(r.anticipo_pagado_el).getTime() + 7 * 86_400_000)
-    : null
+    ['confirmada', 'anticipo_pagado', 'pagada'].includes(r.status) &&
+    !r.cambio_pendiente &&
+    !yaEmpezo(r, ahora)
+  const devolucion = viva ? textoDevolucion(r, ahora) : null
   const fecha = r.dias > 1 ? formatDays(r.dia, r.dias) : mayuscula(formatDateLong(r.dia))
   const horario = `${formatTime(r.inicio, z)} a ${formatTime(r.fin, z)}`
 
@@ -93,19 +94,11 @@ export function ReservaCelular({
 
       {cancelada ? (
         <div className={s.cabecera}>
-          <h2>
-            {r.status === 'expirada'
-              ? 'La reserva expiró'
-              : r.cancelo === 'proveedor'
-                ? 'El proveedor canceló tu reserva'
-                : 'Cancelaste tu reserva'}
-          </h2>
+          <h2>{r.status === 'expirada' ? 'La reserva expiró' : quienCancelo(r)}</h2>
           <p>
             {r.status === 'expirada'
               ? 'No llegó el pago a tiempo y la fecha se liberó. No se te cobró nada.'
-              : r.cancelo === 'proveedor'
-                ? `Te devolvemos todo lo que pagaste${r.pagado > 0 ? `, ${dinero(r.pagado)},` : ''} a tu forma de pago.`
-                : `${r.cancelada_el ? `El ${formatDateTime(r.cancelada_el, z)}. ` : ''}Ya le avisamos al proveedor.`}
+              : `${r.cancelada_el ? `El ${formatDateTime(r.cancelada_el, z)}. ` : ''}${textoCancelada(r)}`}
           </p>
           {r.motivo_cancelacion && (
             <Cuentas renglones={[{ concepto: 'Motivo', monto: r.motivo_cancelacion }]} />
@@ -158,15 +151,19 @@ export function ReservaCelular({
 
       <ListaMovil>
         <FilaMovil titulo="Escribir al proveedor" detalle="Por el chat" a="/mensajes" />
-        <FilaMovil
-          titulo={r.telefono ? 'Llamar' : 'Teléfono del proveedor'}
-          detalle={r.telefono ?? 'Aparece aquí cuando pagues el anticipo'}
-          accion={
-            r.telefono
-              ? { texto: 'Llamar', onClick: () => (location.href = `tel:${r.telefono}`) }
-              : undefined
-          }
-        />
+        {(viva || r.telefono) && (
+          <FilaMovil
+            titulo={r.telefono ? 'Llamar' : 'Teléfono del proveedor'}
+            detalle={
+              r.telefono ?? `Aparece aquí cuando pagues ${todo ? 'el total' : 'el anticipo'}`
+            }
+            accion={
+              r.telefono
+                ? { texto: 'Llamar', onClick: () => (location.href = `tel:${r.telefono}`) }
+                : undefined
+            }
+          />
+        )}
         <FilaMovil
           titulo="Pagos"
           detalle={todo ? 'Pago total y comprobantes' : 'Anticipo, saldo y comprobantes'}
@@ -179,7 +176,11 @@ export function ReservaCelular({
         {viva && (
           <FilaMovil
             titulo="Más opciones"
-            detalle="Cambiar la fecha, ver el evento o cancelar"
+            detalle={
+              puedeCancelar(r, ahora)
+                ? 'Cambiar la fecha, ver el evento o cancelar'
+                : 'Ver el evento'
+            }
             onClick={() => setHoja('opciones')}
           />
         )}
@@ -192,11 +193,7 @@ export function ReservaCelular({
         )}
       </ListaMovil>
 
-      {viva && reembolsoHasta && reembolsoHasta.getTime() > ahora && (
-        <p className={s.nota}>
-          Si cancelas antes del {formatDate(reembolsoHasta, z)} te devolvemos el anticipo completo.
-        </p>
-      )}
+      {devolucion && <p className={s.nota}>{devolucion}</p>}
 
       <HuecoPie />
       {viva && deuda > 0 ? (
@@ -234,20 +231,18 @@ export function ReservaCelular({
             detalle={r.evento ?? 'Mi evento'}
             a={`/eventos/${r.evento_id}`}
           />
-          <FilaMovil
-            titulo="Cancelar la reserva"
-            detalle={
-              reembolsoHasta && reembolsoHasta.getTime() > ahora
-                ? `Hasta el ${formatDate(reembolsoHasta, z)} te devolvemos todo`
-                : 'Revisa cuánto te devolvemos antes de confirmar'
-            }
-            a={`/reservas/${r.id}/cancelar`}
-          />
+          {puedeCancelar(r, ahora) && (
+            <FilaMovil
+              titulo="Cancelar la reserva"
+              detalle={devolucion ?? 'Revisa cuánto te devolvemos antes de confirmar'}
+              a={`/reservas/${r.id}/cancelar`}
+            />
+          )}
         </ul>
       </HojaMovil>
 
       <HojaMovil abierta={hoja === 'pagos'} titulo="Pagos" onCerrar={() => setHoja(undefined)}>
-        {r.total > 0 && (
+        {r.total > 0 && !cancelada && (
           <div className={s.avance} aria-hidden="true">
             <span style={{ width: `${Math.round((r.pagado / r.total) * 100)}%` }} />
           </div>
@@ -260,7 +255,7 @@ export function ReservaCelular({
                 : `${todo ? 'Pago total' : 'Anticipo'}${r.anticipo_vence ? `, antes del ${formatDate(r.anticipo_vence, z)}` : ''}`,
               monto: dinero(r.anticipo),
             },
-            ...(!todo
+            ...(!todo && !cancelada
               ? [
                   {
                     concepto: `Saldo${r.saldo_vence ? `, hasta el ${formatDate(r.saldo_vence, z)}` : ''}`,
@@ -273,7 +268,9 @@ export function ReservaCelular({
               monto: dinero(x.precio * x.cantidad),
             })),
             { concepto: 'Precio total', monto: dinero(r.total), fuerte: true },
-            { concepto: 'Te falta pagar', monto: dinero(deuda), fuerte: true },
+            ...(cancelada
+              ? []
+              : [{ concepto: 'Te falta pagar', monto: dinero(deuda), fuerte: true }]),
           ]}
         />
         <AvisoMovil>

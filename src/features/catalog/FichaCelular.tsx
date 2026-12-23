@@ -8,7 +8,6 @@ import {
   AvisoPrecio,
   BotonMovil,
   CapaMovil,
-  Cuentas,
   FilaMovil,
   HojaMovil,
   HuecoPie,
@@ -18,9 +17,10 @@ import {
   Redondo,
   Icon,
 } from '@/shared/components'
-import { formatDays, formatMoney } from '@/shared/lib/formato'
+import { formatDays } from '@/shared/lib/formato'
 import type { ExtraElegido, OpcionRenta } from '@/features/bookings/api'
 import { ElegirExtras } from '@/features/bookings/Extras'
+import { empiezaAntesDeLos7 } from '@/features/bookings/plazos'
 import type { Ficha, Foto, Servicio, TurnoDia, Unidad } from './api'
 import { extrasSoloVer, precioDelPie, preciosPorFecha, type CuentaFicha } from './cuentaFicha'
 import { Disponibilidad } from './Disponibilidad'
@@ -28,6 +28,8 @@ import { AgendarVisita } from '@/features/visits'
 import { ResenasNegocio } from '@/features/reviews'
 import { DondeQueda } from './DondeQueda'
 import { Paquetes } from './Paquetes'
+import { DEVOLUCION, DEVOLUCION_DESPUES, SI_CANCELA_PROVEEDOR, textoReserva } from './politicas'
+import { PreciosPorFecha } from './PreciosPorFecha'
 import { textoVariosDias } from './rentas'
 import { UltimoDia } from './VariosDias'
 import s from './fichaCelular.module.css'
@@ -42,8 +44,6 @@ const UNIDAD: Record<Unidad, string> = {
   hora: 'hora',
   dia: 'día',
 }
-const ANTICIPO_MINIMO = 500
-const dinero = (n: number) => formatMoney(n, { cents: false })
 
 export type EstadoFicha = {
   ficha: Ficha
@@ -165,7 +165,7 @@ export function FichaCelular(e: EstadoFicha) {
           listo ? notaPrecio : fecha ? 'en esa fecha' : 'precio desde'
         }`
       : notaPrecio
-  const precios = servicio ? preciosPorFecha(servicio.tarifas, e.hoy) : []
+  const hayPrecios = servicio && preciosPorFecha(servicio.tarifas, e.hoy).length > 0
   const motivo = servicio && cuenta && (
     <AvisoPrecio tarifas={servicio.tarifas} dias={cuenta.losDias} />
   )
@@ -175,7 +175,9 @@ export function FichaCelular(e: EstadoFicha) {
         servicio.capacityMax && `Hasta ${servicio.capacityMax} invitados`,
         servicio.durationMin &&
           `${Math.round((servicio.durationMin / 60) * 10) / 10} horas de evento`,
-        'Anticipo reembolsable durante 7 días',
+        fecha && empiezaAntesDeLos7({ dia: fecha, inicio: turno?.start_time, zona: ficha.timeZone })
+          ? 'Te devolvemos todo si cancelas antes de tu evento'
+          : 'Te devolvemos todo si cancelas en los primeros 7 días',
         servicio.diasMax > 1 && textoVariosDias(servicio),
       ].filter(Boolean)
     : []
@@ -301,10 +303,10 @@ export function FichaCelular(e: EstadoFicha) {
           </section>
         )}
 
-        {precios.length > 0 && (
+        {hayPrecios && (
           <section className={s.bloque}>
             <h2>Precios por fecha</h2>
-            <Cuentas renglones={precios} />
+            <PreciosPorFecha tarifas={servicio.tarifas} hoy={e.hoy} fecha={fecha} />
           </section>
         )}
 
@@ -361,7 +363,7 @@ export function FichaCelular(e: EstadoFicha) {
           />
           <FilaMovil
             titulo="Pagos y cancelación"
-            detalle="Anticipo, saldo y qué se devuelve"
+            detalle="Anticipo, saldo y qué te devolvemos"
             onClick={() => setHoja('pagos')}
           />
           <FilaMovil
@@ -439,19 +441,14 @@ export function FichaCelular(e: EstadoFicha) {
         {servicio && (
           <div className={s.politica}>
             <h3>Para apartar</h3>
-            <p>
-              {servicio.pideAnticipo
-                ? `Pagas un anticipo del ${servicio.anticipoPct} % (mínimo ${dinero(ANTICIPO_MINIMO)}). Te lo devolvemos completo si cancelas en los siguientes 7 días.`
-                : `Puedes apartar sin pagar y cubrir el anticipo del ${servicio.anticipoPct} % en las siguientes 24 horas.`}
-            </p>
+            <p>{textoReserva(servicio)}</p>
           </div>
         )}
         <div className={s.politica}>
           <h3>Si cancelas</h3>
-          <p>
-            {ficha.politicaCancelacion ??
-              'Si el proveedor cancela, recibes el 100 % de lo que pagaste.'}
-          </p>
+          <p>{DEVOLUCION}</p>
+          <p>{ficha.politicaCancelacion ?? DEVOLUCION_DESPUES}</p>
+          <p>{SI_CANCELA_PROVEEDOR}</p>
         </div>
         <div className={s.politica}>
           <h3>Cambiar la fecha</h3>

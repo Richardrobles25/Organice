@@ -243,7 +243,7 @@ describe('Detalle (RF-069, RF-071)', () => {
       }),
     })
     expect(
-      await screen.findByText(/Su contacto y su calificación se ven cuando pague el anticipo/),
+      await screen.findByText(/Su contacto y su calificación se ven cuando pague/),
     ).toBeInTheDocument()
     expect(screen.queryByText('3110001122')).not.toBeInTheDocument()
   })
@@ -433,7 +433,7 @@ describe('Reputación del cliente (RF-071)', () => {
       }),
     })
     expect(await screen.findByText('Cliente nuevo · en ORGANICE desde marzo 2025')).toBeVisible()
-    expect(screen.getByText(/se ven cuando pague el anticipo/)).toBeVisible()
+    expect(screen.getByText(/se ven cuando pague/)).toBeVisible()
     expect(screen.queryByText(/de 5/)).not.toBeInTheDocument()
   })
 })

@@ -186,7 +186,7 @@
   margin-top: var(--espacio-4);
 }
 .detalle h3 {
-  margin: var(--espacio-4) 0 var(--espacio-2);
+  margin: var(--espacio-5) 0 var(--espacio-1);
   font-size: 15px;
 }
 .detalle ul {
@@ -435,7 +435,7 @@
 }
 
 .campos {
-  margin-bottom: var(--espacio-4);
+  margin: 0;
   border: 1px solid var(--color-borde);
   border-radius: 12px;
 }
@@ -449,10 +449,13 @@
 .campos > a {
   flex-direction: column;
   align-items: flex-start;
-  gap: 0;
+  gap: var(--espacio-1);
   color: var(--color-tinta);
   text-decoration: none;
   border-bottom: 1px solid var(--color-borde);
+}
+.campos p span {
+  margin-bottom: var(--espacio-1);
 }
 .campos span {
   display: block;
@@ -476,26 +479,54 @@
   cursor: pointer;
 }
 .cuentas {
-  margin: 0 0 var(--espacio-4);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
   font-size: 14px;
+  line-height: 1.4;
 }
 .cuentas div {
   display: flex;
   justify-content: space-between;
-  gap: var(--espacio-3);
-  padding: var(--espacio-1) 0;
+  gap: var(--espacio-4);
 }
-.cuentas div:last-child {
-  padding-top: var(--espacio-3);
+.cuentas dd {
+  flex: none;
+  text-align: right;
+}
+/* El total y, debajo de la línea, lo que se paga al apartar. */
+.cuentas div:has(+ [data-corte]),
+.cuentas [data-corte] {
   font-weight: 700;
+}
+.cuentas [data-corte] {
+  margin-top: 6px;
+  padding-top: var(--espacio-4);
   border-top: 1px solid var(--color-borde);
 }
 .cuentas dd {
   margin: 0;
 }
-.resumen > button,
-.preguntas ~ button {
-  margin-bottom: var(--espacio-2);
+/* Las tarjetas de la derecha separan todo parejo: nada queda pegado a lo de junto. */
+.resumen,
+.organizador {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-4);
+}
+.caja.resumen > *,
+.caja.organizador > * {
+  margin: 0;
+}
+.resumen > button + button {
+  margin-top: -4px;
+}
+.organizador > .sobre + h2 {
+  margin-top: -8px;
+}
+.organizador > .enlace {
+  align-self: flex-start;
 }
 
 .organizador {
@@ -513,6 +544,9 @@
   padding: var(--espacio-4);
   background: #f7f7f8;
   border-radius: 12px;
+}
+.politica:last-child {
+  margin-bottom: 0;
 }
 .politica h3 {
   margin: 0 0 var(--espacio-1);

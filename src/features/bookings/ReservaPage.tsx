@@ -3,13 +3,7 @@ import { Link, useLocation, useParams } from 'react-router'
 import { useAuth } from '@/features/auth'
 import { Alert, Button } from '@/shared/components'
 import { fotoChica } from '@/shared/lib/archivos'
-import {
-  formatDate,
-  formatDateLong,
-  formatDateTime,
-  formatMoney,
-  formatDays,
-} from '@/shared/lib/formato'
+import { formatDateLong, formatDateTime, formatMoney, formatDays } from '@/shared/lib/formato'
 import {
   activa,
   estadoReserva,
@@ -27,6 +21,15 @@ import {
 import { Marco } from './Marco'
 import s from './Reservas.module.css'
 import { ReservaCelular } from './ReservaCelular'
+import {
+  proveedorCancelaHasta,
+  puedeCancelar,
+  quienCancelo,
+  seCobroTodo,
+  textoCancelada,
+  textoDevolucion,
+  yaEmpezo,
+} from './plazos'
 import { TuResena } from './TuResena'
 import { useMisResenas } from './useMisResenas'
 import { useEsCelular } from '@/shared/lib/useEsCelular'
@@ -43,13 +46,18 @@ function pasosDe(r: Reserva): Paso[] {
   const z = { timeZone: r.zona }
   const pagoAnticipo = !!r.anticipo_pagado_el
   const pagada = r.status === 'pagada' || r.status === 'completada'
-  const ventana = r.proveedor_cancela_hasta ? new Date(r.proveedor_cancela_hasta).getTime() : null
+  const hastaCuando = proveedorCancelaHasta(r)
+  const ventana = hastaCuando?.getTime() ?? null
   // Regla P05 · Evento de último momento: el saldo se paga junto con el anticipo (no hay paso aparte).
   const todo = pagaTodo(r)
   const pasos: Paso[] = [
     {
       titulo: 'Apartaste la fecha',
-      detalle: `${formatDateTime(r.creada, z)} · quedó confirmada al instante`,
+      detalle: `${formatDateTime(r.creada, z)} · ${
+        r.status === 'esperando_pago'
+          ? 'se confirma en cuanto llegue tu pago'
+          : 'quedó confirmada al instante'
+      }`,
       estado: 'hecho',
     },
     {
@@ -65,8 +73,8 @@ function pasosDe(r: Reserva): Paso[] {
     },
     {
       titulo: 'El proveedor puede cancelar sin costo',
-      detalle: ventana
-        ? `Hasta el ${formatDateTime(r.proveedor_cancela_hasta!, z)}. Si cancela, te devolvemos todo.`
+      detalle: hastaCuando
+        ? `Hasta el ${formatDateTime(hastaCuando, z)}. Si cancela, te devolvemos todo.`
         : 'Durante las 24 horas siguientes a tu pago',
       estado: ventana && ventana < Date.now() ? 'hecho' : pagoAnticipo ? 'actual' : 'pendiente',
     },
@@ -108,6 +116,10 @@ function Detalle() {
   const { id = '' } = useParams()
   const { client } = useAuth()
   const aviso = (useLocation().state as { aviso?: string } | null)?.aviso
+  // El aviso es de lo que se acaba de hacer: al recargar ya no se repite.
+  useEffect(() => {
+    if (aviso) window.history.replaceState({ ...window.history.state, usr: null }, '')
+  }, [aviso])
   const [r, setR] = useState<Reserva | null>()
   const [extras, setExtras] = useState<ExtraReservado[]>([])
   const [version, setVersion] = useState(0)
@@ -156,12 +168,13 @@ function Detalle() {
   const est = estadoReserva(r)
   const viva = activa(r)
   const sinAnticipo = viva && faltaAnticipo(r)
+  /** Cancelada o vencida: ya no hay nada por pagar. */
+  const parada = r.status === 'cancelada' || r.status === 'expirada'
   const deuda = porPagar(r)
-  const reembolsoHasta = r.anticipo_pagado_el
-    ? new Date(new Date(r.anticipo_pagado_el).getTime() + 7 * 86_400_000)
-    : null
+  const devolucion = viva ? textoDevolucion(r, ahora) : null
+  const empezo = yaEmpezo(r, ahora)
   const puedeReprogramar =
-    ['confirmada', 'anticipo_pagado', 'pagada'].includes(r.status) && !r.cambio_pendiente
+    ['confirmada', 'anticipo_pagado', 'pagada'].includes(r.status) && !r.cambio_pendiente && !empezo
 
   return (
     <>
@@ -217,14 +230,15 @@ function Detalle() {
             </div>
           </section>
 
-          {r.status === 'cancelada' || r.status === 'expirada' ? (
+          {parada ? (
             <section className={s.tarjeta}>
               <h2>{r.status === 'expirada' ? 'La reserva expiró' : 'La reserva se canceló'}</h2>
               <p className={s.nota}>
                 {r.status === 'expirada'
-                  ? 'No se recibió el anticipo a tiempo y la fecha se liberó. No se te cobró nada.'
-                  : `La canceló ${r.cancelo === 'proveedor' ? 'el proveedor' : 'tú'}${r.cancelada_el ? ` el ${formatDateTime(r.cancelada_el, { timeZone: r.zona })}` : ''}.${r.motivo_cancelacion ? ` Motivo: ${r.motivo_cancelacion}` : ''}`}
+                  ? 'No se recibió el pago a tiempo y la fecha se liberó. No se te cobró nada.'
+                  : `${quienCancelo(r)}${r.cancelada_el ? ` el ${formatDateTime(r.cancelada_el, { timeZone: r.zona })}` : ''}.${r.motivo_cancelacion ? ` Motivo: ${r.motivo_cancelacion}` : ''}`}
               </p>
+              {r.status === 'cancelada' && <p className={s.nota}>{textoCancelada(r)}</p>}
             </section>
           ) : (
             <section className={s.tarjeta} aria-labelledby="seguimiento">
@@ -296,21 +310,27 @@ function Detalle() {
                 <dd>{r.anticipo_pagado_el ? `−${dinero(r.anticipo)}` : dinero(r.anticipo)}</dd>
               </div>
             </dl>
-            <div className={s.total}>
-              <span>Por pagar</span>
-              <strong>{dinero(deuda)}</strong>
-            </div>
-            {r.total > 0 && (
+            {parada ? null : (
+              <div className={s.total}>
+                <span>Por pagar</span>
+                <strong>{dinero(deuda)}</strong>
+              </div>
+            )}
+            {r.total > 0 && !parada && (
               <div className={s.barra} aria-hidden="true">
                 <span style={{ width: `${Math.round((r.pagado / r.total) * 100)}%` }} />
               </div>
             )}
             <p className={s.nota}>
-              {sinAnticipo && pagaTodo(r)
-                ? `Como tu evento es pronto (el proveedor pide el saldo ${r.saldo_dias} ${r.saldo_dias === 1 ? 'día' : 'días'} antes), pagas el total de ${dinero(r.total)}${r.anticipo_vence ? ` antes del ${formatDateTime(r.anticipo_vence, { timeZone: r.zona })}` : ''}.`
-                : sinAnticipo
-                  ? `Primero el anticipo de ${dinero(r.anticipo)}${r.anticipo_vence ? `, antes del ${formatDateTime(r.anticipo_vence, { timeZone: r.zona })}` : ''}. Después, el saldo de ${dinero(r.total - r.anticipo)}${r.saldo_vence ? ` antes del ${formatDateTime(r.saldo_vence, { timeZone: r.zona })}` : ' antes de tu evento'}.`
-                  : `Pagado ${dinero(r.pagado)} de ${dinero(r.total)}.${deuda > 0 && r.saldo_vence ? ` El saldo se paga antes del ${formatDateTime(r.saldo_vence, { timeZone: r.zona })}.` : ''}`}
+              {parada
+                ? r.anticipo_pagado_el
+                  ? 'La reserva se canceló: ya no pagas nada más.'
+                  : 'No se te cobró nada.'
+                : sinAnticipo && pagaTodo(r)
+                  ? `Pagas el total de ${dinero(r.total)}${r.anticipo_vence ? ` antes del ${formatDateTime(r.anticipo_vence, { timeZone: r.zona })}` : ''}${seCobroTodo(r) ? ', porque falta poco para tu evento' : ''}.`
+                  : sinAnticipo
+                    ? `Primero el anticipo de ${dinero(r.anticipo)}${r.anticipo_vence ? `, antes del ${formatDateTime(r.anticipo_vence, { timeZone: r.zona })}` : ''}. Después, el saldo de ${dinero(r.total - r.anticipo)}${r.saldo_vence ? ` antes del ${formatDateTime(r.saldo_vence, { timeZone: r.zona })}` : ' antes de tu evento'}.`
+                    : `Pagado ${dinero(r.pagado)} de ${dinero(r.total)}.${deuda > 0 && r.saldo_vence ? ` El saldo se paga antes del ${formatDateTime(r.saldo_vence, { timeZone: r.zona })}.` : ''}`}
             </p>
             {viva && (
               <div className={s.botones}>
@@ -324,9 +344,11 @@ function Detalle() {
                     Reprogramar fecha
                   </Link>
                 )}
-                <Link to={`/reservas/${r.id}/cancelar`} className={`${s.boton} ${s.peligro}`}>
-                  Cancelar reserva
-                </Link>
+                {puedeCancelar(r, ahora) && (
+                  <Link to={`/reservas/${r.id}/cancelar`} className={`${s.boton} ${s.peligro}`}>
+                    Cancelar reserva
+                  </Link>
+                )}
               </div>
             )}
             {viva && deuda > 0 && (
@@ -338,7 +360,9 @@ function Detalle() {
 
           <section className={s.tarjeta} aria-labelledby="contacto">
             <h2 id="contacto">Contacto del proveedor</h2>
-            {r.telefono || r.correo ? (
+            {parada && !r.telefono && !r.correo ? (
+              <p className={s.nota}>Su teléfono ya no se muestra porque la reserva no sigue.</p>
+            ) : r.telefono || r.correo ? (
               <dl className={s.filas}>
                 {r.telefono && (
                   <div>
@@ -354,7 +378,9 @@ function Detalle() {
                 )}
               </dl>
             ) : (
-              <p className={s.nota}>El teléfono se muestra cuando pagas el anticipo.</p>
+              <p className={s.nota}>
+                El teléfono se muestra cuando pagas {pagaTodo(r) ? 'el total' : 'el anticipo'}.
+              </p>
             )}
             <Link to="/mensajes" className={s.boton}>
               Escribir por el chat
@@ -379,13 +405,10 @@ function Detalle() {
               <strong>Si no pagas a tiempo</strong>
               <span>La reserva pasa a Expirada, la fecha se libera y no se te cobra nada.</span>
             </div>
-          ) : reembolsoHasta && reembolsoHasta.getTime() > ahora && viva ? (
+          ) : devolucion ? (
             <div className={s.aviso}>
               <strong>Cancelación con reembolso</strong>
-              <span>
-                Si cancelas antes del {formatDate(reembolsoHasta, { timeZone: r.zona })} te
-                devolvemos el anticipo completo.
-              </span>
+              <span>{devolucion}</span>
             </div>
           ) : null}
         </aside>

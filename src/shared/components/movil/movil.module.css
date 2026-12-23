@@ -460,7 +460,7 @@ div.filaToque {
   flex-direction: column;
   gap: 20px;
   min-height: 100svh;
-  padding: 8px 20px 24px;
+  padding: 16px 20px 24px;
   background: var(--color-blanco);
 }
 

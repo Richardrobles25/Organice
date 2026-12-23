@@ -2,6 +2,12 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useAuth } from '@/features/auth'
 import { Marco } from '@/features/bookings/Marco'
+import {
+  DEVOLUCION,
+  devolucionAlApartar,
+  enOracion,
+  tiempoParaPagar,
+} from '@/features/bookings/plazos'
 import { CATEGORIAS, type Categoria } from '@/features/search/busqueda'
 import { Alert, Button, ProviderCard, Select } from '@/shared/components'
 import { ContractError, type PaymentMethod } from '@/shared/contracts'
@@ -40,9 +46,9 @@ import { useCambio } from './useCambio'
 
 const dinero = (n: number) => formatMoney(n, { cents: false })
 const FORMAS: { id: PaymentMethod; nombre: string }[] = [
-  { id: 'tarjeta', nombre: 'Tarjeta · tienes 15 minutos para pagar' },
-  { id: 'oxxo', nombre: 'Efectivo en OXXO · tienes 24 horas para pagar' },
-  { id: 'spei', nombre: 'Transferencia SPEI · tienes 24 horas para pagar' },
+  { id: 'tarjeta', nombre: 'Tarjeta' },
+  { id: 'oxxo', nombre: 'Efectivo en OXXO' },
+  { id: 'spei', nombre: 'Transferencia SPEI' },
 ]
 
 export function ArmadorPage() {
@@ -506,6 +512,17 @@ export function Resumen({
   const c = cuentas(elegidos, evento.presupuesto)
   const conPago = c.exigeAnticipo || pagarAhora
   const hoy = c.anticipo + c.tarifa
+  /** Falta tan poco que se paga el total de todo, o de algunos servicios (regla P05). */
+  const todo = c.pendientes.length > 0 && c.anticipo >= c.porApartar
+  const proximos = c.pendientes.some((e) => e.total !== null && e.deposit === e.total)
+  // Los plazos corren con lo que empieza primero ese día.
+  const primero = [...c.pendientes]
+    .filter((e) => e.start_time && e.zona)
+    .sort((a, b) => a.start_time!.localeCompare(b.start_time!))[0]
+  const cita =
+    evento.fecha && primero
+      ? { dia: evento.fecha, inicio: primero.start_time, zona: primero.zona! }
+      : null
 
   async function apartar() {
     setEnviando(true)
@@ -562,7 +579,9 @@ export function Resumen({
                   : !e.available
                     ? ' · ya no está libre'
                     : e.deposit !== null
-                      ? ` · anticipo ${dinero(e.deposit)}`
+                      ? e.total !== null && e.deposit >= e.total
+                        ? ' · se paga completo al apartar'
+                        : ` · anticipo ${dinero(e.deposit)}`
                       : ''}
               </small>
               {!e.booking_id && (
@@ -613,12 +632,14 @@ export function Resumen({
                 <strong>{dinero(hoy)}</strong>
               </dd>
             </div>
-            <div>
-              <dt>Saldo después</dt>
-              <dd>
-                <strong>{dinero(c.porApartar - c.anticipo)}</strong>
-              </dd>
-            </div>
+            {c.porApartar > c.anticipo && (
+              <div>
+                <dt>Saldo después</dt>
+                <dd>
+                  <strong>{dinero(c.porApartar - c.anticipo)}</strong>
+                </dd>
+              </div>
+            )}
           </>
         )}
       </dl>
@@ -634,8 +655,10 @@ export function Resumen({
               onChange={() => setPagarAhora(true)}
             />
             <span>
-              <strong>Apartar y pagar los anticipos</strong>
+              <strong>{todo ? 'Apartar y pagar el total' : 'Apartar y pagar los anticipos'}</strong>
               Pagas {dinero(hoy)} y todo queda apartado al momento.
+              {proximos &&
+                ` Falta poco para tu evento, por eso ${todo ? 'pagas el total' : 'no todo se paga con anticipo'}.`}
             </span>
           </label>
           {!c.exigeAnticipo && (
@@ -648,7 +671,8 @@ export function Resumen({
               />
               <span>
                 <strong>Apartar sin pagar todavía</strong>
-                Todo queda apartado y tienes 24 horas para pagar los anticipos; si no, se libera.
+                Todo queda apartado y {tiempoParaPagar(cita)} {todo ? 'el total' : 'los anticipos'};
+                si no, se libera.
               </span>
             </label>
           )}
@@ -660,6 +684,7 @@ export function Resumen({
                 options={FORMAS.map((x) => ({ value: x.id, label: x.nombre }))}
                 onChange={setForma}
               />
+              <small>{enOracion(tiempoParaPagar(cita, forma))}.</small>
             </label>
           )}
         </section>
@@ -668,8 +693,8 @@ export function Resumen({
       <div className={s.nota}>
         <Escudo />
         <span>
-          <strong>Anticipo reembolsable</strong>
-          Se devuelve completo si cancelas dentro de 7 días.
+          <strong>Si cancelas</strong>
+          {cita ? devolucionAlApartar([cita]) : DEVOLUCION}
         </span>
       </div>
       {error && <Alert type="error" title={error} />}

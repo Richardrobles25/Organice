@@ -160,9 +160,11 @@ describe('RF-020 · ficha', () => {
     expect(screen.getByText('Mesas y sillas')).toBeInTheDocument()
     expect(screen.getAllByText('$14,000', { selector: 'strong' }).length).toBeGreaterThan(0)
     // Los precios de otras fechas se ven antes de elegir una; el 10 de marzo cuesta lo normal.
-    expect(screen.getByText('Navidad, el 25 de diciembre: $18,000')).toBeInTheDocument()
+    const navidad = screen.getByText('Navidad').closest('li')
+    expect(navidad).toHaveTextContent('el 25 de diciembre')
+    expect(navidad).toHaveTextContent('$18,000')
     expect(screen.queryByText(/tiene otro precio/)).not.toBeInTheDocument()
-    expect(screen.getByText(/anticipo del 30%/)).toBeInTheDocument()
+    expect(screen.getByText(/anticipo del 30 %/)).toBeInTheDocument()
     // Anticipo y saldo salen del precio real.
     expect(screen.getByText('$4,200')).toBeInTheDocument()
     expect(screen.getByText('$9,800')).toBeInTheDocument()

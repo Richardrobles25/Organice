@@ -115,7 +115,13 @@ export function cuandoAplica(t: Tarifa): string {
   if (t.dias?.length) partes.push(textoDias(t.dias))
   if (t.desde && t.hasta) {
     const f = t.cadaAnio ? formatDayMonth : formatDate
-    partes.push(t.desde === t.hasta ? `el ${f(t.desde)}` : `del ${f(t.desde)} al ${f(t.hasta)}`)
+    // En el mismo mes no se repite: "del 24 al 26 de diciembre".
+    const mismoMes = t.cadaAnio && t.desde.slice(0, 7) === t.hasta.slice(0, 7)
+    partes.push(
+      t.desde === t.hasta
+        ? `el ${f(t.desde)}`
+        : `del ${mismoMes ? Number(t.desde.slice(8)) : f(t.desde)} al ${f(t.hasta)}`,
+    )
   }
   return partes.join(', ')
 }

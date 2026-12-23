@@ -25,8 +25,8 @@ import { DatosPermiso } from './DatosPermiso'
 import {
   anticipo,
   comision,
+  cuandoTarifa,
   CUOTAS_INICIALES,
-  diasDe,
   esNormal,
   montoDesdePct,
   nombreTarifa,
@@ -37,9 +37,9 @@ import {
   precioBase,
   revisarAnticipo,
   teQueda,
-  textoFechas,
   UNIDADES,
   type Cuotas,
+  type Tarifa,
   type TipoServicio,
   type Unidad,
 } from './catalogo'
@@ -823,20 +823,50 @@ function TeQueda({ monto, cuotas }: { monto: string; cuotas: Cuotas }) {
   )
 }
 
+/** Con más excepciones que estas, se muestran plegadas para que la página no se haga eterna. */
+const POCAS = 3
+
 function FilaExcepcion({
   x,
+  tarifa,
+  plegable,
   numero,
   cuotas,
   cambiar,
   quitar,
 }: {
   x: Excepcion
+  tarifa: Tarifa
+  /** Hay muchas: las que ya están completas empiezan plegadas. */
+  plegable: boolean
   numero: number
   cuotas: Cuotas
   cambiar: (cambio: Partial<Excepcion>) => void
   quitar: () => void
 }) {
   const falta = faltaEnExcepcion(x)
+  const [abierta, setAbierta] = useState(!plegable || Boolean(falta))
+  if (plegable && !abierta && !falta)
+    return (
+      <div className={e.excepcionPlegada}>
+        <span className={e.excepcionCuando}>
+          <strong>{x.nombre.trim()}</strong>
+          <small>{cuandoTarifa(tarifa)}</small>
+        </span>
+        <span className={e.excepcionMontos}>
+          <strong>{pesos(tarifa.monto)}</strong>
+          <small>te quedan {pesos(teQueda(tarifa.monto, cuotas.comision))}</small>
+        </span>
+        <button
+          type="button"
+          className={styles.botonContorno}
+          aria-label={`Editar ${x.nombre.trim() || `excepción ${numero}`}`}
+          onClick={() => setAbierta(true)}
+        >
+          Editar
+        </button>
+      </div>
+    )
   // "Días" se adapta a las fechas; si no queda nada más que "Cualquier día", se quita.
   const opcionesDias = diasDisponibles(x.desde, x.hasta)
   const sinDias = opcionesDias.length === 1
@@ -913,6 +943,15 @@ function FilaExcepcion({
         <TeQueda monto={x.monto} cuotas={cuotas} />
       </div>
       {falta && <p className={e.falta}>{falta}</p>}
+      {plegable && !falta && (
+        <button
+          type="button"
+          className={`${styles.botonContorno} ${e.agregarTarifa}`}
+          onClick={() => setAbierta(false)}
+        >
+          Listo
+        </button>
+      )}
     </div>
   )
 }
@@ -1005,6 +1044,8 @@ export function SeccionPrecios({
             <FilaExcepcion
               key={x.clave}
               x={x}
+              tarifa={tarifas[i + 1]}
+              plegable={s.excepciones.length > POCAS}
               numero={i + 1}
               cuotas={cuotas}
               cambiar={(cambio) => cambiarExcepcion(x.clave, cambio)}
@@ -1083,7 +1124,10 @@ export function SeccionPrecios({
                   .filter((t) => t.monto > 0)
                   .map((t, i) => (
                     <li key={i}>
-                      {nombreTarifa(t)} · {formatMoney(t.monto, { cents: false })} →{' '}
+                      <span>
+                        {nombreTarifa(t)}
+                        <small> de {formatMoney(t.monto, { cents: false })}</small>
+                      </span>
                       <strong>
                         {formatMoney(anticipo(t.monto, pctNum || 0), { cents: false })}
                       </strong>
@@ -1132,10 +1176,11 @@ export function SeccionPrecios({
           </p>
         </div>
         <div className={e.reembolso}>
-          <strong>Reembolsable durante 7 días</strong>
+          <strong>Si el cliente cancela</strong>
           <span>
-            Si el cliente cancela en los 7 días siguientes a apartar, se le devuelve el anticipo
-            completo.
+            En los 7 días siguientes a pagar, y antes de que empiece el evento, se le devuelve todo
+            lo que pagó. Si la fecha está tan cerca que ya pasó tu plazo del saldo, paga el total al
+            apartar.
           </span>
         </div>
       </section>
@@ -1317,6 +1362,7 @@ export function LoQueRecibes({ s }: { s: ServicioEnEdicion }) {
   const tarifas = tarifasDe(s)
   const base = precioBase(tarifas)
   const excepciones = tarifas.filter((t) => !esNormal(t) && t.monto > 0)
+  const [todas, setTodas] = useState(false)
   return (
     <section className={e.tarjeta}>
       <small className={e.sobretitulo}>LO QUE RECIBIRÁS</small>
@@ -1344,15 +1390,11 @@ export function LoQueRecibes({ s }: { s: ServicioEnEdicion }) {
             <div className={e.recibesExcepciones}>
               <small className={e.sobretitulo}>EN TUS EXCEPCIONES</small>
               <ul>
-                {excepciones.map((t, i) => (
+                {(todas ? excepciones : excepciones.slice(0, POCAS)).map((t, i) => (
                   <li key={i}>
                     <span className={e.excepcionCuando}>
                       <strong>{t.temporada ?? nombreTarifa(t)}</strong>
-                      <small>
-                        {[textoFechas(t), diasDe(t).dias ? diasDe(t).texto : '']
-                          .filter(Boolean)
-                          .join(' · ') || 'Cualquier día'}
-                      </small>
+                      <small>{cuandoTarifa(t)}</small>
                     </span>
                     <span className={e.excepcionMontos}>
                       <strong>{pesos(teQueda(t.monto, cuotas.comision))}</strong>
@@ -1361,6 +1403,16 @@ export function LoQueRecibes({ s }: { s: ServicioEnEdicion }) {
                   </li>
                 ))}
               </ul>
+              {excepciones.length > POCAS && (
+                <button
+                  type="button"
+                  className={e.verTodas}
+                  aria-expanded={todas}
+                  onClick={() => setTodas((v) => !v)}
+                >
+                  {todas ? 'Ver menos' : `Ver las ${excepciones.length}`}
+                </button>
+              )}
             </div>
           )}
         </>

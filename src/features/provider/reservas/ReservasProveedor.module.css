@@ -33,6 +33,10 @@
   line-height: 40px;
 }
 
+.encabezado h1 + p {
+  margin-top: 6px;
+}
+
 .migas {
   display: flex;
   gap: 8px;

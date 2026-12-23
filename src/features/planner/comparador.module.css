@@ -839,7 +839,7 @@ td[data-tipo='nada'] .celda {
   transform: scale(0.98);
 }
 
-p.compararNota {
+.comparar + .compararNota {
   margin: var(--espacio-3) 0 0;
   font-size: 13px;
   text-align: center;
