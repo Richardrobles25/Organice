@@ -334,7 +334,7 @@
 
 .botones button {
   flex: 1;
-  min-height: 36px;
+  min-height: 44px;
   padding: 0 var(--espacio-2);
   background: var(--color-blanco);
   border: 1.5px solid var(--color-tinta);
@@ -501,7 +501,7 @@ td[data-tipo='nada'] .celda {
 .acciones a {
   display: grid;
   place-content: center;
-  min-height: 40px;
+  min-height: 44px;
   font-size: 14px;
   font-weight: 600;
   text-align: center;
@@ -664,8 +664,8 @@ td[data-tipo='nada'] .celda {
 
 .cerrar {
   flex: none;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   background: var(--color-blanco);
   border: 1px solid var(--color-borde);
   border-radius: 50%;
@@ -732,7 +732,7 @@ td[data-tipo='nada'] .celda {
 }
 
 .filtros button {
-  min-height: 36px;
+  min-height: 44px;
   padding: 0 14px;
   background: var(--color-blanco);
   border: 1px solid var(--color-borde);

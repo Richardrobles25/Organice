@@ -540,7 +540,7 @@
 }
 
 .permisoRenglon .acciones > button:not(.enlace) {
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 18px;
   font-size: 14px;
 }

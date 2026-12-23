@@ -19,18 +19,19 @@
 
 .busqueda {
   display: flex;
-  gap: 10px;
+  gap: 8px;
   align-items: center;
 }
 
 .pildora {
   display: flex;
   flex: 1;
-  gap: 12px;
+  gap: 8px;
   align-items: center;
   min-width: 0;
   min-height: 56px;
-  padding: 8px 18px;
+  /* Lo justo para que "¿Qué fiesta organizas?" quepa entero desde 360 px junto a los dos botones. */
+  padding: 8px 14px;
   background: var(--color-blanco);
   border: 1px solid var(--color-borde);
   border-radius: var(--radio-pildora);
@@ -62,6 +63,13 @@
 .pildoraTexto small {
   font-size: 12px;
   color: var(--color-secundario);
+}
+
+/* En celulares angostos (menos de 375 px) la letra baja un poco para que quepa. */
+@media (width < 375px) {
+  .pildoraTexto strong {
+    font-size: 14px;
+  }
 }
 
 .filtros,
@@ -153,6 +161,11 @@
 }
 
 .seccionTitulo a {
+  /* Área de toque de 44 px (Apple HIG / Fluent 2) sin mover el texto. */
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-block: calc(-1 * var(--espacio-3));
   flex: none;
   text-decoration: none;
   font-size: 14px;
@@ -428,7 +441,7 @@
 }
 
 .chips button {
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 16px;
   background: var(--color-blanco);
   border: 1px solid var(--color-borde);

@@ -122,8 +122,8 @@
   position: relative;
   display: grid;
   place-content: center;
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   border-radius: var(--radio-pildora);
   color: var(--color-tinta);
   transition-property: background-color, border-color, transform;
