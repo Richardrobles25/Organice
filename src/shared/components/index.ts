@@ -1,4 +1,5 @@
 export { Alert } from './Alert'
+export { AvisoPrecio } from './AvisoPrecio'
 export { AppHeader, type EncabezadoProps, type MenuProveedor, type NavLink } from './AppHeader'
 export { BarrasFijas } from './BarraFija'
 export { BottomNav, type Tab } from './BottomNav'

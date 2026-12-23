@@ -220,7 +220,7 @@ function Formulario({
   alCancelar: () => void
 }) {
   return (
-    <div className={e.horario} role="group" aria-label="Datos del horario">
+    <div className={e.horario} role="group" aria-label="Datos del horario" data-falta>
       <div className={e.excepcionFechas}>
         <label className={e.selector}>
           <span>Horario</span>

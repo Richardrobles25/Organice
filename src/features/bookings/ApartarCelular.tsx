@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { Alert } from '@/shared/components'
+import { Alert, AvisoPrecio } from '@/shared/components'
 import {
   AvisoMovil,
   BotonMovil,
@@ -16,7 +16,16 @@ import {
 } from '@/shared/components'
 import type { PaymentMethod } from '@/shared/contracts'
 import { addDays, formatDate, formatDays, formatMoney } from '@/shared/lib/formato'
-import type { Apartado, Evento, ExtraElegido, OpcionExtra, OpcionPaquete, TurnoDia } from './api'
+import type { CambioPrecio } from '@/shared/lib/tarifas'
+import {
+  porQueElTotal,
+  type Apartado,
+  type Evento,
+  type ExtraElegido,
+  type OpcionExtra,
+  type OpcionPaquete,
+  type TurnoDia,
+} from './api'
 import { conceptos } from './cuenta'
 import { ElegirExtras } from './Extras'
 import { ElegirPaquete } from './Paquete'
@@ -67,6 +76,9 @@ export type PropsApartarCelular = {
   error?: string
   ocupado: TurnoDia[] | null
   onOtroTurno: (turno: string) => void
+  /** Los días que aparta y los que no cuestan el precio normal. */
+  losDias: string[]
+  cambios: CambioPrecio[]
   fichaHref: string
   onApartar: () => void
 }
@@ -232,26 +244,35 @@ export function ApartarCelular(p: PropsApartarCelular) {
         <ElegirPaquete opciones={p.paquetes} juntos={p.juntos} onCambio={p.onPaquete} celular />
       )}
       {p.solo !== null && (
-        <ElegirExtras opciones={p.extras} elegidos={p.agregados} onCambio={p.onExtra} celular />
+        <ElegirExtras
+          className={s.extras}
+          opciones={p.extras}
+          elegidos={p.agregados}
+          onCambio={p.onExtra}
+        />
       )}
 
+      {total !== null && <AvisoPrecio tarifas={datos.tarifas} dias={p.losDias} />}
       {total === null || anticipo === null ? (
         <AvisoMovil atencion>
           {seguidos > 1
-            ? 'Esos días ya no se pueden rentar seguidos. Elige otros en la ficha.'
+            ? 'Esos días ya no se pueden rentar seguidos. Elige otros en la página del servicio.'
             : 'Este servicio no tiene precio para esa fecha.'}
         </AvisoMovil>
       ) : (
         <Cuentas
           renglones={[
             ...conceptos({
-              datos,
+              nombre: datos.servicio.nombre,
+              renta: datos.renta,
               cuantos,
               seguidos,
               solo: p.solo!,
               juntos: p.juntos,
               extras: p.agregados,
               total,
+              cambios: p.cambios,
+              veces: datos.veces,
             }),
             {
               concepto: p.pronto
@@ -268,7 +289,9 @@ export function ApartarCelular(p: PropsApartarCelular) {
       )}
 
       <AvisoMovil>
-        Si cancelas en los 7 días siguientes a pagar, te devolvemos todo el anticipo.
+        {p.pronto && anticipo !== null && `${porQueElTotal(datos.saldoDias)} `}
+        Si cancelas en los 7 días siguientes a pagar, te devolvemos todo{' '}
+        {p.pronto ? 'lo que pagaste' : 'el anticipo'}.
       </AvisoMovil>
       <Link to={p.fichaHref} className={s.enlace}>
         Cambiar fecha o turno

@@ -31,9 +31,10 @@ function columna(n: number, datos: Partial<Columna> = {}, servicio: Partial<Serv
       capacityMax: 200,
       durationMin: null,
       incluye: ['Montaje'],
-      adicionales: [],
+      extras: [],
       precio: { amount: 18000, unit: 'fijo' },
-      variasTarifas: false,
+      tarifas: [],
+      saldoDias: 3,
       anticipoPct: 30,
       pideAnticipo: true,
       ...servicio,
@@ -58,7 +59,14 @@ describe('RF-025 · filas de la comparación', () => {
     const l = grupos(
       [
         columna(1, {}, { incluye: ['Mantelería'] }),
-        columna(2, {}, { incluye: ['manteleria '], adicionales: [{ name: 'DJ', price: 5500 }] }),
+        columna(
+          2,
+          {},
+          {
+            incluye: ['manteleria '],
+            extras: [{ id: 'x1', nombre: 'DJ', precio: 5500, maximo: 1 }],
+          },
+        ),
       ],
       con,
     )

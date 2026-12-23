@@ -48,6 +48,13 @@
   font-weight: 600;
 }
 
+/* El título de los extras, como los demás de la pantalla. */
+.extras h2 {
+  margin-bottom: 4px;
+  font-size: 17px;
+  font-weight: 600;
+}
+
 .nota {
   font-size: 13px;
   line-height: 1.45;

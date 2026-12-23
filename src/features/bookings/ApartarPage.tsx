@@ -1,13 +1,17 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useAuth } from '@/features/auth'
-import { Alert, Button, Select } from '@/shared/components'
+import { Alert, AvisoPrecio, Button, Select } from '@/shared/components'
 import { ContractError, type PaymentMethod } from '@/shared/contracts'
-import { formatDate, formatDays, formatMoney, todayIn } from '@/shared/lib/formato'
+import { addDays, formatDate, formatDays, formatMoney, todayIn } from '@/shared/lib/formato'
+import { cambiosDePrecio, tarifaDeFecha } from '@/shared/lib/tarifas'
 import {
   anticipoDe,
   apartar,
   calendarioServicio,
+  extrasATexto,
+  extrasDeTexto,
+  extrasElegidos,
   leerApartado,
   leerEventos,
   opcionesExtras,
@@ -17,7 +21,6 @@ import {
   totalPaquete,
   type Apartado,
   type Evento,
-  type ExtraElegido,
   type OpcionExtra,
   type OpcionPaquete,
   type TurnoDia,
@@ -32,7 +35,7 @@ import s from './Reservas.module.css'
 
 // Bloque A2 · RF-031 y RF-032 · Apartar (Figma · "4 · Apartar fecha" y "5 · se ocupó"). La fecha,
 // el turno y los invitados llegan de la ficha del salón (bloque A1):
-//   /reservar?servicio=…&turno=…&fecha=AAAA-MM-DD[,AAAA-MM-DD…]&invitados=…[&dias=3]
+//   /reservar?servicio=…&turno=…&fecha=AAAA-MM-DD[,AAAA-MM-DD…]&invitados=…[&dias=3][&extras=id,id:2]
 // `dias` (RF-126) son días seguidos desde la fecha: una sola reserva, con un anticipo y un saldo.
 // Aquí solo se elige el evento, las notas y si se paga ahora o después. La base confirma al
 // instante si el turno sigue libre; si alguien lo apartó un momento antes, avisa y ofrece otros.
@@ -76,7 +79,7 @@ function Apartar() {
   const [paquetes, setPaquetes] = useState<OpcionPaquete[]>([])
   const [marcados, setMarcados] = useState<string[]>([])
   const [extras, setExtras] = useState<OpcionExtra[]>([])
-  const [cantidades, setCantidades] = useState<Record<string, number>>({})
+  const [cantidades, setCantidades] = useState(() => extrasDeTexto(params.get('extras')))
   const [intentos, setIntentos] = useState(0)
   const celular = useEsCelular()
 
@@ -129,7 +132,7 @@ function Apartar() {
   if (!servicio || !turno || dias.length === 0)
     return (
       <p className={s.vacio}>
-        Para apartar, elige primero la fecha y el turno en la ficha del proveedor.{' '}
+        Para apartar, elige primero la fecha y el turno en la página del servicio.{' '}
         <Link to="/buscar">Buscar proveedores</Link>
       </p>
     )
@@ -146,16 +149,20 @@ function Apartar() {
   const exige = datos.exigeAnticipo
   const conPago = exige || pagarAhora
   const totalDia = datos.totalPorDia
+  // Con fechas sueltas, cada una con su precio (una puede caer en un día más caro).
+  const costoDia = (d: string) => {
+    const tarifa = d === primerDia ? undefined : tarifaDeFecha(datos.tarifas, d)
+    return tarifa ? tarifa.monto * datos.veces : (totalDia ?? 0)
+  }
   const renta = datos.renta
   const solo =
-    seguidos > 1 ? (renta?.total ?? null) : totalDia === null ? null : totalDia * dias.length
+    seguidos > 1
+      ? (renta?.total ?? null)
+      : totalDia === null
+        ? null
+        : dias.reduce((t, d) => t + costoDia(d), 0)
   const juntos = paquetes.filter((o) => o.libre && marcados.includes(o.servicio))
-  const agregados: ExtraElegido[] = unaFecha
-    ? extras.flatMap((x) => {
-        const cantidad = Math.min(cantidades[x.id] ?? 0, x.maximo)
-        return cantidad > 0 ? [{ ...x, cantidad }] : []
-      })
-    : []
+  const agregados = unaFecha ? extrasElegidos(extras, cantidades) : []
   const cambiarExtra = (id: string, cantidad: number) =>
     setCantidades((c) => ({ ...c, [id]: cantidad }))
   const total =
@@ -179,11 +186,18 @@ function Apartar() {
               (t, d) =>
                 t +
                 (plazoVencido(d, hoy, datos.saldoDias)
-                  ? totalDia
-                  : anticipoDe(totalDia, datos.anticipoPct)),
+                  ? costoDia(d)
+                  : anticipoDe(costoDia(d), datos.anticipoPct)),
               0,
             )
-  const fichaHref = `/negocio/${datos.proveedor.slug}?servicio=${servicio}`
+  // Todos los días que aparta, para decir cuáles no cuestan el precio normal.
+  const losDias =
+    seguidos > 1 ? Array.from({ length: seguidos }, (_, i) => addDays(primerDia, i)) : dias
+  const cambios = cambiosDePrecio(datos.tarifas, losDias)
+  // Al volver a la página del servicio se conserva lo que ya eligió.
+  const ficha = new URLSearchParams({ servicio, fecha: primerDia, invitados: String(invitados) })
+  if (agregados.length) ficha.set('extras', extrasATexto(agregados))
+  const fichaHref = `/negocio/${datos.proveedor.slug}?${ficha}`
 
   async function enviar() {
     setEnviando(true)
@@ -266,6 +280,8 @@ function Apartar() {
           navigate(`/reservar?${p.toString()}`, { replace: true })
           setOcupado(null)
         }}
+        losDias={losDias}
+        cambios={cambios}
         fichaHref={fichaHref}
         onApartar={() => void enviar()}
       />
@@ -349,7 +365,7 @@ function Apartar() {
               </label>
             )}
             <div className={s.campo}>
-              Lo que elegiste en la ficha
+              Lo que elegiste
               <span className={s.opcion} style={{ cursor: 'default' }}>
                 <span>
                   <strong>
@@ -380,7 +396,12 @@ function Apartar() {
             <ElegirPaquete opciones={paquetes} juntos={juntos} onCambio={setMarcados} />
           )}
           {solo !== null && unaFecha && (
-            <ElegirExtras opciones={extras} elegidos={agregados} onCambio={cambiarExtra} />
+            <ElegirExtras
+              className={s.tarjeta}
+              opciones={extras}
+              elegidos={agregados}
+              onCambio={cambiarExtra}
+            />
           )}
 
           <section className={s.tarjeta} aria-labelledby="como-reservar">
@@ -441,22 +462,26 @@ function Apartar() {
                 </p>
               </div>
             </div>
+            {total !== null && <AvisoPrecio tarifas={datos.tarifas} dias={losDias} />}
             {total === null ? (
               <p className={s.nota}>
                 {seguidos > 1
-                  ? 'Esos días ya no se pueden rentar seguidos. Elige otros en la ficha.'
+                  ? 'Esos días ya no se pueden rentar seguidos. Elige otros en la página del servicio.'
                   : 'Este servicio no tiene precio para esa fecha.'}
               </p>
             ) : (
               <dl className={s.filas}>
                 {conceptos({
-                  datos,
+                  nombre: datos.servicio.nombre,
+                  renta,
                   cuantos,
                   seguidos,
                   solo: solo!,
                   juntos,
                   extras: agregados,
                   total,
+                  cambios,
+                  veces: datos.veces,
                 }).map((c) => (
                   <div key={c.concepto}>
                     <dt>{c.concepto}</dt>

@@ -1,22 +1,11 @@
 // Bloque B1 · RF-062 y RF-063: reglas del catálogo (sin pantalla), para usarlas y probarlas aparte.
 import { formatDate, formatDayMonth } from '@/shared/lib/formato'
+import { esNormal, type Tarifa, type Unidad } from '@/shared/lib/tarifas'
 
-export type Unidad = 'fijo' | 'persona' | 'hora' | 'dia'
+export { esNormal, tarifaAplica, tarifaDeFecha } from '@/shared/lib/tarifas'
+export type { Tarifa, Unidad } from '@/shared/lib/tarifas'
+
 export type TipoServicio = 'principal' | 'extra'
-
-export type Tarifa = {
-  /** Nombre de la excepción ("Semana Santa", "Fines de semana"); vacío en el precio normal. */
-  temporada: string | null
-  /** Fechas `AAAA-MM-DD` en que aplica; vacías = cualquier fecha. */
-  desde: string | null
-  hasta: string | null
-  /** Las fechas se repiten cada año (se compara mes y día). */
-  cadaAnio: boolean
-  /** 0 = domingo … 6 = sábado; vacío = todos los días. */
-  dias: number[] | null
-  unidad: Unidad
-  monto: number
-}
 
 export const UNIDADES: { id: Unidad; texto: string; por: string }[] = [
   { id: 'fijo', texto: 'Por evento', por: 'evento' },
@@ -40,9 +29,6 @@ const igual = (a: number[] | null, b: number[] | null) =>
 export const diasDe = (t: Pick<Tarifa, 'dias'>) =>
   DIAS.find((x) => igual(x.dias, t.dias)) ?? DIAS[0]
 
-/** El precio normal: sin fechas ni días. Las demás tarifas son excepciones. */
-export const esNormal = (t: Pick<Tarifa, 'desde' | 'dias'>) => !t.desde && !t.dias?.length
-
 /** "14 de febrero · cada año", "21/03/2027 al 28/03/2027". */
 export function textoFechas(t: Pick<Tarifa, 'desde' | 'hasta' | 'cadaAnio'>): string {
   if (!t.desde || !t.hasta) return ''
@@ -57,36 +43,6 @@ export function nombreTarifa(t: Tarifa): string {
   const dias = diasDe(t)
   const partes = [t.temporada?.trim() || textoFechas(t), dias.dias ? dias.texto : '']
   return partes.filter(Boolean).join(' · ')
-}
-
-const mesDia = (fecha: string) => fecha.slice(5).replace('-', '')
-const diasEntre = (a: string, b: string) => (Date.parse(b) - Date.parse(a)) / 86_400_000
-
-/** ¿La tarifa aplica ese día? (igual que `private.tarifa_aplica` en la base) */
-export function tarifaAplica(t: Tarifa, fecha: string): boolean {
-  const dia = new Date(`${fecha}T12:00:00Z`).getUTCDay()
-  if (t.dias?.length && !t.dias.includes(dia)) return false
-  if (!t.desde || !t.hasta) return true
-  if (!t.cadaAnio) return fecha >= t.desde && fecha <= t.hasta
-  const [d, ini, fin] = [mesDia(fecha), mesDia(t.desde), mesDia(t.hasta)]
-  return ini <= fin ? d >= ini && d <= fin : d >= ini || d <= fin
-}
-
-/**
- * Precio de una fecha (igual que `precio_de_fecha` en la base): gana la tarifa más específica. Una
- * con fechas le gana a una sin fechas, y entre dos con fechas gana el rango más corto; luego, una
- * con días de la semana le gana a una sin días; si aún empatan, la más cara.
- */
-export function tarifaDeFecha(tarifas: Tarifa[], fecha: string): Tarifa | undefined {
-  const largo = (t: Tarifa) => (t.desde && t.hasta ? diasEntre(t.desde, t.hasta) : Infinity)
-  return tarifas
-    .filter((t) => t.monto > 0 && tarifaAplica(t, fecha))
-    .sort(
-      (a, b) =>
-        largo(a) - largo(b) ||
-        Number(!a.dias?.length) - Number(!b.dias?.length) ||
-        b.monto - a.monto,
-    )[0]
 }
 
 /** Regla de CLAUDE.md: el anticipo es del 20 % al 50 % del precio, con mínimo de $500. */
