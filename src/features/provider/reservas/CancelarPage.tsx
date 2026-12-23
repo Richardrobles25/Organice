@@ -28,6 +28,13 @@ function Cancelar({ celular }: { celular: boolean }) {
   if (r === undefined) return <div className={s.cargando} aria-busy="true" />
   if (r === null) return <p className={s.vacio}>No encontramos esa reserva.</p>
   if (!vigente(r.status)) return <p className={s.vacio}>Esta reserva ya no se puede cancelar.</p>
+  if (horasHasta(r.inicio) === 0)
+    return (
+      <p className={s.vacio}>
+        El evento ya empezó, así que ya no se puede cancelar desde aquí. Si hubo un problema,
+        escríbele a Soporte.
+      </p>
+    )
   return <Formulario r={r} celular={celular} />
 }
 
@@ -54,7 +61,9 @@ function Formulario({ r, celular }: { r: DetalleReservaProveedor; celular: boole
       await cancelarComoProveedor(client, r.id, texto)
       navegar(atras, {
         replace: true,
-        state: { aviso: 'Cancelaste la reserva. El cliente recibe todo su dinero de vuelta.' },
+        state: {
+          aviso: `Cancelaste la reserva. ${r.pagado > 0 ? 'El cliente recibe todo su dinero de vuelta.' : 'La fecha volvió a quedar libre.'}`,
+        },
       })
     } catch (e) {
       setError((e as Error).message)
@@ -170,9 +179,9 @@ function Formulario({ r, celular }: { r: DetalleReservaProveedor; celular: boole
             <p className={s.atenuado}>
               {libre
                 ? horas > 0
-                  ? `Estás dentro de tus 24 horas: te quedan ${plazo(horas)} para cancelar sin multa.`
-                  : 'El cliente todavía no paga el anticipo: puedes cancelar sin multa.'
-                : 'El anticipo llegó hace más de 24 horas: esta cancelación tiene multa y baja tu lugar en la búsqueda.'}
+                  ? `Te quedan ${plazo(horas)} para cancelar sin multa.`
+                  : 'El cliente todavía no paga: puedes cancelar sin multa.'
+                : 'La reserva se confirmó hace más de 24 horas: esta cancelación tiene multa y baja tu lugar en la búsqueda.'}
             </p>
           </section>
           <section className={s.tarjeta}>{formulario}</section>
@@ -182,7 +191,9 @@ function Formulario({ r, celular }: { r: DetalleReservaProveedor; celular: boole
             <h2>Lo que pasa con el dinero</h2>
             <div>{dineroBloque}</div>
             <p className={s.atenuado}>
-              El cliente recibe su dinero completo y le sugerimos proveedores libres en su fecha.
+              {r.pagado > 0
+                ? 'El cliente recibe su dinero completo y le sugerimos proveedores libres en su fecha.'
+                : 'Al cliente le sugerimos proveedores libres en su fecha.'}
               {!libre && ' La multa se descuenta de tu siguiente pago.'}
             </p>
             <div className={s.botones}>

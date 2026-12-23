@@ -5,13 +5,12 @@ import {
   anticipoDe,
   calendarioServicio,
   leerApartado,
-  plazoVencido,
   type Apartado,
 } from '@/features/bookings/api'
 import { cargarFicha, type Ficha } from '@/features/catalog/api'
 import { libresDeCategoria } from '@/features/search/api'
 import type { Categoria } from '@/features/search/busqueda'
-import { todayIn } from '@/shared/lib/formato'
+import { plazoVencido } from '@/features/bookings/plazos'
 import { leerElegidos, leerEvento, leerOpciones, type Borrador, type Opcion } from './api'
 import type { Elegido } from './armador'
 import type { Columna, Turno } from './comparador'
@@ -165,7 +164,10 @@ async function columnaSuelta(
     anticipo:
       !mejor || total === null
         ? null
-        : plazoVencido(fecha, todayIn({ timeZone: mejor.proveedor.zona }), mejor.saldoDias)
+        : plazoVencido(
+              { dia: fecha, inicio: mejor.turno.inicio, zona: mejor.proveedor.zona },
+              mejor.saldoDias,
+            )
           ? total
           : anticipoDe(total, mejor.anticipoPct),
   }

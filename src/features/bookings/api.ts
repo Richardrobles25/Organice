@@ -413,9 +413,6 @@ export const porQueElTotal = (saldoDias: number) =>
   `Falta poco para esa fecha y el proveedor pide el saldo ${saldoDias} ${
     saldoDias === 1 ? 'día' : 'días'
   } antes, por eso se paga el total al apartar.`
-/** Regla P05 · ¿Ya pasó el plazo del saldo para ese día? Entonces se paga el total al apartar. */
-export const plazoVencido = (dia: string, hoy: string, saldoDias: number) =>
-  diasHasta(dia, hoy) <= saldoDias
 
 export const COLUMNAS_TARIFA =
   'amount, unit, season_name, season_start, season_end, season_yearly, weekdays'

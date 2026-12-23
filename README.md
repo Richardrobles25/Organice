@@ -24,7 +24,7 @@ Búsqueda por fecha, número de invitados, precio y capacidad, en 7 categorías
 Armador de fiesta completa o reserva de servicios por separado (toda reserva pertenece a un evento)
 Ficha del proveedor con fotos, precios y calendario de disponibilidad
 Chat, agendar visita y cotización personalizada
-Apartar fecha con un anticipo que fija el proveedor (20% a 50%, mínimo $500), reembolsable durante 7 días, con tarjeta, OXXO o SPEI
+Apartar fecha con un anticipo que fija el proveedor (20% a 50%, mínimo $500), reembolsable durante los 7 días siguientes al pago y antes de que empiece el evento, con tarjeta, OXXO o SPEI
 Cancelación, reprogramación, reseñas e historial de reservas
 Invitaciones digitales con confirmación de asistencia (herramienta propia, no una categoría)
 Proveedor

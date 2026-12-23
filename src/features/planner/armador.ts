@@ -72,6 +72,9 @@ export type Elegido = {
   category_name: string | null
   shift_id: string | null
   shift_name: string | null
+  /** Hora de inicio del turno y zona del negocio, para saber hasta cuándo se paga. */
+  start_time?: string
+  zona?: string
   total: number | null
   deposit: number | null
   fee: number | null

@@ -16,6 +16,7 @@ import {
   type Reserva,
 } from './api'
 import { Flecha, Marco } from './Marco'
+import { DEVOLUCION, proveedorCancelaHasta } from './plazos'
 import s from './Reservas.module.css'
 import { MisReservasCelular } from './MisReservasCelular'
 import { useEsCelular } from '@/shared/lib/useEsCelular'
@@ -45,8 +46,9 @@ function detalleDe(r: Reserva) {
         : formatDate(r.dia)
   if (faltaAnticipo(r) && r.anticipo_vence)
     return `${turno} · paga antes del ${formatDateTime(r.anticipo_vence, { timeZone: r.zona })} o la fecha se libera`
-  if (r.proveedor_cancela_hasta && new Date(r.proveedor_cancela_hasta).getTime() > Date.now())
-    return `${turno} · el proveedor puede cancelar sin costo hasta el ${formatDateTime(r.proveedor_cancela_hasta, { timeZone: r.zona })}`
+  const hasta = activa(r) ? proveedorCancelaHasta(r) : null
+  if (hasta && hasta.getTime() > Date.now())
+    return `${turno} · el proveedor puede cancelar sin costo hasta el ${formatDateTime(hasta, { timeZone: r.zona })}`
   if (r.cambio_pendiente?.pedidoPor === 'proveedor')
     return `${turno} · el proveedor propone ${r.cambio_pendiente.invitados} invitados; respóndele`
   if (r.cambio_pendiente?.fecha)
@@ -343,10 +345,7 @@ function MisReservas() {
             )}
             <div className={s.aviso}>
               <strong>Cancelación con reembolso</strong>
-              <span>
-                Si cancelas dentro de los 7 días siguientes a pagar el anticipo, te lo devolvemos
-                completo.
-              </span>
+              <span>{DEVOLUCION}</span>
             </div>
           </aside>
         </div>

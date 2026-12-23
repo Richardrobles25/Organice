@@ -1,11 +1,11 @@
 import {
   anticipoDe,
-  plazoVencido,
   totalExtras,
   type ExtraElegido,
   type OpcionRenta,
 } from '@/features/bookings/api'
 import { conceptos } from '@/features/bookings/cuenta'
+import { nombreAnticipo, plazoVencido, ultimoDiaSaldo } from '@/features/bookings/plazos'
 import { addDays, formatMoney } from '@/shared/lib/formato'
 import {
   cambiosDePrecio,
@@ -31,7 +31,7 @@ export function cuentaDeFicha({
   invitados,
   opcion,
   extras,
-  hoy,
+  zona,
 }: {
   servicio: Servicio
   fecha: string
@@ -42,8 +42,8 @@ export function cuentaDeFicha({
   /** RF-126 · Lo que cuesta la renta de esos días, ya con el turno. */
   opcion?: OpcionRenta
   extras: ExtraElegido[]
-  /** AAAA-MM-DD en la hora del negocio. */
-  hoy: string
+  /** La hora del negocio, para saber si ya pasó el plazo del saldo. */
+  zona: string
 }) {
   const losDias = fecha ? Array.from({ length: dias }, (_, i) => addDays(fecha, i)) : []
   // Sin fecha se enseña el más bajo ("Desde").
@@ -62,7 +62,8 @@ export function cuentaDeFicha({
       : unitario * veces
   const total = solo === null ? null : solo + totalExtras(extras)
   // Regla P05 · Si el plazo del saldo ya pasó, se paga todo al apartar.
-  const pronto = fecha !== '' && plazoVencido(fecha, hoy, servicio.saldoDias)
+  const cita = { dia: fecha, inicio: turno?.start_time, zona }
+  const pronto = fecha !== '' && plazoVencido(cita, servicio.saldoDias)
   const anticipo = total === null ? null : pronto ? total : anticipoDe(total, servicio.anticipoPct)
   return {
     losDias,
@@ -73,6 +74,26 @@ export function cuentaDeFicha({
     anticipo,
     /** Se paga todo al apartar porque ya pasó el plazo del saldo. */
     pronto,
+    /** Los renglones de cuánto se paga hoy y cuánto después. */
+    pagos:
+      total === null || anticipo === null
+        ? []
+        : [
+            {
+              concepto: nombreAnticipo(total, anticipo, servicio.anticipoPct),
+              monto: formatMoney(anticipo, { cents: false }),
+            },
+            ...(anticipo < total
+              ? [
+                  {
+                    concepto: fecha
+                      ? `Saldo, a más tardar el ${ultimoDiaSaldo(cita, servicio.saldoDias)}`
+                      : 'Saldo que pagas después',
+                    monto: formatMoney(total - anticipo, { cents: false }),
+                  },
+                ]
+              : []),
+          ],
     /** Con fecha, pero el proveedor no tiene precio para ese día. */
     sinPrecio: fecha !== '' && unitario === null,
     renglones:
@@ -92,18 +113,43 @@ export function cuentaDeFicha({
   }
 }
 
-/** El precio normal y los de ciertas fechas, sin las que ya pasaron; vacío si solo hay uno. */
-export function preciosPorFecha(tarifas: Tarifa[], hoy: string) {
+/** El próximo día en que empieza a aplicar; los de cada año, en este o el que sigue. */
+function proximaVez(t: Tarifa, hoy: string) {
+  if (!t.desde || !t.hasta || !t.cadaAnio) return t.desde ?? ''
+  const cruza = t.desde.slice(5) > t.hasta.slice(5)
+  const anio = Number(hoy.slice(0, 4))
+  for (const a of [anio - 1, anio, anio + 1])
+    if (`${cruza ? a + 1 : a}${t.hasta.slice(4)}` >= hoy) return `${a}${t.desde.slice(4)}`
+  return t.desde
+}
+
+/**
+ * El precio normal y los de ciertas fechas, sin las que ya pasaron; vacío si solo hay uno. Primero el
+ * normal, luego los de cada semana y después las fechas, de la más próxima a la más lejana.
+ */
+export function preciosPorFecha(tarifas: Tarifa[], hoy: string, fecha?: string) {
+  const lugar = (t: Tarifa) => (esNormal(t) ? 0 : t.desde ? 2 : 1)
   const vigentes = tarifas
     .filter((t) => t.monto > 0 && (t.cadaAnio || !t.hasta || t.hasta >= hoy))
-    .sort((a, b) => Number(esNormal(b)) - Number(esNormal(a)) || a.monto - b.monto)
+    .sort(
+      (a, b) =>
+        lugar(a) - lugar(b) ||
+        proximaVez(a, hoy).localeCompare(proximaVez(b, hoy)) ||
+        a.monto - b.monto,
+    )
   if (!vigentes.some((t) => !esNormal(t))) return []
-  return vigentes.map((t) => ({
-    concepto: esNormal(t)
-      ? 'Precio normal'
-      : [t.temporada?.trim(), cuandoAplica(t)].filter(Boolean).join(', '),
-    monto: pesosPor(t.monto, t.unidad),
-  }))
+  const suya = fecha ? tarifaDeFecha(tarifas, fecha) : undefined
+  return vigentes.map((t) => {
+    const nombre = t.temporada?.trim()
+    const cuando = cuandoAplica(t)
+    return {
+      nombre: esNormal(t) ? 'Precio normal' : nombre || cuando[0].toUpperCase() + cuando.slice(1),
+      cuando: esNormal(t) ? 'Las demás fechas' : nombre ? cuando : '',
+      monto: pesosPor(t.monto, t.unidad),
+      /** El precio que aplica en la fecha elegida. */
+      esLaTuya: t === suya,
+    }
+  })
 }
 
 /** Aquí se eligen los extras, salvo en tu propio servicio o armando una fiesta. */

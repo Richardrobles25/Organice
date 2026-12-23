@@ -15,7 +15,7 @@ import {
   movil,
 } from '@/shared/components'
 import type { PaymentMethod } from '@/shared/contracts'
-import { addDays, formatDate, formatDays, formatMoney } from '@/shared/lib/formato'
+import { formatDate, formatDays, formatMoney } from '@/shared/lib/formato'
 import type { CambioPrecio } from '@/shared/lib/tarifas'
 import {
   porQueElTotal,
@@ -28,6 +28,7 @@ import {
 } from './api'
 import { conceptos } from './cuenta'
 import { ElegirExtras } from './Extras'
+import { enOracion, nombreAnticipo, tiempoParaPagar, ultimoDiaSaldo, type Cita } from './plazos'
 import { ElegirPaquete } from './Paquete'
 import s from './celular.module.css'
 
@@ -36,10 +37,10 @@ import s from './celular.module.css'
 // Dos pasos: primero revisa lo que aparta, luego elige cómo apartar y con qué paga.
 
 const dinero = (n: number) => formatMoney(n, { cents: false })
-const FORMAS: { id: PaymentMethod; nombre: string; plazo: string }[] = [
-  { id: 'tarjeta', nombre: 'Tarjeta', plazo: 'Crédito o débito. Tienes 15 minutos para pagar.' },
-  { id: 'oxxo', nombre: 'Efectivo en OXXO', plazo: 'Tienes 24 horas para pagar.' },
-  { id: 'spei', nombre: 'Transferencia SPEI', plazo: 'Tienes 24 horas para pagar.' },
+const FORMAS: { id: PaymentMethod; nombre: string }[] = [
+  { id: 'tarjeta', nombre: 'Tarjeta' },
+  { id: 'oxxo', nombre: 'Efectivo en OXXO' },
+  { id: 'spei', nombre: 'Transferencia SPEI' },
 ]
 
 export type PropsApartarCelular = {
@@ -71,7 +72,14 @@ export type PropsApartarCelular = {
   solo: number | null
   total: number | null
   anticipo: number | null
+  /** Se paga el total porque ya pasó el plazo del saldo (regla P05). */
   pronto: boolean
+  /** Lo que se paga al apartar es todo. */
+  completo: boolean
+  /** Cuándo empieza lo que aparta. */
+  cita: Cita
+  /** Hasta cuándo se le devuelve todo. */
+  devolucion: string
   enviando: boolean
   error?: string
   ocupado: TurnoDia[] | null
@@ -97,8 +105,7 @@ export function ApartarCelular(p: PropsApartarCelular) {
   const elegido = p.eventos.find((e) => e.id === p.evento)
   const faltaNombre = p.evento === 'nuevo' && p.nombre.trim().length < 3
   const saldo = total !== null && anticipo !== null ? total - anticipo : 0
-  // El saldo vence los días que fijó el proveedor antes del primer día (regla P05).
-  const venceSaldo = addDays(primerDia, -datos.saldoDias)
+  const sinPagar = enOracion(tiempoParaPagar(p.cita))
 
   if (p.ocupado)
     return (
@@ -149,7 +156,7 @@ export function ApartarCelular(p: PropsApartarCelular) {
             </TituloMovil>
             <OpcionMovil
               nombre="como"
-              titulo={p.pronto ? 'Pagar el total ahora' : 'Pagar el anticipo ahora'}
+              titulo={p.completo ? 'Pagar el total ahora' : 'Pagar el anticipo ahora'}
               detalle={
                 anticipo !== null ? `${dinero(anticipo)}. Tu fecha queda asegurada.` : undefined
               }
@@ -159,7 +166,7 @@ export function ApartarCelular(p: PropsApartarCelular) {
             <OpcionMovil
               nombre="como"
               titulo="Apartar sin pagar todavía"
-              detalle="Tienes 24 horas para pagar. Si no, la fecha se libera."
+              detalle={`${sinPagar}. Si no, la fecha se libera.`}
               elegida={!p.conPago}
               onElegir={() => p.onPagarAhora(false)}
             />
@@ -168,7 +175,9 @@ export function ApartarCelular(p: PropsApartarCelular) {
         {p.conPago && (
           <div className={s.opciones}>
             {p.exige ? (
-              <TituloMovil apoyo={`${p.pronto ? 'Total' : 'Anticipo'} de ${datos.servicio.nombre}`}>
+              <TituloMovil
+                apoyo={`${p.completo ? 'Total' : 'Anticipo'} de ${datos.servicio.nombre}`}
+              >
                 ¿Cómo quieres pagar?
               </TituloMovil>
             ) : (
@@ -179,18 +188,21 @@ export function ApartarCelular(p: PropsApartarCelular) {
                 key={f.id}
                 nombre="forma"
                 titulo={f.nombre}
-                detalle={f.plazo}
+                detalle={`${enOracion(tiempoParaPagar(p.cita, f.id))}.`}
                 elegida={p.forma === f.id}
                 onElegir={() => p.onForma(f.id)}
               />
             ))}
           </div>
         )}
-        <p className={s.nota}>Verás el teléfono del proveedor cuando pagues el anticipo.</p>
+        <p className={s.nota}>
+          {p.devolucion} Verás el teléfono del proveedor cuando pagues{' '}
+          {p.completo ? 'el total' : 'el anticipo'}.
+        </p>
         <HuecoPie />
         <PieMovil
           precio={p.conPago && anticipo !== null ? dinero(anticipo) : 'Sin pagar'}
-          nota={p.conPago ? (p.pronto ? 'Total' : 'Anticipo') : 'Tienes 24 horas para pagar'}
+          nota={p.conPago ? (p.completo ? 'Total' : 'Anticipo') : sinPagar}
         >
           <BotonMovil disabled={p.enviando} onClick={p.onApartar}>
             {p.enviando ? 'Apartando…' : p.conPago ? 'Apartar y pagar' : 'Apartar'}
@@ -275,23 +287,25 @@ export function ApartarCelular(p: PropsApartarCelular) {
               veces: datos.veces,
             }),
             {
-              concepto: p.pronto
-                ? 'Pagas al apartar, el total'
-                : `Pagas al apartar, anticipo del ${datos.anticipoPct} %`,
+              concepto: nombreAnticipo(total, anticipo, datos.anticipoPct),
               monto: dinero(anticipo),
               fuerte: true,
             },
             ...(saldo > 0
-              ? [{ concepto: `Saldo, hasta el ${formatDate(venceSaldo)}`, monto: dinero(saldo) }]
+              ? [
+                  {
+                    concepto: `Saldo, a más tardar el ${ultimoDiaSaldo(p.cita, datos.saldoDias)}`,
+                    monto: dinero(saldo),
+                  },
+                ]
               : []),
           ]}
         />
       )}
 
       <AvisoMovil>
-        {p.pronto && anticipo !== null && `${porQueElTotal(datos.saldoDias)} `}
-        Si cancelas en los 7 días siguientes a pagar, te devolvemos todo{' '}
-        {p.pronto ? 'lo que pagaste' : 'el anticipo'}.
+        {p.pronto && anticipo !== null && <span>{porQueElTotal(datos.saldoDias)}</span>}
+        <span>{p.devolucion}</span>
       </AvisoMovil>
       <Link to={p.fichaHref} className={s.enlace}>
         Cambiar fecha o turno
@@ -341,7 +355,7 @@ export function ApartarCelular(p: PropsApartarCelular) {
             <input
               value={p.nombre}
               maxLength={80}
-              placeholder="Como “XV años de Camila”"
+              placeholder='Como "XV años de Camila"'
               onChange={(e) => p.onNombre(e.target.value)}
             />
           </label>
@@ -362,7 +376,7 @@ export function ApartarCelular(p: PropsApartarCelular) {
             value={p.notas}
             maxLength={500}
             rows={4}
-            placeholder="Como “Queremos entrar a montar desde las 5 de la tarde”"
+            placeholder='Como "Queremos entrar a montar desde las 5 de la tarde"'
             onChange={(e) => p.onNotas(e.target.value)}
           />
         </label>

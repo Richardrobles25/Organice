@@ -26,7 +26,7 @@ export function vigente(status: BookingStatus) {
   return status === 'confirmada' || status === 'anticipo_pagado' || status === 'pagada'
 }
 
-/** Puede cancelar sin multa: dentro de sus 24 h desde que llegó el anticipo, o si aún no llega. */
+/** Puede cancelar sin multa: dentro de sus 24 h desde que se confirmó, o si aún no se paga. */
 export function sinMulta(
   r: Pick<ReservaProveedor, 'status' | 'sin_multa_hasta'>,
   ahora = Date.now(),
@@ -77,13 +77,14 @@ export function estadoProveedor(r: Pick<ReservaProveedor, 'status' | 'pagado' | 
 export function lineaAccion(r: ReservaProveedor, ahora = Date.now()): string {
   if (r.status === 'cancelada')
     return r.cancelo === 'proveedor' ? 'La cancelaste' : 'La canceló el cliente'
-  if (r.status === 'expirada') return 'No llegó el anticipo'
+  if (r.status === 'expirada') return 'No llegó el pago'
   if (r.por_calificar) return 'Califica al cliente'
   if (r.status === 'completada') return 'Evento terminado'
   if (r.cambio_pendiente) return 'Cambio esperando respuesta'
   if (r.status === 'esperando_pago' || (r.status === 'confirmada' && r.pagado === 0)) {
     const h = horasHasta(r.anticipo_vence, ahora)
-    return h > 0 ? `Anticipo: vence en ${plazo(h)}` : 'Esperando el anticipo'
+    const que = r.anticipo >= r.total ? 'Pago' : 'Anticipo'
+    return h > 0 ? `${que}: vence en ${plazo(h)}` : `Esperando el ${que.toLowerCase()}`
   }
   const h = horasHasta(r.sin_multa_hasta, ahora)
   if (h > 0) return `Sin multa por ${plazo(h)} más`

@@ -86,7 +86,8 @@ function ListaEscritorio({ lista, ahora }: { lista: ReservaProveedor[]; ahora: n
         <div>
           <strong>Tienes 24 horas para cancelar sin multa</strong>
           <p>
-            Cuentan desde que llega el anticipo. Después, cancelar tiene multa y baja tu lugar en la
+            Cuentan desde que se confirma la reserva: cuando llega el pago o, si dejas apartar sin
+            pagar, cuando el cliente aparta. Después, cancelar tiene multa y baja tu lugar en la
             búsqueda.
           </p>
         </div>

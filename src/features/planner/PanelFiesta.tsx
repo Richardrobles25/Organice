@@ -108,7 +108,7 @@ export function PanelFiesta({ evento, servicio, className }: Props) {
             {fiesta.fecha ? formatDate(fiesta.fecha) : 'Sin fecha'} · {fiesta.invitados} invitados
           </p>
           {actual.puesto?.booking_id ? (
-            <p className={s.panelEstado}>✓ Ya lo apartaste para esta fiesta.</p>
+            <p className={s.panelEstado}>Ya lo apartaste para esta fiesta.</p>
           ) : actual.opcion ? (
             <>
               {fiesta.fecha && (
@@ -124,15 +124,21 @@ export function PanelFiesta({ evento, servicio, className }: Props) {
                   </dd>
                 </div>
                 <div>
-                  <dt>Anticipo para apartar</dt>
+                  <dt>
+                    {actual.opcion.deposit < actual.opcion.total
+                      ? 'Anticipo para apartar'
+                      : 'Se paga al apartar'}
+                  </dt>
                   <dd>{dinero(actual.opcion.deposit)}</dd>
                 </div>
-                <div>
-                  <dt>Saldo que pagas después</dt>
-                  <dd>{dinero(actual.opcion.total - actual.opcion.deposit)}</dd>
-                </div>
+                {actual.opcion.deposit < actual.opcion.total && (
+                  <div>
+                    <dt>Saldo que pagas después</dt>
+                    <dd>{dinero(actual.opcion.total - actual.opcion.deposit)}</dd>
+                  </div>
+                )}
               </dl>
-              {actual.puesto && <p className={s.panelEstado}>✓ Ya está en tu fiesta.</p>}
+              {actual.puesto && <p className={s.panelEstado}>Ya está en tu fiesta.</p>}
               <Button
                 fullWidth
                 variant={actual.puesto ? 'secondary' : 'primary'}

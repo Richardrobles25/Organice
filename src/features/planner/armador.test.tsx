@@ -343,7 +343,7 @@ describe('RF-027 · pantallas del armador', () => {
   it('en la ficha, si ya está en la fiesta se puede quitar; si no está libre, lo dice', async () => {
     elegidos = [elegido(2, { service_id: 'servicio-2' })]
     abrirPanel()
-    expect(await screen.findByText('✓ Ya está en tu fiesta.')).toBeVisible()
+    expect(await screen.findByText('Ya está en tu fiesta.')).toBeVisible()
     expect(screen.getByRole('button', { name: 'Quitar de mi fiesta' })).toBeVisible()
   })
 

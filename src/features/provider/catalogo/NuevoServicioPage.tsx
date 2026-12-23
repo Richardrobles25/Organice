@@ -541,7 +541,7 @@ const CONSEJOS: [string, string][] = [
   ],
   [
     'El anticipo aparta la fecha',
-    'Es reembolsable durante 7 días. El resto se paga antes del evento.',
+    'Se devuelve completo si el cliente cancela en los 7 días siguientes a pagar y antes del evento. El resto se paga antes del evento.',
   ],
   [
     '¿Qué pasa después?',

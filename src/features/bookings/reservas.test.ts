@@ -8,7 +8,6 @@ import {
   faltaAnticipo,
   faltan,
   pagaTodo,
-  plazoVencido,
   porPagar,
   totalPaquete,
   totalExtras,
@@ -20,6 +19,17 @@ import {
   type Reserva,
 } from './api'
 import { conceptos } from './cuenta'
+import {
+  devolucionAlApartar,
+  devolucionDe,
+  devuelveTodo,
+  nombreAnticipo,
+  plazoVencido,
+  proveedorCancelaHasta,
+  textoCancelada,
+  textoDevolucion,
+  tiempoParaPagar,
+} from './plazos'
 
 const base = {
   status: 'confirmada',
@@ -146,13 +156,89 @@ describe('motor de reservas en la app', () => {
 
 describe('reservas de último momento (regla P05)', () => {
   it('si el plazo del saldo ya pasó, se paga el total', () => {
-    expect(plazoVencido('2026-12-10', '2026-12-08', 3)).toBe(true)
-    expect(plazoVencido('2026-12-12', '2026-12-08', 3)).toBe(false)
+    const ahora = new Date('2026-12-08T17:00:00Z') // 10:00 en Tepic
+    const noche = (dia: string) => ({ dia, inicio: '20:00', zona: 'America/Mazatlan' })
+    expect(plazoVencido(noche('2026-12-10'), 3, ahora)).toBe(true)
+    expect(plazoVencido(noche('2026-12-12'), 3, ahora)).toBe(false)
+    // El último día cuenta la hora, igual que la base: a las 10:00 todavía no son las 20:00.
+    expect(plazoVencido(noche('2026-12-11'), 3, ahora)).toBe(false)
+    expect(plazoVencido({ ...noche('2026-12-11'), inicio: '09:00' }, 3, ahora)).toBe(true)
     expect(pagaTodo({ anticipo: 14000, total: 14000 })).toBe(true)
     expect(pagaTodo({ anticipo: 2800, total: 14000 })).toBe(false)
   })
 
   it('el estado dice "Falta el pago" cuando se paga todo de una vez', () => {
     expect(estadoReserva(con({ anticipo: 10000, total: 10000 })).texto).toBe('Falta el pago')
+  })
+})
+
+describe('hasta cuándo se devuelve todo (RF-037)', () => {
+  const ahora = new Date('2026-12-23T20:00:00Z') // 13:00 en Tepic
+  const cita = (dia: string, inicio = '20:00') => ({ dia, inicio, zona: 'America/Mazatlan' })
+
+  it('con el evento en dos días no promete 7: llega hasta que empieza', () => {
+    expect(devolucionAlApartar([cita('2026-12-25')], ahora)).toBe(
+      'Te devolvemos todo si cancelas antes de que empiece tu evento, el 25/12/2026 a las 20:00.',
+    )
+  })
+
+  it('con el evento lejos son los 7 días; si queda justo, dice las dos cosas', () => {
+    expect(devolucionAlApartar([cita('2027-02-14')], ahora)).toBe(
+      'Te devolvemos todo si cancelas en los 7 días siguientes a pagar.',
+    )
+    expect(devolucionAlApartar([cita('2026-12-30')], ahora)).toMatch(
+      /7 días siguientes a pagar y antes de que empiece/,
+    )
+    expect(devolucionAlApartar([cita('2026-12-25'), cita('2027-02-14')], ahora)).toMatch(/7 días/)
+  })
+
+  it('el tiempo para pagar nunca pasa del inicio del evento', () => {
+    expect(tiempoParaPagar(cita('2026-12-23'), 'oxxo', ahora)).toMatch(/hasta que empiece/)
+    expect(tiempoParaPagar(cita('2026-12-25'), 'oxxo', ahora)).toMatch(/24 horas/)
+    expect(tiempoParaPagar(cita('2026-12-23'), 'tarjeta', ahora)).toMatch(/15 minutos/)
+  })
+
+  it('ya pagada, la fecha límite es la que llegue primero', () => {
+    const pagada = {
+      anticipo_pagado_el: '2026-12-23T20:00:00Z',
+      zona: 'America/Mazatlan',
+      cancelo: null,
+      cancelada_el: null,
+    }
+    const pronto = { ...pagada, inicio: '2026-12-26T03:00:00Z' }
+    const lejos = { ...pagada, inicio: '2027-02-15T03:00:00Z' }
+    expect(textoDevolucion(pronto, ahora.getTime())).toBe(
+      'Si cancelas antes de que empiece tu evento (25/12/2026 20:00), te devolvemos todo lo que pagaste.',
+    )
+    expect(textoDevolucion(lejos, ahora.getTime())).toBe(
+      'Si cancelas antes del 30/12/2026 13:00, te devolvemos todo lo que pagaste.',
+    )
+    expect(devuelveTodo(lejos, Date.parse('2026-12-31T00:00:00Z'))).toBe(false)
+    expect(textoDevolucion(lejos, Date.parse('2026-12-31T00:00:00Z'))).toBeNull()
+    expect(devolucionDe({ ...lejos, anticipo_pagado_el: null })).toBeNull()
+    expect(
+      textoCancelada({ ...lejos, cancelo: 'usuario', cancelada_el: '2026-12-24T00:00:00Z' }),
+    ).toMatch(/todo lo que pagaste/)
+    expect(
+      textoCancelada({ ...lejos, cancelo: 'usuario', cancelada_el: '2027-01-10T00:00:00Z' }),
+    ).toMatch(/política/)
+    expect(
+      textoCancelada({ ...lejos, cancelo: 'proveedor', cancelada_el: '2027-01-10T00:00:00Z' }),
+    ).toMatch(/todo lo que pagaste/)
+  })
+
+  it('el proveedor no puede cancelar después de que empezó el evento', () => {
+    expect(
+      proveedorCancelaHasta({
+        proveedor_cancela_hasta: '2026-12-24T20:00:00Z',
+        inicio: '2026-12-24T03:00:00Z',
+      })?.toISOString(),
+    ).toBe('2026-12-24T03:00:00.000Z')
+  })
+
+  it('no dice un porcentaje que no es: el mínimo de $500 y el total tienen su nombre', () => {
+    expect(nombreAnticipo(18000, 5400, 30)).toBe('Anticipo (30 %)')
+    expect(nombreAnticipo(1000, 500, 20)).toBe('Anticipo (mínimo $500)')
+    expect(nombreAnticipo(8000, 8000, 30)).toBe('Se paga al apartar')
   })
 })

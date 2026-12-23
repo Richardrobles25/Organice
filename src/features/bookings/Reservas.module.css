@@ -305,8 +305,23 @@
 }
 
 .filas dd {
+  flex: none;
+  max-width: 60%;
   font-weight: 500;
   text-align: right;
+}
+
+/* El total y, debajo de la línea, lo que se paga al apartar. */
+.filas div:has(+ [data-corte]) > *,
+.filas [data-corte] > * {
+  font-weight: 600;
+  color: var(--color-tinta);
+}
+
+.filas [data-corte] {
+  margin-top: 6px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-borde);
 }
 
 .total {
@@ -918,4 +933,20 @@
 .resenaCelular h2 {
   font-size: 18px;
   font-weight: 600;
+}
+
+.encabezado h1 + .atenuado {
+  margin-top: 6px;
+}
+
+.opcion input[type='radio'] {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+}
+
+.campo small {
+  font-size: 13px;
+  font-weight: 400;
 }

@@ -33,9 +33,18 @@ export const diasDe = (t: Pick<Tarifa, 'dias'>) =>
 export function textoFechas(t: Pick<Tarifa, 'desde' | 'hasta' | 'cadaAnio'>): string {
   if (!t.desde || !t.hasta) return ''
   const f = t.cadaAnio ? formatDayMonth : formatDate
-  const rango = t.desde === t.hasta ? f(t.desde) : `${f(t.desde)} al ${f(t.hasta)}`
+  const mismoMes = t.cadaAnio && t.desde.slice(0, 7) === t.hasta.slice(0, 7)
+  const rango =
+    t.desde === t.hasta
+      ? f(t.desde)
+      : `${mismoMes ? Number(t.desde.slice(8)) : f(t.desde)} al ${f(t.hasta)}`
   return t.cadaAnio ? `${rango} · cada año` : rango
 }
+
+/** Cuándo aplica una excepción: "24 al 26 de diciembre · cada año", "Vie a dom". */
+export const cuandoTarifa = (t: Tarifa) =>
+  [textoFechas(t), diasDe(t).dias ? diasDe(t).texto : ''].filter(Boolean).join(' · ') ||
+  'Cualquier día'
 
 /** Texto corto de una tarifa: "Precio normal", "Semana Santa", "Fines de semana · Vie a dom". */
 export function nombreTarifa(t: Tarifa): string {

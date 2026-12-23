@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useAuth } from '@/features/auth'
 import { Alert, AvisoPrecio, Button, Select } from '@/shared/components'
 import { ContractError, type PaymentMethod } from '@/shared/contracts'
-import { addDays, formatDate, formatDays, formatMoney, todayIn } from '@/shared/lib/formato'
+import { addDays, formatDate, formatDays, formatMoney } from '@/shared/lib/formato'
 import { cambiosDePrecio, tarifaDeFecha } from '@/shared/lib/tarifas'
 import {
   anticipoDe,
@@ -16,7 +16,7 @@ import {
   leerEventos,
   opcionesExtras,
   opcionesPaquete,
-  plazoVencido,
+  porQueElTotal,
   totalExtras,
   totalPaquete,
   type Apartado,
@@ -28,6 +28,15 @@ import {
 import { Marco } from './Marco'
 import { ApartarCelular } from './ApartarCelular'
 import { conceptos } from './cuenta'
+import {
+  devolucionAlApartar,
+  enOracion,
+  nombreAnticipo,
+  plazoVencido,
+  tiempoParaPagar,
+  ultimoDiaSaldo,
+  type Cita,
+} from './plazos'
 import { ElegirExtras } from './Extras'
 import { ElegirPaquete } from './Paquete'
 import { useEsCelular } from '@/shared/lib/useEsCelular'
@@ -41,10 +50,10 @@ import s from './Reservas.module.css'
 // instante si el turno sigue libre; si alguien lo apartó un momento antes, avisa y ofrece otros.
 
 const dinero = (n: number) => formatMoney(n, { cents: false })
-const FORMAS: { id: PaymentMethod; nombre: string; plazo: string }[] = [
-  { id: 'tarjeta', nombre: 'Tarjeta', plazo: 'tienes 15 minutos para pagar' },
-  { id: 'oxxo', nombre: 'Efectivo en OXXO', plazo: 'tienes 24 horas para pagar' },
-  { id: 'spei', nombre: 'Transferencia SPEI', plazo: 'tienes 24 horas para pagar' },
+const FORMAS: { id: PaymentMethod; nombre: string }[] = [
+  { id: 'tarjeta', nombre: 'Tarjeta' },
+  { id: 'oxxo', nombre: 'Efectivo en OXXO' },
+  { id: 'spei', nombre: 'Transferencia SPEI' },
 ]
 
 export function ApartarPage() {
@@ -171,8 +180,13 @@ function Apartar() {
       : (juntos.length ? totalPaquete(solo, juntos) : solo) + totalExtras(agregados)
   const cuantos = seguidos > 1 ? seguidos : dias.length
   // Regla P05 · Si el plazo del saldo ya pasó para alguno de los días, ese día se paga completo.
-  const hoy = todayIn({ timeZone: datos.proveedor.zona })
-  const pronto = dias.some((d) => plazoVencido(d, hoy, datos.saldoDias))
+  const cita = (dia: string): Cita => ({
+    dia,
+    inicio: datos.turno.inicio,
+    zona: datos.proveedor.zona,
+  })
+  const vencido = (d: string) => plazoVencido(cita(d), datos.saldoDias)
+  const pronto = dias.every(vencido)
   const anticipo =
     total !== null && juntos.length + agregados.length > 0
       ? pronto
@@ -183,13 +197,13 @@ function Apartar() {
         : totalDia === null
           ? null
           : dias.reduce(
-              (t, d) =>
-                t +
-                (plazoVencido(d, hoy, datos.saldoDias)
-                  ? costoDia(d)
-                  : anticipoDe(costoDia(d), datos.anticipoPct)),
+              (t, d) => t + (vencido(d) ? costoDia(d) : anticipoDe(costoDia(d), datos.anticipoPct)),
               0,
             )
+  /** Lo que se paga al apartar es todo (por la fecha o porque cuesta menos que el anticipo mínimo). */
+  const completo = total !== null && anticipo !== null && anticipo >= total
+  const devolucion = devolucionAlApartar(dias.map(cita))
+  const plazoSinPagar = tiempoParaPagar(cita(primerDia))
   // Todos los días que aparta, para decir cuáles no cuestan el precio normal.
   const losDias =
     seguidos > 1 ? Array.from({ length: seguidos }, (_, i) => addDays(primerDia, i)) : dias
@@ -222,7 +236,7 @@ function Apartar() {
         state: {
           aviso: conPago
             ? `¡Tu fecha está apartada! Paga ${res.depositTotal >= res.total ? 'el total' : 'el anticipo'} de ${dinero(res.depositTotal)} para conservarla.`
-            : `¡Tu fecha está apartada! Tienes 24 horas para pagar ${res.depositTotal >= res.total ? 'el total' : 'el anticipo'} de ${dinero(res.depositTotal)}.`,
+            : `¡Tu fecha está apartada! ${enOracion(plazoSinPagar)} ${res.depositTotal >= res.total ? 'el total' : 'el anticipo'} de ${dinero(res.depositTotal)}.`,
         },
       })
     } catch (e) {
@@ -271,6 +285,9 @@ function Apartar() {
         total={total}
         anticipo={anticipo}
         pronto={pronto}
+        completo={completo}
+        cita={cita(primerDia)}
+        devolucion={devolucion}
         enviando={enviando}
         error={error}
         ocupado={ocupado}
@@ -359,7 +376,7 @@ function Apartar() {
                 <input
                   value={nombre}
                   maxLength={80}
-                  placeholder="Como “XV años de Camila”"
+                  placeholder='Como "XV años de Camila"'
                   onChange={(e) => setNombre(e.target.value)}
                 />
               </label>
@@ -386,7 +403,7 @@ function Apartar() {
               <textarea
                 value={notas}
                 maxLength={500}
-                placeholder="Como “Queremos entrar a montar desde las 5 de la tarde”"
+                placeholder='Como "Queremos entrar a montar desde las 5 de la tarde"'
                 onChange={(e) => setNotas(e.target.value)}
               />
             </label>
@@ -415,13 +432,11 @@ function Apartar() {
               />
               <span>
                 <strong>
-                  {pronto ? 'Apartar y pagar el total' : 'Apartar y pagar el anticipo'}
+                  {completo ? 'Apartar y pagar el total' : 'Apartar y pagar el anticipo'}
                 </strong>
                 {anticipo === null
                   ? 'La fecha queda apartada al momento.'
-                  : pronto
-                    ? `Como tu evento es pronto (el proveedor pide el saldo ${datos.saldoDias} ${datos.saldoDias === 1 ? 'día' : 'días'} antes), pagas ${dinero(anticipo)} al apartar. Te lo devolvemos completo si cancelas en los 7 días siguientes.`
-                    : `Pagas ${dinero(anticipo)} (${datos.anticipoPct} %) y la fecha queda apartada al momento. Te lo devolvemos completo si cancelas en los 7 días siguientes.`}
+                  : `Pagas ${dinero(anticipo)} y la fecha queda apartada al momento.${pronto ? ` ${porQueElTotal(datos.saldoDias)}` : ''}`}
               </span>
             </label>
             {!exige && (
@@ -434,19 +449,20 @@ function Apartar() {
                 />
                 <span>
                   <strong>Apartar sin pagar todavía</strong>
-                  La fecha queda apartada al momento y tienes 24 horas para pagar el anticipo; si
-                  no, se libera.
+                  La fecha queda apartada al momento y {plazoSinPagar}{' '}
+                  {completo ? 'el total' : 'el anticipo'}; si no, se libera.
                 </span>
               </label>
             )}
             {conPago && (
               <label className={s.campo}>
-                {pronto ? 'Cómo vas a pagar' : 'Cómo vas a pagar el anticipo'}
+                {completo ? 'Cómo vas a pagar' : 'Cómo vas a pagar el anticipo'}
                 <Select
                   value={forma}
-                  options={FORMAS.map((f) => ({ value: f.id, label: `${f.nombre} · ${f.plazo}` }))}
+                  options={FORMAS.map((f) => ({ value: f.id, label: f.nombre }))}
                   onChange={setForma}
                 />
+                <small>{enOracion(tiempoParaPagar(cita(primerDia), forma))}.</small>
               </label>
             )}
           </section>
@@ -488,24 +504,19 @@ function Apartar() {
                     <dd>{c.monto}</dd>
                   </div>
                 ))}
-                <div>
-                  <dt>{pronto ? 'Se paga al apartar' : `Anticipo (${datos.anticipoPct} %)`}</dt>
+                <div data-corte>
+                  <dt>{nombreAnticipo(total, anticipo!, datos.anticipoPct)}</dt>
                   <dd>{dinero(anticipo!)}</dd>
                 </div>
                 {total - anticipo! > 0 && (
-                  <>
-                    <div>
-                      <dt>Saldo</dt>
-                      <dd>{dinero(total - anticipo!)}</dd>
-                    </div>
-                    <div>
-                      <dt>El saldo se paga</dt>
-                      <dd>
-                        Por la app, hasta {datos.saldoDias} {datos.saldoDias === 1 ? 'día' : 'días'}{' '}
-                        antes {seguidos > 1 ? 'del primer día' : 'del evento'}
-                      </dd>
-                    </div>
-                  </>
+                  <div>
+                    <dt>
+                      {dias.length === 1
+                        ? `Saldo, a más tardar el ${ultimoDiaSaldo(cita(primerDia), datos.saldoDias)}`
+                        : `Saldo, hasta ${datos.saldoDias} ${datos.saldoDias === 1 ? 'día' : 'días'} antes de cada fecha`}
+                    </dt>
+                    <dd>{dinero(total - anticipo!)}</dd>
+                  </div>
                 )}
               </dl>
             )}
@@ -524,10 +535,7 @@ function Apartar() {
           </section>
           <div className={s.aviso}>
             <strong>Cancelación con reembolso</strong>
-            <span>
-              Si cancelas dentro de los 7 días siguientes a pagar el anticipo, te lo devolvemos
-              completo.
-            </span>
+            <span>{devolucion}</span>
           </div>
         </aside>
       </div>

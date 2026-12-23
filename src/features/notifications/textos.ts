@@ -130,7 +130,7 @@ export function presentar({ type, data }: Pick<Notificacion, 'type' | 'data'>): 
           }
         : {
             titulo: 'El proveedor canceló tu reserva',
-            texto: `${reserva} se canceló.`,
+            texto: `${reserva} se canceló. Si ya habías pagado, te devolvemos todo.`,
             enlace: comoCliente,
           }
     case 'reprogramacion_solicitada':

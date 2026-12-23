@@ -36,6 +36,8 @@ import { DondeQueda } from './DondeQueda'
 import { verEjemplos } from './ejemplos'
 import { AccionesTitulo, ConoceElLugar, Frecuentes, Organizador, QuePreguntar } from './Maqueta'
 import { Paquetes } from './Paquetes'
+import { DEVOLUCION, DEVOLUCION_DESPUES, SI_CANCELA_PROVEEDOR, textoReserva } from './politicas'
+import { PreciosPorFecha } from './PreciosPorFecha'
 import { Sugeridos } from './Sugeridos'
 import { FichaCelular } from './FichaCelular'
 import { useEsCelular } from '@/shared/lib/useEsCelular'
@@ -56,7 +58,6 @@ const UNIDAD: Record<Unidad, string> = {
   dia: 'día',
 }
 /** El anticipo nunca baja de $500 (regla de negocio). */
-const ANTICIPO_MINIMO = 500
 
 const dinero = (n: number) => formatMoney(n, { cents: false })
 const nombreCategoria = (slug: string) => CATEGORIAS.find((c) => c.slug === slug)?.nombre ?? ''
@@ -164,7 +165,7 @@ function Contenido({ ficha, slug, esMio }: { ficha: Ficha; slug: string; esMio: 
       invitados: asistentes,
       opcion,
       extras,
-      hoy,
+      zona: ficha!.timeZone,
     })
   /** Primero se toca el primer día y luego el último; otro toque empieza de nuevo. */
   const elegirDia = (dia: string) => {
@@ -391,12 +392,16 @@ function Contenido({ ficha, slug, esMio }: { ficha: Ficha; slug: string; esMio: 
                       }}
                     >
                       <strong>{x.name}</strong>
-                      <span>{x.precio ? dinero(x.precio.amount) : 'Consultar'}</span>
+                      <span>
+                        {x.precio
+                          ? `${x.tarifas.length > 1 ? 'Desde ' : ''}${dinero(x.precio.amount)}`
+                          : 'Consultar'}
+                      </span>
                     </button>
                   </li>
                 ))}
               </ul>
-              {servicio && <Detalle servicio={servicio} hoy={hoy} />}
+              {servicio && <Detalle servicio={servicio} hoy={hoy} fecha={fecha} />}
             </section>
           )}
 
@@ -486,20 +491,14 @@ function Contenido({ ficha, slug, esMio }: { ficha: Ficha; slug: string; esMio: 
             {servicio && (
               <div className={s.politica}>
                 <h3>Reserva y anticipo</h3>
-                <p>
-                  {servicio.pideAnticipo
-                    ? `Se aparta con un anticipo del ${servicio.anticipoPct}% (mínimo ${dinero(ANTICIPO_MINIMO)}).`
-                    : `Puedes apartar sin pagar y cubrir el anticipo del ${servicio.anticipoPct}% en las siguientes 24 horas.`}{' '}
-                  El anticipo se reembolsa completo durante 7 días.
-                </p>
+                <p>{textoReserva(servicio)}</p>
               </div>
             )}
             <div className={s.politica}>
               <h3>Cancelación</h3>
-              <p>
-                {ficha.politicaCancelacion ??
-                  'Si el proveedor cancela, recibes el 100% de lo que pagaste.'}
-              </p>
+              <p>{DEVOLUCION}</p>
+              <p>{ficha.politicaCancelacion ?? DEVOLUCION_DESPUES}</p>
+              <p>{SI_CANCELA_PROVEEDOR}</p>
             </div>
             <div className={s.politica}>
               <h3>Reprogramación</h3>
@@ -592,8 +591,8 @@ function Contenido({ ficha, slug, esMio }: { ficha: Ficha; slug: string; esMio: 
   )
 }
 
-function Detalle({ servicio, hoy }: { servicio: Servicio; hoy: string }) {
-  const precios = preciosPorFecha(servicio.tarifas, hoy)
+function Detalle({ servicio, hoy, fecha }: { servicio: Servicio; hoy: string; fecha: string }) {
+  const hayPrecios = preciosPorFecha(servicio.tarifas, hoy).length > 0
   const datos = [
     servicio.capacityMax && `Hasta ${servicio.capacityMax} invitados`,
     servicio.durationMin && `${Math.round((servicio.durationMin / 60) * 10) / 10} horas`,
@@ -602,16 +601,10 @@ function Detalle({ servicio, hoy }: { servicio: Servicio; hoy: string }) {
     <div className={s.detalle}>
       {datos.length > 0 && <p>{datos.join(' · ')}</p>}
       {servicio.description && <p>{servicio.description}</p>}
-      {precios.length > 0 && (
+      {hayPrecios && (
         <>
           <h3>Precios por fecha</h3>
-          <ul>
-            {precios.map((p) => (
-              <li key={p.concepto}>
-                {p.concepto}: {p.monto}
-              </li>
-            ))}
-          </ul>
+          <PreciosPorFecha tarifas={servicio.tarifas} hoy={hoy} fecha={fecha} />
         </>
       )}
     </div>
@@ -748,16 +741,12 @@ function Resumen({
                 <dd>{r.monto}</dd>
               </div>
             ))}
-            <div>
-              <dt>{anticipo < total ? 'Anticipo para apartar' : 'Se paga al apartar'}</dt>
-              <dd>{dinero(anticipo)}</dd>
-            </div>
-            {anticipo < total && (
-              <div>
-                <dt>Saldo que pagas después</dt>
-                <dd>{dinero(total - anticipo)}</dd>
+            {cuenta.pagos.map((r, i) => (
+              <div key={r.concepto} data-corte={i === 0 || undefined}>
+                <dt>{r.concepto}</dt>
+                <dd>{r.monto}</dd>
               </div>
-            )}
+            ))}
           </dl>
           {cuenta.pronto && <p className={s.nota}>{porQueElTotal(servicio.saldoDias)}</p>}
         </>

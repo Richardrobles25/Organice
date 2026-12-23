@@ -126,6 +126,10 @@ export type DetalleReservaProveedor = {
   } | null
 }
 
+/** Con el evento encima, las 24 horas para cancelar se acaban cuando empieza. */
+const antesDelEvento = (hasta: string | null, inicio: string) =>
+  hasta && new Date(hasta).getTime() > new Date(inicio).getTime() ? inicio : hasta
+
 export async function leerReservasProveedor(client: SupabaseClient) {
   const filas = await rpc<ReservaProveedor[]>(client, 'reservas_proveedor')
   return (filas ?? []).map((f) => ({
@@ -133,6 +137,7 @@ export async function leerReservasProveedor(client: SupabaseClient) {
     total: Number(f.total),
     anticipo: Number(f.anticipo),
     pagado: Number(f.pagado),
+    sin_multa_hasta: antesDelEvento(f.sin_multa_hasta, f.inicio),
   }))
 }
 
@@ -148,6 +153,7 @@ export async function leerReservaProveedor(client: SupabaseClient, id: string) {
     comisionTasa: Number(d.comisionTasa),
     recibes: Number(d.recibes),
     multaPct: Number(d.multaPct ?? 0.1),
+    sinMultaHasta: antesDelEvento(d.sinMultaHasta, d.inicio),
   }
 }
 

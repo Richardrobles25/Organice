@@ -223,13 +223,26 @@
 }
 
 .calculo ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 18px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 0 28px;
   margin: 0;
   padding: 0;
   list-style: none;
   color: var(--color-secundario);
+}
+
+.calculo li {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.calculo li strong {
+  flex: none;
 }
 
 .calculo strong {
@@ -483,6 +496,32 @@
   background: var(--color-fondo-claro);
   border-radius: 18px;
   animation: var(--anim-bajar) var(--mov-medio) var(--curva-suave) both;
+}
+
+/* Una excepción ya completa, en un renglón. */
+.excepcionPlegada {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 16px;
+  align-items: center;
+  padding: 12px 12px 12px 16px;
+  background: var(--color-fondo-claro);
+  border-radius: 18px;
+}
+
+.verTodas {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-tinta);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
 }
 
 .excepcionTitulo {

@@ -121,7 +121,7 @@ export function grupos(
         precio,
         conFecha
           ? mejor(
-              fila('Anticipo para apartar', (c) =>
+              fila('Lo que pagas al apartar', (c) =>
                 c.anticipo === null ? null : { texto: dinero(c.anticipo) },
               ),
               (c) => c.anticipo,
@@ -129,7 +129,11 @@ export function grupos(
             )
           : fila('Anticipo para apartar', (c) => ({ texto: `${c.servicio.anticipoPct}%` })),
         fila('Para apartar', (c) => ({
-          texto: c.servicio.pideAnticipo ? 'Pagas el anticipo' : 'Sin pagar, por 24 horas',
+          texto: !c.servicio.pideAnticipo
+            ? 'Sin pagar, por 24 horas'
+            : c.anticipo !== null && c.anticipo === c.total
+              ? 'Pagas el total'
+              : 'Pagas el anticipo',
         })),
       ],
     },
@@ -175,7 +179,7 @@ export function grupos(
       filas: [
         fila('Cancelación', (c) => (c.politica ? { texto: c.politica } : null)),
         // Regla de negocio: igual para todos.
-        fila('Anticipo reembolsable', () => ({ texto: '7 días' })),
+        fila('Devolución completa', () => ({ texto: 'Los primeros 7 días y antes del evento' })),
       ],
     },
     {

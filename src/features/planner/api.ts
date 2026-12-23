@@ -1,6 +1,7 @@
 // Bloque A4 · Armador de fiesta: lecturas y escrituras (migración 20261210000001_armador.sql).
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { aError } from '@/features/bookings/api'
+import { plazoVencido } from '@/features/bookings/plazos'
 import type { CreatedBookings, PaymentMethod } from '@/shared/contracts'
 import type { DatosEvento, Elegido, Momento } from './armador'
 
@@ -110,6 +111,61 @@ export type Opcion = {
   photo: string | null
 }
 
+/**
+ * Regla P05 · Si para ese día ya pasó el plazo del saldo de un servicio, al apartar se paga el total,
+ * no el anticipo. Las funciones del Armador devuelven siempre el anticipo; aquí se ajusta para que
+ * la cuenta sea la misma que cobra `create_booking`.
+ */
+async function conPlazoDelSaldo<
+  T extends {
+    service_id: string
+    shift_id: string | null
+    start_time?: string
+    total: number | null
+    deposit: number | null
+    booking_id?: string | null
+  },
+>(client: SupabaseClient, evento: string, filas: T[]): Promise<T[]> {
+  const porVer = filas.filter((f) => !f.booking_id && f.total !== null && f.shift_id)
+  if (porVer.length === 0) return filas
+  const turnos = porVer.filter((f) => !f.start_time).map((f) => f.shift_id!)
+  const [ev, servicios, horas] = await Promise.all([
+    client.from('events').select('date').eq('id', evento).maybeSingle(),
+    client
+      .from('services')
+      .select('id, balance_due_days, providers(time_zone)')
+      .in(
+        'id',
+        porVer.map((f) => f.service_id),
+      ),
+    turnos.length ? client.from('shifts').select('id, start_time').in('id', turnos) : null,
+  ])
+  const error = ev.error ?? servicios.error ?? horas?.error
+  if (error) throw aError(error)
+  const dia = (ev.data as { date: string | null } | null)?.date
+  if (!dia) return filas
+  const inicios = new Map(
+    ((horas?.data ?? []) as { id: string; start_time: string }[]).map((t) => [t.id, t.start_time]),
+  )
+  const reglas = new Map(
+    (
+      (servicios.data ?? []) as unknown as {
+        id: string
+        balance_due_days: number | null
+        providers: { time_zone: string } | null
+      }[]
+    ).map((x) => [x.id, x]),
+  )
+  return filas.map((f) => {
+    const regla = reglas.get(f.service_id)
+    if (!porVer.includes(f) || !regla?.providers) return f
+    const inicio = f.start_time ?? inicios.get(f.shift_id!)
+    const zona = regla.providers.time_zone
+    const vencido = plazoVencido({ dia, inicio, zona }, regla.balance_due_days ?? 3)
+    return { ...f, start_time: inicio, zona, deposit: vencido ? f.total : f.deposit }
+  })
+}
+
 const numero = (x: unknown) => (x === null || x === undefined ? null : Number(x))
 
 export async function leerOpciones(
@@ -122,24 +178,26 @@ export async function leerOpciones(
     p_category: categoria,
   })
   if (error) throw aError(error)
-  return ((data ?? []) as Opcion[]).map((o) => ({
+  const opciones = ((data ?? []) as Opcion[]).map((o) => ({
     ...o,
     rating_avg: numero(o.rating_avg),
     unit_amount: numero(o.unit_amount),
     total: Number(o.total),
     deposit: Number(o.deposit),
   }))
+  return conPlazoDelSaldo(client, evento, opciones)
 }
 
 export async function leerElegidos(client: SupabaseClient, evento: string): Promise<Elegido[]> {
   const { data, error } = await client.rpc('armador_resumen', { p_event: evento })
   if (error) throw aError(error)
-  return ((data ?? []) as Elegido[]).map((e) => ({
+  const elegidos = ((data ?? []) as Elegido[]).map((e) => ({
     ...e,
     total: numero(e.total),
     deposit: numero(e.deposit),
     fee: numero(e.fee),
   }))
+  return conPlazoDelSaldo(client, evento, elegidos)
 }
 
 export async function agregar(client: SupabaseClient, evento: string, opcion: Opcion) {

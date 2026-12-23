@@ -53,4 +53,5 @@ La versión simulada es más sencilla que la real: no revisa de quién es cada r
 
 - **Pago de varias fechas sueltas (A3):** `payments` tiene una referencia de pasarela única por fila; un solo cobro para varias reservas necesitará agrupar los pagos. Una renta de días seguidos (RF-126) es una sola reserva, así que lleva un solo cobro de anticipo y uno de saldo.
 - **Calendario mensual (A1):** `checkAvailability` es por día; conviene agregar una consulta por mes.
+- **Reembolso completo:** dentro de los 7 días siguientes al pago y siempre antes de que empiece el evento. Los textos y las fechas límite salen de `src/features/bookings/plazos.ts`; ninguna pantalla los escribe por su cuenta.
 - **Reembolso después de 7 días:** `refundAmount` es `null` hasta definir la política de cancelación (regla X01).
