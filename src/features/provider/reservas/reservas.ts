@@ -1,7 +1,7 @@
 // Bloque B3 · Reglas de presentación de las reservas del proveedor (sin llamadas a la base).
 import type { BookingStatus } from '@/shared/contracts'
-import { formatMoney } from '@/shared/lib/formato'
-import type { ReservaProveedor } from './api'
+import { formatMoney, formatMonthYear, formatNumber } from '@/shared/lib/formato'
+import type { ClienteDeReserva, ReservaProveedor } from './api'
 
 export type Grupo = 'por_atender' | 'proximas' | 'pasadas' | 'canceladas'
 export type Tono = 'pendiente' | 'parado' | undefined
@@ -126,4 +126,21 @@ export function tipoEvento(t: string | null | undefined): string {
   if (!t) return 'Evento'
   const limpio = t.trim()
   return TIPOS[limpio.toLowerCase()] ?? limpio.charAt(0).toUpperCase() + limpio.slice(1)
+}
+
+/** Una línea: cuántos eventos lleva y desde cuándo está. */
+export function resumenCliente(c: ClienteDeReserva): string {
+  const eventos =
+    c.eventos === undefined
+      ? `${c.reservas} ${c.reservas === 1 ? 'reserva' : 'reservas'} en ORGANICE`
+      : c.eventos === 0
+        ? 'Cliente nuevo'
+        : `${c.eventos} ${c.eventos === 1 ? 'evento completado' : 'eventos completados'}`
+  return [
+    c.promedio != null && `${formatNumber(c.promedio, 1)} de 5`,
+    eventos,
+    c.desde && `en ORGANICE desde ${formatMonthYear(c.desde)}`,
+  ]
+    .filter(Boolean)
+    .join(' · ')
 }

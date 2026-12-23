@@ -3,6 +3,7 @@
 // calificación del cliente solo llegan cuando ya pagó el anticipo (anti-fuga).
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { aError } from '@/features/bookings/api'
+import type { TemaCliente } from '@/features/reviews'
 import type { BookingStatus, Cancellation } from '@/shared/contracts'
 
 async function rpc<T>(client: SupabaseClient, nombre: string, args?: Record<string, unknown>) {
@@ -47,6 +48,12 @@ export type ClienteDeReserva = {
   reservas: number
   promedio: number | null
   calificaciones: number | null
+  /** Desde cuándo tiene cuenta y cuántos eventos lleva; se ven desde que aparta. */
+  desde?: string | null
+  eventos?: number
+  /** Con el anticipo pagado: promedio por tema y lo que escribieron otros proveedores (sin decir quién). */
+  temas?: Record<TemaCliente, number | null> | null
+  comentarios?: { estrellas: number; texto: string; cuando: string }[] | null
   telefono: string | null
   correo: string | null
 }
@@ -112,6 +119,7 @@ export type DetalleReservaProveedor = {
     id: string
     rating: number
     comentario: string
+    fotos?: string[]
     respuesta: string | null
     respondida: string | null
     publicada: string

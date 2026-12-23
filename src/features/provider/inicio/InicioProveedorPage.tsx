@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { useAuth } from '@/features/auth'
+import { EstrellasFijas, leerRecibidas, type ResenasRecibidas } from '@/features/reviews'
 import { formatDate } from '@/shared/lib/formato'
 import { leerCatalogo } from '../catalogo/api'
 import { marcarRecorridoVisto, recorridoVisto } from '../modo/modo'
@@ -11,7 +12,7 @@ import styles from './InicioProveedor.module.css'
 
 // Bloque B1 · Inicio del proveedor (Figma · "Inicio del proveedor · escritorio"): la pantalla
 // principal del modo proveedor. Tiene la estructura completa del diseño; cada sección cuyo bloque
-// aún no existe (reservas A2, pagos A3, chat A5, reseñas A6, calendario B2…) muestra un estado
+// aún no existe (reservas A2, pagos A3, chat A5, calendario B2…) muestra un estado
 // vacío en lugar de datos inventados, y se llena sola cuando ese bloque llegue.
 
 const ACCESOS = [
@@ -77,6 +78,41 @@ function AvisoAprobado() {
         </Link>
       )}
     </div>
+  )
+}
+
+/** La reseña más reciente, con el enlace a todas. */
+function UltimaResena() {
+  const { client } = useAuth()
+  const [datos, setDatos] = useState<ResenasRecibidas | null>(null)
+  useEffect(() => {
+    let vigente = true
+    leerRecibidas(client).then(
+      (d) => vigente && setDatos(d),
+      () => undefined,
+    )
+    return () => {
+      vigente = false
+    }
+  }, [client])
+  const r = datos?.resenas?.[0]
+  if (!r)
+    return (
+      <p className={styles.atenuado}>
+        Aún no tienes reseñas. Solo opinan quienes reservaron contigo por la app.
+      </p>
+    )
+  return (
+    <>
+      <EstrellasFijas valor={r.estrellas} />
+      <p className={styles.ultimaResena}>{r.comentario}</p>
+      <p className={styles.atenuado}>
+        {r.autor} · {formatDate(r.publicada)}
+      </p>
+      <Link to="/proveedor/resenas">
+        {r.respondida ? 'Ver mis reseñas' : 'Responder y ver todas'}
+      </Link>
+    </>
   )
 }
 
@@ -203,9 +239,7 @@ export function InicioProveedorPage() {
                 </div>
                 <div className={styles.tarjeta}>
                   <h3>Última reseña</h3>
-                  <p className={styles.atenuado}>
-                    Aún no tienes reseñas. Solo opinan quienes reservaron contigo por la app.
-                  </p>
+                  <UltimaResena />
                 </div>
               </div>
             </section>
@@ -244,7 +278,6 @@ const PENDIENTES: Record<string, { titulo: string; texto: string; seccion?: Secc
     titulo: 'Estadísticas',
     texto: 'Aquí verás visitas, reservas y tu tasa de cierre.',
   },
-  resenas: { titulo: 'Reseñas', texto: 'Aquí leerás y responderás las reseñas de tus clientes.' },
   plan: { titulo: 'Comisión y contrato', texto: 'Aquí verás tu comisión y tu contrato.' },
   'cuenta-de-pago': {
     titulo: 'Cuenta de pago',

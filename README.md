@@ -32,7 +32,7 @@ Registro y verificación manual
 Perfil, galería, catálogo y precios
 Calendario con turnos, sincronización con Google Calendar y bloqueo de fechas vendidas fuera de la app
 Prevención de doble reserva
-Panel de reservas (se confirman al instante; el proveedor puede cancelar sin penalización en las primeras 24 h), datos del cliente y calificación al cliente
+Panel de reservas (se confirman al instante; el proveedor puede cancelar sin penalización en las primeras 24 h), datos y reputación del cliente, calificación al cliente y respuesta a reseñas
 Ingresos, estadísticas y planes (gratuito y Premium)
 Administración
 Aprobación de proveedores, vista de reservas, disputas y reembolsos

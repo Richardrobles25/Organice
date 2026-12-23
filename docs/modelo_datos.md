@@ -289,7 +289,7 @@ erDiagram
 
 ## Chat, reseñas y favoritos
 
-Las reseñas de ambos lados tienen `published_at` vacío hasta que las dos partes califican o pasan 14 días.
+Las reseñas de ambos lados tienen `published_at` vacío hasta que las dos partes califican o pasan 14 días. `providers.rating_avg` lo calcula la base (disparador `reviews_promedio`) con las publicadas; nadie lo escribe a mano. Todo se escribe con funciones: `publicar_resena`, `calificar_cliente`, `responder_resena`, `reportar_resena` y `reportar_calificacion` (migración `20261229000001`).
 
 ```mermaid
 erDiagram
@@ -316,7 +316,7 @@ erDiagram
 | `messages` | A | Mensajes. Se marcan si se ocultó un teléfono o correo. | conversation_id, sender_id, body, attachment_path, read_at, contact_filtered | 39, 42, 88 |
 | `reviews` | A | Reseña del usuario al proveedor. | booking_id (único), rating, punctuality, quality, service, value<br>comment (20 a 500), photos (máx. 5), published_at<br>reply, replied_at | 20, 43, 44, 93 |
 | `client_reviews` | B | Calificación del proveedor al cliente. Nunca pública. | booking_id (único), rating, payment_punctuality, respect, agreements, comment (máx. 300), published_at | 71, 120 |
-| `review_reports` | A | Reportes de reseñas y calificaciones. | review_id o client_review_id, reporter_id, reason, status, action | 45, 93, 120 |
+| `review_reports` | A | Reportes de reseñas y calificaciones. | review_id o client_review_id, reporter_id (uno por persona), reason, note (máx. 300), status, action | 45, 93, 120 |
 | `favorites` | A | Proveedores guardados. | user_id, provider_id | 19, 26 |
 | `favorite_shares` | A | Enlace para compartir la lista. | user_id, token, expires_at | 26 |
 | `activity_events` | A | Vistas y búsquedas, para sugerencias y estadísticas. | user_id (opcional), type, provider_id, query, source, created_at | 15, 19, 77, 78, 99, 100 |

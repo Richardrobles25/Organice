@@ -3,7 +3,8 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { useAuth } from '@/features/auth'
 import { MarcoProveedor } from '../inicio/MarcoProveedor'
 import { calificarCliente, type DetalleReservaProveedor } from './api'
-import { Estrellas, Iniciales, NavCel } from './comun'
+import { Estrellas, TEMAS_CLIENTE } from '@/features/reviews'
+import { Iniciales, NavCel } from './comun'
 import { useReserva } from './useReserva'
 import { ETIQUETA_ESTRELLAS, tipoEvento } from './reservas'
 import { useEsCelular } from './useEsCelular'
@@ -37,12 +38,6 @@ function Calificar({ celular }: { celular: boolean }) {
     )
   return <Formulario r={r} celular={celular} />
 }
-
-const CATEGORIAS = [
-  ['pagos', 'Pagos a tiempo'],
-  ['trato', 'Trato y respeto'],
-  ['acuerdos', 'Cumplió lo acordado'],
-] as const
 
 function Formulario({ r, celular }: { r: DetalleReservaProveedor; celular: boolean }) {
   const { client } = useAuth()
@@ -88,7 +83,7 @@ function Formulario({ r, celular }: { r: DetalleReservaProveedor; celular: boole
         <span className={s.atenuado}>{ETIQUETA_ESTRELLAS[general] || 'Toca una estrella'}</span>
       </section>
       <div className={s.grupo}>
-        {CATEGORIAS.map(([k, etiqueta]) => (
+        {TEMAS_CLIENTE.map(([k, etiqueta]) => (
           <div key={k} className={s.categoria}>
             {etiqueta}
             <Estrellas
@@ -109,8 +104,9 @@ function Formulario({ r, celular }: { r: DetalleReservaProveedor; celular: boole
         <span className={s.contador}>{comentario.length} de 300</span>
       </label>
       <p className={s.atenuado}>
-        Nunca es pública. La ven los proveedores con quienes ya apartó y ORGANICE. Se publica a
-        ciegas cuando los dos califiquen o a los 14 días; el cliente solo ve su promedio.
+        Nunca es pública. Tu comentario lo leen otros proveedores a los que este cliente ya les pagó
+        un anticipo, sin decir que lo escribiste tú, y ORGANICE. Se publica a ciegas cuando los dos
+        califiquen o a los 14 días; el cliente solo ve su promedio.
       </p>
       {error && <p className={s.error}>{error}</p>}
     </>

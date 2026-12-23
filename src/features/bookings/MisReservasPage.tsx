@@ -19,6 +19,7 @@ import { Flecha, Marco } from './Marco'
 import s from './Reservas.module.css'
 import { MisReservasCelular } from './MisReservasCelular'
 import { useEsCelular } from '@/shared/lib/useEsCelular'
+import { faltaCalificar, useMisResenas } from './useMisResenas'
 
 // Bloque A2 · RF-046 · Mis reservas (Figma · "1 · Mis reservas" y "1b · un evento abierto").
 // Primero se ven solo los eventos, con cuántas reservas tienen y cuánto falta pagar; la flecha
@@ -107,6 +108,8 @@ function MisReservas() {
   const [abiertos, setAbiertos] = useState<Set<string>>(new Set())
   const [ahora] = useState(() => Date.now())
   const celular = useEsCelular()
+  const mias = useMisResenas()
+  const porCalificar = (lista ?? []).filter((r) => faltaCalificar(mias.get(r.id)))
 
   useEffect(() => {
     let vigente = true
@@ -149,6 +152,7 @@ function MisReservas() {
         pestana={pestana}
         onPestana={setPestana}
         enPestana={enPestana}
+        porCalificar={porCalificar}
       />
     )
 
@@ -268,6 +272,15 @@ function MisReservas() {
                               <b>{montosDe(r)}</b>
                             </div>
                             <div className={s.acciones}>
+                              {porCalificar.includes(r) && (
+                                <Link
+                                  to={`/reservas/${r.id}/calificar`}
+                                  className={s.boton}
+                                  data-tipo="oscuro"
+                                >
+                                  Calificar
+                                </Link>
+                              )}
                               <Link
                                 to={`/reservas/${r.id}`}
                                 className={s.boton}
@@ -305,6 +318,26 @@ function MisReservas() {
                 </p>
                 <Link to={`/reservas/${urgente.id}`} className={s.boton} data-tipo="oscuro">
                   Pagar ahora
+                </Link>
+              </section>
+            )}
+            {porCalificar[0] && (
+              <section className={s.tarjeta} aria-labelledby="por-calificar">
+                <h2 id="por-calificar">¿Cómo te fue con {porCalificar[0].proveedor}?</h2>
+                <p className={s.nota}>
+                  Tienes hasta el{' '}
+                  {formatDate(mias.get(porCalificar[0].id)!.hasta, {
+                    timeZone: porCalificar[0].zona,
+                  })}{' '}
+                  para calificar.
+                  {porCalificar.length > 1 && ` Te faltan ${porCalificar.length} por calificar.`}
+                </p>
+                <Link
+                  to={`/reservas/${porCalificar[0].id}/calificar`}
+                  className={s.boton}
+                  data-tipo="oscuro"
+                >
+                  Escribir reseña
                 </Link>
               </section>
             )}

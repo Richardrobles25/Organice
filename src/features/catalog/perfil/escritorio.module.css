@@ -378,16 +378,6 @@
   color: var(--color-atenuado);
 }
 
-/* ----------------------------------------------------------------- Reseñas */
-.resenas {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--espacio-5) var(--espacio-6);
-  margin: var(--espacio-4) 0;
-  padding: 0;
-  list-style: none;
-}
-
 /* Laptops chicas: la ficha se angosta para que el precio no apriete al nombre. */
 @media (max-width: 1199px) {
   .partes {

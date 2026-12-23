@@ -925,3 +925,44 @@
     border-radius: 0;
   }
 }
+
+/* Bloque A6 · La reseña del cliente en el detalle de su reserva. */
+.comentario {
+  font-size: 15px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.respuesta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  background: var(--color-fondo-claro);
+  border-radius: 14px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.enlaceTexto {
+  padding: 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--color-tinta);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.resenaCelular {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.resenaCelular h2 {
+  font-size: 18px;
+  font-weight: 600;
+}

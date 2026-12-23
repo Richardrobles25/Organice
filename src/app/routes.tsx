@@ -28,6 +28,7 @@ import { NotificacionesPage } from '@/features/notifications'
 import { VisitasPage } from '@/features/visits'
 import {
   ApartarPage,
+  CalificarPage as CalificarProveedorPage,
   CancelarReservaPage,
   MisReservasPage,
   ReprogramarPage,
@@ -65,6 +66,7 @@ import {
   PagosProveedorPage,
   ReclamacionesPage,
   RegistroNegocioPage,
+  ResenasRecibidasPage,
   ReservaProveedorPage,
   ReservasProveedorPage,
   RevisionPage,
@@ -121,6 +123,8 @@ export const routes: RouteObject[] = [
   { path: '/reservas/:id', element: <ReservaPage /> },
   { path: '/reservas/:id/cancelar', element: <CancelarReservaPage /> },
   { path: '/reservas/:id/reprogramar', element: <ReprogramarPage /> },
+  // Bloque A6 · Calificar al proveedor (RF-043)
+  { path: '/reservas/:id/calificar', element: <CalificarProveedorPage /> },
   { path: '/cuenta/eventos', element: <MisEventosPage /> },
   { path: '/eventos/:id', element: <EventoPage /> },
   { path: '/eventos/:id/checklist', element: <ChecklistPage /> },
@@ -182,6 +186,8 @@ export const routes: RouteObject[] = [
   { path: '/proveedor/finanzas', element: <FinanzasPage /> },
   { path: '/proveedor/finanzas/pagos', element: <PagosProveedorPage /> },
   { path: '/proveedor/reclamaciones', element: <ReclamacionesPage /> },
+  // Bloque A6 · Reseñas recibidas (RF-043 a RF-045)
+  { path: '/proveedor/resenas', element: <ResenasRecibidasPage /> },
   { path: '/proveedor/:seccion', element: <SeccionPendientePage /> },
   { path: '/privacidad', element: <PrivacidadPage /> },
   { path: '*', element: <NoEncontrada /> },

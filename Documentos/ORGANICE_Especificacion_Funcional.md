@@ -532,7 +532,10 @@ Todas las funcionalidades diseñadas para las personas que buscan organizar un e
 - Categorías de calificación: puntualidad, calidad, atención, relación precio-calidad.
 - Comentario en texto libre (mínimo 20 caracteres, máximo 500).
 - Subir hasta 5 fotos del evento (opcional).
-- Solo puede reseñar si tuvo una reserva confirmada y pagada.
+- Solo puede reseñar si tuvo una reserva completada por la app, una vez por reserva y hasta 14 días después del evento. La puede corregir mientras no se publique.
+- No admite teléfonos, correos, enlaces ni redes. De quien escribe solo se ve el nombre y la inicial del apellido.
+- **Dónde se escribe (22/12/2026):** en `/reservas/:id/calificar`; se llega desde Mis reservas, el detalle de la reserva o el aviso. Lo que lleva escrito se guarda en la pestaña. El aviso llega hoy dentro de la app; el correo y el push, cuando exista `notify`.
+- **Dónde se lee (22/12/2026):** en el perfil del negocio y en la página de cada servicio, con el promedio siempre junto al número de reseñas. Desde 6 reseñas se ven también cuántas hay de cada estrella, el promedio por tema y los filtros (por estrellas o con fotos); con menos, una sola opinión pesaría demasiado.
 - Reseña "a ciegas": la reseña del usuario y la calificación del proveedor al cliente (RF-120) se publican al mismo tiempo, cuando ambas partes ya calificaron o a los 14 días, lo que ocurra primero.
 - Las reseñas publicadas de 4 o 5 estrellas pueden aparecer como testimonio en la pantalla de registro (RF-001), solo con el nombre, la inicial del apellido y la foto de perfil de quien la escribió, el tipo de evento y el mes.
 
@@ -544,6 +547,7 @@ Todas las funcionalidades diseñadas para las personas que buscan organizar un e
 - Se muestra debajo de la reseña original.
 - Se puede editar hasta 24 horas después.
 - Notificación al usuario cuando el proveedor responde.
+- **Reseñas recibidas (`/proveedor/resenas`, 22/12/2026):** todas juntas, con las que faltan por responder aparte. Al proveedor le llega un aviso cuando se publica una.
 
 #### RF-045 — Reportar reseña
 
@@ -551,6 +555,7 @@ Todas las funcionalidades diseñadas para las personas que buscan organizar un e
 
 - Motivos: contenido ofensivo, información falsa, spam, competencia desleal.
 - El administrador revisa y decide si eliminar.
+- **Cómo funciona (22/12/2026):** hace falta sesión; cada persona reporta una misma reseña una sola vez, con un motivo y una nota opcional, y nadie reporta la suya. El cliente también puede reportar la calificación que le pusieron, sin leerla (RF-120). Reportar no la quita: sigue a la vista hasta que el equipo decide en RF-093.
 
 ### 3.7 Historial y gestión personal
 
@@ -917,9 +922,9 @@ Todas las funcionalidades diseñadas para los negocios que ofrecen servicios en 
 *Información del cliente que hizo la reserva.*
 
 - Nombre. Teléfono verificado y email solo cuando el cliente ya pagó el anticipo.
-- Historial en la plataforma (cuántas reservas ha hecho).
+- Historial en la plataforma: desde cuándo tiene cuenta y cuántos eventos ha completado. Se ve desde que aparta; sin eventos dice "Cliente nuevo".
 - Notas del cliente sobre la reserva.
-- Calificación promedio del cliente dada por otros proveedores (ver RF-120).
+- Calificación promedio del cliente dada por otros proveedores, por tema (pagos, trato y acuerdos), y sus comentarios, sin decir qué negocio los escribió. Solo con el anticipo pagado (ver RF-120).
 - Datos de facturación si los requiere.
 
 #### RF-072 — Modificar reserva existente
@@ -938,7 +943,7 @@ Todas las funcionalidades diseñadas para los negocios que ofrecen servicios en 
 - Calificación de 1-5 estrellas.
 - Categorías: puntualidad en pagos, trato y respeto, cumplimiento de acuerdos (horarios, número de invitados, cuidado del lugar).
 - Comentario opcional (máximo 300 caracteres).
-- La calificación la ven el proveedor que la escribió, los proveedores a quienes ese cliente ya les pagó un anticipo (en RF-071) y administración; nunca es pública. El cliente ve únicamente su promedio general, no los comentarios de cada proveedor.
+- La calificación la ven el proveedor que la escribió, los proveedores a quienes ese cliente ya les pagó un anticipo (en RF-071) y administración; nunca es pública. Los comentarios se enseñan sin el nombre del negocio, solo con el mes. El cliente ve en Mi perfil su promedio general, desde cuándo tiene cuenta y cuántos eventos lleva, no los comentarios ni quién lo calificó.
 - Calificación "a ciegas": se publica al mismo tiempo que la reseña del usuario (RF-043), cuando ambos calificaron o a los 14 días.
 - El cliente puede reportar una calificación injusta; administración la revisa en RF-093.
 - Una calificación baja no bloquea automáticamente al cliente. Administración decide si suspende o advierte.

@@ -27,6 +27,8 @@ import {
 import { Marco } from './Marco'
 import s from './Reservas.module.css'
 import { ReservaCelular } from './ReservaCelular'
+import { TuResena } from './TuResena'
+import { useMisResenas } from './useMisResenas'
 import { useEsCelular } from '@/shared/lib/useEsCelular'
 
 // Bloque A2 · Detalle de una reserva (Figma · "2 · Detalle de reserva" y "2b"). Un solo diseño para
@@ -111,6 +113,7 @@ function Detalle() {
   const [version, setVersion] = useState(0)
   const [ahora] = useState(() => Date.now())
   const celular = useEsCelular()
+  const mia = useMisResenas().get(id)
 
   useEffect(() => {
     let vigente = true
@@ -145,6 +148,7 @@ function Detalle() {
         aviso={aviso}
         ahora={ahora}
         extras={extras}
+        mia={mia}
         propuesta={<PropuestaProveedor r={r} onRespondida={() => setVersion((v) => v + 1)} />}
       />
     )
@@ -179,6 +183,7 @@ function Detalle() {
 
       <div className={s.dos}>
         <div className={s.columna}>
+          <TuResena r={r} mia={mia} />
           <section className={s.tarjeta}>
             <div className={s.ficha}>
               {r.foto ? <img src={fotoChica(r.foto)} alt="" /> : null}
