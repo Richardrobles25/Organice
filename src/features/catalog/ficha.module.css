@@ -208,6 +208,7 @@
   border: 0;
 }
 .turnos legend {
+  padding: 0;
   margin-bottom: var(--espacio-2);
   font-weight: 600;
 }
