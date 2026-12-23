@@ -25,7 +25,6 @@ import {
   Frecuentes,
   Organizador,
   QuePreguntar,
-  Resenas,
   ServiciosExtra,
 } from './Maqueta'
 import { Paquetes } from './Paquetes'
@@ -36,10 +35,11 @@ import { diasEntre, textoVariosDias, useOpcionesRenta } from './rentas'
 import { UltimoDia } from './VariosDias'
 import { acomodarFotos } from './fotos'
 import { aPerfil } from './perfil/enlace'
+import { ResenasNegocio } from '@/features/reviews'
 import s from './ficha.module.css'
 
 // RF-020 · Ficha del proveedor. Figma: "Ficha del salón" (escritorio y celular).
-// Lo que aún no funciona (apartar, chat, favoritos, reseñas, video…) está en Maqueta.tsx.
+// Lo que aún no funciona (chat, video…) está en Maqueta.tsx.
 
 const UNIDAD: Record<Unidad, string> = {
   fijo: 'evento',
@@ -400,19 +400,21 @@ function Contenido({ ficha, slug, esMio }: { ficha: Ficha; slug: string; esMio: 
             </section>
           )}
 
-          {verEjemplos() ? (
+          {verEjemplos() && (
             <>
               <ConoceElLugar fotos={todas} />
               <ServiciosExtra />
-              <Resenas />
             </>
-          ) : (
-            <section className={s.caja}>
-              <h2>Reseñas</h2>
-              <p>Solo opinan clientes que apartaron por ORGANICE.</p>
-              <p>Todavía no hay reseñas.</p>
-            </section>
           )}
+          <section className={s.caja}>
+            <h2>Reseñas de {ficha.name}</h2>
+            <ResenasNegocio
+              proveedor={ficha.id}
+              negocio={ficha.name}
+              muestra={3}
+              todas={`${perfil}#resenas`}
+            />
+          </section>
         </div>
 
         <aside className={s.derecha}>

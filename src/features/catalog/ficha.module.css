@@ -455,40 +455,6 @@
   font-weight: 700;
 }
 
-.resenas {
-  display: grid;
-  grid-template-columns: 200px minmax(0, 1fr);
-  gap: var(--espacio-5);
-}
-.resenas ul {
-  display: flex;
-  flex-direction: column;
-  gap: var(--espacio-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.resenas li:not(:last-child) {
-  padding: var(--espacio-4);
-  border: 1px solid var(--color-borde);
-  border-radius: 12px;
-}
-.promedio strong {
-  font-size: 40px;
-  color: var(--color-tinta);
-}
-.barra {
-  display: grid;
-  grid-template-columns: 12px 1fr 36px;
-  align-items: center;
-  gap: var(--espacio-2);
-  margin: 0 0 var(--espacio-1) !important;
-  font-size: 12px;
-}
-.barra meter {
-  width: 100%;
-}
-
 .campos {
   margin-bottom: var(--espacio-4);
   border: 1px solid var(--color-borde);
@@ -640,8 +606,7 @@
   .meses {
     grid-template-columns: minmax(0, 1fr);
   }
-  .tour,
-  .resenas {
+  .tour {
     grid-template-columns: minmax(0, 1fr);
   }
   .extras li {

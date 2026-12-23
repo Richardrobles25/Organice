@@ -1,0 +1,612 @@
+/* Bloque A6 · Reseñas (Figma · "Reseñas de Salón…", "Reseñas recibidas" y "Califica a…"). */
+
+/* ----------------------------------------------------------------- Estrellas */
+.elegir {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.elegir button {
+  min-width: 32px;
+  min-height: 36px;
+  padding: 2px 4px;
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  font-size: 24px;
+  line-height: 1;
+  color: var(--color-placeholder);
+  cursor: pointer;
+  transition: color var(--mov-rapido) var(--curva-suave);
+}
+
+.elegir button[data-llena='true'] {
+  color: var(--color-tinta);
+}
+
+.elegir[data-grande] button {
+  min-width: 52px;
+  min-height: 52px;
+  font-size: 42px;
+}
+
+.fijas {
+  flex: none;
+  font-size: 14px;
+  line-height: 1.4;
+  letter-spacing: 1px;
+  color: var(--color-placeholder);
+  white-space: nowrap;
+}
+
+.fijas [data-llena='true'] {
+  color: var(--color-tinta);
+}
+
+/* ------------------------------------------------------- Reseñas de un negocio */
+.negocio {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-5);
+  align-items: flex-start;
+}
+
+.resumen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-5) 48px;
+  align-items: center;
+  width: 100%;
+}
+
+.promedio {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+
+.promedio > strong {
+  font-size: 48px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--color-tinta);
+}
+
+.promedio > span {
+  display: flex;
+  flex-direction: column;
+}
+
+.promedio small {
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
+.resumen .barras {
+  flex: 1 1 220px;
+}
+
+.resumen .barras[data-anchas] {
+  flex-basis: 280px;
+}
+
+.barras {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 420px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
+.barras li {
+  display: grid;
+  grid-template-columns: 12px minmax(60px, 1fr) 24px;
+  gap: 10px;
+  align-items: center;
+}
+
+.barras[data-anchas] li {
+  grid-template-columns: minmax(120px, 170px) minmax(60px, 1fr) 24px;
+}
+
+.barras li > :last-child {
+  text-align: right;
+  font-weight: 500;
+  color: var(--color-tinta);
+}
+
+.barras i {
+  height: 6px;
+  overflow: hidden;
+  background: var(--color-borde);
+  border-radius: var(--radio-pildora);
+}
+
+.barras b {
+  display: block;
+  height: 100%;
+  background: var(--color-tinta);
+  border-radius: inherit;
+}
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-2);
+  max-width: 100%;
+}
+
+.filtros button {
+  flex: none;
+  min-height: 36px;
+  padding: 0 14px;
+  background: var(--color-blanco);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-pildora);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-tinta);
+  cursor: pointer;
+  transition: background-color var(--mov-rapido) var(--curva-suave);
+}
+
+.filtros small {
+  margin-left: 2px;
+  font-size: 12px;
+  opacity: 0.65;
+}
+
+.filtros button[aria-pressed='true'] {
+  background: var(--color-tinta);
+  border-color: var(--color-tinta);
+  color: var(--color-blanco);
+}
+
+.lista {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  transition: opacity var(--mov-rapido) var(--curva-suave);
+}
+
+.lista[aria-busy] {
+  opacity: 0.5;
+}
+
+.resena {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px 0;
+  border-top: 1px solid var(--color-borde);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.lista > .resena:last-child {
+  padding-bottom: 0;
+}
+
+.resena p {
+  margin: 0;
+}
+
+.quien {
+  display: flex;
+  gap: var(--espacio-3);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.quien strong {
+  font-weight: 600;
+  color: var(--color-tinta);
+}
+
+.resena .deQue {
+  margin-top: -6px;
+  font-size: 13px;
+  color: var(--color-atenuado);
+}
+
+.resena .texto,
+.respuesta p {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  color: var(--color-tinta);
+}
+
+.fotos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-2);
+}
+
+.fotos button {
+  width: 88px;
+  height: 88px;
+  padding: 0;
+  overflow: hidden;
+  background: var(--color-placeholder);
+  border: 0;
+  border-radius: 12px;
+  cursor: zoom-in;
+}
+
+.fotos img,
+.misFotos img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.respuesta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  margin: 4px 0 0;
+  background: var(--color-fondo-claro);
+  border-radius: 14px;
+  font-size: 14px;
+}
+
+.respuesta strong {
+  font-weight: 600;
+}
+
+.resena .abajo {
+  display: flex;
+  gap: var(--espacio-3);
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--color-atenuado);
+}
+
+/* ------------------------------------------------------------------- Botones */
+.enlace {
+  padding: 4px 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--color-tinta);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.abajo .enlace {
+  font-weight: 500;
+  color: var(--color-secundario);
+}
+
+.oscuro,
+.contorno {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 22px;
+  background: var(--color-blanco);
+  border: 1.5px solid var(--color-tinta);
+  border-radius: var(--radio-pildora);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-tinta);
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform var(--mov-rapido) var(--curva-suave);
+}
+
+.oscuro {
+  background: var(--color-tinta);
+  color: var(--color-blanco);
+}
+
+.oscuro:active,
+.contorno:active {
+  transform: scale(0.97);
+}
+
+.oscuro:disabled,
+.contorno:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.apoyo {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--color-secundario);
+}
+
+.error {
+  font-size: 14px;
+  color: var(--color-ocupado);
+}
+
+.cargando {
+  height: 120px;
+}
+
+/* ------------------------------------------------------------------ Reportar */
+.motivos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-2);
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.motivos label {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 14px;
+  border: 1px solid var(--color-borde);
+  border-radius: 14px;
+  cursor: pointer;
+}
+
+.motivos label[data-elegido] {
+  border-color: var(--color-tinta);
+  box-shadow: inset 0 0 0 1px var(--color-tinta);
+}
+
+.motivos input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--color-tinta);
+}
+
+.motivos span {
+  display: flex;
+  flex-direction: column;
+}
+
+.motivos strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.motivos small {
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--color-secundario);
+}
+
+.campo textarea {
+  padding: 12px 14px;
+  background: var(--color-blanco);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-campo);
+  font: inherit;
+  font-size: 16px;
+  color: var(--color-tinta);
+  resize: vertical;
+  /* En el teléfono, el botón fijo de abajo no la tapa al escribir. */
+  scroll-margin-block: 90px 110px;
+}
+
+/* ---------------------------------------------------------------- Formulario */
+.formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.bloque {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 24px 28px;
+  background: var(--color-blanco);
+  border-radius: 24px;
+}
+
+.bloque[data-centro] {
+  align-items: center;
+  text-align: center;
+}
+
+.bloque h2 {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.tema {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  font-size: 15px;
+}
+
+.tema + .tema {
+  padding-top: 12px;
+  border-top: 1px solid var(--color-borde);
+}
+
+.contador {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--color-atenuado);
+}
+
+.misFotos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.misFotos li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+}
+
+.misFotos img {
+  width: 96px;
+  height: 96px;
+  border-radius: 12px;
+}
+
+.misFotos button {
+  min-height: 32px;
+  padding: 0 8px;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* ------------------------------------------------------------ Tu reputación */
+.miReputacion {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.miReputacion h2 {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.cifras {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.cifras div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 18px;
+  background: var(--color-fondo-claro);
+  border-radius: 16px;
+}
+
+.cifras dt {
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
+.cifras dd {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.cifras dd::first-letter {
+  text-transform: uppercase;
+}
+
+@media (width < 900px) {
+  .filtros {
+    flex-wrap: nowrap;
+    width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .negocio {
+    align-items: stretch;
+  }
+
+  .negocio > .enlace {
+    align-self: flex-start;
+  }
+
+  /* En el teléfono, bloques uno tras otro sobre fondo blanco y el botón siempre a la mano. */
+  .bloque {
+    padding: 20px 0;
+    border-radius: 0;
+  }
+
+  .bloque + .bloque {
+    border-top: 1px solid var(--color-borde);
+  }
+
+  .formulario {
+    gap: 0;
+  }
+
+  .enviar {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    display: flex;
+    padding: 12px 0 calc(12px + env(safe-area-inset-bottom));
+    background: var(--color-blanco);
+    border-top: 1px solid var(--color-borde);
+  }
+
+  .enviar .oscuro {
+    width: 100%;
+    min-height: 50px;
+  }
+
+  .tema .elegir button {
+    min-width: 34px;
+  }
+
+  .cifras {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .cifras div {
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 12px 0;
+    background: none;
+    border-bottom: 1px solid var(--color-borde);
+    border-radius: 0;
+  }
+
+  .cifras dd {
+    font-size: 15px;
+  }
+}

@@ -21,6 +21,8 @@ export { ReservaPage as ReservaProveedorPage } from './reservas/ReservaPage'
 export { CancelarPage as CancelarReservaProveedorPage } from './reservas/CancelarPage'
 export { ModificarPage as ModificarReservaProveedorPage } from './reservas/ModificarPage'
 export { CalificarPage as CalificarClientePage } from './reservas/CalificarPage'
+// Bloque A6 · Reseñas recibidas.
+export { ResenasRecibidasPage } from './resenas/ResenasRecibidasPage'
 // Bloque B5 · Dinero del proveedor.
 export { FinanzasPage } from './finanzas/FinanzasPage'
 export { PagosPage as PagosProveedorPage } from './finanzas/PagosPage'

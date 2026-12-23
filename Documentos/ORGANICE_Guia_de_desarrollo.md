@@ -223,6 +223,7 @@ Chat en tiempo real con archivos y filtro de datos de contacto; agendar visita; 
 
 **A6 · Reseñas, mapa y factura** — RF-043, 045, 018, 019, 036
 Reseñas solo de reservas completadas; reportar reseña; vista en mapa; recomendaciones; CFDI con PAC.
+*Avance (22/12/2026):* reseñas y reputación del cliente programadas (RF-043, RF-045 y la parte del cliente de RF-071 y RF-120). Faltan mapa, recomendaciones y factura.
 *Terminado cuando:* factura de prueba emitida y descargable (XML y PDF).
 
 **A7 · Invitaciones digitales** — RF-049 a 055

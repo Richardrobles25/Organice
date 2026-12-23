@@ -22,6 +22,7 @@ import type { OpcionRenta } from '@/features/bookings/api'
 import type { Ficha, Foto, Servicio, TurnoDia, Unidad } from './api'
 import { Disponibilidad } from './Disponibilidad'
 import { AgendarVisita } from '@/features/visits'
+import { ResenasNegocio } from '@/features/reviews'
 import { DondeQueda } from './DondeQueda'
 import { Paquetes } from './Paquetes'
 import { textoVariosDias } from './rentas'
@@ -422,10 +423,7 @@ export function FichaCelular(e: EstadoFicha) {
       </HojaMovil>
 
       <HojaMovil abierta={hoja === 'resenas'} titulo="Reseñas" onCerrar={() => setHoja(undefined)}>
-        <p className={s.nota}>
-          Solo opinan clientes que apartaron por ORGANICE.
-          {ficha.rating === null && ' Todavía no hay reseñas.'}
-        </p>
+        <ResenasNegocio proveedor={ficha.id} negocio={ficha.name} />
         <Link to="/reservas" className={s.enlace}>
           ¿Ya fuiste? Califica desde Mis reservas
         </Link>

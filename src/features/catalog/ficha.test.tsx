@@ -157,8 +157,8 @@ describe('RF-020 · ficha', () => {
     // Anticipo y saldo salen del precio real.
     expect(screen.getByText('$4,200')).toBeInTheDocument()
     expect(screen.getByText('$9,800')).toBeInTheDocument()
-    // Lo que todavía no es real va marcado.
-    expect(screen.getByRole('heading', { name: 'Reseñas Ejemplo' })).toBeInTheDocument()
+    // Las reseñas ya son las de verdad.
+    expect(await screen.findByText(/Todavía no hay reseñas\./)).toBeInTheDocument()
     // El calendario se pide un instante después de pintar la ficha.
     await waitFor(() =>
       expect(rpc).toHaveBeenCalledWith('service_calendar', {
@@ -198,7 +198,7 @@ describe('RF-020 · ficha', () => {
     vi.stubEnv('DEV', false)
     try {
       abrir('/negocio/salon-uno?servicio=s1', { providers: negocio })
-      expect(await screen.findByText('Todavía no hay reseñas.')).toBeInTheDocument()
+      expect(await screen.findByText(/Todavía no hay reseñas\./)).toBeInTheDocument()
       expect(screen.queryByText('Ejemplo')).not.toBeInTheDocument()
       expect(screen.queryByText(/58 eventos/)).not.toBeInTheDocument()
       expect(screen.queryByRole('button', { name: 'Tour virtual 360°' })).not.toBeInTheDocument()

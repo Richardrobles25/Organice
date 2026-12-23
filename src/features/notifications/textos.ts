@@ -175,6 +175,30 @@ export function presentar({ type, data }: Pick<Notificacion, 'type' | 'data'>): 
         enlace,
       }
     }
+    case 'califica_proveedor':
+      return {
+        titulo: `¿Cómo te fue con ${dato('negocio') ?? 'tu proveedor'}?`,
+        texto: 'Escribe tu reseña. Tienes 14 días después de tu evento.',
+        enlace: dato('reserva') ? `${comoCliente}/calificar` : comoCliente,
+      }
+    case 'califica_cliente':
+      return {
+        titulo: `Califica a ${dato('cliente') ?? 'tu cliente'}`,
+        texto: 'Le ayuda a otros proveedores. Tienes 14 días después del evento.',
+        enlace: dato('reserva') ? `${comoProveedor}/calificar` : comoProveedor,
+      }
+    case 'resena_nueva':
+      return {
+        titulo: `${dato('cliente') ?? 'Un cliente'} te dejó una reseña`,
+        texto: 'Ya la puedes leer y responder.',
+        enlace: '/proveedor/resenas',
+      }
+    case 'te_calificaron':
+      return {
+        titulo: `${dato('negocio') ?? 'Un proveedor'} te calificó`,
+        texto: 'Ya cuenta en tu promedio.',
+        enlace: '/cuenta',
+      }
     case 'resena_respondida':
       return { titulo: 'El proveedor respondió tu reseña', enlace: comoCliente }
     default:

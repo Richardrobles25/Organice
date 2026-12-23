@@ -24,7 +24,7 @@ El Dueño de ORGANICE ve y hace todo lo que ven Soporte y Finanzas juntos, más 
 | Pagos, reembolsos, multas, comisiones, facturas | — | Los suyos | Los de su negocio | Solo el estado (pagado, pendiente, reembolsado) | Ver; reembolsa y multa |
 | Chat | — | Los suyos | Los suyos | Solo con disputa, queda en bitácora | — |
 | Reseñas publicadas | Ver | Ver; escribe las suyas | Ver; responde | Ver y modera | Ver |
-| Calificación de clientes | — | Solo su promedio | De quien le pagó anticipo, y las que él escribió | Ver y modera | — |
+| Calificación de clientes | — | Solo su promedio, sus eventos y su antigüedad | De quien le pagó anticipo (sin saber qué negocio la escribió), y las que él escribió | Ver y modera | — |
 | Tasa de cancelación y de cierre | — | — | Las suyas | Ver | Ver |
 | Categorías, banners, plantillas, requisitos de permisos | Ver | Ver | Ver | Editar | Ver |
 | Cupones | — | — | — | Ver | Editar |
@@ -177,12 +177,21 @@ Se prueba en `supabase/tests/database/20_equipo_interno.test.sql`. Los permisos 
 
 ## Reservas del proveedor (bloque B3; RF-069 a RF-072, RF-044, RF-120, RF-121)
 
-- El proveedor solo ve las reservas de sus negocios (`reservas_proveedor`, `reserva_proveedor`). Del cliente ve el nombre y la inicial del apellido; el nombre completo, teléfono, correo y su promedio de calificaciones, solo cuando ya pagó el anticipo.
+- El proveedor solo ve las reservas de sus negocios (`reservas_proveedor`, `reserva_proveedor`). Del cliente ve el nombre y la inicial del apellido, desde cuándo tiene cuenta y cuántos eventos ha completado; el nombre completo, teléfono, correo, su promedio, el de cada tema y los comentarios de otros proveedores (con el mes, nunca con el negocio que los escribió), solo cuando ya pagó el anticipo.
 - Cambiar los invitados es una propuesta: el cliente la acepta o la rechaza (`responder_cambio`). Las notas se guardan al momento y quedan en `booking_changes`.
 - Cancelar como proveedor pide motivo. Dentro de sus 24 horas no hay multa; después, `cancel_booking` registra la multa en `provider_penalties`: el 10 % del precio de la reserva (`app_settings.limites.multa_proveedor`, que un dueño cambia con `cambiar_limite`), pendiente para que Finanzas la descuente del siguiente pago (RF-121).
 - La calificación al cliente (`calificar_cliente`) solo va en los 14 días después de un evento completado, una vez y con el filtro de contacto. Nadie escribe directo en `client_reviews` ni edita `reviews.reply`: todo pasa por las funciones.
 - A ciegas: la reseña del cliente y la calificación del proveedor se publican juntas cuando las dos existen o a los 14 días del evento (tarea `publicar-calificaciones`, cada hora). El cliente nunca lee lo que le escribieron; solo su promedio.
 - La respuesta a una reseña es una sola y se edita durante 24 horas (`responder_resena`).
+
+## Reseñas y reputación (bloque A6; RF-043, RF-045; migración `20261229000001`)
+
+- Escribir: solo el cliente de una reserva completada, hasta 14 días después del evento y mientras no se publique (`publicar_resena`). Nadie inserta directo en `reviews` ni en `review_reports`.
+- Las fotos van en `publico/usuarios/<cuenta>/resenas/`, solo las propias; una que ya usa una reseña publicada no se puede cambiar ni borrar.
+- `resenas_negocio` es pública: solo reseñas publicadas de negocios aprobados, con nombre e inicial. `resenas_recibidas` da al proveedor las suyas y `mis_resenas` al cliente lo que ha escrito o le falta por escribir.
+- `mi_reputacion` da al cliente su promedio, por tema, su antigüedad y sus eventos; nunca comentarios ni quién lo calificó. Solo le dice si ya lo calificaron, para poder reportarlo (`reportar_calificacion`).
+- Reportar (`reportar_resena`): con sesión, una vez por persona y nunca la propia. No oculta la reseña. La cola del equipo es RF-093 (B6).
+- `private.pedir_calificaciones()` corre cada hora (`pedir-calificaciones`): al proveedor le recuerda calificar 1 día después del evento y al cliente a los 3 días, una sola vez y solo si no lo ha hecho.
 - Equipo del evento (RF-125, etapa 1; `equipo_evento`, migración `20261215000001`): con su reserva apartada, el proveedor ve a los demás proveedores apartados de esa fiesta (negocio, categoría, servicio, turno y horario), el salón con su colonia y los invitados. Nunca precios, pagos, notas, teléfonos, correos ni la calle. Las reservas en `esperando_pago`, `expirada` o `cancelada` no cuentan. El cliente lo apaga con `events.providers_coordinate` (encendido por defecto); la función responde `null` sin decir el motivo. Si hay varios salones (fiesta de varios días), se da el que coincide con el horario de quien pregunta; los invitados son los acordados con ese salón y, sin salón, los del evento. Al nombre del servicio y del turno se les quitan teléfonos, correos y redes (`private.ocultar_contacto`).
 - Dinero del proveedor (bloque B5, migración `20261225000001`): `finanzas_proveedor` devuelve solo los cobros reales de sus reservas (`payments` pagados, ya sin reembolsos), con la comisión, la cuota de la pasarela y lo que recibe. Del cliente solo va el nombre y la inicial. `crear_reclamacion` es la única forma de abrir una reclamación de pago: pide que sea su reserva, que hayan pasado 48 horas del evento y que falte dinero; lo que le toca lo calcula la base, y hay una sola abierta por reserva. `reclamaciones_pagos` (equipo) pide `ver_dinero` y `responder_reclamacion` pide `atender_reclamaciones` (dueño y Finanzas, con escritura): Soporte no las ve porque llevan montos. Cada respuesta le llega al proveedor y queda en la bitácora de dinero.
 

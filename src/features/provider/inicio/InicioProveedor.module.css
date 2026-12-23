@@ -273,3 +273,12 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Última reseña: tres renglones; completa en /proveedor/resenas. */
+.ultimaResena {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-height: 1.45;
+}

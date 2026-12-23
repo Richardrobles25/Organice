@@ -118,58 +118,6 @@ export function ServiciosExtra() {
   )
 }
 
-const RESENAS = [
-  [
-    'Andrea M.',
-    'XV años',
-    'El jardín se vio hermoso y el equipo estuvo al pendiente toda la noche.',
-  ],
-  [
-    'Luis H.',
-    'boda',
-    'Muy buen lugar para 180 invitados. Estacionamiento amplio y personal amable.',
-  ],
-]
-
-export function Resenas() {
-  return (
-    <section className={s.caja}>
-      <h2>
-        Reseñas <Ejemplo />
-      </h2>
-      <p>Solo opinan clientes que apartaron por ORGANICE.</p>
-      <div className={s.resenas}>
-        <div>
-          <p className={s.promedio}>
-            <strong>4.9</strong> de 5 · 28 reseñas
-          </p>
-          {[88, 9, 3, 0, 0].map((pct, i) => (
-            <p key={i} className={s.barra}>
-              <span>{5 - i}</span>
-              <meter min={0} max={100} value={pct} aria-label={`${5 - i} estrellas`} />
-              <span>{pct}%</span>
-            </p>
-          ))}
-        </div>
-        <ul>
-          {RESENAS.map(([nombre, evento, texto]) => (
-            <li key={nombre}>
-              <strong>{nombre}</strong> <span>· {evento} · ★ 5.0</span>
-              <p>{texto}</p>
-              <button type="button" className={s.enlace}>
-                Reportar reseña
-              </button>
-            </li>
-          ))}
-          <li>
-            <Button variant="secondary">Ver las 28 reseñas</Button>
-          </li>
-        </ul>
-      </div>
-    </section>
-  )
-}
-
 /** Chat (A5). */
 export function Organizador({ nombre, perfil }: { nombre: string; perfil: string }) {
   return (

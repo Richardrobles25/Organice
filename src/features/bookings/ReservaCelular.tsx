@@ -30,6 +30,8 @@ import {
   type ExtraReservado,
   type Reserva,
 } from './api'
+import type { MiResena } from '@/features/reviews'
+import { TuResena } from './TuResena'
 import s from './celular.module.css'
 
 // Detalle de una reserva en celular (Figma · Cliente · "3 · CELULAR · Mis reservas": 3 Anticipo
@@ -45,6 +47,7 @@ export function ReservaCelular({
   propuesta,
   ahora,
   extras,
+  mia,
 }: {
   r: Reserva
   /** Cuándo se abrió la pantalla (para saber si sigue el reembolso completo). */
@@ -52,6 +55,8 @@ export function ReservaCelular({
   aviso?: string
   /** Los cargos extra que agregó al apartar. */
   extras: ExtraReservado[]
+  /** Su reseña de este evento, si ya pasó. */
+  mia?: MiResena
   /** El aviso de "el proveedor propone un cambio", con sus botones (el mismo de escritorio). */
   propuesta: ReactNode
 }) {
@@ -115,6 +120,8 @@ export function ReservaCelular({
           </p>
         </div>
       )}
+
+      <TuResena r={r} mia={mia} celular />
 
       {r.cambio_pendiente?.pedidoPor === 'proveedor' && viva
         ? propuesta

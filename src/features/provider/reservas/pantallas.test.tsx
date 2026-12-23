@@ -405,6 +405,39 @@ describe('Calificar al cliente (RF-120)', () => {
   })
 })
 
+describe('Reputación del cliente (RF-071)', () => {
+  const cliente = { ...detalle().cliente, desde: '2025-03-10T18:00:00Z', eventos: 3 }
+  const conHistoria = {
+    ...cliente,
+    temas: { pagos: 4.7, trato: 5, acuerdos: 4 },
+    comentarios: [{ estrellas: 5, texto: 'Pagó antes de tiempo.', cuando: '2026-11' }],
+  }
+
+  it.each([false, true])('con el anticipo se ve todo (celular: %s)', async (si) => {
+    celular(si)
+    abrir('/proveedor/reservas/r1', { reserva_proveedor: detalle({ cliente: conHistoria }) })
+    if (si) await userEvent.click(await screen.findByRole('button', { name: /Ana García/ }))
+    expect(await screen.findByText('Pagó antes de tiempo.')).toBeVisible()
+    expect(screen.getByText('noviembre 2026')).toBeVisible()
+    expect(screen.getByRole('listitem', { name: 'Pagos a tiempo: 4.7 de 5' })).toBeInTheDocument()
+    expect(screen.getByText('3 eventos completados · en ORGANICE desde marzo 2025')).toBeVisible()
+  })
+
+  it('sin anticipo solo la antigüedad, y a quien no tiene eventos lo llama cliente nuevo', async () => {
+    celular(false)
+    abrir('/proveedor/reservas/r1', {
+      reserva_proveedor: detalle({
+        status: 'confirmada',
+        pagado: 0,
+        cliente: { ...cliente, eventos: 0, promedio: null, calificaciones: null, telefono: null },
+      }),
+    })
+    expect(await screen.findByText('Cliente nuevo · en ORGANICE desde marzo 2025')).toBeVisible()
+    expect(screen.getByText(/se ven cuando pague el anticipo/)).toBeVisible()
+    expect(screen.queryByText(/de 5/)).not.toBeInTheDocument()
+  })
+})
+
 describe('Equipo del evento (RF-125)', () => {
   const EQUIPO = {
     zona: 'America/Mazatlan',

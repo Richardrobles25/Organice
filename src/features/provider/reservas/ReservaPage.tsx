@@ -5,17 +5,21 @@ import { Alert } from '@/shared/components'
 import { formatDate, formatDateLong, formatDateTime, formatDays } from '@/shared/lib/formato'
 import { MarcoProveedor } from '../inicio/MarcoProveedor'
 import { nombreExtra } from '@/features/bookings/api'
+import { EstrellasFijas, FotosDeResena } from '@/features/reviews'
+import { Responder } from '../resenas/Responder'
 
-import { responderReprogramacion, responderResena, type DetalleReservaProveedor } from './api'
+import { responderReprogramacion, type DetalleReservaProveedor } from './api'
 import { useReserva } from './useReserva'
 import { Chevron, Estado, Iniciales, NavCel, Par } from './comun'
 import { Equipo } from './Equipo'
+import { HistorialCliente } from './HistorialCliente'
 import { Hoja } from './Hoja'
 import {
   dinero,
   estadoProveedor,
   horasHasta,
   plazo,
+  resumenCliente,
   sinMulta,
   vigente,
   tipoEvento,
@@ -236,10 +240,7 @@ function Cliente({ r, pagado }: { r: DetalleReservaProveedor; pagado: boolean })
         <Iniciales nombre={c.nombre} />
         <div>
           <strong>{c.nombreCompleto ?? c.nombre}</strong>
-          <p className={s.atenuado}>
-            {c.promedio != null ? `${c.promedio} de 5 · ` : ''}
-            {c.reservas} {c.reservas === 1 ? 'reserva' : 'reservas'} en ORGANICE
-          </p>
+          <p className={s.atenuado}>{resumenCliente({ ...c, promedio: null })}</p>
         </div>
       </div>
       {pagado ? (
@@ -258,6 +259,7 @@ function Cliente({ r, pagado }: { r: DetalleReservaProveedor; pagado: boolean })
       ) : (
         <p className={s.atenuado}>Su contacto y su calificación se ven cuando pague el anticipo.</p>
       )}
+      <HistorialCliente c={c} pagado={pagado} />
       <Link to="/proveedor/mensajes" className={s.boton}>
         Escribir por mensaje
       </Link>
@@ -354,50 +356,24 @@ function Cancelacion({ r }: { r: DetalleReservaProveedor }) {
 }
 
 function Resena({ r, recargar }: { r: DetalleReservaProveedor; recargar: () => void }) {
-  const { client } = useAuth()
   const res = r.resena
-  const [texto, setTexto] = useState(res?.respuesta ?? '')
-  const [error, setError] = useState('')
-  const [enviando, setEnviando] = useState(false)
-  const [ahora] = useState(() => Date.now())
   if (!res) return null
-  const editable = !res.respondida || ahora - new Date(res.respondida).getTime() < 24 * 3_600_000
-  const enviar = async () => {
-    setEnviando(true)
-    setError('')
-    try {
-      await responderResena(client, res.id, texto)
-      recargar()
-    } catch (e) {
-      setError((e as Error).message)
-    } finally {
-      setEnviando(false)
-    }
-  }
   return (
     <section className={s.tarjeta}>
       <h2>Reseña del cliente</h2>
-      <p aria-label={`${res.rating} de 5 estrellas`}>{'★'.repeat(res.rating)}</p>
-      <p className={s.cita}>{res.comentario}</p>
-      {editable ? (
-        <>
-          <label className={s.campo}>
-            Tu respuesta (una sola; la puedes editar durante 24 horas)
-            <textarea value={texto} maxLength={500} onChange={(e) => setTexto(e.target.value)} />
-          </label>
-          {error && <p className={s.error}>{error}</p>}
-          <button
-            type="button"
-            className={s.botonOscuro}
-            disabled={!texto.trim() || enviando}
-            onClick={enviar}
-          >
-            {res.respuesta ? 'Guardar cambios' : 'Responder'}
-          </button>
-        </>
-      ) : (
-        <p className={s.atenuado}>Tu respuesta: {res.respuesta}</p>
-      )}
+      <EstrellasFijas valor={res.rating} />
+      <p className={s.comentario}>{res.comentario}</p>
+      <FotosDeResena rutas={res.fotos ?? []} autor={r.cliente.nombre} />
+      <Responder
+        id={res.id}
+        respuesta={res.respuesta}
+        respondida={res.respondida}
+        zona={r.zona}
+        alResponder={recargar}
+      />
+      <Link to="/proveedor/resenas" className={s.enlaceTexto}>
+        Ver todas mis reseñas
+      </Link>
     </section>
   )
 }
@@ -476,10 +452,7 @@ function DetalleCelular({ r, aviso, recargar }: Props) {
           <Iniciales nombre={r.cliente.nombre} />
           <span className={s.nombre}>
             <strong>{r.cliente.nombreCompleto ?? r.cliente.nombre}</strong>
-            <span>
-              {r.cliente.promedio != null ? `${r.cliente.promedio} de 5 · ` : ''}
-              {r.cliente.reservas} {r.cliente.reservas === 1 ? 'reserva' : 'reservas'} en ORGANICE
-            </span>
+            <span>{resumenCliente(r.cliente)}</span>
           </span>
           <Chevron />
         </button>
@@ -550,20 +523,7 @@ function DetalleCelular({ r, aviso, recargar }: Props) {
       >
         <div className={s.centro}>
           <Iniciales nombre={r.cliente.nombre} grande />
-        </div>
-        <div className={s.cifras}>
-          <div>
-            <strong>{r.cliente.promedio ?? 'Sin'}</strong>
-            <small>Promedio</small>
-          </div>
-          <div>
-            <strong>{r.cliente.reservas}</strong>
-            <small>Reservas</small>
-          </div>
-          <div>
-            <strong>{r.cliente.calificaciones ?? 0}</strong>
-            <small>Calificaciones</small>
-          </div>
+          <p className={s.atenuado}>{resumenCliente({ ...r.cliente, promedio: null })}</p>
         </div>
         {pagado ? (
           <div className={s.grupo}>
@@ -582,6 +542,7 @@ function DetalleCelular({ r, aviso, recargar }: Props) {
             Su contacto y su calificación se ven cuando pague el anticipo.
           </p>
         )}
+        <HistorialCliente c={r.cliente} pagado={pagado} />
         <Link to="/proveedor/mensajes" className={s.botonOscuro}>
           Escribir por mensaje
         </Link>

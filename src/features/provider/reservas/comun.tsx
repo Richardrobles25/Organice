@@ -75,39 +75,3 @@ export function Par({ k, v, fuerte }: { k: string; v: ReactNode; fuerte?: boolea
     </div>
   )
 }
-
-/** Estrellas de 1 a 5 (toca una para elegir). */
-export function Estrellas({
-  valor,
-  onCambio,
-  etiqueta,
-  grande,
-}: {
-  valor: number
-  onCambio: (n: number) => void
-  etiqueta: string
-  grande?: boolean
-}) {
-  return (
-    <span
-      className={s.estrellas}
-      role="radiogroup"
-      aria-label={etiqueta}
-      data-grande={grande || undefined}
-    >
-      {[1, 2, 3, 4, 5].map((n) => (
-        <button
-          key={n}
-          type="button"
-          role="radio"
-          aria-checked={n === valor}
-          aria-label={`${n} ${n === 1 ? 'estrella' : 'estrellas'}`}
-          data-llena={n <= valor}
-          onClick={() => onCambio(n)}
-        >
-          ★
-        </button>
-      ))}
-    </span>
-  )
-}

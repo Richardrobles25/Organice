@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useFavoritos } from '@/features/favorites'
+import { ResenasNegocio } from '@/features/reviews'
 import { AvisoMovil, FilaMovil, HojaMovil, Icon, ListaMovil, Redondo } from '@/shared/components'
 import { fotoChica } from '@/shared/lib/archivos'
 import { formatDate } from '@/shared/lib/formato'
@@ -17,7 +18,7 @@ import {
   unidadDe,
 } from './api'
 import { Logo } from './Logo'
-import { ElegirDia, UnaResena } from './Partes'
+import { ElegirDia } from './Partes'
 import type { VistaPerfil } from './PerfilPage'
 import s from './perfil.module.css'
 
@@ -153,20 +154,12 @@ export function PerfilCelularNegocio({
 
         <section className={`${ficha.bloque} ${s.ultimo}`}>
           <h2>Reseñas</h2>
-          {perfil.resenas.length ? (
-            <ul className={s.resenas}>
-              {perfil.resenas.slice(0, 2).map((r) => (
-                <UnaResena key={r.id} r={r} negocio={perfil.nombre} />
-              ))}
-            </ul>
-          ) : (
-            <p>Todavía no hay reseñas. Solo opinan clientes que apartaron por ORGANICE.</p>
-          )}
-          {perfil.resenas.length > 2 && (
-            <button type="button" className={s.verMas} onClick={() => setHoja('resenas')}>
-              Ver más reseñas
-            </button>
-          )}
+          <ResenasNegocio
+            proveedor={perfil.id}
+            negocio={perfil.nombre}
+            muestra={2}
+            todas={() => setHoja('resenas')}
+          />
         </section>
       </div>
 
@@ -196,11 +189,7 @@ export function PerfilCelularNegocio({
         )}
       </HojaMovil>
       <HojaMovil abierta={hoja === 'resenas'} titulo="Reseñas" onCerrar={() => setHoja(undefined)}>
-        <ul className={s.resenas}>
-          {perfil.resenas.map((r) => (
-            <UnaResena key={r.id} r={r} negocio={perfil.nombre} />
-          ))}
-        </ul>
+        <ResenasNegocio proveedor={perfil.id} negocio={perfil.nombre} />
       </HojaMovil>
     </main>
   )

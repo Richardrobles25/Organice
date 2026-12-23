@@ -33,6 +33,7 @@ const MENU_PROVEEDOR = [
   { label: 'Reservas', href: '/proveedor/reservas' },
   { label: 'Mensajes', href: '/proveedor/mensajes' },
   { label: 'Finanzas', href: '/proveedor/finanzas' },
+  { label: 'Reseñas', href: '/proveedor/resenas' },
   { label: 'Estadísticas', href: '/proveedor/estadisticas' },
   { label: 'Servicios', href: '/proveedor/servicios' },
   { label: 'Mi negocio', href: '/proveedor/negocio' },

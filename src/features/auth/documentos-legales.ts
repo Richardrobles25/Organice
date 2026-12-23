@@ -42,7 +42,7 @@ export const TERMINOS: DocumentoLegal = {
       id: 'resenas',
       titulo: '5. Reseñas',
       texto:
-        'Solo pueden opinar quienes apartaron un servicio por ORGANICE. Las reseñas ofensivas o falsas pueden reportarse y revisarse.',
+        'Solo pueden opinar quienes apartaron un servicio por ORGANICE y ya tuvieron su evento. Los proveedores también califican a sus clientes: esa calificación no es pública y solo la ven los proveedores a los que ya les pagaste un anticipo. Las reseñas ofensivas o falsas pueden reportarse y revisarse.',
     },
     {
       id: 'responsabilidades',

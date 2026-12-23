@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { VisorFotos } from '@/features/media'
+import { ResenasNegocio } from '@/features/reviews'
 import { Icon } from '@/shared/components'
 import { fotoChica } from '@/shared/lib/archivos'
 import { formatDate } from '@/shared/lib/formato'
@@ -21,7 +22,7 @@ import {
   unidadDe,
 } from './api'
 import { Logo } from './Logo'
-import { ElegirDia, UnaResena } from './Partes'
+import { ElegirDia } from './Partes'
 import type { VistaPerfil } from './PerfilPage'
 import s from './escritorio.module.css'
 
@@ -37,9 +38,7 @@ export function PerfilEscritorio({
   galeria,
 }: VistaPerfil & { galeria: Galeria }) {
   const [visor, setVisor] = useState<number>()
-  const [todas, setTodas] = useState(false)
   const fotos = fotosDe(perfil, galeria)
-  const resenas = todas ? perfil.resenas : perfil.resenas.slice(0, 4)
   const datos = [...datosDe(perfil), alcanceDe(perfil)].filter(Boolean)
   const variasCategorias = new Set(perfil.servicios.map((x) => x.categoria)).size > 1
 
@@ -154,22 +153,14 @@ export function PerfilEscritorio({
 
           <section id="resenas" aria-labelledby="titulo-resenas">
             <h2 id="titulo-resenas">Reseñas</h2>
-            <p className={s.apoyo}>
-              {!perfil.resenas.length && 'Todavía no hay reseñas. '}
-              Solo opinan clientes que apartaron por ORGANICE.
-            </p>
-            {perfil.resenas.length > 0 && (
-              <ul className={s.resenas}>
-                {resenas.map((r) => (
-                  <UnaResena key={r.id} r={r} negocio={perfil.nombre} />
-                ))}
-              </ul>
-            )}
-            {perfil.resenas.length > resenas.length && (
-              <button type="button" className={ficha.enlace} onClick={() => setTodas(true)}>
-                Ver más reseñas
-              </button>
-            )}
+            <ResenasNegocio
+              proveedor={perfil.id}
+              negocio={perfil.nombre}
+              alCargar={() => {
+                if (location.hash === '#resenas')
+                  document.getElementById('resenas')?.scrollIntoView?.({ behavior: 'instant' })
+              }}
+            />
           </section>
         </div>
       </div>

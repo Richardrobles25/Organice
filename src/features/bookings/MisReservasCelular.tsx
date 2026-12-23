@@ -50,6 +50,7 @@ export function MisReservasCelular({
   pestana,
   onPestana,
   enPestana,
+  porCalificar,
 }: {
   lista?: Reserva[]
   error: boolean
@@ -57,6 +58,8 @@ export function MisReservasCelular({
   pestana: Pestana
   onPestana: (p: Pestana) => void
   enPestana: (p: Pestana) => Reserva[]
+  /** Las que ya pasaron y le falta calificar. */
+  porCalificar: Reserva[]
 }) {
   const visibles = enPestana(pestana)
   const eventos = useMemo(() => {
@@ -120,6 +123,15 @@ export function MisReservasCelular({
         </AvisoMovil>
       )}
 
+      {porCalificar[0] && !(pestana === 'activas' && urgente) && pestana !== 'canceladas' && (
+        <AvisoMovil titulo={`¿Cómo te fue con ${porCalificar[0].proveedor}?`}>
+          <span>Tu reseña les ayuda a otras personas a elegir.</span>
+          <span className={s.botonAviso}>
+            <BotonMovil a={`/reservas/${porCalificar[0].id}/calificar`}>Escribir reseña</BotonMovil>
+          </span>
+        </AvisoMovil>
+      )}
+
       {!lista && !error && <div className={s.cargando} aria-busy="true" />}
       {lista && eventos.length === 0 && (
         <p className={s.nota}>
@@ -150,7 +162,7 @@ export function MisReservasCelular({
                 imagen={r.foto ? fotoChica(r.foto) : null}
                 titulo={r.proveedor}
                 detalle={lineaDe(r)}
-                extra={estadoReserva(r).texto}
+                extra={porCalificar.includes(r) ? 'Falta tu reseña' : estadoReserva(r).texto}
                 a={`/reservas/${r.id}`}
               />
             ))}

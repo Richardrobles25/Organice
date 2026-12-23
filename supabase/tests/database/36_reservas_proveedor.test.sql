@@ -146,8 +146,7 @@ select is((select count(*)::int from public.client_reviews where booking_id = pg
 select throws_ok($$ insert into public.client_reviews (booking_id, rating, payment_punctuality, respect, agreements)
   values (pg_temp.reserva('a'), 5, 5, 5, 5) $$, '42501', null, 'Nadie califica escribiendo directo en la tabla');
 -- El cliente deja su reseña: se publican las dos.
-insert into public.reviews (booking_id, rating, punctuality, quality, service, value, comment)
-values (pg_temp.reserva('a'), 5, 5, 5, 5, 5, 'Todo salió muy bien, gracias por todo.');
+select public.publicar_resena(pg_temp.reserva('a'), 5, 5, 5, 5, 5, 'Todo salió muy bien, gracias por todo.');
 reset role;
 select ok((select published_at is not null from public.client_reviews where booking_id = pg_temp.reserva('a'))
           and (select published_at is not null from public.reviews where booking_id = pg_temp.reserva('a')),

@@ -585,30 +585,6 @@
   accent-color: var(--color-tinta);
 }
 
-.estrellas {
-  display: inline-flex;
-  gap: 2px;
-}
-
-.estrellas button {
-  padding: 2px;
-  background: none;
-  border: 0;
-  font-size: 22px;
-  line-height: 1;
-  color: var(--color-placeholder);
-  cursor: pointer;
-}
-
-.estrellas button[aria-checked='true'],
-.estrellas button[data-llena='true'] {
-  color: var(--color-tinta);
-}
-
-.estrellas[data-grande='true'] button {
-  font-size: 38px;
-}
-
 .categoria {
   display: flex;
   gap: 12px;
@@ -864,31 +840,6 @@
   color: var(--color-ocupado);
 }
 
-.cifras {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-}
-
-.cifras div {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 10px 8px;
-  background: var(--color-fondo-claro);
-  border-radius: 16px;
-}
-
-.cifras strong {
-  font-size: 18px;
-  font-weight: 600;
-}
-
-.cifras small {
-  font-size: 12px;
-  color: var(--color-secundario);
-}
-
 .chips {
   display: flex;
   flex-wrap: wrap;
@@ -1000,4 +951,79 @@
   padding: 14px 0;
   font-size: 14px;
   color: var(--color-secundario);
+}
+
+/* Bloque A6 · Reputación del cliente y respuesta a su reseña. */
+.reputacion {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.reputacion h4 {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.reputacion ul {
+  max-width: none;
+}
+
+.reputacion h4 + ul {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 320px;
+  padding: 0;
+  margin: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.reputacion h4 + ul li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  background: var(--color-fondo-claro);
+  border-radius: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.reputacion h4 + ul li > span {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.cita > strong {
+  font-weight: 600;
+}
+
+.cita button {
+  padding: 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--color-tinta);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.comentario {
+  font-size: 15px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.enlaceTexto {
+  align-self: flex-start;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-tinta);
 }

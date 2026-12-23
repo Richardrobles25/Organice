@@ -53,22 +53,48 @@ const base: Perfil = {
   resenas: [],
 }
 
+const RESENAS = {
+  total: 1,
+  promedio: 5,
+  estrellas: [1, 0, 0, 0, 0],
+  con_fotos: 0,
+  temas: { puntualidad: 5, calidad: 5, atencion: 5, precio: 5 },
+  resenas: [
+    {
+      id: 'r1',
+      estrellas: 5,
+      comentario: 'Todo llegó caliente y a tiempo.',
+      fotos: [],
+      respuesta: 'Gracias por la confianza.',
+      publicada: '2026-12-01T18:00:00Z',
+      autor: 'Andrea M.',
+      servicio: 'Paquete completo',
+      evento: 'boda',
+      fecha: '2026-11-20T18:00:00Z',
+      mia: false,
+      reportada: false,
+    },
+  ],
+}
+
 function abrir(ruta: string, perfil: Partial<Perfil> | null, error: unknown = null) {
   const rpc = vi.fn((nombre: string, args: { p_date?: string | null }) =>
     Promise.resolve(
-      nombre !== 'provider_profile'
-        ? { data: [], error: null }
-        : {
-            data: perfil && {
-              ...base,
-              ...perfil,
-              servicios: (perfil.servicios ?? base.servicios).map((x, i) => ({
-                ...x,
-                libre: args.p_date ? i === 0 : null,
-              })),
+      nombre === 'resenas_negocio'
+        ? { data: perfil?.total_resenas ? RESENAS : null, error: null }
+        : nombre !== 'provider_profile'
+          ? { data: [], error: null }
+          : {
+              data: perfil && {
+                ...base,
+                ...perfil,
+                servicios: (perfil.servicios ?? base.servicios).map((x, i) => ({
+                  ...x,
+                  libre: args.p_date ? i === 0 : null,
+                })),
+              },
+              error,
             },
-            error,
-          },
     ),
   )
   const consulta: Record<string, unknown> = {
@@ -165,24 +191,16 @@ describe('Perfil del negocio (RF-127)', () => {
   })
 
   it('junta las reseñas y dice de qué servicio es cada una', async () => {
-    abrir('/negocio/dona-chuy', {
-      calificacion: '4.50',
-      total_resenas: 1,
-      resenas: [
-        {
-          id: 'r1',
-          estrellas: 5,
-          comentario: 'Todo llegó caliente y a tiempo.',
-          respuesta: 'Gracias por la confianza.',
-          publicada: '2026-12-01T18:00:00Z',
-          autor: 'Andrea M.',
-          servicio: 'Paquete completo',
-        },
-      ],
-    })
+    const { rpc } = abrir('/negocio/dona-chuy', { calificacion: '5.00', total_resenas: 1 })
     const caja = (await screen.findByText('Andrea M.')).closest('li')!
-    expect(within(caja).getByText(/Paquete completo · 01\/12\/2026/)).toBeVisible()
+    expect(within(caja).getByText('Boda · noviembre 2026 · Paquete completo')).toBeVisible()
     expect(within(caja).getByText('Respuesta de Banquetes Doña Chuy')).toBeVisible()
+    expect(rpc).toHaveBeenCalledWith('resenas_negocio', {
+      p_provider: 'p1',
+      p_estrellas: null,
+      p_con_fotos: false,
+      p_desde: 0,
+    })
     expect(screen.queryByText('Nuevo en ORGANICE')).not.toBeInTheDocument()
   })
 

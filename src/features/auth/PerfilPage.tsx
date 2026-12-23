@@ -14,6 +14,7 @@ import puntoVerde from './assets/punto-verde.svg'
 import { useAuth } from './AuthProvider'
 import { mensajeGeneral } from './errores'
 import { CargaArchivos } from '@/features/media'
+import { MiReputacion } from '@/features/reviews'
 import { fotoChica, urlPublica } from '@/shared/lib/archivos'
 import { aInternacional, leerTelefono, numeroCompleto } from '@/shared/lib/telefono'
 import { MENU_CUENTA, NAVEGACION } from './menuCuenta'
@@ -337,6 +338,8 @@ function Perfil({
               <p>JPG, PNG o WebP, hasta 10 MB. La achicamos para que cargue rápido.</p>
             </div>
           </section>
+
+          <MiReputacion />
 
           <hr className={styles.divisor} />
 

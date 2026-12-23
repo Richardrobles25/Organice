@@ -168,8 +168,7 @@ select throws_ok($$ select public.calificar_cliente(pg_temp.reserva('a'), 1, 1, 
   'El cliente no se califica a sí mismo');
 
 -- ---------- Responder reseñas con trampas
-insert into public.reviews (booking_id, rating, punctuality, quality, service, value, comment)
-values (pg_temp.reserva('a'), 2, 2, 2, 2, 2, 'No me gustó el servicio que dieron.');
+select public.publicar_resena(pg_temp.reserva('a'), 2, 2, 2, 2, 2, 'No me gustó el servicio que dieron.');
 select pg_temp.como((select dueno from d));
 select throws_ok($$ select public.responder_resena((select id from public.reviews where booking_id = pg_temp.reserva('a')), '   ') $$,
   'ORINV', null, 'Una respuesta vacía no');
