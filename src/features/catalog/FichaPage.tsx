@@ -10,23 +10,31 @@ import {
   PieDePagina,
   type Categoria,
 } from '@/features/search'
-import { Alert, Button, Icon } from '@/shared/components'
+import { Alert, AvisoPrecio, Button, Icon } from '@/shared/components'
 import { formatDays, formatMoney, todayIn } from '@/shared/lib/formato'
-import type { OpcionRenta } from '@/features/bookings/api'
+import { pesosPor } from '@/shared/lib/tarifas'
+import {
+  extrasATexto,
+  extrasDeTexto,
+  extrasElegidos,
+  porQueElTotal,
+  type ExtraElegido,
+} from '@/features/bookings/api'
+import { ElegirExtras } from '@/features/bookings/Extras'
 import { cargarFicha, type Ficha, type Servicio, type TurnoDia, type Unidad } from './api'
+import {
+  cuentaDeFicha,
+  extrasSoloVer,
+  precioDelPie,
+  preciosPorFecha,
+  type CuentaFicha,
+} from './cuentaFicha'
 import { Disponibilidad } from './Disponibilidad'
 import { AgendarVisita, useHorasLibres } from '@/features/visits'
 import { Ventana } from '@/features/provider/calendar/Ventana'
 import { DondeQueda } from './DondeQueda'
 import { verEjemplos } from './ejemplos'
-import {
-  AccionesTitulo,
-  ConoceElLugar,
-  Frecuentes,
-  Organizador,
-  QuePreguntar,
-  ServiciosExtra,
-} from './Maqueta'
+import { AccionesTitulo, ConoceElLugar, Frecuentes, Organizador, QuePreguntar } from './Maqueta'
 import { Paquetes } from './Paquetes'
 import { Sugeridos } from './Sugeridos'
 import { FichaCelular } from './FichaCelular'
@@ -140,6 +148,24 @@ function Contenido({ ficha, slug, esMio }: { ficha: Ficha; slug: string; esMio: 
   const dias = opcion?.dias ?? 1
   // En el calendario se ven los días elegidos aunque todavía falte el turno.
   const diasALaVista = opcion ? dias : diasElegidos
+  // RF-063 · Los extras que va agregando; al volver de apartar se conservan.
+  const [cantidades, setCantidades] = useState(() => extrasDeTexto(parametros.get('extras')))
+  const extras = evento ? [] : extrasElegidos(servicio?.extras ?? [], cantidades)
+  const ponerExtra = (id: string, cantidad: number) =>
+    setCantidades((c) => ({ ...c, [id]: cantidad }))
+  const hoy = todayIn({ timeZone: ficha.timeZone })
+  const cuenta =
+    servicio &&
+    cuentaDeFicha({
+      servicio,
+      fecha,
+      dias: diasALaVista,
+      turno,
+      invitados: asistentes,
+      opcion,
+      extras,
+      hoy,
+    })
   /** Primero se toca el primer día y luego el último; otro toque empieza de nuevo. */
   const elegirDia = (dia: string) => {
     const lleva = diasEntre(fecha, dia)
@@ -199,7 +225,10 @@ function Contenido({ ficha, slug, esMio }: { ficha: Ficha; slug: string; esMio: 
           onTurno={setTurno}
           onSinAbrir={setSinAbrir}
           renta={renta}
-          opcion={opcion}
+          cuenta={cuenta}
+          hoy={hoy}
+          extras={extras}
+          onExtra={ponerExtra}
           dias={dias}
           diasALaVista={diasALaVista}
           onDias={setDias}
@@ -367,7 +396,7 @@ function Contenido({ ficha, slug, esMio }: { ficha: Ficha; slug: string; esMio: 
                   </li>
                 ))}
               </ul>
-              {servicio && <Detalle servicio={servicio} />}
+              {servicio && <Detalle servicio={servicio} hoy={hoy} />}
             </section>
           )}
 
@@ -400,12 +429,18 @@ function Contenido({ ficha, slug, esMio }: { ficha: Ficha; slug: string; esMio: 
             </section>
           )}
 
-          {verEjemplos() && (
-            <>
-              <ConoceElLugar fotos={todas} />
-              <ServiciosExtra />
-            </>
+          {servicio && (
+            <ElegirExtras
+              key={`extras-${servicio.id}`}
+              className={s.caja}
+              opciones={servicio.extras}
+              elegidos={extras}
+              onCambio={ponerExtra}
+              soloVer={extrasSoloVer(esMio, evento)}
+            />
           )}
+
+          {verEjemplos() && <ConoceElLugar fotos={todas} />}
           <section className={s.caja}>
             <h2>Reseñas de {ficha.name}</h2>
             <ResenasNegocio
@@ -429,7 +464,9 @@ function Contenido({ ficha, slug, esMio }: { ficha: Ficha; slug: string; esMio: 
               turno={turno}
               sinAbrir={sinAbrir}
               invitados={asistentes}
-              opcion={opcion}
+              dias={diasALaVista}
+              cuenta={cuenta!}
+              extras={extras}
               onInvitados={setInvitados}
               onVisita={verVisita}
             />
@@ -524,13 +561,7 @@ function Contenido({ ficha, slug, esMio }: { ficha: Ficha; slug: string; esMio: 
       {servicio && (
         <div className={s.barraFija}>
           <p>
-            <strong>
-              {opcion && dias > 1
-                ? dinero(opcion.total)
-                : servicio.precio
-                  ? dinero(servicio.precio.amount)
-                  : 'Consultar'}
-            </strong>
+            <strong>{precioDelPie(cuenta!, Boolean(turno) || extras.length > 0)}</strong>
             <span>
               {esMio
                 ? 'Este servicio es tuyo'
@@ -547,7 +578,9 @@ function Contenido({ ficha, slug, esMio }: { ficha: Ficha; slug: string; esMio: 
             href={
               (esMio && `/proveedor/servicios/${servicio.id}`) ||
               (evento && '#mi-fiesta') ||
-              (fecha && turno && aApartar(servicio.id, turno.shift_id, fecha, asistentes, dias)) ||
+              (fecha &&
+                turno &&
+                aApartar(servicio.id, turno.shift_id, fecha, asistentes, dias, extras)) ||
               '#disponibilidad'
             }
           >
@@ -559,7 +592,8 @@ function Contenido({ ficha, slug, esMio }: { ficha: Ficha; slug: string; esMio: 
   )
 }
 
-function Detalle({ servicio }: { servicio: Servicio }) {
+function Detalle({ servicio, hoy }: { servicio: Servicio; hoy: string }) {
+  const precios = preciosPorFecha(servicio.tarifas, hoy)
   const datos = [
     servicio.capacityMax && `Hasta ${servicio.capacityMax} invitados`,
     servicio.durationMin && `${Math.round((servicio.durationMin / 60) * 10) / 10} horas`,
@@ -568,13 +602,13 @@ function Detalle({ servicio }: { servicio: Servicio }) {
     <div className={s.detalle}>
       {datos.length > 0 && <p>{datos.join(' · ')}</p>}
       {servicio.description && <p>{servicio.description}</p>}
-      {servicio.adicionales.length > 0 && (
+      {precios.length > 0 && (
         <>
-          <h3>Extras que puedes agregar</h3>
+          <h3>Precios por fecha</h3>
           <ul>
-            {servicio.adicionales.map((a) => (
-              <li key={a.name}>
-                {a.name}: {dinero(a.price)}
+            {precios.map((p) => (
+              <li key={p.concepto}>
+                {p.concepto}: {p.monto}
               </li>
             ))}
           </ul>
@@ -585,9 +619,17 @@ function Detalle({ servicio }: { servicio: Servicio }) {
 }
 
 /** RF-031 · Dirección de la pantalla de apartar (bloque A2), con lo elegido en la ficha. */
-function aApartar(servicio: string, turno: string, fecha: string, invitados: number, dias: number) {
+function aApartar(
+  servicio: string,
+  turno: string,
+  fecha: string,
+  invitados: number,
+  dias: number,
+  extras: ExtraElegido[],
+) {
   const p = new URLSearchParams({ servicio, turno, fecha, invitados: String(invitados) })
   if (dias > 1) p.set('dias', String(dias))
+  if (extras.length) p.set('extras', extrasATexto(extras))
   return `/reservar?${p}`
 }
 
@@ -622,12 +664,14 @@ function EsTuyo({ servicio }: { servicio: Servicio }) {
 type PropsResumen = {
   servicio: Servicio
   fecha: string
+  /** RF-126 · Los días marcados en el calendario. */
+  dias: number
   turno?: TurnoDia
   sinAbrir: boolean
   invitados: number
   onInvitados: (invitados: number) => void
-  /** RF-126 · Lo que cuesta con los días elegidos, si el servicio se renta varios días. */
-  opcion?: OpcionRenta
+  cuenta: CuentaFicha
+  extras: ExtraElegido[]
   /** RF-040 · Solo si el lugar recibe visitas. */
   onVisita?: () => void
 }
@@ -635,44 +679,38 @@ type PropsResumen = {
 function Resumen({
   servicio,
   fecha,
+  dias,
   turno,
   sinAbrir,
   invitados,
   onInvitados,
-  opcion,
+  cuenta,
+  extras,
   onVisita,
 }: PropsResumen) {
   const navegar = useNavigate()
   // Si se toca "Apartar" sin fecha o turno, se dice qué falta.
   const [falta, setFalta] = useState(false)
   const listo = Boolean(fecha && turno)
-  const precio = servicio.precio
-  const dias = opcion?.dias ?? 1
-  const total = opcion
-    ? opcion.total
-    : precio
-      ? precio.amount * (precio.unit === 'persona' ? invitados : 1)
-      : null
-  const anticipo =
-    total === null
-      ? null
-      : opcion
-        ? opcion.anticipo
-        : Math.min(total, Math.max(ANTICIPO_MINIMO, (total * servicio.anticipoPct) / 100))
+  const { total, anticipo, unitario } = cuenta
   const maximo = servicio.capacityMax ?? 5000
 
   return (
     <section className={`${s.caja} ${s.resumen}`} aria-label="Tu fecha">
       <p className={s.precio}>
-        {precio ? (
+        {unitario !== null ? (
           <>
-            Desde <strong>{dinero(precio.amount)}</strong> / {UNIDAD[precio.unit]}
+            {fecha ? '' : 'Desde '}
+            <strong>{pesosPor(unitario, 'fijo')}</strong> / {UNIDAD[cuenta.unidad]}
           </>
         ) : (
-          <strong>Precio a consultar</strong>
+          <strong>{cuenta.sinPrecio ? 'Sin precio para esa fecha' : 'Precio a consultar'}</strong>
         )}
       </p>
-      {servicio.variasTarifas && <p className={s.nota}>El precio cambia según la fecha.</p>}
+      {!fecha && servicio.tarifas.length > 1 && (
+        <p className={s.nota}>El precio cambia según la fecha.</p>
+      )}
+      <AvisoPrecio tarifas={servicio.tarifas} dias={cuenta.losDias} />
       <div className={s.campos}>
         <a href="#disponibilidad">
           <span>Fecha del evento</span>
@@ -701,44 +739,40 @@ function Resumen({
           </button>
         </div>
       </div>
-      {total !== null && anticipo !== null && (
-        <dl className={s.cuentas}>
-          <div>
-            <dt>
-              {servicio.name}
-              {dias > 1 && ` · ${dias} días`}
-            </dt>
-            <dd>{dinero(opcion?.subtotal ?? total)}</dd>
-          </div>
-          {opcion && opcion.descuentoPct > 0 && (
-            <>
-              <div>
-                <dt>
-                  Descuento por {dias} días ({opcion.descuentoPct} %)
-                </dt>
-                <dd>−{dinero(opcion.subtotal - total)}</dd>
+      {total !== null && anticipo !== null ? (
+        <>
+          <dl className={s.cuentas}>
+            {cuenta.renglones.map((r) => (
+              <div key={r.concepto}>
+                <dt>{r.concepto}</dt>
+                <dd>{r.monto}</dd>
               </div>
+            ))}
+            <div>
+              <dt>{anticipo < total ? 'Anticipo para apartar' : 'Se paga al apartar'}</dt>
+              <dd>{dinero(anticipo)}</dd>
+            </div>
+            {anticipo < total && (
               <div>
-                <dt>Total</dt>
-                <dd>{dinero(total)}</dd>
+                <dt>Saldo que pagas después</dt>
+                <dd>{dinero(total - anticipo)}</dd>
               </div>
-            </>
-          )}
-          <div>
-            <dt>{anticipo < total ? 'Anticipo para apartar' : 'Se paga al apartar'}</dt>
-            <dd>{dinero(anticipo)}</dd>
-          </div>
-          <div>
-            <dt>Saldo que pagas después</dt>
-            <dd>{dinero(total - anticipo)}</dd>
-          </div>
-        </dl>
+            )}
+          </dl>
+          {cuenta.pronto && <p className={s.nota}>{porQueElTotal(servicio.saldoDias)}</p>}
+        </>
+      ) : (
+        unitario !== null && (
+          <p className={s.nota}>
+            {turno ? 'Calculando el total…' : 'Elige el turno para ver el total.'}
+          </p>
+        )
       )}
       <Button
         fullWidth
         onClick={() => {
           if (fecha && turno) {
-            void navegar(aApartar(servicio.id, turno.shift_id, fecha, invitados, dias))
+            void navegar(aApartar(servicio.id, turno.shift_id, fecha, invitados, dias, extras))
             return
           }
           setFalta(true)

@@ -43,8 +43,15 @@ const servicio = {
   requires_deposit: null,
   categories: { slug: 'salones' },
   prices: [
-    { amount: '18000', unit: 'fijo' },
     { amount: '14000', unit: 'fijo' },
+    {
+      amount: '18000',
+      unit: 'fijo',
+      season_name: 'Navidad',
+      season_start: '2030-12-25',
+      season_end: '2030-12-25',
+      season_yearly: true,
+    },
   ],
   service_addons: [],
 }
@@ -152,7 +159,9 @@ describe('RF-020 · ficha', () => {
     )
     expect(screen.getByText('Mesas y sillas')).toBeInTheDocument()
     expect(screen.getAllByText('$14,000', { selector: 'strong' }).length).toBeGreaterThan(0)
-    expect(screen.getByText('El precio cambia según la fecha.')).toBeInTheDocument()
+    // Los precios de otras fechas se ven antes de elegir una; el 10 de marzo cuesta lo normal.
+    expect(screen.getByText('Navidad, el 25 de diciembre: $18,000')).toBeInTheDocument()
+    expect(screen.queryByText(/tiene otro precio/)).not.toBeInTheDocument()
     expect(screen.getByText(/anticipo del 30%/)).toBeInTheDocument()
     // Anticipo y saldo salen del precio real.
     expect(screen.getByText('$4,200')).toBeInTheDocument()
@@ -331,6 +340,49 @@ describe('RF-126 · elegir los días en el calendario', () => {
     await tocar(11)
     expect(marcados()).toEqual(['11'])
     expect(screen.queryByText('¿Varios días?')).not.toBeInTheDocument()
+  })
+})
+
+describe('RF-062 y RF-063 · precio de la fecha y extras', () => {
+  const NAVIDAD = '2030-12-25'
+  const ruta = `/negocio/salon-uno?categoria=salones&fecha=${NAVIDAD}`
+  const datos = {
+    providers: negocio,
+    turnos: [turno(NAVIDAD, 'm', 'libre')],
+    servicio: {
+      service_addons: [
+        { id: 'x1', name: 'Hora extra', price: '1000', max_quantity: 1 },
+        { id: 'x2', name: 'Mesero', price: '500', max_quantity: 2 },
+      ],
+    },
+  }
+
+  it('dice por qué sube el precio, suma los extras y los lleva a apartar', async () => {
+    const rpc = abrir(ruta, { ...datos, sesion: true })
+    expect(await screen.findByText('Esta fecha tiene otro precio: Navidad')).toBeInTheDocument()
+    expect(screen.getByText(/Su precio normal es \$14,000\./)).toBeInTheDocument()
+    expect(screen.getByText('+$4,000')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Agregar Hora extra' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Agregar Mesero' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Uno más de Mesero' }))
+    expect(screen.getByRole('button', { name: 'Uno más de Mesero' })).toBeDisabled()
+    expect(screen.getAllByText('$20,000').length).toBeGreaterThan(0)
+    await userEvent.click(screen.getByRole('button', { name: 'Quitar Hora extra' }))
+    expect(screen.getAllByText('$19,000').length).toBeGreaterThan(0)
+
+    await userEvent.click(await screen.findByRole('button', { name: /Matutino/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Apartar fecha' }))
+    expect(rpc.router.state.location.pathname).toBe('/reservar')
+    const p = new URLSearchParams(rpc.router.state.location.search)
+    expect(p.get('fecha')).toBe(NAVIDAD)
+    expect(p.get('extras')).toBe('x2:2')
+  })
+
+  it('en tu propio servicio los extras se ven sin botón', async () => {
+    abrir(ruta, { ...datos, providers: { ...negocio, owner_id: 'u1' }, sesion: true })
+    expect(await screen.findByText('Tus clientes los agregan al apartar.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Agregar Hora extra/ })).not.toBeInTheDocument()
   })
 })
 

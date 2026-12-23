@@ -90,6 +90,7 @@ export function SeccionDatos({ s, cambiar }: { s: ServicioEnEdicion; cambiar: Ca
     <section className={e.tarjeta}>
       <h2>Datos del servicio</h2>
       <TextField
+        data-falta={s.nombre.trim().length < 2 || undefined}
         label="Nombre del servicio"
         value={s.nombre}
         maxLength={80}
@@ -748,7 +749,7 @@ function SeccionExtras({
           {extras.map((x, i) => {
             const falta = faltaEnExtra(x, extras)
             return (
-              <li key={x.clave}>
+              <li key={x.clave} data-falta={falta ? true : undefined}>
                 <div className={e.excepcionTitulo}>
                   <TextField
                     label={`Nombre del cargo ${i + 1}`}
@@ -842,7 +843,7 @@ function FilaExcepcion({
   const cambiarFechas = (cambio: Partial<Excepcion>) =>
     cambiar({ ...cambio, dias: ajustarDias({ ...x, ...cambio }).dias })
   return (
-    <div className={e.excepcion}>
+    <div className={e.excepcion} data-falta={falta ? true : undefined}>
       <div className={e.excepcionTitulo}>
         <TextField
           label={`Nombre de la excepción ${numero}`}
@@ -974,7 +975,7 @@ export function SeccionPrecios({
             />
           )}
         </div>
-        <div className={e.normal}>
+        <div className={e.normal} data-falta={Number(s.normal) > 0 ? undefined : true}>
           <TextField
             label={`Precio normal · por ${porUnidad(s.unidad)}`}
             inputMode="numeric"
@@ -1061,7 +1062,11 @@ export function SeccionPrecios({
             onBlur={() => setMontoEscrito(null)}
           />
         </div>
-        <div className={e.calculo} data-error={revision.ok ? undefined : true}>
+        <div
+          className={e.calculo}
+          data-error={revision.ok ? undefined : true}
+          data-falta={revision.ok ? undefined : true}
+        >
           <p className={e.regla} role={revision.ok ? undefined : 'alert'}>
             {base || !revision.ok
               ? revision.mensaje

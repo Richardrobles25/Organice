@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useAuth } from '@/features/auth'
-import { Alert, Button } from '@/shared/components'
+import { Alert, AvisoPrecio, Button } from '@/shared/components'
 import { formatDate, formatMoney } from '@/shared/lib/formato'
+import type { Tarifa } from '@/shared/lib/tarifas'
 import {
   agregar,
   leerElegidos,
@@ -23,7 +24,7 @@ const dinero = (n: number) => formatMoney(n, { cents: false })
 
 type Props = {
   evento: string
-  servicio: { id: string; name: string; categoria: string }
+  servicio: { id: string; name: string; categoria: string; tarifas?: Tarifa[] }
   /** Clases de la ficha para que el panel se vea como su tarjeta de resumen. */
   className?: string
 }
@@ -110,6 +111,9 @@ export function PanelFiesta({ evento, servicio, className }: Props) {
             <p className={s.panelEstado}>✓ Ya lo apartaste para esta fiesta.</p>
           ) : actual.opcion ? (
             <>
+              {fiesta.fecha && (
+                <AvisoPrecio tarifas={servicio.tarifas ?? []} dias={[fiesta.fecha]} />
+              )}
               <dl className={s.cuentas}>
                 <div>
                   <dt>

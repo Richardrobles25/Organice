@@ -3,7 +3,9 @@
 *Documento de referencia para desarrollo del sistema*
 **Marketplace de servicios para eventos y fiestas**
 
-Autor: Nicolás · Tepic, Nayarit · Abril 2026 · *Versión 1.9 (actualizada el 22/12/2026)*
+Autor: Nicolás · Tepic, Nayarit · Abril 2026 · *Versión 1.10 (actualizada el 23/12/2026)*
+
+> **Cambios de la versión 1.10:** el cliente ve **por qué cambia el precio** de una fecha ("Navidad", "Fines de semana") y agrega los cargos extra desde la página del servicio; al guardar un servicio, el proveedor siempre sabe si ya quedó (pedido de Ricardo, 23/12/2026). Toca RF-020, RF-031, RF-062 y RF-063.
 
 > **Cambios de la versión 1.9:** nuevo requisito **RF-127 · Perfil público del negocio** (decisión de Ricardo, 22/12/2026): cada negocio tiene su página, que se arma sola con lo que llena en "Mi negocio", con sus servicios y sus reseñas juntas. Se llega tocando su nombre, desde el buscador o con un enlace para compartir. Los textos del negocio ya no pueden llevar datos de contacto. Toca RF-015, RF-020 y RF-059.
 
@@ -286,7 +288,8 @@ Todas las funcionalidades diseñadas para las personas que buscan organizar un e
 - Título: el nombre del servicio (16/12/2026); debajo, el nombre del negocio (que lleva a su perfil, RF-127), categoría y ubicación.
 - Si quien la abre es el dueño del servicio, en lugar de "Apartar fecha" ve "Este servicio es tuyo" y "Editar servicio", y también sus fotos en revisión, con el aviso de que el cliente todavía no las ve.
 - Descripción detallada del servicio.
-- Precio o rango de precios (con nota si requiere cotización).
+- Precio o rango de precios (con nota si requiere cotización). Sin fecha se enseña el más bajo ("Desde") y la lista "Precios por fecha". Con fecha se enseña el de ese día y, si no es el normal, un aviso con la razón: el nombre que le puso el proveedor, cuándo aplica y cuánto es el precio normal (23/12/2026).
+- **Extras que puedes agregar** (RF-063): cada uno con su botón "Agregar", o cuántos si se permite más de uno. Se suman al total en ese momento y pasan a la pantalla de apartar.
 - Capacidad (para salones), menú (para catering), duración (para shows).
 - Servicios incluidos (con 4 o más, en dos columnas) y adicionales.
 - Políticas de reserva, cancelación, anticipo.
@@ -398,6 +401,7 @@ Todas las funcionalidades diseñadas para las personas que buscan organizar un e
 
 - Formulario de reserva: fecha, hora, cantidad, notas especiales.
 - Si el servicio lo permite, se pueden apartar **varios días seguidos** como una sola reserva, con un solo anticipo sobre el total (RF-126).
+- La cuenta separa el precio normal, lo que sube o baja por la fecha (con su nombre), los extras y el total. Con varias fechas sueltas, cada una lleva su propio precio. Si se paga el total por ser una fecha cercana (regla P05), se dice por qué.
 - Cálculo automático del anticipo: porcentaje que define el proveedor (20% a 50% del precio del servicio), con un mínimo de $500 MXN.
 - El anticipo es reembolsable en su totalidad si el usuario cancela dentro de los 7 días siguientes al pago.
 - Toda reserva pertenece a un evento. Si el usuario aparta un solo servicio, el sistema crea automáticamente un evento con ese servicio, y después puede agregar más servicios para la misma fecha (con el Armador o desde "Mis eventos").
@@ -810,7 +814,7 @@ Todas las funcionalidades diseñadas para los negocios que ofrecen servicios en 
      5. *Precios y anticipo* — cómo cobra (por evento, persona, hora o día) y, junto a eso, las horas: por evento o por persona, las que incluye (un salón por evento no las pide: salen de sus horarios); por hora, el mínimo; por día no se piden (se guardan en `services.duration_min`). Debajo del precio normal, los horarios en que renta o trabaja (RF-067). Luego el **precio normal** (cualquier día) y las **excepciones**: nombre ("Semana Santa", "14 de febrero", "Fines de semana"), fechas del y al con "Se repite cada año" y/o días de la semana, y su precio; si dos se juntan, se cobra la más específica (la de menos días). Cada precio dice cuánto le queda al proveedor después de la comisión de su plan, y "Lo que recibirás" muestra además lo que paga el cliente (con la tarifa de servicio cuando esté activa). Después, anticipo en % o pesos enlazados.
      6. *Revisar y publicar* — resumen por paso con "Editar", casilla de confirmación y botón **"Enviar a revisión"** (si falta aprobar un permiso obligatorio) o **"Publicar"** (si no pide o ya están aprobados).
   3. Al terminar: **"¡Listo! Tu servicio está en revisión"** (o "ya está publicado"), con lo que sigue y los botones "Agregar otro servicio" y "Ver mis servicios".
-  4. Un servicio ya creado se edita en **una sola página** (datos, permisos, tarifas y anticipo), sin el asistente.
+  4. Un servicio ya creado se edita en **una sola página** (datos, permisos, tarifas y anticipo), sin el asistente. Si falta algo, la página baja hasta ese campo; el error se quita al corregirlo; el botón dice "Guardando…" y junto a él queda escrito si hay cambios sin guardar o a qué hora se guardó (23/12/2026).
 - **Permisos para publicar** (nivel 2 de verificación, Figma · D04 · Precios y anticipo y "Permisos para publicar · variantes por categoría"). Cada categoría tiene su lista de requisitos, obligatorios u opcionales, y preguntas de sí o no que agregan requisitos:
 
   | Categoría | Siempre | Opcional (suma "Permisos verificados") | Si contesta que sí |
@@ -840,7 +844,7 @@ Todas las funcionalidades diseñadas para los negocios que ofrecen servicios en 
 - Precios diferenciados por temporada (alta, media, baja).
 - Precios diferenciados por día de la semana.
 - Renta de varios días seguidos y su descuento opcional (RF-126).
-- **Cargos extra con precio fijo** ("Hora extra, $800", "Mesero, $500"): el proveedor escribe hasta 20 por servicio, con su precio y cuántos se pueden agregar por reserva. El cliente los agrega al apartar y se suman al total, al anticipo y a la comisión. No llevan el descuento por paquete ni por varios días, no alargan el horario apartado y, en una renta de varios días, se cobran una vez. La reserva guarda el nombre y el precio de ese día. Lo que se hace a la medida se acuerda por el chat (RF-042). En el Armador (RF-027) todavía no se pueden agregar.
+- **Cargos extra con precio fijo** ("Hora extra, $800", "Mesero, $500"): el proveedor escribe hasta 20 por servicio, con su precio y cuántos se pueden agregar por reserva. El cliente los agrega en la página del servicio o al apartar y se suman al total, al anticipo y a la comisión. No llevan el descuento por paquete ni por varios días, no alargan el horario apartado y, en una renta de varios días, se cobran una vez. La reserva guarda el nombre y el precio de ese día. Lo que se hace a la medida se acuerda por el chat (RF-042). En el Armador (RF-027) todavía no se pueden agregar.
 - Anticipo para apartar: el proveedor lo escribe en **porcentaje o en pesos**, en dos campos enlazados (al cambiar uno, el otro se recalcula). Se guarda el porcentaje (20 % a 50 %, mínimo $500) y se aplica a cada tarifa; los pesos se calculan sobre el precio base. La pantalla muestra si cumple la regla y cuánto pagaría el cliente en cada tarifa; fuera de la regla no se guarda.
 - Interruptor "Exigir el anticipo para apartar" (encendido por defecto): apagado, el cliente aparta sin pagar y tiene 24 horas para pagar el anticipo.
 - Cada servicio puede tener su propio anticipo; si no, usa el del negocio. La pantalla muestra lo que verá el cliente y lo que recibirá el proveedor después de la comisión (7 % o 4 % con Premium).

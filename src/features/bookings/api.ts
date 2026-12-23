@@ -11,6 +11,7 @@ import {
   type PaymentMethod,
   type RescheduleRequest,
 } from '@/shared/contracts'
+import { vecesPrecio, type Tarifa } from '@/shared/lib/tarifas'
 
 const CODIGOS: Record<string, ContractErrorCode> = {
   ORTKN: 'date_taken',
@@ -271,9 +272,31 @@ export async function opcionesExtras(
   }))
 }
 
+/** Los extras con la cantidad que eligió, sin pasar del máximo que permite el proveedor. */
+export const extrasElegidos = (
+  opciones: OpcionExtra[],
+  cantidades: Record<string, number>,
+): ExtraElegido[] =>
+  opciones.flatMap((x) => {
+    const cantidad = Math.min(cantidades[x.id] ?? 0, x.maximo)
+    return cantidad > 0 ? [{ ...x, cantidad }] : []
+  })
+
 type ConCantidad = { precio: number; cantidad: number }
 export const totalExtras = (extras: ConCantidad[]) =>
   extras.reduce((t, x) => t + x.precio * x.cantidad, 0)
+
+/** Para la dirección: "id" o "id:3", separados por comas. */
+export const extrasATexto = (extras: { id: string; cantidad: number }[]) =>
+  extras.map((x) => (x.cantidad > 1 ? `${x.id}:${x.cantidad}` : x.id)).join(',')
+export function extrasDeTexto(texto: string | null): Record<string, number> {
+  const pares = (texto ?? '').split(',').flatMap((parte) => {
+    const [id, n = '1'] = parte.split(':')
+    const cantidad = Math.floor(Number(n))
+    return id && cantidad > 0 ? [[id, Math.min(cantidad, 50)] as const] : []
+  })
+  return Object.fromEntries(pares)
+}
 
 /** "Mesero (3)", o solo el nombre si es uno. */
 export const nombreExtra = (x: { nombre: string; cantidad: number }) =>
@@ -373,6 +396,10 @@ export type Apartado = {
   foto: string | null
   /** Total por día; `null` si no tiene precio esa fecha. */
   totalPorDia: number | null
+  /** RF-062 · Su precio normal y las excepciones, para decir por qué cambia el de esa fecha. */
+  tarifas: Tarifa[]
+  /** Por cuánto se multiplica el precio (invitados u horas del turno). */
+  veces: number
   /** RF-126 · Lo que cuestan los días seguidos que eligió; `null` si es un día o ya no se puede. */
   renta: OpcionRenta | null
   anticipoPct: number
@@ -381,9 +408,44 @@ export type Apartado = {
   saldoDias: number
 }
 
+/** Regla P05 · Por qué a veces se paga todo junto. */
+export const porQueElTotal = (saldoDias: number) =>
+  `Falta poco para esa fecha y el proveedor pide el saldo ${saldoDias} ${
+    saldoDias === 1 ? 'día' : 'días'
+  } antes, por eso se paga el total al apartar.`
 /** Regla P05 · ¿Ya pasó el plazo del saldo para ese día? Entonces se paga el total al apartar. */
 export const plazoVencido = (dia: string, hoy: string, saldoDias: number) =>
   diasHasta(dia, hoy) <= saldoDias
+
+export const COLUMNAS_TARIFA =
+  'amount, unit, season_name, season_start, season_end, season_yearly, weekdays'
+export type FilaTarifa = {
+  amount: number | string
+  unit: Tarifa['unidad']
+  season_name?: string | null
+  season_start?: string | null
+  season_end?: string | null
+  season_yearly?: boolean | null
+  weekdays?: number[] | null
+}
+export const aTarifa = (f: FilaTarifa): Tarifa => ({
+  temporada: f.season_name ?? null,
+  desde: f.season_start ?? null,
+  hasta: f.season_end ?? null,
+  cadaAnio: Boolean(f.season_yearly),
+  dias: f.weekdays?.length ? f.weekdays : null,
+  unidad: f.unit,
+  monto: num(f.amount),
+})
+
+async function leerTarifas(client: SupabaseClient, servicio: string): Promise<Tarifa[]> {
+  const { data, error } = await client
+    .from('prices')
+    .select(COLUMNAS_TARIFA)
+    .eq('service_id', servicio)
+  if (error) throw error
+  return ((data ?? []) as unknown as FilaTarifa[]).map(aTarifa)
+}
 
 export async function leerApartado(
   client: SupabaseClient,
@@ -393,7 +455,7 @@ export async function leerApartado(
   invitados: number,
   dias = 1,
 ): Promise<Apartado | null> {
-  const [s, t, precio, foto, rentas] = await Promise.all([
+  const [s, t, precio, foto, rentas, tarifas] = await Promise.all([
     client
       .from('services')
       .select(
@@ -410,6 +472,8 @@ export async function leerApartado(
       .order('is_main', { ascending: false })
       .limit(1),
     dias > 1 ? opcionesRenta(client, servicio, dia, turno, invitados) : [],
+    // Solo explican el precio: si fallan, se aparta igual.
+    leerTarifas(client, servicio).catch(() => []),
   ])
   if (s.error || t.error) throw aError((s.error ?? t.error)!)
   if (!s.data || !t.data) return null
@@ -433,19 +497,9 @@ export async function leerApartado(
   }
   const fila = s.data as unknown as Fila
   if (!fila.providers) return null
-  const p = ((precio.data ?? []) as { monto: number; unidad: string }[])[0]
-  let total: number | null = null
-  if (p) {
-    const monto = Number(p.monto)
-    if (p.unidad === 'persona') total = monto * invitados
-    else if (p.unidad === 'hora') {
-      const [hi, mi] = t.data.start_time.split(':').map(Number)
-      const [hf, mf] = t.data.end_time.split(':').map(Number)
-      let minutos = hf * 60 + mf - (hi * 60 + mi)
-      if (minutos <= 0) minutos += 24 * 60
-      total = (monto * minutos) / 60
-    } else total = monto
-  }
+  const p = ((precio.data ?? []) as { monto: number; unidad: Tarifa['unidad'] }[])[0]
+  const turnoElegido = { inicio: t.data.start_time.slice(0, 5), fin: t.data.end_time.slice(0, 5) }
+  const veces = p ? (vecesPrecio(p.unidad, invitados, turnoElegido) ?? 1) : 1
   return {
     servicio: {
       id: fila.id,
@@ -463,11 +517,12 @@ export async function leerApartado(
     turno: {
       id: t.data.id,
       nombre: t.data.name,
-      inicio: t.data.start_time.slice(0, 5),
-      fin: t.data.end_time.slice(0, 5),
+      ...turnoElegido,
     },
     foto: (foto.data ?? [])[0]?.url ?? null,
-    totalPorDia: total,
+    totalPorDia: p ? Number(p.monto) * veces : null,
+    tarifas,
+    veces,
     renta: rentas.find((o) => o.dias === dias && o.libre) ?? null,
     anticipoPct: fila.deposit_pct ?? fila.providers.deposit_pct,
     exigeAnticipo: fila.requires_deposit ?? fila.providers.requires_deposit_to_book,

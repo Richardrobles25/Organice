@@ -385,7 +385,6 @@
 }
 
 .tour,
-.extras,
 .sugeridos ul {
   margin: 0;
   padding: 0;
@@ -433,26 +432,6 @@
   font-weight: 700;
   background: #fff;
   border-radius: 50%;
-}
-
-.extras li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: var(--espacio-3);
-  padding: var(--espacio-3) 0;
-  border-top: 1px solid var(--color-borde);
-}
-.extras label strong,
-.extras label span span {
-  display: block;
-}
-.extras label span span {
-  font-size: 13px;
-  color: var(--color-secundario);
-}
-.extraPrecio {
-  font-weight: 700;
 }
 
 .campos {

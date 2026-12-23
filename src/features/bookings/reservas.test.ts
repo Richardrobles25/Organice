@@ -13,7 +13,9 @@ import {
   totalPaquete,
   totalExtras,
   nombreExtra,
-  type Apartado,
+  extrasATexto,
+  extrasDeTexto,
+  extrasElegidos,
   type OpcionPaquete,
   type Reserva,
 } from './api'
@@ -42,7 +44,7 @@ describe('motor de reservas en la app', () => {
     expect(nombreExtra(mesero)).toBe('Mesero (3)')
     const junto = { nombre: 'Mesas', precio: 4000, descuento: 10 } as OpcionPaquete
     const renglones = conceptos({
-      datos: { servicio: { nombre: 'Salón' }, renta: null } as unknown as Apartado,
+      nombre: 'Salón',
       cuantos: 1,
       seguidos: 1,
       solo: 10000,
@@ -59,6 +61,49 @@ describe('motor de reservas en la app', () => {
     ])
     expect(renglones[2].monto).toContain('1,400')
     expect(renglones[4].monto).toContain('14,100')
+  })
+
+  it('RF-062 · la cuenta separa el precio normal de lo que sube esa fecha', () => {
+    const tarifa = {
+      temporada: 'Navidad',
+      desde: '2026-12-25',
+      hasta: '2026-12-25',
+      cadaAnio: true,
+      dias: null,
+      unidad: 'persona' as const,
+      monto: 120,
+    }
+    const renglones = conceptos({
+      nombre: 'Banquete',
+      cuantos: 1,
+      seguidos: 1,
+      solo: 12000,
+      extras: [],
+      total: 12000,
+      cambios: [{ nombre: 'Navidad', dias: ['2026-12-25'], tarifa, normal: 100 }],
+      veces: 100,
+    })
+    expect(renglones.map((c) => `${c.concepto}: ${c.monto}`)).toEqual([
+      'Banquete · precio normal: $10,000',
+      'Navidad: +$2,000',
+      'Total: $12,000',
+    ])
+  })
+
+  it('RF-063 · los extras viajan en la dirección y nunca pasan del máximo', () => {
+    const texto = extrasATexto([
+      { id: 'a', cantidad: 1 },
+      { id: 'b', cantidad: 3 },
+    ])
+    expect(texto).toBe('a,b:3')
+    expect(extrasDeTexto(texto)).toEqual({ a: 1, b: 3 })
+    expect(extrasDeTexto('a:0,b:-2,c:x,,')).toEqual({})
+    expect(extrasDeTexto(null)).toEqual({})
+    const opciones = [{ id: 'b', nombre: 'Mesero', precio: 500, maximo: 2 }]
+    // Lo que el proveedor ya quitó ("a") se ignora.
+    expect(extrasElegidos(opciones, extrasDeTexto(texto))).toEqual([
+      { ...opciones[0], cantidad: 2 },
+    ])
   })
 
   it('RF-063 · el paquete descuenta en los dos; con varios, el principal lleva el mayor', () => {

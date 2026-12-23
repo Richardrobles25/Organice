@@ -188,6 +188,8 @@ export const tarifasDe = (s: ServicioEnEdicion): Tarifa[] => [
  */
 export function faltaEnTarifas(s: ServicioEnEdicion, conNormal = true): string | null {
   if (conNormal && !(Number(s.normal) > 0)) return 'Escribe el precio normal.'
+  // Antes se guardaba como 3 días sin avisar.
+  if (!saldoValido(s.saldoDias)) return 'El saldo se paga de 1 a 30 días antes del evento.'
   const dias = erroresVariosDias(s)
   if (dias.max) return 'Rentar varios días: escribe hasta cuántos días, de 2 a 30.'
   if (dias.descuento) return 'Rentar varios días: el descuento va de 1 % a 50 %.'

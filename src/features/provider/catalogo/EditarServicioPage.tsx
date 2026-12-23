@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { useAuth } from '@/features/auth'
 import { borrarBorrador, leerBorrador, useBorradorAutomatico } from './borrador'
 import { Alert } from '@/shared/components'
+import { formatTime } from '@/shared/lib/formato'
 import { MarcoProveedor } from '../inicio/MarcoProveedor'
 import type { MiNegocio } from '../registro/api'
 import {
@@ -10,6 +11,7 @@ import {
   guardarServicio,
   leerCatalogo,
   type EstadoServicio,
+  type Servicio,
   type Foto,
 } from './api'
 import { AvisoFijo, Recuperado } from './Avisos'
@@ -44,6 +46,24 @@ const ETIQUETA: Record<EstadoServicio, string> = {
   borrador: 'Borrador',
 }
 
+/** Baja (o sube) hasta el primer campo que falta, para que no haya que buscarlo. */
+function irALoQueFalta() {
+  requestAnimationFrame(() => {
+    const falta = document.querySelector<HTMLElement>(
+      'main [data-falta], main [aria-invalid="true"]',
+    )
+    if (!falta) return
+    falta.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+    // En teléfono no: el teclado taparía el aviso.
+    if (!window.matchMedia?.('(pointer: fine)').matches) return
+    const campo = falta.matches('input') ? falta : falta.querySelector<HTMLElement>('input')
+    campo?.focus({ preventScroll: true })
+  })
+}
+
+/** La hora de quien está guardando. */
+const zonaDeAqui = () => Intl.DateTimeFormat().resolvedOptions().timeZone
+
 let avisos = 0
 const nuevaClave = () => ++avisos
 
@@ -65,6 +85,8 @@ function Editor({ negocio }: { negocio: MiNegocio }) {
   const [estado, setEstado] = useState<EstadoServicio>('borrador')
   const [fotos, setFotos] = useState<Foto[]>([])
   const [guardando, setGuardando] = useState(false)
+  /** La hora del último guardado: queda a la vista cuando el aviso ya se fue. */
+  const [guardadoEl, setGuardadoEl] = useState<string>()
   // Un horario abierto sin guardar se perdería al seguir.
   const horarioAbierto = useRef(false)
   const alEditarHorario = useCallback((abierto: boolean) => {
@@ -72,6 +94,11 @@ function Editor({ negocio }: { negocio: MiNegocio }) {
   }, [])
   const [aviso, setAviso] = useState<{ tipo: 'error' | 'success'; texto: string; clave: number }>()
   const error = (texto: string) => setAviso({ tipo: 'error', texto, clave: nuevaClave() })
+  /** Lo que falta para guardar: se dice y se lleva a la persona hasta ahí. */
+  const falla = (texto: string) => {
+    error(texto)
+    irALoQueFalta()
+  }
 
   useEffect(() => {
     let vigente = true
@@ -101,28 +128,36 @@ function Editor({ negocio }: { negocio: MiNegocio }) {
   useBorradorAutomatico(cuenta, id, s, guardado)
 
   if (!s) return <div className={e.cargando} aria-busy="true" />
-  const cambiar = (cambio: Partial<ServicioEnEdicion>) => setS((x) => (x ? { ...x, ...cambio } : x))
+  const cambiar = (cambio: Partial<ServicioEnEdicion>) => {
+    setS((x) => (x ? { ...x, ...cambio } : x))
+    // Ya lo está corrigiendo: un error viejo a la vista haría creer que sigue mal.
+    setAviso((x) => (x?.tipo === 'error' ? undefined : x))
+  }
+  const sinGuardar = JSON.stringify(s) !== JSON.stringify(guardado)
 
   async function guardar(publicar: boolean, servicio: ServicioEnEdicion = s!) {
     if (horarioAbierto.current && servicio === s)
-      return error('Guarda o cancela el horario que estás escribiendo.')
-    if (servicio.nombre.trim().length < 2) return error('Escribe el nombre del servicio.')
+      return falla('Guarda o cancela el horario que estás escribiendo.')
+    if (servicio.nombre.trim().length < 2) return falla('Escribe el nombre del servicio.')
     if (publicar && fotos.length < MIN_FOTOS)
       return error(`Sube al menos ${MIN_FOTOS} fotos para publicar.`)
     const tarifas = tarifasDe(servicio)
     const falta = faltaEnTarifas(servicio, publicar)
-    if (falta) return error(falta)
+    if (falta) return falla(falta)
     const r = revisarAnticipo(Number(servicio.pct), precioBase(tarifas))
-    if (!r.ok) return error(`Anticipo: ${r.mensaje}`)
+    if (!r.ok) return falla(`Anticipo: ${r.mensaje}`)
+    setAviso(undefined)
     setGuardando(true)
     try {
       await guardarServicio(client, id, aDatos(servicio, publicar))
       // Ya está en la base: el borrador del navegador sobra.
       setGuardado(servicio)
+      setGuardadoEl(formatTime(new Date(), { timeZone: zonaDeAqui() }))
       setRecuperado(null)
       if (cuenta) borrarBorrador(cuenta, id)
-      const nuevo = (await leerCatalogo(client)).find((x) => x.id === id)
-      const est = nuevo?.estado ?? 'borrador'
+      // Ya se guardó: si esta lectura falla, no es un error al guardar.
+      const catalogo = await leerCatalogo(client).catch((): Servicio[] => [])
+      const est = catalogo.find((x) => x.id === id)?.estado ?? estado
       setEstado(est)
       setAviso({
         tipo: 'success',
@@ -201,6 +236,7 @@ function Editor({ negocio }: { negocio: MiNegocio }) {
               await guardarServicio(client, id, aDatos({ ...s, ...c }, false))
               // Guardar respuestas como borrador no debe despublicar: se vuelve a pedir si estaba.
               if (quierePublicar) await guardar(true, { ...s, ...c })
+              else setGuardado({ ...s, ...c })
             }}
             alError={error}
           />
@@ -226,6 +262,15 @@ function Editor({ negocio }: { negocio: MiNegocio }) {
               />
             </AvisoFijo>
           )}
+          <p className={e.estadoGuardado} role="status">
+            {guardando
+              ? 'Guardando tus cambios…'
+              : sinGuardar
+                ? 'Tienes cambios sin guardar.'
+                : guardadoEl
+                  ? `Todo guardado a las ${guardadoEl}.`
+                  : 'No hay cambios por guardar.'}
+          </p>
           <div className={e.guardar}>
             <Link className={styles.botonContorno} to="/proveedor/servicios">
               Cancelar
@@ -237,7 +282,7 @@ function Editor({ negocio }: { negocio: MiNegocio }) {
                 disabled={guardando}
                 onClick={() => void guardar(true)}
               >
-                Guardar cambios
+                {guardando ? 'Guardando…' : 'Guardar cambios'}
               </button>
             ) : (
               <>
@@ -255,7 +300,7 @@ function Editor({ negocio }: { negocio: MiNegocio }) {
                   disabled={guardando}
                   onClick={() => void guardar(true)}
                 >
-                  Publicar
+                  {guardando ? 'Guardando…' : 'Publicar'}
                 </button>
               </>
             )}

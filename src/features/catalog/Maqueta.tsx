@@ -85,39 +85,6 @@ export function ConoceElLugar({ fotos }: { fotos: Foto[] }) {
   )
 }
 
-const EXTRAS = [
-  ['Meseros', 'Hasta 6 meseros para atender a tus invitados.', '+$3,600'],
-  ['Barra de bebidas', 'Barra con bartender por 4 horas. Bebidas aparte.', '+$4,800'],
-  ['DJ y sonido', 'Equipo de audio, luces y DJ durante 5 horas.', '+$5,500'],
-  ['Decoración de mesas', 'Centros de mesa y mantelería a elegir.', '+$2,800'],
-  ['Hora extra', 'Una hora más de uso del salón.', '+$1,500'],
-]
-
-export function ServiciosExtra() {
-  return (
-    <section className={s.caja}>
-      <h2>
-        Servicios extra <Ejemplo />
-      </h2>
-      <p>Marca los que quieras sumar a tu reserva.</p>
-      <ul className={s.extras}>
-        {EXTRAS.map(([nombre, texto, precio]) => (
-          <li key={nombre}>
-            <Checkbox>
-              <strong>{nombre}</strong>
-              <span>{texto}</span>
-            </Checkbox>
-            <span className={s.extraPrecio}>{precio}</span>
-            <button type="button" className={s.pildora}>
-              Ver detalles
-            </button>
-          </li>
-        ))}
-      </ul>
-    </section>
-  )
-}
-
 /** Chat (A5). */
 export function Organizador({ nombre, perfil }: { nombre: string; perfil: string }) {
   return (

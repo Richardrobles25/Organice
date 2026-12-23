@@ -111,7 +111,7 @@ export function grupos(
 
   const incluidos = new Map<string, string>()
   for (const { servicio } of columnas)
-    for (const x of [...servicio.incluye, ...servicio.adicionales.map((a) => a.name)])
+    for (const x of [...servicio.incluye, ...servicio.extras.map((a) => a.nombre)])
       if (!incluidos.has(clave(x))) incluidos.set(clave(x), x.trim())
 
   const todos: Grupo[] = [
@@ -163,9 +163,9 @@ export function grupos(
       filas: [...incluidos].map(([k, nombre]) =>
         fila(nombre, ({ servicio }) => {
           if (servicio.incluye.some((x) => clave(x) === k)) return { texto: 'Incluido', tipo: 'si' }
-          const extra = servicio.adicionales.find((a) => clave(a.name) === k)
+          const extra = servicio.extras.find((a) => clave(a.nombre) === k)
           return extra
-            ? { texto: `Extra: ${dinero(extra.price)}`, tipo: 'extra' }
+            ? { texto: `Extra: ${dinero(extra.precio)}`, tipo: 'extra' }
             : { texto: 'No incluido', tipo: 'no' }
         }),
       ),

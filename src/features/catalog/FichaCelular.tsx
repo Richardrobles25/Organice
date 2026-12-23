@@ -5,6 +5,7 @@ import { PanelFiesta } from '@/features/planner'
 import { MAS_FOTOS } from '@/features/media'
 import {
   AvisoMovil,
+  AvisoPrecio,
   BotonMovil,
   CapaMovil,
   Cuentas,
@@ -18,8 +19,10 @@ import {
   Icon,
 } from '@/shared/components'
 import { formatDays, formatMoney } from '@/shared/lib/formato'
-import type { OpcionRenta } from '@/features/bookings/api'
+import type { ExtraElegido, OpcionRenta } from '@/features/bookings/api'
+import { ElegirExtras } from '@/features/bookings/Extras'
 import type { Ficha, Foto, Servicio, TurnoDia, Unidad } from './api'
+import { extrasSoloVer, precioDelPie, preciosPorFecha, type CuentaFicha } from './cuentaFicha'
 import { Disponibilidad } from './Disponibilidad'
 import { AgendarVisita } from '@/features/visits'
 import { ResenasNegocio } from '@/features/reviews'
@@ -52,7 +55,12 @@ export type EstadoFicha = {
   onTurno: (t?: TurnoDia) => void
   onSinAbrir: (v: boolean) => void
   renta: { opciones: OpcionRenta[]; fallo: boolean }
-  opcion?: OpcionRenta
+  /** RF-062 · Lo que cuesta con la fecha, el turno y los extras elegidos. */
+  cuenta?: CuentaFicha
+  /** AAAA-MM-DD en la hora del negocio. */
+  hoy: string
+  extras: ExtraElegido[]
+  onExtra: (id: string, cantidad: number) => void
   dias: number
   /** Los elegidos en el calendario, aunque todavía falte el turno. */
   diasALaVista: number
@@ -73,6 +81,7 @@ export type EstadoFicha = {
     fecha: string,
     invitados: number,
     dias: number,
+    extras: ExtraElegido[],
   ) => string
 }
 
@@ -118,7 +127,7 @@ function Carrusel({ fotos, alTocar }: { fotos: Foto[]; alTocar: (id: string) => 
 }
 
 export function FichaCelular(e: EstadoFicha) {
-  const { ficha, servicio, fecha, turno, dias, opcion, esMio, evento } = e
+  const { ficha, servicio, fecha, turno, dias, cuenta, extras, esMio, evento } = e
   const navegar = useNavigate()
   const { esFavorito, alternar } = useFavoritos()
   const [eligiendo, setEligiendo] = useState(false)
@@ -128,7 +137,9 @@ export function FichaCelular(e: EstadoFicha) {
   const guardado = esFavorito(ficha.id)
   const listo = Boolean(servicio && fecha && turno)
   const irApartar = () =>
-    servicio && turno && navegar(e.aApartar(servicio.id, turno.shift_id, fecha, e.asistentes, dias))
+    servicio &&
+    turno &&
+    navegar(e.aApartar(servicio.id, turno.shift_id, fecha, e.asistentes, dias, extras))
 
   const compartir = async () => {
     try {
@@ -140,13 +151,24 @@ export function FichaCelular(e: EstadoFicha) {
   }
 
   const precio = servicio?.precio
-  const total = dias > 1 && opcion ? opcion.total : precio?.amount
-  const textoPrecio = total !== undefined ? dinero(total) : 'Consultar'
+  const textoPrecio = cuenta ? precioDelPie(cuenta, listo || extras.length > 0) : 'Consultar'
+  const cuantosExtras = extras.reduce((n, x) => n + x.cantidad, 0)
   const notaPrecio = listo
     ? `${formatDays(fecha, dias)}, ${turno!.shift_name.toLowerCase()}`
     : precio
-      ? `Precio desde, por ${UNIDAD[precio.unit]}`
+      ? `${fecha ? '' : 'Desde, '}por ${UNIDAD[cuenta?.unidad ?? precio.unit]}${fecha ? ' ese día' : ''}`
       : 'Precio a consultar'
+  // Los extras se ven en el precio desde que se agregan, aunque falte la fecha o el turno.
+  const notaPie =
+    cuantosExtras && cuenta?.total != null
+      ? `Con ${cuantosExtras} ${cuantosExtras === 1 ? 'extra' : 'extras'}, ${
+          listo ? notaPrecio : fecha ? 'en esa fecha' : 'precio desde'
+        }`
+      : notaPrecio
+  const precios = servicio ? preciosPorFecha(servicio.tarifas, e.hoy) : []
+  const motivo = servicio && cuenta && (
+    <AvisoPrecio tarifas={servicio.tarifas} dias={cuenta.losDias} />
+  )
 
   const datos = servicio
     ? [
@@ -240,12 +262,22 @@ export function FichaCelular(e: EstadoFicha) {
         {servicio && !evento && !esMio && (
           <button type="button" className={s.elegir} onClick={() => setEligiendo(true)}>
             <span>
-              <strong>{listo ? notaPrecio : 'Elige tu fecha'}</strong>
-              <small>{listo ? 'Cambiar fecha o turno' : 'Ver días y turnos libres'}</small>
+              <strong>
+                {listo ? notaPrecio : fecha ? formatDays(fecha, dias) : 'Elige tu fecha'}
+              </strong>
+              <small>
+                {listo
+                  ? 'Cambiar fecha o turno'
+                  : fecha
+                    ? 'Falta elegir el turno'
+                    : 'Ver días y turnos libres'}
+              </small>
             </span>
             <span aria-hidden="true">›</span>
           </button>
         )}
+
+        {!evento && !esMio && motivo}
 
         {servicio && evento && !esMio && (
           <PanelFiesta evento={evento} servicio={servicio} className={s.panelFiesta} />
@@ -269,16 +301,22 @@ export function FichaCelular(e: EstadoFicha) {
           </section>
         )}
 
-        {servicio && servicio.adicionales.length > 0 && (
+        {precios.length > 0 && (
           <section className={s.bloque}>
-            <h2>Extras que puedes agregar</h2>
-            <Cuentas
-              renglones={servicio.adicionales.map((a) => ({
-                concepto: a.name,
-                monto: dinero(a.price),
-              }))}
-            />
+            <h2>Precios por fecha</h2>
+            <Cuentas renglones={precios} />
           </section>
+        )}
+
+        {servicio && (
+          <ElegirExtras
+            key={`extras-${servicio.id}`}
+            className={s.bloque}
+            opciones={servicio.extras}
+            elegidos={extras}
+            onCambio={e.onExtra}
+            soloVer={extrasSoloVer(esMio, evento)}
+          />
         )}
 
         {servicio && !esMio && !evento && (
@@ -336,7 +374,7 @@ export function FichaCelular(e: EstadoFicha) {
       </div>
 
       {servicio && (
-        <PieMovil precio={textoPrecio} nota={notaPrecio}>
+        <PieMovil precio={textoPrecio} nota={notaPie}>
           {esMio ? (
             <BotonMovil a={`/proveedor/servicios/${servicio.id}`}>Editar servicio</BotonMovil>
           ) : evento ? (
@@ -346,7 +384,9 @@ export function FichaCelular(e: EstadoFicha) {
           ) : listo ? (
             <BotonMovil onClick={irApartar}>Apartar</BotonMovil>
           ) : (
-            <BotonMovil onClick={() => setEligiendo(true)}>Ver fechas</BotonMovil>
+            <BotonMovil onClick={() => setEligiendo(true)}>
+              {fecha ? 'Elegir turno' : 'Ver fechas'}
+            </BotonMovil>
           )}
         </PieMovil>
       )}
@@ -359,7 +399,7 @@ export function FichaCelular(e: EstadoFicha) {
           pie={
             <PieMovil
               precio={textoPrecio}
-              nota={listo ? notaPrecio : 'Elige un día y un turno'}
+              nota={listo ? notaPie : fecha ? 'Elige un turno' : 'Elige un día y un turno'}
               fijo={false}
             >
               <BotonMovil disabled={!listo} onClick={irApartar}>
@@ -387,6 +427,7 @@ export function FichaCelular(e: EstadoFicha) {
           {servicio.diasMax > 1 && turno && (
             <UltimoDia servicio={servicio} {...e.renta} dias={dias} onDias={e.onDias} />
           )}
+          {motivo}
         </CapaMovil>
       )}
 

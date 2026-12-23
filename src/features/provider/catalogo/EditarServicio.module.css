@@ -48,6 +48,13 @@
   text-align: center;
 }
 
+/* Dice siempre si lo escrito ya está guardado, aunque el aviso ya se haya ido. */
+.estadoGuardado {
+  font-size: 14px;
+  color: var(--color-secundario);
+  text-align: center;
+}
+
 /* El aviso se ve en cualquier parte de la página, también al guardar hasta abajo. */
 .avisoFijo {
   position: fixed;
