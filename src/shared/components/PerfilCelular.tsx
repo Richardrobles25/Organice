@@ -19,6 +19,7 @@ const OPCIONES = [
 export type DatosPerfil = {
   /** Nombre a mostrar; sin él, la vista es la de "sin sesión". */
   nombre?: string
+  foto?: string
   onSalir?: () => void
   /** A dónde lleva "Hazte proveedor" (sin negocio aprobado). */
   hazte?: string
@@ -36,7 +37,7 @@ export function PerfilCelular({ datos, onCerrar }: { datos: DatosPerfil; onCerra
       window.removeEventListener('keydown', tecla)
     }
   }, [onCerrar])
-  const { nombre, onSalir, hazte, proveedor } = datos
+  const { nombre, foto, onSalir, hazte, proveedor } = datos
   const [cambiando, setCambiando] = useState(false)
   return (
     <div className={styles.capa} role="dialog" aria-modal="true" aria-label="Perfil">
@@ -56,7 +57,11 @@ export function PerfilCelular({ datos, onCerrar }: { datos: DatosPerfil; onCerra
         <h1>Perfil</h1>
         {nombre ? (
           <a href="/cuenta" className={styles.tarjetaPerfil}>
-            <span className={styles.avatarGrande}>{inicial(nombre)}</span>
+            {foto ? (
+              <img className={styles.avatarGrande} src={foto} alt="" />
+            ) : (
+              <span className={styles.avatarGrande}>{inicial(nombre)}</span>
+            )}
             <span>
               <strong>{nombre}</strong>
               <small>Ver mi perfil</small>

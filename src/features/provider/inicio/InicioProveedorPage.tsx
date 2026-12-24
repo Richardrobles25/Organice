@@ -131,10 +131,9 @@ function RecorridoUnaVez({ cuenta }: { cuenta: string }) {
 }
 
 export function InicioProveedorPage() {
-  const { session } = useAuth()
-  const persona = String(session?.user.user_metadata?.full_name ?? '')
-    .trim()
-    .split(/\s+/)[0]
+  const { session, nombre } = useAuth()
+  // Sin nombre en su perfil, `nombre` trae el correo: se saluda sin él.
+  const persona = nombre.includes('@') ? '' : nombre.trim().split(/\s+/)[0]
   return (
     <MarcoProveedor seccion="inicio">
       {(negocio) => {

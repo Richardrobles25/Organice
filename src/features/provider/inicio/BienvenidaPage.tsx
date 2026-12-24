@@ -44,7 +44,7 @@ const PASOS = [
 ]
 
 export function BienvenidaPage() {
-  const { client, session, loading } = useAuth()
+  const { client, session, loading, nombre, foto } = useAuth()
   const { cargando, negocio, estado, hazte } = useCuentaProveedor()
   const [servicios, setServicios] = useState<Servicio[]>([])
   const [cuotas, setCuotas] = useState(CUOTAS_INICIALES)
@@ -64,9 +64,6 @@ export function BienvenidaPage() {
   if (loading || cargando) return <div className={b.pagina} />
   if (estado !== 'aprobado' || !negocio) return <Navigate to="/proveedor/registro" replace />
 
-  const nombre = String(
-    session?.user.user_metadata?.full_name ?? session?.user.email ?? 'Mi cuenta',
-  )
   const publicados = servicios.filter((s) => s.estado === 'publicado')
   const desde = publicados.map((s) => s.precioDesde ?? 0).filter(Boolean)
 
@@ -80,7 +77,11 @@ export function BienvenidaPage() {
           { label: 'Mensajes', href: '/mensajes' },
         ]}
         hazteProveedor={hazte}
-        account={{ name: nombre, onSignOut: () => void client.auth.signOut({ scope: 'local' }) }}
+        account={{
+          name: nombre,
+          foto,
+          onSignOut: () => void client.auth.signOut({ scope: 'local' }),
+        }}
       />
       <main className={b.contenido}>
         <div className={b.columnas}>

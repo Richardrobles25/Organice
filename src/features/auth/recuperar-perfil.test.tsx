@@ -38,7 +38,7 @@ function supabaseFalso(sesion: Session | null, avisosGuardados: object[] = []) {
   update.mockReturnValue({ eq: updateEq })
   const upsert = vi.fn().mockResolvedValue({ error: null })
   const single = vi.fn().mockResolvedValue({ data: PERFIL, error: null })
-  const selectPerfil = vi.fn(() => ({ eq: vi.fn(() => ({ single })) }))
+  const selectPerfil = vi.fn(() => ({ eq: vi.fn(() => ({ single, maybeSingle: single })) }))
   const selectAvisos = vi.fn(() => ({
     eq: vi.fn().mockResolvedValue({ data: avisosGuardados, error: null }),
   }))
@@ -267,6 +267,8 @@ describe('mi perfil (RF-009)', () => {
     expect(filas).toHaveLength(9) // 3 canales × 3 categorías
     expect(filas.filter((f) => f.channel === 'sms').every((f) => f.enabled)).toBe(true)
     expect(await screen.findByText('Cambios guardados')).toBeInTheDocument()
+    // El encabezado toma de aquí el nombre: ya es el nuevo, sin recargar.
+    expect(localStorage.getItem('organice:persona')).toContain('Ana Ramírez López')
     expect(screen.getByRole('button', { name: 'Guardado ✓' })).toBeDisabled()
   })
 

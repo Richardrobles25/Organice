@@ -114,16 +114,12 @@ export function BusquedaArriba({
   /** Lo que se buscó por nombre: la píldora lo enseña y al tocarla se corrige. */
   texto?: string
 }) {
-  const { client, session } = useAuth()
+  const { client, session, nombre, foto } = useAuth()
   const { menu, hazte } = useCuentaProveedor()
   const [buscador, setBuscador] = useState(false)
   const [perfil, setPerfil] = useState(false)
   const cerrarBuscador = useCallback(() => setBuscador(false), [])
   const cerrarPerfil = useCallback(() => setPerfil(false), [])
-  const nombre =
-    (session?.user.user_metadata as { full_name?: string } | undefined)?.full_name ||
-    session?.user.email ||
-    ''
   const titulo =
     texto || (busqueda.fecha ? categoriaDe(busqueda.categoria).nombre : '¿Qué fiesta organizas?')
   const detalle =
@@ -188,7 +184,13 @@ export function BusquedaArriba({
           onClick={() => setPerfil(true)}
           aria-label="Abrir mi perfil"
         >
-          {session ? (nombre.trim()[0] ?? 'C').toUpperCase() : <Icon name="user" size={22} />}
+          {foto ? (
+            <img src={foto} alt="" />
+          ) : session ? (
+            (nombre.trim()[0] ?? 'C').toUpperCase()
+          ) : (
+            <Icon name="user" size={22} />
+          )}
         </button>
       </div>
       {buscador &&
@@ -201,6 +203,7 @@ export function BusquedaArriba({
         <PerfilCelular
           datos={{
             nombre: session ? nombre : undefined,
+            foto,
             onSalir: () => void client.auth.signOut({ scope: 'local' }).then(cerrarPerfil),
             hazte,
             proveedor: menu,
