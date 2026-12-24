@@ -12,14 +12,10 @@ import styles from './RegistroNegocio.module.css'
 const PASOS = ['Tu negocio', 'Documentos', 'Revisión']
 
 export function MarcoRegistro({ paso, children }: { paso: 1 | 2 | 3; children: ReactNode }) {
-  const { client, session, loading } = useAuth()
+  const { client, session, loading, nombre, foto } = useAuth()
   const { menu, hazte } = useCuentaProveedor()
   // Al cerrar sesión (o entrar sin ella) se sale del registro: sus pasos muestran datos del negocio.
   if (!loading && !session) return <Navigate to="/iniciar-sesion" replace />
-
-  const nombre = String(
-    session?.user.user_metadata?.full_name ?? session?.user.email ?? 'Mi cuenta',
-  )
 
   return (
     <div className={styles.pagina}>
@@ -35,6 +31,7 @@ export function MarcoRegistro({ paso, children }: { paso: 1 | 2 | 3; children: R
           session
             ? {
                 name: nombre,
+                foto,
                 onSignOut: () => void client.auth.signOut({ scope: 'local' }),
                 proveedor: menu,
               }

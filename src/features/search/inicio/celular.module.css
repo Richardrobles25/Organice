@@ -96,6 +96,14 @@
   font-weight: 600;
 }
 
+/* La foto llena el círculo; sin foto queda la inicial. */
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
 .categorias {
   display: flex;
   gap: 22px;
@@ -526,6 +534,7 @@
   justify-content: center;
   width: 56px;
   height: 56px;
+  object-fit: cover;
   background: var(--color-beige);
   border-radius: 50%;
   font-size: 22px;

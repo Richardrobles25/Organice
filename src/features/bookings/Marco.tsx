@@ -26,7 +26,7 @@ export function Marco({
   plano?: boolean
   children: ReactNode
 }) {
-  const { client, session, loading } = useAuth()
+  const { client, session, loading, nombre, foto } = useAuth()
   const location = useLocation()
   if (!loading && !session)
     return (
@@ -50,10 +50,8 @@ export function Marco({
         account={
           session
             ? {
-                name:
-                  (session.user.user_metadata as { full_name?: string }).full_name ||
-                  session.user.email ||
-                  'Mi cuenta',
+                name: nombre,
+                foto,
                 onSignOut: () => void client.auth.signOut({ scope: 'local' }),
               }
             : undefined
