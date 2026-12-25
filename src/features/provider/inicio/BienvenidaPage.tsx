@@ -134,7 +134,7 @@ export function BienvenidaPage() {
             </section>
             <section className={b.privado}>
               <strong>Tu contacto está protegido</strong>
-              <span>Los clientes ven tu teléfono y WhatsApp solo después de apartar contigo.</span>
+              <span>Los clientes no ven tu teléfono ni tu WhatsApp: te escriben por el chat.</span>
             </section>
           </aside>
         </div>

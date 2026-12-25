@@ -43,7 +43,7 @@ select is((select count(*)::int from burla where private.ocultar_contacto(texto)
 select is((select count(*)::int from burla where private.ocultar_contacto(texto) ~* 'gmail'), 0,
   'Ni ningún correo');
 select is(private.ocultar_contacto('tres once cinco cinco cinco doce treinta y cuatro'),
-  '[Mensaje oculto: tenía datos de contacto. Se comparten al apartar con el anticipo.]',
+  '[Mensaje oculto: tenía datos de contacto. En ORGANICE todo se platica por el chat.]',
   'Un teléfono dictado con palabras oculta el mensaje completo');
 select is(private.ocultar_contacto('IG: salonluz'), '[dato oculto]', 'Con la red también se oculta el usuario');
 
@@ -58,7 +58,7 @@ select is((select count(*)::int from normal where cardinality(private.tipos_de_c
 select is((select count(*)::int from normal where private.ocultar_contacto(texto) <> texto), 0,
   'Y esos mensajes se mandan tal cual');
 
--- Con el anticipo pagado ya no se filtra (el contacto ya se ve en la reserva).
+-- Con el anticipo pagado se sigue filtrando: el contacto no se comparte nunca.
 create temp table conv (id uuid, proveedor uuid);
 with n as (insert into public.conversations (user_id, provider_id)
            select (select cliente from c), p.id from public.providers p
@@ -77,10 +77,10 @@ select set_config('request.jwt.claims', '', true);
 select public.confirm_booking(array[(select (datos -> 'bookings' -> 0 ->> 'id')::uuid from rr)], 'pago');
 insert into public.messages (conversation_id, sender_id, body)
 values ((select id from conv), (select cliente from c), 'Ahora sí: 311 555 1234');
-select ok(exists (select 1 from public.messages where conversation_id = (select id from conv) and body = 'Ahora sí: 311 555 1234'),
-  'Con el anticipo pagado, el mensaje pasa completo');
-select is((select count(*)::int from public.contact_attempts where sender_id = (select cliente from c)), 1,
-  'Y no cuenta como intento');
+select ok(exists (select 1 from public.messages where conversation_id = (select id from conv) and body = 'Ahora sí: [dato oculto]'),
+  'Con el anticipo pagado también se oculta');
+select is((select count(*)::int from public.contact_attempts where sender_id = (select cliente from c)), 2,
+  'Y cuenta como intento');
 
 -- =========================================================== Bitácora: nadie la edita ni la borra
 insert into public.audit_logs (actor_id, action, entity) values ((select dueno from c), 'prueba_auditoria', 'audit_logs');

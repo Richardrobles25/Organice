@@ -53,8 +53,8 @@ export function VisitaDelNegocio({
         )}
       </dl>
       <p className={s.nota}>
-        La agendó desde ORGANICE. Por privacidad, sus datos de contacto se ven hasta que aparte. Si
-        la cancelas o cambia, les avisamos a los dos.
+        La agendó desde ORGANICE. Si quieres decirle algo antes, escríbele por el chat. Si la
+        cancelas o cambia, les avisamos a los dos.
       </p>
       {!pasada &&
         (cancelando ? (

@@ -1,6 +1,6 @@
 // Bloque B3 · Reservas del proveedor: llamadas a las funciones de la base
-// (20261210000002_reservas_proveedor.sql). La base decide quién ve qué; el contacto y la
-// calificación del cliente solo llegan cuando ya pagó el anticipo (anti-fuga).
+// (20261210000002_reservas_proveedor.sql). La base decide quién ve qué: la calificación del
+// cliente llega cuando ya pagó el anticipo; su teléfono y su correo, nunca (anti-fuga).
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { aError } from '@/features/bookings/api'
 import type { TemaCliente } from '@/features/reviews'
@@ -54,8 +54,6 @@ export type ClienteDeReserva = {
   /** Con el anticipo pagado: promedio por tema y lo que escribieron otros proveedores (sin decir quién). */
   temas?: Record<TemaCliente, number | null> | null
   comentarios?: { estrellas: number; texto: string; cuando: string }[] | null
-  telefono: string | null
-  correo: string | null
 }
 
 export type DetalleReservaProveedor = {

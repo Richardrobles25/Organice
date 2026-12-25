@@ -151,19 +151,6 @@ export function ReservaCelular({
 
       <ListaMovil>
         <FilaMovil titulo="Escribir al proveedor" detalle="Por el chat" a="/mensajes" />
-        {(viva || r.telefono) && (
-          <FilaMovil
-            titulo={r.telefono ? 'Llamar' : 'Teléfono del proveedor'}
-            detalle={
-              r.telefono ?? `Aparece aquí cuando pagues ${todo ? 'el total' : 'el anticipo'}`
-            }
-            accion={
-              r.telefono
-                ? { texto: 'Llamar', onClick: () => (location.href = `tel:${r.telefono}`) }
-                : undefined
-            }
-          />
-        )}
         <FilaMovil
           titulo="Pagos"
           detalle={todo ? 'Pago total y comprobantes' : 'Anticipo, saldo y comprobantes'}

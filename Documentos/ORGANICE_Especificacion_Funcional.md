@@ -3,7 +3,9 @@
 *Documento de referencia para desarrollo del sistema*
 **Marketplace de servicios para eventos y fiestas**
 
-Autor: Nicolás · Tepic, Nayarit · Abril 2026 · *Versión 1.11 (actualizada el 23/12/2026)*
+Autor: Nicolás · Tepic, Nayarit · Abril 2026 · *Versión 1.12 (actualizada el 25/12/2026)*
+
+> **Cambios de la versión 1.12:** el teléfono, WhatsApp y correo **nunca se comparten** entre cliente y proveedor, ni con el anticipo pagado (decisión de Ricardo, 25/12/2026; sustituye a la regla F01, que los mostraba al pagarlo). Se habla por el chat interno, que por eso es obligatorio para el lanzamiento, y el filtro de contacto se aplica siempre. Toca RF-005, RF-020, RF-032, RF-039, RF-042, RF-056, RF-059 y RF-071.
 
 > **Cambios de la versión 1.11:** la devolución completa en 7 días **nunca pasa del inicio del evento**: si el evento es antes, la app dice hasta qué día y hora se puede cancelar. El tiempo para pagar tampoco pasa de ese momento. Todas las pantallas (página del servicio, apartar, la reserva, cancelar, Mis reservas, el Armador, el comparador y el panel del proveedor) usan la misma regla (`bookings/plazos.ts`). Los precios por fecha se muestran en renglones y se pliegan cuando son muchos (pedido de Ricardo, 23/12/2026). Toca RF-020, RF-027, RF-031, RF-032, RF-033, RF-037 y RF-062.
 
@@ -129,7 +131,7 @@ Todas las funcionalidades relacionadas con el registro, inicio de sesión y gest
 - Envío de código de 6 dígitos vía SMS (usando Twilio, Vonage o similar).
 - Código válido por 10 minutos.
 - Máximo 3 intentos fallidos por sesión, luego se bloquea temporalmente.
-- El teléfono verificado se usa para comunicación con proveedores.
+- El teléfono verificado lo usa ORGANICE para avisos y soporte; los proveedores no lo ven.
 
 ### 2.2 Inicio de sesión y recuperación
 
@@ -296,7 +298,7 @@ Todas las funcionalidades diseñadas para las personas que buscan organizar un e
 - Servicios incluidos (con 4 o más, en dos columnas) y adicionales.
 - Políticas de reserva, cancelación, anticipo.
 - Reseñas y calificación promedio.
-- Información de contacto (WhatsApp, teléfono) — solo visible después de apartar. Antes de apartar, la comunicación es por el chat interno (RF-039).
+- La información de contacto del proveedor (WhatsApp, teléfono, correo, redes) no se muestra nunca. La comunicación es por el chat interno (RF-039), antes y después de apartar.
 - Dónde queda: los salones enseñan la dirección completa (calle, número, interior, colonia, código postal, municipio y estado) y "Cómo llegar", que abre Google Maps (decisión del 16/12/2026). Los demás servicios enseñan solo la zona.
 - Ubicación en mapa.
 - Badge de verificación si es proveedor premium.
@@ -424,7 +426,7 @@ Todas las funcionalidades diseñadas para las personas que buscan organizar un e
 - Si el proveedor permite apartar sin pago y la fecha y el turno están libres, la reserva queda en estado "Confirmada" de inmediato (no hay estado "pendiente de aceptar").
 - La fecha queda bloqueada para otros usuarios.
 - El usuario tiene 24 horas para pagar el anticipo, o hasta que empiece el evento si falta menos. Si ya pasó el plazo del saldo, lo que paga es el total. Si no paga, la reserva pasa a "Expirada" y la fecha se libera.
-- El contacto del proveedor no se muestra hasta que se pague el anticipo.
+- El contacto del proveedor no se muestra, ni antes ni después de pagar el anticipo.
 - Mientras corra la ventana de cancelación del proveedor (RF-070), el usuario ve el aviso "El proveedor puede cancelar sin costo en las primeras 24 horas".
 
 #### RF-033 — Pago del saldo restante
@@ -501,7 +503,7 @@ Todas las funcionalidades diseñadas para las personas que buscan organizar un e
 - Envío de imágenes y archivos.
 - Notificaciones push, email y SMS de nuevos mensajes.
 - Indicador de "leído" / "no leído".
-- Filtro automático de datos de contacto para evitar que salgan de la plataforma antes de reservar (prevención de bypass).
+- Filtro automático de datos de contacto, siempre activo (también con el anticipo pagado), para que el trato no salga de la plataforma (prevención de bypass).
 
 #### RF-040 — Agendar visita al salón
 
@@ -528,7 +530,7 @@ Todas las funcionalidades diseñadas para las personas que buscan organizar un e
 - El proveedor recibe la solicitud y responde con propuesta.
 - Cotización con validez limitada (7-15 días).
 - El usuario puede aceptar la cotización y convertirla en reserva.
-- Las cotizaciones se responden por el chat interno (RF-039). El contacto del proveedor no se revela hasta que el usuario aparte.
+- Las cotizaciones se responden por el chat interno (RF-039). El contacto del proveedor no se revela.
 
 ### 3.6 Reseñas y calificaciones
 
@@ -762,7 +764,7 @@ Todas las funcionalidades diseñadas para los negocios que ofrecen servicios en 
 |---|---|---|
 | Identidad | Logo, foto de portada, nombre comercial, descripción | `media` (sección `logo` y `portada`), `providers.name`, `providers.description` |
 | Ubicación | Calle y número, colonia, código postal, zona donde da servicio (en mapa) | `providers.colonia`, `lat`, `lng`, `coverage_km` |
-| Contacto (privado hasta que el cliente aparte con anticipo) | WhatsApp, teléfono, correo, redes sociales (Instagram, Facebook, TikTok) | `provider_contacts.whatsapp`, `phone`, `email`, `social` |
+| Contacto (privado: solo lo ve el equipo de ORGANICE) | WhatsApp, teléfono, correo, redes sociales (Instagram, Facebook, TikTok) | `provider_contacts.whatsapp`, `phone`, `email`, `social` |
 | Sobre tu negocio | Año en que empezó, historia (opcional) | `providers.founded_year`, `providers.history` |
 
 - **No van aquí** la capacidad ni los horarios: dependen de cada servicio (`services.capacity_max`, `duration_min` y los turnos de su calendario, RF-062 y RF-067). La columna `providers.business_hours` queda sin uso en el perfil.
@@ -930,7 +932,7 @@ Todas las funcionalidades diseñadas para los negocios que ofrecen servicios en 
 
 *Información del cliente que hizo la reserva.*
 
-- Nombre. Teléfono verificado y email solo cuando el cliente ya pagó el anticipo.
+- Nombre (completo cuando ya pagó el anticipo). Su teléfono y su correo no se muestran nunca: se le escribe por el chat (RF-039).
 - Historial en la plataforma: desde cuándo tiene cuenta y cuántos eventos ha completado. Se ve desde que aparta; sin eventos dice "Cliente nuevo".
 - Notas del cliente sobre la reserva.
 - Calificación promedio del cliente dada por otros proveedores, por tema (pagos, trato y acuerdos), y sus comentarios, sin decir qué negocio los escribió. Solo con el anticipo pagado (ver RF-120).

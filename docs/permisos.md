@@ -12,8 +12,8 @@ El Dueño de ORGANICE ve y hace todo lo que ven Soporte y Finanzas juntos, más 
 |---|---|---|---|---|---|
 | Proveedores aprobados, servicios, precios, fotos aprobadas | Ver | Ver | Ver; edita lo suyo | Ver | Ver |
 | Proveedores sin aprobar | — | — | Solo el suyo | Ver y aprobar | Ver |
-| Teléfono y WhatsApp del proveedor | — | Con anticipo pagado | El suyo | Ver | Ver |
-| Teléfono y correo del cliente | — | — | Con anticipo pagado | Ver | Solo el correo |
+| Teléfono, WhatsApp y correo del proveedor | — | Nunca | El suyo | Ver | Ver |
+| Teléfono y correo del cliente | — | El suyo | Nunca | Ver | Solo el correo |
 | Ocupado o libre (sin decir quién) | Ver | Ver | Ver | Ver | Ver |
 | Documentos de identidad y permisos | — | — | Los suyos | Ver | — |
 | RFC y constancia fiscal | — | — | Los suyos | Ver | Ver |
@@ -47,7 +47,7 @@ El Dueño de ORGANICE ve y hace todo lo que ven Soporte y Finanzas juntos, más 
 
 | Función | Quién | Para qué |
 |---|---|---|
-| `booking_client(reserva)` | Proveedor de la reserva, admin | Nombre; teléfono y correo si ya pagó el anticipo |
+| `booking_client(reserva)` | Proveedor de la reserva, admin | Nombre. El teléfono y el correo solo le llegan a quien atiende clientes (`atender_clientes`), nunca al proveedor. Migración `20261230000001` |
 | `provider_booking_commissions(proveedor)` | Dueño, admin | Comisión de cada reserva |
 | `my_provider_internal(proveedor)` | Dueño, admin | Tasa de cancelación, de cierre y cuenta de pago |
 | `provider_reviews(proveedor)` | Todos | Reseñas publicadas |
@@ -136,8 +136,8 @@ Se prueba en `supabase/tests/database/20_equipo_interno.test.sql`. Los permisos 
 | `reportes_lista()`, `resolver_reporte(reporte, estado, acción, motivo)` | Soporte y dueño (permiso `moderar`) | Cola de reportes. Solo se ve el mensaje o la foto reportada, nunca el resto del chat. Decidir pide motivo, avisa a quien reportó y, si se advierte, a la persona reportada |
 | `casos_lista()`, `caso_historial(caso)`, `crear_caso`, `comentar_caso`, `asignar_caso`, `cambiar_estado_caso`, `casos_responsables()`, `respuestas_guardadas()`, `guardar_respuesta` | Soporte y dueño (permiso `atender_casos`) | Casos de soporte con folio, plazo de 24 h (4 h si es urgente), notas internas y respuestas guardadas. La respuesta le llega a la persona en Notificaciones |
 | `admin_fotos()`, `admin_revisar_fotos(fotos, decisión, motivo)` | Soporte y dueño (permiso `moderar`) | Fotos por revisar (RF-094). `primera` marca las de un servicio que todavía no se publica: se revisan en Permisos, junto con sus documentos (migración `20261221000002`). Rechazar pide motivo; avisa al proveedor y queda en la bitácora. El proveedor no puede cambiar el archivo de una foto ya aprobada. Migración `20261220000002` |
-| `intentos_contacto()`, `revisar_intentos(persona, acción, motivo)` | Soporte y dueño (permiso `moderar`) | Quién intentó pasar teléfono, correo, enlace o redes en el chat antes de apartar. Solo el tipo de dato, nunca el texto. Advertir le manda un aviso. Migración `20261208000004` |
-| Filtro de contacto en `messages` | Automático al guardar un mensaje | Mientras no haya anticipo pagado entre las dos partes, oculta esos datos con "[dato oculto]" y registra el intento |
+| `intentos_contacto()`, `revisar_intentos(persona, acción, motivo)` | Soporte y dueño (permiso `moderar`) | Quién intentó pasar teléfono, correo, enlace o redes en el chat. Solo el tipo de dato, nunca el texto. Advertir le manda un aviso. Migración `20261208000004` |
+| Filtro de contacto en `messages` | Automático al guardar un mensaje | Siempre, también con el anticipo pagado, oculta esos datos con "[dato oculto]" y registra el intento. Las notas y el motivo de cancelar de `bookings` se guardan igual (disparador `bookings_sin_contacto`). Migración `20261230000001` |
 | `check_availability(proveedor, fecha, turno)` | Cualquiera, también sin sesión | Turnos libres por servicio ese día, con la misma regla que `service_calendar`. Migración `20261209000001` |
 | `create_booking(servicio, fechas, turno, invitados, notas, evento, zona, forma de pago, nombre del evento, días)` | Cliente con sesión (no en su propio negocio) | Una reserva por fecha, todo o nada; con `días` > 1 (RF-126), una sola reserva por todos los días seguidos. Si exige anticipo nace "esperando pago" (15 min con tarjeta, 24 h con OXXO o SPEI); si no, "confirmada" con 24 h para pagar. Crea el evento si no se elige uno. La doble reserva la impide la restricción de exclusión de `resource_slots` |
 | `opciones_renta(servicio, primer día, turno, invitados)` | Cualquiera, también sin sesión | RF-126: días seguidos libres desde ese día, con subtotal, descuento, total y lo que se paga al apartar. Migración `20261222000001` |
@@ -157,7 +157,7 @@ Se prueba en `supabase/tests/database/20_equipo_interno.test.sql`. Los permisos 
 | `list_yearly_closures(negocio)` · `save_yearly_closures(negocio, fechas)` | Dueño del negocio | Festivos de México y días propios que cierra cada año (por uno, varios o siempre). Guardar manda la lista completa: lo que no venga se quita. Las reservas que ya existan se conservan y se devuelven en `conflicts`. `yearly_closures` no se lee directo. Migración `20261217000004` |
 | `list_own_events(negocio, desde, hasta, servicio)` · `save_own_event(negocio, evento, datos)` · `delete_own_event(evento)` | Dueño del negocio | Eventos que vendió fuera de ORGANICE, con los datos de su cliente (nombre, teléfono, lugar, precio, notas). Solo él los ve: `own_events` no se lee directo ni lo ve el equipo interno. Ocupan un espacio del servicio; si no hay, `ORTKN`. Migración `20261218000001` |
 | `list_agenda_items(negocio, desde, hasta)` · `save_agenda_item(negocio, cita, datos)` · `set_agenda_item_done(pendiente, hecho)` · `delete_agenda_item(cita)` | Dueño del negocio | Sus citas y pendientes, que pueden llevar nombre y teléfono de su cliente. Solo él los ve: `agenda_items` no se lee directo ni la ve el equipo interno. No ocupan la fecha. Migración `20261218000002` |
-| `mis_reservas()`, `mis_eventos()` | El cliente, solo lo suyo | El teléfono y el correo del proveedor solo con el anticipo pagado (anti-fuga) |
+| `mis_reservas()`, `mis_eventos()` | El cliente, solo lo suyo | Nunca traen el teléfono ni el correo del proveedor (anti-fuga) |
 | `fijar_plazo_saldo(servicio, días)` | El dueño del negocio de ese servicio | Regla P05: hasta cuántos días antes del evento se paga el saldo (1 a 30). Un trigger lo copia a cada reserva al apartar (`bookings.balance_due_at`) y lo recalcula al cambiar la fecha. Si al apartar el plazo ya pasó, se paga el total al apartar (migración `20261209000005`). Migración `20261209000004` |
 | `notas_internas(entidad, id)`, `agregar_nota(entidad, id, texto)` | Negocios: Soporte, Finanzas y dueño (`aprobar_negocios` o `ver_dinero`); personas: `atender_clientes` o `ver_dinero` | Notas del equipo sobre un negocio o una persona (tabla `internal_notes`, sin acceso directo). No se editan ni se borran y quedan en la bitácora. Migración `20261207000002` |
 | `negocio_salud(negocio)` | Soporte, Finanzas y dueño | Tasa de cancelación, tiempo de respuesta, calificación, quejas y multas de un negocio, con los límites de `app_settings.limites`. Nunca se publica |
@@ -177,7 +177,7 @@ Se prueba en `supabase/tests/database/20_equipo_interno.test.sql`. Los permisos 
 
 ## Reservas del proveedor (bloque B3; RF-069 a RF-072, RF-044, RF-120, RF-121)
 
-- El proveedor solo ve las reservas de sus negocios (`reservas_proveedor`, `reserva_proveedor`). Del cliente ve el nombre y la inicial del apellido, desde cuándo tiene cuenta y cuántos eventos ha completado; el nombre completo, teléfono, correo, su promedio, el de cada tema y los comentarios de otros proveedores (con el mes, nunca con el negocio que los escribió), solo cuando ya pagó el anticipo.
+- El proveedor solo ve las reservas de sus negocios (`reservas_proveedor`, `reserva_proveedor`). Del cliente ve el nombre y la inicial del apellido, desde cuándo tiene cuenta y cuántos eventos ha completado; el nombre completo, su promedio, el de cada tema y los comentarios de otros proveedores (con el mes, nunca con el negocio que los escribió), solo cuando ya pagó el anticipo. Su teléfono y su correo, nunca.
 - Cambiar los invitados es una propuesta: el cliente la acepta o la rechaza (`responder_cambio`). Las notas se guardan al momento y quedan en `booking_changes`.
 - Cancelar como proveedor pide motivo. Dentro de sus 24 horas no hay multa; después, `cancel_booking` registra la multa en `provider_penalties`: el 10 % del precio de la reserva (`app_settings.limites.multa_proveedor`, que un dueño cambia con `cambiar_limite`), pendiente para que Finanzas la descuente del siguiente pago (RF-121).
 - La calificación al cliente (`calificar_cliente`) solo va en los 14 días después de un evento completado, una vez y con el filtro de contacto. Nadie escribe directo en `client_reviews` ni edita `reviews.reply`: todo pasa por las funciones.

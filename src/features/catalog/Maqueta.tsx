@@ -139,7 +139,7 @@ const FRECUENTES = [
   ['¿Hasta qué hora puede durar el evento?', 'Hasta las 2:00 en el turno de noche.'],
   ['¿Hay costo por hora extra?', 'Sí, se cobra por cada hora adicional.'],
   ['¿Puedo visitar antes de apartar?', 'Sí, agendando una visita.'],
-  ['¿Cómo recibo el contacto?', 'El teléfono y el WhatsApp aparecen al apartar con anticipo.'],
+  ['¿Cómo hablo con el proveedor?', 'Por el chat de ORGANICE, antes y después de apartar.'],
 ]
 
 export function Frecuentes() {

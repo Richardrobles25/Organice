@@ -170,8 +170,8 @@ select throws_ok($$ select public.create_booking((select candil from d), array[(
 select is((select count(*)::int from public.mis_reservas() where id = pg_temp.res('hacienda')), 0, 'Nadie ve las reservas de otra persona en Mis reservas');
 select is((select count(*)::int from public.bookings where id = pg_temp.res('hacienda')), 0, 'Ni leyendo la tabla directo');
 select pg_temp.como((select ana from d));
-select is((select telefono from public.mis_reservas() where id = pg_temp.res('hacienda')), null, 'Sin anticipo pagado no se ve el teléfono del proveedor');
-select is((select correo from public.mis_reservas() where id = pg_temp.res('hacienda')), null, 'Ni su correo');
+select ok((select not (to_jsonb(m) ? 'telefono') from public.mis_reservas() m where id = pg_temp.res('hacienda')), 'No se ve el teléfono del proveedor');
+select ok((select not (to_jsonb(m) ? 'correo') from public.mis_reservas() m where id = pg_temp.res('hacienda')), 'Ni su correo');
 select pg_temp.como((select hacienda from dueno));
 select is((select phone from public.booking_client(pg_temp.res('hacienda'))), null, 'El proveedor tampoco ve el teléfono del cliente sin anticipo');
 select pg_temp.como((select banda from dueno));
@@ -188,8 +188,8 @@ select ok((select provider_free_cancel_until > now() + interval '23 hours' from 
   'Al llegar el pago empiezan las 24 h del proveedor');
 set local role authenticated;
 select pg_temp.como((select ana from d));
-select ok((select telefono is not null or correo is not null from public.mis_reservas() where id = pg_temp.res('hacienda')),
-  'Con el anticipo pagado ya se ve el contacto');
+select ok((select not (to_jsonb(m) ?| array['telefono', 'correo']) from public.mis_reservas() m where id = pg_temp.res('hacienda')),
+  'Con el anticipo pagado tampoco se ve el contacto');
 
 reset role;
 update public.bookings set deposit_due_at = now() - interval '1 minute' where id = pg_temp.res('banquete');

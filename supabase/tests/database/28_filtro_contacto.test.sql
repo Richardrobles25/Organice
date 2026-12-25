@@ -1,5 +1,5 @@
--- Pieza 1.11 · Filtro de contacto en el chat: oculta teléfonos, correos, enlaces y redes antes de
--- apartar, registra el intento y Moderación lo revisa.
+-- Pieza 1.11 · Filtro de contacto en el chat: oculta teléfonos, correos, enlaces y redes siempre,
+-- registra el intento y Moderación lo revisa.
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(10);
@@ -55,7 +55,7 @@ select lives_ok($$ select public.revisar_intentos((select cliente from c), 'adve
   'Soporte le manda una advertencia');
 reset role;
 select is((select data ->> 'titulo' from public.notifications where user_id = (select cliente from c)),
-  'Los datos de contacto se comparten al apartar', 'A la persona le llega la advertencia');
+  'Los datos de contacto no se comparten', 'A la persona le llega la advertencia');
 
 select * from finish();
 rollback;

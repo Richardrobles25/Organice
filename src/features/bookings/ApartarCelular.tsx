@@ -195,10 +195,7 @@ export function ApartarCelular(p: PropsApartarCelular) {
             ))}
           </div>
         )}
-        <p className={s.nota}>
-          {p.devolucion} Verás el teléfono del proveedor cuando pagues{' '}
-          {p.completo ? 'el total' : 'el anticipo'}.
-        </p>
+        <p className={s.nota}>{p.devolucion} Con el proveedor hablas por el chat.</p>
         <HuecoPie />
         <PieMovil
           precio={p.conPago && anticipo !== null ? dinero(anticipo) : 'Sin pagar'}

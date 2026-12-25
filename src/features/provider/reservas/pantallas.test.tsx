@@ -126,8 +126,6 @@ const detalle = (o: Record<string, unknown> = {}) => ({
     reservas: 4,
     promedio: 4.6,
     calificaciones: 3,
-    telefono: '3110001122',
-    correo: 'ana@ejemplo.test',
   },
   cambioPendiente: null,
   historial: [{ fecha: en(-2), texto: 'Apartó la fecha' }],
@@ -225,7 +223,7 @@ describe('Lista de reservas (RF-069)', () => {
 })
 
 describe('Detalle (RF-069, RF-071)', () => {
-  it('sin anticipo pagado no muestra el contacto del cliente', async () => {
+  it('sin anticipo pagado no muestra la calificación del cliente', async () => {
     celular(false)
     abrir('/proveedor/reservas/r1', {
       reserva_proveedor: detalle({
@@ -237,15 +235,10 @@ describe('Detalle (RF-069, RF-071)', () => {
           reservas: 1,
           promedio: null,
           calificaciones: null,
-          telefono: null,
-          correo: null,
         },
       }),
     })
-    expect(
-      await screen.findByText(/Su contacto y su calificación se ven cuando pague/),
-    ).toBeInTheDocument()
-    expect(screen.queryByText('3110001122')).not.toBeInTheDocument()
+    expect(await screen.findByText(/Su calificación se ve cuando pague/)).toBeInTheDocument()
   })
 
   it('una reserva ajena o inexistente no rompe la pantalla', async () => {
@@ -429,11 +422,11 @@ describe('Reputación del cliente (RF-071)', () => {
       reserva_proveedor: detalle({
         status: 'confirmada',
         pagado: 0,
-        cliente: { ...cliente, eventos: 0, promedio: null, calificaciones: null, telefono: null },
+        cliente: { ...cliente, eventos: 0, promedio: null, calificaciones: null },
       }),
     })
     expect(await screen.findByText('Cliente nuevo · en ORGANICE desde marzo 2025')).toBeVisible()
-    expect(screen.getByText(/se ven cuando pague/)).toBeVisible()
+    expect(screen.getByText(/se ve cuando pague/)).toBeVisible()
     expect(screen.queryByText(/de 5/)).not.toBeInTheDocument()
   })
 })

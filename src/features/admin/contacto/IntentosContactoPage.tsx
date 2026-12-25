@@ -12,7 +12,7 @@ import { usePaginas } from '../team/paginas'
 import e from '../team/Equipo.module.css'
 
 // Pieza 1.11 · Intentos de contacto (Figma · "Soporte · Intentos de contacto"): quién quiso pasar un
-// teléfono, correo, enlace o red social en el chat antes de apartar. El mensaje se mandó con esos
+// teléfono, correo, enlace o red social en el chat. El mensaje se mandó con esos
 // datos ocultos; aquí solo se ve qué tipo de dato fue, nunca el texto. Con 3 intentos o más en 30
 // días la persona sale en beige.
 
@@ -122,8 +122,8 @@ function Intentos() {
         <div>
           <h1>Intentos de contacto</h1>
           <p className={b.atenuado}>
-            Mensajes del chat en los que alguien quiso pasar un teléfono, correo o enlace antes de
-            apartar. El mensaje se envió con esos datos ocultos.
+            Mensajes del chat en los que alguien quiso pasar un teléfono, correo o enlace. El
+            mensaje se envió con esos datos ocultos.
           </p>
         </div>
       </header>

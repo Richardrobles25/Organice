@@ -36,7 +36,7 @@ import { useEsCelular } from '@/shared/lib/useEsCelular'
 
 // Bloque A2 · Detalle de una reserva (Figma · "2 · Detalle de reserva" y "2b"). Un solo diseño para
 // todos los estados: arriba a la derecha siempre se ve lo que falta pagar y los botones cambian
-// según el estado. El contacto del proveedor solo aparece con el anticipo pagado (anti-fuga).
+// según el estado. El teléfono y el correo del proveedor nunca salen: se habla por el chat (anti-fuga).
 
 const dinero = (n: number) => formatMoney(n, { cents: false })
 
@@ -359,29 +359,11 @@ function Detalle() {
           </section>
 
           <section className={s.tarjeta} aria-labelledby="contacto">
-            <h2 id="contacto">Contacto del proveedor</h2>
-            {parada && !r.telefono && !r.correo ? (
-              <p className={s.nota}>Su teléfono ya no se muestra porque la reserva no sigue.</p>
-            ) : r.telefono || r.correo ? (
-              <dl className={s.filas}>
-                {r.telefono && (
-                  <div>
-                    <dt>Teléfono</dt>
-                    <dd>{r.telefono}</dd>
-                  </div>
-                )}
-                {r.correo && (
-                  <div>
-                    <dt>Correo</dt>
-                    <dd>{r.correo}</dd>
-                  </div>
-                )}
-              </dl>
-            ) : (
-              <p className={s.nota}>
-                El teléfono se muestra cuando pagas {pagaTodo(r) ? 'el total' : 'el anticipo'}.
-              </p>
-            )}
+            <h2 id="contacto">Habla con el proveedor</h2>
+            <p className={s.nota}>
+              Pregunta y ponte de acuerdo por el chat de ORGANICE. Así todo queda por escrito y tu
+              pago está protegido.
+            </p>
             <Link to="/mensajes" className={s.boton}>
               Escribir por el chat
             </Link>
