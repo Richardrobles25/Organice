@@ -9,7 +9,7 @@
 Tomadas por Nicolás y aprobadas por Ricardo (26/11/2026):
 
 1. **Varios eventos a la misma hora:** sí, con "recursos". Cada recurso es un lugar o equipo que se ocupa (un salón tiene 1; un catering con 2 equipos, 2).
-2. **Apartar sin pagar:** lo decide cada proveedor (`providers.requires_deposit_to_book`, por defecto exige anticipo). Sin pago, la fecha se bloquea 24 h; mientras se paga, 15 minutos. El contacto del proveedor se ve solo con el anticipo pagado.
+2. **Apartar sin pagar:** lo decide cada proveedor (`providers.requires_deposit_to_book`, por defecto exige anticipo). Sin pago, la fecha se bloquea 24 h; mientras se paga, 15 minutos. El contacto del proveedor no se comparte nunca.
 3. **Reprogramación:** no es un estado. La reserva conserva su estado de pago y el cambio se guarda en `booking_changes`.
 4. **Facturas:** `invoices` es solo para lo que factura ORGANICE; el servicio lo factura el proveedor (RF-036 corregido; confirmar con el contador).
 5. **`resource_slots`:** tabla compartida.
@@ -91,7 +91,7 @@ erDiagram
 
 ## Proveedores y catálogo
 
-El contacto va en una tabla aparte: la seguridad por fila (RLS) protege filas, no columnas, y así el teléfono solo se lee después de apartar.
+El contacto va en una tabla aparte: la seguridad por fila (RLS) protege filas, no columnas, y así el teléfono solo lo leen su dueño y el equipo que aprueba negocios.
 
 ```mermaid
 erDiagram
@@ -124,7 +124,7 @@ erDiagram
 | Tabla | Dueño | Para qué | Columnas principales | RF |
 |---|---|---|---|---|
 | `providers` | B | Negocio. Parte pública. | owner_id, name, slug, description, history, founded_year<br>colonia, lat, lng, coverage_km, business_hours<br>time_zone (zona de México, por defecto Tepic)<br>history y founded_year ("Sobre tu negocio" del perfil); business_hours queda sin uso en el perfil (los horarios son de cada servicio)<br>person_type (fisica, moral) · state, municipality · submitted_at<br>status (pendiente, aprobado, rechazado, falta_info, suspendido)<br>verified_at, premium_badge (sin uso: no hay Premium por ahora), is_founder<br>commission_rate (comisión propia que fija administración; vacía = la general; el dueño no la lee directo)<br>review_note (nota de administración al pedir correcciones o rechazar)<br>deposit_pct (20 a 50), requires_deposit_to_book, cancellation_policy<br>payment_account_id, payout_frequency<br>rating_avg, cancel_rate, closing_rate (las dos últimas solo internas) | 20, 56, 57, 59, 74, 79, 85, 86, 105, 106 |
-| `provider_contacts` | B | Teléfono, WhatsApp, email y redes (social: instagram, facebook, tiktok). Visible solo tras apartar. | provider_id, phone, whatsapp, email, social | 20, 59, 71 |
+| `provider_contacts` | B | Teléfono, WhatsApp, email y redes (social: instagram, facebook, tiktok). Solo lo ven su dueño y el equipo interno; el cliente, nunca. | provider_id, phone, whatsapp, email, social | 20, 59, 71 |
 | `provider_documents` | B | Documentos del **negocio** (nivel 1): identidad y datos fiscales. Uno por tipo. | provider_id, type (identificacion, video_rostro, comprobante_domicilio, constancia_fiscal; persona moral: acta_constitutiva, poder_representante), file_path, file_name, size_bytes, status, reviewed_by | 56, 57, 85, 86 |
 | `face_checks` | B | Cada intento de grabar el video del rostro: código de un solo uso, movimientos pedidos y si terminó. El video vive en la cubeta `identidad` y se borra al aprobar. Migración `20261216000002`. | provider_id, profile_id, token_hash (nunca el código tal cual), moves, consent_version, expires_at, opened_at, completed_at, file_path, file_deleted_at | 57, 85 |
 | `document_scans` | B | Cada código QR para escanear con el teléfono un documento del negocio o un permiso de un servicio: de un solo uso y 20 minutos. El archivo queda en la cubeta `privado`, registrado igual que uno subido a mano. Migración `20261217000005`. | provider_id, profile_id, token_hash (nunca el código tal cual), type o service_id y requirement_id, expires_at, opened_at, completed_at, file_path | 56, 62 |

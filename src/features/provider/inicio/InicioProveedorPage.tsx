@@ -259,8 +259,7 @@ const PENDIENTES: Record<string, { titulo: string; texto: string; seccion?: Secc
   },
   reservas: {
     titulo: 'Reservas',
-    texto:
-      'Aquí verás cada reserva con su estado, su anticipo y el contacto del cliente una vez pagado.',
+    texto: 'Aquí verás cada reserva con su estado, su anticipo y los datos del evento.',
     seccion: 'reservas',
   },
   mensajes: {

@@ -219,7 +219,7 @@ Wizard de 6 pasos con solo opciones disponibles; checklist por tipo de evento; p
 
 **A5 · Comunicación** — RF-039, 040, 041, 042, 048, 125 (etapas 2 y 3)
 Chat en tiempo real con archivos y filtro de datos de contacto; agendar visita; checklist de visita; cotización personalizada; centro de notificaciones (usa `notify`). Equipo del evento, etapas 2 y 3 (RF-125): chat de grupo por fiesta con sus proveedores y el cliente, y programa del día compartido.
-*Terminado cuando:* usuario y proveedor chatean; teléfonos y correos se ocultan antes de reservar.
+*Terminado cuando:* usuario y proveedor chatean; teléfonos y correos se ocultan siempre.
 
 **A6 · Reseñas, mapa y factura** — RF-043, 045, 018, 019, 036
 Reseñas solo de reservas completadas; reportar reseña; vista en mapa; recomendaciones; CFDI con PAC.

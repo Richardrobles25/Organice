@@ -311,7 +311,7 @@ function Perfil({
 
           <header className={styles.encabezado}>
             <h1>Mi perfil</h1>
-            <p>Estos datos los ven los proveedores cuando apartas una fecha.</p>
+            <p>Los proveedores ven tu nombre cuando apartas. Tu teléfono y tu correo, nunca.</p>
           </header>
 
           {aviso && (

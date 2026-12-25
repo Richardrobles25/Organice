@@ -27,8 +27,8 @@ import {
 import { useEsCelular } from './useEsCelular'
 import s from './ReservasProveedor.module.css'
 
-// Bloque B3 · Detalle de una reserva para el proveedor (RF-069, RF-071, RF-044). El contacto y la
-// calificación del cliente solo llegan con el anticipo pagado. En celular, las acciones van en
+// Bloque B3 · Detalle de una reserva para el proveedor (RF-069, RF-071, RF-044). La calificación
+// del cliente solo llega con el anticipo pagado; su teléfono y su correo, nunca (anti-fuga). En celular, las acciones van en
 // una barra fija y en hojas (opciones y cliente).
 
 export function ReservaPage() {
@@ -244,22 +244,7 @@ function Cliente({ r, pagado }: { r: DetalleReservaProveedor; pagado: boolean })
           <p className={s.atenuado}>{resumenCliente({ ...c, promedio: null })}</p>
         </div>
       </div>
-      {pagado ? (
-        <>
-          {c.telefono && (
-            <p className={s.contacto}>
-              <a href={`tel:${c.telefono}`}>{c.telefono}</a>
-            </p>
-          )}
-          {c.correo && (
-            <p className={s.contacto}>
-              <a href={`mailto:${c.correo}`}>{c.correo}</a>
-            </p>
-          )}
-        </>
-      ) : (
-        <p className={s.atenuado}>Su contacto y su calificación se ven cuando pague.</p>
-      )}
+      {!pagado && <p className={s.atenuado}>Su calificación se ve cuando pague.</p>}
       <HistorialCliente c={c} pagado={pagado} />
       <Link to="/proveedor/mensajes" className={s.boton}>
         Escribir por mensaje
@@ -526,21 +511,7 @@ function DetalleCelular({ r, aviso, recargar }: Props) {
           <Iniciales nombre={r.cliente.nombre} grande />
           <p className={s.atenuado}>{resumenCliente({ ...r.cliente, promedio: null })}</p>
         </div>
-        {pagado ? (
-          <div className={s.grupo}>
-            {r.cliente.telefono && (
-              <Par
-                k="Teléfono"
-                v={<a href={`tel:${r.cliente.telefono}`}>{r.cliente.telefono}</a>}
-              />
-            )}
-            {r.cliente.correo && (
-              <Par k="Correo" v={<a href={`mailto:${r.cliente.correo}`}>{r.cliente.correo}</a>} />
-            )}
-          </div>
-        ) : (
-          <p className={s.atenuado}>Su contacto y su calificación se ven cuando pague.</p>
-        )}
+        {!pagado && <p className={s.atenuado}>Su calificación se ve cuando pague.</p>}
         <HistorialCliente c={r.cliente} pagado={pagado} />
         <Link to="/proveedor/mensajes" className={s.botonOscuro}>
           Escribir por mensaje

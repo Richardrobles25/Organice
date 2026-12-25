@@ -455,8 +455,7 @@ export function FichaCelular(e: EstadoFicha) {
           <p>Puedes pedir otra fecha. Depende de que esté libre y de que la acepten.</p>
         </div>
         <p className={s.nota}>
-          Pagas por la app con tarjeta, OXXO o SPEI. Verás el teléfono del proveedor cuando pagues
-          el anticipo.
+          Pagas por la app con tarjeta, OXXO o SPEI. Con el proveedor hablas por el chat.
         </p>
       </HojaMovil>
 

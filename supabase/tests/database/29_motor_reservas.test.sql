@@ -81,7 +81,8 @@ select is((select datos -> 'bookings' -> 0 ->> 'status' from r where nombre = 'e
   'Si deja apartar sin pagar, queda confirmada al instante');
 select ok((select datos -> 'bookings' -> 0 ->> 'providerFreeCancelUntil' from r where nombre = 'eva') is not null,
   'Y empieza la ventana de 24 h del proveedor');
-select is((select telefono from public.mis_reservas() limit 1), null, 'Sin anticipo pagado no se ve el contacto');
+select ok(not exists (select 1 from public.mis_reservas() m where to_jsonb(m) ?| array['telefono', 'correo']),
+  'Mis reservas no trae el contacto del proveedor');
 
 -- ----- Confirmar (solo el servidor)
 select throws_ok($$ select public.confirm_booking(array[(select (datos -> 'bookings' -> 0 ->> 'id')::uuid from r where nombre = 'eva')], 'pago_1') $$,
@@ -136,9 +137,9 @@ select pg_temp.como((select dueno_banda from d));
 select is((public.answer_reschedule((select (datos ->> 'id')::uuid from r where nombre = 'cambio'), true) ->> 'date')::date,
   (select dia3 from d), 'Si el proveedor acepta, la reserva pasa a la nueva fecha');
 select pg_temp.como((select ana from c));
-select ok((select telefono is not null or correo is not null from public.mis_reservas()
+select ok((select not (to_jsonb(m) ?| array['telefono', 'correo']) from public.mis_reservas() m
            where id = (select (datos -> 'bookings' -> 0 ->> 'id')::uuid from r where nombre = 'ana')),
-  'Con el anticipo pagado ya se ve el contacto del proveedor');
+  'Con el anticipo pagado tampoco');
 
 select * from finish();
 rollback;

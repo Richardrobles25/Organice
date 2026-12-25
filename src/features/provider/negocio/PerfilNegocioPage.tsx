@@ -25,7 +25,7 @@ import styles from '../catalogo/Catalogo.module.css'
 import e from '../catalogo/EditarServicio.module.css'
 
 // Bloque B1 · RF-059 · Perfil del negocio (Figma · D04 · B4.1): la marca. Identidad, ubicación,
-// contacto (privado hasta apartar) y "Sobre tu negocio". Capacidad, horarios y categorías van en
+// contacto (privado, solo para ORGANICE) y "Sobre tu negocio". Capacidad, horarios y categorías van en
 // cada servicio.
 
 export function PestanasMiNegocio() {
@@ -156,7 +156,7 @@ function PerfilNegocio({ negocio }: { negocio: MiNegocio }) {
     ['Portada', !!portada, 'Mientras tanto sale una foto de tus servicios.'],
     ['Descripción', !!p.descripcion.trim(), 'Cuenta qué ofreces y para cuántas personas.'],
     ['Año en que empezaste', !!p.anio, 'Da confianza a quien no te conoce.'],
-    ['Contacto', !!p.whatsapp, 'El cliente lo ve al apartar con el anticipo.'],
+    ['Contacto', !!p.whatsapp, 'Para que ORGANICE te avise. Los clientes no lo ven.'],
     ['Al menos un servicio publicado', publicados.length > 0, 'Sin él tu perfil no es público.'],
   ]
   const hechos = pasos.filter(([, ok]) => ok).length
@@ -335,9 +335,7 @@ function PerfilNegocio({ negocio }: { negocio: MiNegocio }) {
             <h2>Contacto</h2>
             <div className={e.reembolso}>
               <strong>Tus datos de contacto se mantienen privados</strong>
-              <span>
-                Los clientes los ven solo después de apartar tu servicio y pagar el anticipo.
-              </span>
+              <span>Solo los ve el equipo de ORGANICE. Los clientes te escriben por el chat.</span>
             </div>
             <div className={e.fila}>
               <PhoneField

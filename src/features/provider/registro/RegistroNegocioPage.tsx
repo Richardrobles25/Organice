@@ -313,7 +313,8 @@ export function RegistroNegocioPage() {
               />
             </div>
             <p className={styles.nota}>
-              Tu WhatsApp solo lo ve un cliente después de apartar con el anticipo pagado.
+              Tu WhatsApp es para que ORGANICE te avise. Los clientes no lo ven: te escriben por el
+              chat.
             </p>
 
             <div className={styles.zona}>

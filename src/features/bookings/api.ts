@@ -82,8 +82,6 @@ export type Reserva = {
     total?: number | null
     pedidoPor?: 'cliente' | 'proveedor'
   } | null
-  telefono: string | null
-  correo: string | null
 }
 
 const num = (x: unknown) => Number(x ?? 0)
