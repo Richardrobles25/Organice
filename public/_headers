@@ -1,0 +1,7 @@
+# Los buscadores solo deben mostrar la página pública (organice.mx).
+https://pruebas.organice.mx/*
+  X-Robots-Tag: noindex
+https://admin.organice.mx/*
+  X-Robots-Tag: noindex
+https://organice.organiceadmin.workers.dev/*
+  X-Robots-Tag: noindex

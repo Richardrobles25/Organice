@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
-import { Outlet, useLocation, useNavigationType } from 'react-router'
+import { Navigate, Outlet, useLocation, useNavigationType } from 'react-router'
 import { Barras } from './Barras'
 import { actualizarSiHaceFalta } from '@/shared/lib/actualizaciones'
+import { cambioDeSitio, irA } from '@/shared/lib/sitios'
 import { useEnlacesInternos } from './enlaces'
 
 // Transición entre pantallas: el encabezado, las pestañas de abajo y el fondo se quedan quietos
@@ -11,7 +12,7 @@ import { useEnlacesInternos } from './enlaces'
 const CON_TRANSICION_PROPIA = ['/iniciar-sesion', '/registro', '/recuperar', '/verificar-correo']
 
 export function Pantalla() {
-  const { pathname, hash } = useLocation()
+  const { pathname, search, hash } = useLocation()
   const tipo = useNavigationType()
   useEnlacesInternos()
 
@@ -27,6 +28,15 @@ export function Pantalla() {
 
   // Si se publicó una versión nueva, se toma ahora y no a media tarea.
   useEffect(() => void actualizarSiHaceFalta(), [pathname])
+
+  // El panel vive en su propia dirección y la app en otra (sitios.ts).
+  const cambio = cambioDeSitio(pathname, search + hash)
+  const fuera = cambio && 'fuera' in cambio ? cambio.fuera : undefined
+  useEffect(() => {
+    if (fuera) irA(fuera)
+  }, [fuera])
+  if (fuera) return null
+  if (cambio && 'ruta' in cambio) return <Navigate to={cambio.ruta} replace />
 
   const propia = CON_TRANSICION_PROPIA.some((ruta) => pathname.startsWith(ruta))
   // La clave es la ruta sin lo que va después de "?": cambiar un filtro no repite la entrada.

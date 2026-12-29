@@ -7,6 +7,7 @@ import { Buscador } from '../team/Buscador'
 import { DosPasos } from '../team/DosPasos'
 import { useCierrePorInactividad } from '../team/inactividad'
 import { MODULOS, menuDe } from '../team/modulos'
+import { SinPanel } from '../team/SinPanel'
 import { PermisosEquipo, usePanel } from '../team/usePanel'
 import { leerFotosPorRevisar, repartirFotos } from '../fotos/api'
 import { leerPermisosPorRevisar, leerSolicitudes } from './api'
@@ -81,7 +82,7 @@ export function MarcoAdmin({
   }, [client, atiendePagos, version])
 
   if (!cargandoSesion && !session) return <Navigate to="/iniciar-sesion" replace />
-  if (permisos === null) return <Navigate to="/" replace />
+  if (permisos === null) return <SinPanel />
   const modulo = MODULOS.find((x) => x.id === seccion)
   if (permisos && permisos.estado === 'activo' && modulo && !modulo.ver(permisos)) {
     return <Navigate to="/admin/inicio" replace />

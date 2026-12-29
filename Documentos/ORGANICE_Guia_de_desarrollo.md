@@ -296,14 +296,14 @@ Son los únicos momentos en que se prueban juntos. Si uno llega antes, sigue con
 
 ### Fase 4 – Legal, fiscal y operación (en paralelo desde la Fase 0)
 
-- [ ] **Comprar el dominio propio** — lo piden el correo transaccional, el login con Google y Facebook y WhatsApp Business. *Necesario antes de:* configurar esos servicios, es decir, al inicio de la Fase 1.
+- [x] **Comprar el dominio propio** (`organice.mx`, 29/12/2026) — lo piden el correo transaccional, el login con Google y Facebook y WhatsApp Business. *Necesario antes de:* configurar esos servicios, es decir, al inicio de la Fase 1.
 - [ ] **Registrar la marca en el IMPI** — proteger el nombre. *Necesario antes de:* Beta.
 - [ ] **Definir figura legal y RFC** (persona física con actividad empresarial o S.A.S.) — Stripe, Conekta y el PAC la piden. *Necesario antes de:* Integración I-2.
 - [ ] **Contratar PAC para CFDI 4.0** y definir quién factura qué (comisión vs. servicio del proveedor) — RF-036 y RF-092. *Necesario antes de:* Bloque A6.
 - [ ] **Aviso de privacidad, términos y condiciones, política de cookies** (revisados por abogado) — LFPDPPP. Incluye el permiso para usar el video del rostro de los proveedores, que es un dato sensible (RF-057). *Necesario antes de:* Beta.
 - [ ] **Contrato marco para proveedores** — RF-058. *Necesario antes de:* Bloque B5.
 - [ ] **Aprobación de plantillas de WhatsApp Business por Meta** — RF-104 (tarda días). *Necesario antes de:* Bloque B4.
-- [ ] **Mover el panel del equipo a su subdominio** (`admin.` del dominio propio) con Cloudflare Access, que solo deja pasar los correos del equipo (gratis hasta 50 personas). *Necesario antes de:* dar acceso a alguien de Soporte o Finanzas que no sea de los dueños.
+- [ ] **Poner Cloudflare Access en `admin.organice.mx`** (el panel ya vive ahí desde el 29/12/2026), que solo deja pasar los correos del equipo (gratis hasta 50 personas). *Necesario antes de:* dar acceso a alguien de Soporte o Finanzas que no sea de los dueños.
 - [ ] **Preguntar al contador por las retenciones de plataformas digitales** (artículos 113-A de la LISR y 18-J de la LIVA): si ORGANICE debe retener ISR e IVA a proveedores personas físicas, cambian los pagos divididos y Finanzas entrega constancias de retención. *Necesario antes de:* elegir la pasarela y la Integración I-2.
 - [ ] **Conseguir 20-30 proveedores fundadores en Tepic** — que la app no salga vacía. *Necesario antes de:* Beta.
 
@@ -360,14 +360,14 @@ Son los únicos momentos en que se prueban juntos. Si uno llega antes, sigue con
 - [ ] Compatibilidad cross-browser y celulares reales
 
 **Fase 4**
-- [ ] Dominio (al inicio de la Fase 1)
+- [x] Dominio (`organice.mx`)
 - [ ] Registro de marca en el IMPI
 - [ ] Figura legal y RFC
 - [ ] PAC
 - [ ] Documentos legales
 - [ ] Contrato proveedores
 - [ ] Plantillas WhatsApp
-- [ ] Panel del equipo en subdominio
+- [x] Panel del equipo en subdominio (falta Cloudflare Access)
 - [ ] Retenciones de plataformas (contador)
 - [ ] Proveedores fundadores
 

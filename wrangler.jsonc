@@ -9,6 +9,14 @@
     // Direcciones como /registro abren la app en lugar de marcar error 404.
     "not_found_handling": "single-page-application",
   },
+  // Las direcciones de la app (qué enseña cada una: src/shared/lib/sitios.ts). La página pública,
+  // organice.mx, se publica aparte.
+  "routes": [
+    { "pattern": "pruebas.organice.mx", "custom_domain": true },
+    { "pattern": "admin.organice.mx", "custom_domain": true },
+  ],
+  // La dirección anterior sigue abierta: con "routes", Cloudflare la apagaría si no se pide.
+  "workers_dev": true,
   "preview_urls": true,
   // Lo exige `npx wrangler preview`, el comando que Cloudflare corre en cada PR.
   "previews": {},
