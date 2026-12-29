@@ -44,7 +44,7 @@ Frontend	React + TypeScript (PWA)
 Backend y base de datos	Supabase (PostgreSQL, Auth, Storage)
 Pagos	Una sola pasarela con pagos divididos en la primera versión: Stripe Connect o Conekta, por elegir tras compararlas en modo de prueba. Mercado Pago descartado
 Emails transaccionales	Por ahora, SMTP de Gmail de la cuenta del proyecto; con el dominio propio se cambia a un proveedor transaccional
-Hosting frontend	Cloudflare Workers, con vista previa por rama en cada PR. App publicada: https://organice.organiceadmin.workers.dev
+Hosting frontend	Cloudflare Workers, con vista previa por rama en cada PR. App: https://pruebas.organice.mx · Panel del equipo: https://admin.organice.mx
 Reglas técnicas
 La autenticación se maneja con Supabase Auth; no se implementa login a mano.
 ORGANICE no retiene dinero de proveedores: los pagos se dividen en la pasarela, que también libera la parte del proveedor 24 a 48 horas después del evento.

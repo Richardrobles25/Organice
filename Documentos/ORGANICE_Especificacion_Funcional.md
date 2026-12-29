@@ -1389,7 +1389,7 @@ Panel interno para el equipo de ORGANICE para operar y supervisar la plataforma.
 - Nadie se da un rol a sí mismo. El rol de dueño no se da ni se quita desde la app: solo directo en la base, de acuerdo los dos dueños.
 - Las cuentas del equipo no tienen modo cliente ni modo proveedor; para eso cada persona usa su cuenta personal.
 - La sesión del equipo dura menos que la de los clientes: se cierra sola tras 1 hora sin uso (en cualquier pestaña del panel) y la pantalla de entrada dice por qué. Decisión de Ricardo del 05/12/2026.
-- Más adelante el panel se mueve a su propio subdominio (`admin.` del dominio propio), con un acceso previo de Cloudflare que solo deja pasar los correos del equipo. Mientras no exista el dominio, vive en `/admin`.
+- El panel vive en su propia dirección, `admin.organice.mx`, con su propio inicio de sesión (29/12/2026). Ahí no se abre nada de clientes ni de proveedores, y una cuenta que no es del equipo no entra. Si alguien del equipo inicia sesión en la app, se le manda a esa dirección. Falta el acceso previo de Cloudflare que solo deja pasar los correos del equipo.
 
 **Qué hace cada rol** (*propuesta, por confirmar*):
 

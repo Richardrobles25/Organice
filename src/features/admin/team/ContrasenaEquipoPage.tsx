@@ -12,6 +12,7 @@ import { REGLAS_CONTRASENA, contrasenaValida } from '@/features/auth/validacion'
 import logo from '@/shared/assets/img/logo-tinta.png'
 import { Alert, Button, CodeInput, PasswordField } from '@/shared/components'
 import { useCierrePorInactividad } from './inactividad'
+import { SinPanel } from './SinPanel'
 import { usePanel } from './usePanel'
 import f from '@/features/auth/formularios.module.css'
 import s from './Equipo.module.css'
@@ -43,7 +44,7 @@ export function ContrasenaEquipoPage() {
 
   if (!cargandoSesion && !session && !guardando && !terminado)
     return <Navigate to="/iniciar-sesion" replace state={{ desde: '/admin/contrasena' }} />
-  if (permisos === null) return <Navigate to="/" replace />
+  if (permisos === null) return <SinPanel />
 
   async function cambiar(): Promise<Errores | string | undefined> {
     if (!actualLista) {

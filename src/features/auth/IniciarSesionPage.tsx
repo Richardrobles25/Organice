@@ -1,7 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { esDelEquipo } from '@/features/admin/team/api'
+import { AVISO_SIN_PANEL } from '@/features/admin/team/avisoSinPanel'
 import { Alert, Button, Checkbox, PasswordField, TextField } from '@/shared/components'
+import { direccionPanel, irA, sitioActual } from '@/shared/lib/sitios'
 import google from '@/shared/assets/icons/google.svg'
 import { fotoLogin as foto } from './assets/fotos'
 import { AuthLayout, Encabezado, Separador } from './AuthLayout'
@@ -34,6 +36,8 @@ export function IniciarSesionPage() {
   const { client } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
+  // En `admin.` solo entra el equipo: sin registro, sin Google y sin lo de clientes (RF-122).
+  const delEquipo = sitioActual() === 'equipo'
   /** A dónde volver después de entrar (p. ej. la ficha que estaba viendo). */
   // A dónde volver al entrar: por `state` (pantallas que piden sesión) o por `?desde=` en un enlace.
   // Solo rutas de la app ("/…"), nunca otra página.
@@ -91,7 +95,18 @@ export function IniciarSesionPage() {
       // proveedores: su negocio se abre con "Hazte proveedor" o el interruptor "Modo proveedor"), o a
       // la pantalla de la que venían.
       if (await esDelEquipo(client)) {
+        // El panel está en su propia dirección y ahí se inicia sesión aparte.
+        if (sitioActual() === 'app') {
+          await client.auth.signOut({ scope: 'local' })
+          irA(direccionPanel('/iniciar-sesion'))
+          return
+        }
         navigate(desde?.startsWith('/admin') ? desde : '/admin', { replace: true })
+        return
+      }
+      if (delEquipo) {
+        await client.auth.signOut({ scope: 'local' })
+        setAviso(AVISO_SIN_PANEL)
         return
       }
       navigate(desde ?? '/', { replace: true })
@@ -135,11 +150,18 @@ export function IniciarSesionPage() {
   return (
     <AuthLayout
       foto={foto}
-      tarjeta={bloqueado ? <TarjetaBloqueo /> : <TarjetaBeneficios />}
-      enlace={{ texto: '¿Primera vez aquí?', etiqueta: 'Crea tu cuenta', a: '/registro' }}
+      tarjeta={bloqueado ? <TarjetaBloqueo /> : delEquipo ? undefined : <TarjetaBeneficios />}
+      enlace={
+        delEquipo
+          ? undefined
+          : { texto: '¿Primera vez aquí?', etiqueta: 'Crea tu cuenta', a: '/registro' }
+      }
     >
-      <Encabezado titulo="Inicia sesión">
-        {!bloqueado && 'Ingresa con tu correo o con tu cuenta de Google.'}
+      <Encabezado titulo={delEquipo ? 'Panel del equipo' : 'Inicia sesión'}>
+        {!bloqueado &&
+          (delEquipo
+            ? 'Entra con tu cuenta de trabajo de ORGANICE.'
+            : 'Ingresa con tu correo o con tu cuenta de Google.')}
       </Encabezado>
 
       {bloqueadoHasta && (
@@ -208,11 +230,13 @@ export function IniciarSesionPage() {
           <Button variant="secondary" fullWidth onClick={() => navigate('/recuperar')}>
             Recuperar mi contraseña
           </Button>
-          <p className={f.volver}>
-            ¿Necesitas ayuda? <Link to="/ayuda">Escríbenos a soporte</Link>
-          </p>
+          {!delEquipo && (
+            <p className={f.volver}>
+              ¿Necesitas ayuda? <Link to="/ayuda">Escríbenos a soporte</Link>
+            </p>
+          )}
         </>
-      ) : (
+      ) : delEquipo ? null : (
         <>
           <Separador>o</Separador>
           <Button
