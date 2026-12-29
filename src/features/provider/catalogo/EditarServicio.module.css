@@ -97,6 +97,11 @@
   top: var(--espacio-5);
 }
 
+/* Debajo del índice de secciones, que también se queda arriba. */
+.conIndice {
+  top: calc(53px + var(--espacio-4));
+}
+
 /* En pantallas bajitas (laptop) la columna no cabe entera: se pega por abajo para que los botones
    de guardar queden a la vista mientras se baja. */
 @media (height < 900px) {
@@ -851,4 +856,75 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   align-items: start;
+}
+
+/* RF-067 · Cuántos eventos al día: menos, el número (o "Sin límite") y más. */
+.maximo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.maximo > span:first-child {
+  display: flex;
+  flex: 1 1 220px;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 15px;
+}
+
+.maximo strong {
+  font-weight: 600;
+}
+
+.maximo small {
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+
+.cantidad {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  padding: 3px;
+  border: 1.5px solid var(--color-borde);
+  border-radius: var(--radio-pildora);
+}
+
+.cantidad button {
+  width: 44px;
+  height: 44px;
+  background: var(--color-fondo-claro);
+  border: 0;
+  border-radius: 50%;
+  color: var(--color-tinta);
+  font: inherit;
+  font-size: 20px;
+  cursor: pointer;
+  transition: opacity var(--mov-rapido) var(--curva-suave);
+}
+
+.cantidad button:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+.cantidad output {
+  min-width: 84px;
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.cantidad output span {
+  display: inline-block;
+  animation: var(--anim-aparecer) var(--mov-medio) var(--curva-suave);
+}
+
+/* El índice lleva el foco a la sección al tocarla; no necesita marco. */
+.tarjeta:focus {
+  outline: none;
 }

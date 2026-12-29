@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '@/features/auth'
 import { CargaArchivos, VerDocumento } from '@/features/media'
-import { TextField, Select } from '@/shared/components'
+import { TextField, Select, Reloj } from '@/shared/components'
+import { aHora, aMinutos } from '@/shared/lib/reloj'
 import { fotoChica } from '@/shared/lib/archivos'
 import { formatDate, formatDayMonth, formatMoney, todayIn } from '@/shared/lib/formato'
 import { Escanear } from '../escaner/Escanear'
@@ -49,10 +50,14 @@ import {
   diasDisponibles,
   faltaEnDireccion,
   erroresVariosDias,
+  faltaPorHoras,
   faltaEnExcepcion,
   nombreCategoria,
   nuevaExcepcion,
   tarifasDe,
+  cadaValido,
+  horasQueVe,
+  vecesPorEvento,
   textoDireccion,
   type Direccion,
   type Excepcion,
@@ -87,7 +92,7 @@ export function SeccionDatos({ s, cambiar }: { s: ServicioEnEdicion; cambiar: Ca
     setNuevo('')
   }
   return (
-    <section className={e.tarjeta}>
+    <section data-indice="Datos" className={e.tarjeta}>
       <h2>Datos del servicio</h2>
       <TextField
         data-falta={s.nombre.trim().length < 2 || undefined}
@@ -310,14 +315,14 @@ export function SeccionPermisos({
     }
   }
 
-  if (!requisitos) return <section className={e.tarjeta} aria-busy="true" />
+  if (!requisitos) return <section data-indice="Permisos" className={e.tarjeta} aria-busy="true" />
   const porLugar = requisitos.some((r) => r.porLugar)
   const sinNada = requisitos.length === 0 && preguntas.length === 0
 
   return (
     <>
       {porLugar && (
-        <section className={e.tarjeta}>
+        <section data-indice="Dirección" className={e.tarjeta}>
           <h2>
             ¿Dónde está este {nombreCategoria(s.categoria) === 'Salones' ? 'salón' : 'lugar'}?
           </h2>
@@ -426,7 +431,7 @@ export function SeccionPermisos({
         </section>
       )}
 
-      <section className={e.tarjeta}>
+      <section data-indice="Permisos" className={e.tarjeta}>
         <h2>Permisos y documentos legales</h2>
         {sinNada ? (
           <p className={styles.atenuado}>
@@ -640,7 +645,11 @@ function SeccionPaquetes({
 
   return (
     // Con el menú abierto, la tarjeta va encima de la siguiente (cada tarjeta es su propia capa).
-    <section className={e.tarjeta} style={menu ? { position: 'relative', zIndex: 5 } : undefined}>
+    <section
+      data-indice="Paquetes"
+      className={e.tarjeta}
+      style={menu ? { position: 'relative', zIndex: 5 } : undefined}
+    >
       <h2>Paquetes con tus otros servicios</h2>
       <p className={styles.atenuado}>
         Si el cliente aparta este servicio junto con otro tuyo para el mismo evento, le das un
@@ -737,7 +746,7 @@ function SeccionExtras({
   const poner = (clave: string, cambio: Partial<ExtraEnEdicion>) =>
     cambiar({ extras: extras.map((x) => (x.clave === clave ? { ...x, ...cambio } : x)) })
   return (
-    <section className={e.tarjeta}>
+    <section data-indice="Cargos extra" className={e.tarjeta}>
       <h2>Cargos extra</h2>
       <p className={styles.atenuado}>
         Cosas con precio fijo que el cliente puede agregar al apartar, como una hora extra, un
@@ -812,13 +821,13 @@ function SeccionExtras({
 }
 
 /** "Te quedan $4,650 (comisión de 7 %)" debajo de cada precio. */
-function TeQueda({ monto, cuotas }: { monto: string; cuotas: Cuotas }) {
+function TeQueda({ monto, cuotas, porHora }: { monto: string; cuotas: Cuotas; porHora?: boolean }) {
   const n = Number(monto)
   if (!(n > 0)) return null
   return (
     <p className={e.teQueda}>
-      Te quedan <strong>{pesos(teQueda(n, cuotas.comision))}</strong> después de la comisión de{' '}
-      {porciento(cuotas.comision)}
+      Te quedan <strong>{pesos(teQueda(n, cuotas.comision))}</strong>
+      {porHora && ' por hora'} después de la comisión de {porciento(cuotas.comision)}
     </p>
   )
 }
@@ -976,7 +985,27 @@ export function SeccionPrecios({
   const cuotas = useCuotas()
   const horas = campoHoras(s)
   const tarifas = tarifasDe(s)
-  const base = precioBase(tarifas)
+  const porHora = s.unidad === 'hora'
+  // El anticipo se calcula sobre el evento completo: por hora, el precio por sus horas.
+  const veces = vecesPorEvento(s)
+  const base = precioBase(tarifas) * veces
+  // Al cambiar cómo cobra, la tarjeta se acomoda poco a poco y lo de abajo no brinca.
+  const tarjeta = useRef<HTMLElement>(null)
+  const altoAntes = useRef<number>(undefined)
+  useLayoutEffect(() => {
+    const c = tarjeta.current
+    const desde = altoAntes.current
+    altoAntes.current = undefined
+    if (!c?.animate || desde === undefined || desde === c.offsetHeight) return
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    c.animate(
+      [
+        { height: `${desde}px`, overflow: 'clip' },
+        { height: `${c.offsetHeight}px`, overflow: 'clip' },
+      ],
+      { duration: 320, easing: 'cubic-bezier(0.2, 0, 0, 1)' },
+    )
+  }, [s.unidad])
   const pctNum = Number(s.pct)
   const revision = revisarAnticipo(pctNum, base)
   const montoMostrado = montoEscrito ?? (base ? String(montoDesdePct(pctNum, base)) : '')
@@ -987,8 +1016,8 @@ export function SeccionPrecios({
 
   return (
     <>
-      <section className={e.tarjeta}>
-        <h2>Tarifas</h2>
+      <section ref={tarjeta} data-indice="Tarifas y horarios" className={e.tarjeta}>
+        <h2>Tarifas y horarios</h2>
         <p className={styles.atenuado}>
           Tu precio normal aplica cualquier día. Si en ciertas fechas o días cobras distinto,
           agrégalas como excepciones.
@@ -999,7 +1028,10 @@ export function SeccionPrecios({
             <Select
               value={s.unidad}
               options={UNIDADES.map((x) => ({ value: x.id, label: x.texto }))}
-              onChange={(unidad: Unidad) => cambiar({ unidad })}
+              onChange={(unidad: Unidad) => {
+                altoAntes.current = tarjeta.current?.offsetHeight
+                cambiar({ unidad })
+              }}
             />
           </label>
           {horas && (
@@ -1022,16 +1054,20 @@ export function SeccionPrecios({
             placeholder="Escríbelo"
             onChange={(x) => cambiar({ normal: soloNumeros(x.target.value) })}
           />
-          <TeQueda monto={s.normal} cuotas={cuotas} />
+          <TeQueda monto={s.normal} cuotas={cuotas} porHora={porHora} />
         </div>
 
+        {porHora && <HorasDeInicio s={s} cambiar={cambiar} />}
+        {/* Por hora no se usan los horarios fijos; se esconden sin perder lo que ya cargaron. */}
         {s.tipo === 'principal' && (
-          <SeccionHorarios
-            negocio={negocio}
-            salon={s.categoria === 'salones'}
-            unidad={s.unidad}
-            alEditar={alEditarHorario}
-          />
+          <div hidden={porHora}>
+            <SeccionHorarios
+              negocio={negocio}
+              salon={s.categoria === 'salones'}
+              unidad={s.unidad}
+              alEditar={porHora ? undefined : alEditarHorario}
+            />
+          </div>
         )}
 
         <div className={e.excepciones}>
@@ -1066,9 +1102,9 @@ export function SeccionPrecios({
 
       {s.extras && <SeccionExtras extras={s.extras} cambiar={cambiar} cuotas={cuotas} />}
 
-      <SeccionPaquetes s={s} cambiar={cambiar} servicio={servicio} />
+      {!porHora && <SeccionPaquetes s={s} cambiar={cambiar} servicio={servicio} />}
 
-      <section className={e.tarjeta}>
+      <section data-indice="Anticipo" className={e.tarjeta}>
         <h2>Anticipo para apartar</h2>
         <p className={styles.atenuado}>
           Tú decides cuánto pides para apartar: entre 20 % y 50 % del precio, con mínimo de $500.
@@ -1116,8 +1152,8 @@ export function SeccionPrecios({
           {base > 0 && (
             <>
               <p className={styles.atenuado}>
-                Pesos calculados sobre el precio normal ({pesos(base)}). En cada tarifa el cliente
-                pagará:
+                Pesos calculados sobre {veces !== 1 ? `${textoHoras(s)} al` : 'el'} precio normal (
+                {pesos(base)}). En cada tarifa el cliente pagará:
               </p>
               <ul>
                 {tarifas
@@ -1126,10 +1162,10 @@ export function SeccionPrecios({
                     <li key={i}>
                       <span>
                         {nombreTarifa(t)}
-                        <small> de {formatMoney(t.monto, { cents: false })}</small>
+                        <small> de {formatMoney(t.monto * veces, { cents: false })}</small>
                       </span>
                       <strong>
-                        {formatMoney(anticipo(t.monto, pctNum || 0), { cents: false })}
+                        {formatMoney(anticipo(t.monto * veces, pctNum || 0), { cents: false })}
                       </strong>
                     </li>
                   ))}
@@ -1185,8 +1221,118 @@ export function SeccionPrecios({
         </div>
       </section>
 
-      <SeccionVariosDias s={s} cambiar={cambiar} />
+      {!porHora && <SeccionVariosDias s={s} cambiar={cambiar} />}
     </>
+  )
+}
+
+/** El tope que acepta la base. */
+const MAXIMO_AL_DIA = 50
+
+/** Suma minutos a una hora HH:MM (puede pasar de medianoche). */
+const masMinutos = (hora: string, minutos: number) => {
+  const [h, m] = hora.split(':').map(Number)
+  const total = (h * 60 + m + minutos) % (24 * 60)
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
+}
+
+/** RF-067 · Quien cobra por hora dice entre qué horas se puede empezar; el cliente elige la suya. */
+function HorasDeInicio({
+  s,
+  cambiar,
+}: {
+  s: ServicioEnEdicion
+  cambiar: (c: Partial<ServicioEnEdicion>) => void
+}) {
+  const falta = faltaPorHoras(s)
+  const horas = Number(s.duracion)
+  const ve = horasQueVe(s)
+  // La primera hora de la lista que cabe después de ese evento y su tiempo libre.
+  const siguiente = ve.find(
+    (h) => aMinutos(h) >= aMinutos(s.horaDesde) + horas * 60 + Number(s.entreEventos),
+  )
+  return (
+    <div className={e.excepciones}>
+      <h3>¿A qué hora puede empezar el evento?</h3>
+      <p className={styles.atenuado}>
+        Tú pones qué horas de inicio ofreces y el cliente elige una. La hora en que termina se
+        calcula sola.
+      </p>
+      <div className={e.dosCampos}>
+        <Reloj
+          label="Lo más temprano"
+          value={aMinutos(s.horaDesde)}
+          onChange={(m) => cambiar({ horaDesde: aHora(m) })}
+        />
+        <Reloj
+          label="Lo más tarde"
+          value={aMinutos(s.horaHasta)}
+          onChange={(m) => cambiar({ horaHasta: aHora(m) })}
+        />
+      </div>
+      <Reloj
+        tipo="duracion"
+        label="Ofrecer una hora de inicio cada"
+        value={Number(s.cadaCuanto) || 0}
+        error={cadaValido(s.cadaCuanto) ? undefined : 'Elige de 5 minutos a 12 horas'}
+        onChange={(m) => cambiar({ cadaCuanto: String(m) })}
+      />
+      <p className={styles.atenuado}>
+        El cliente verá:{' '}
+        <strong>
+          {ve.length > 5
+            ? `${ve.slice(0, 3).join(', ')}… hasta ${ve.at(-1)}`
+            : ve.join(', ') || '—'}
+        </strong>
+      </p>
+      <Reloj
+        tipo="duracion"
+        cero="Nada, uno tras otro"
+        label="Tiempo libre entre un evento y otro"
+        value={Number(s.entreEventos) || 0}
+        onChange={(m) => cambiar({ entreEventos: String(m) })}
+      />
+      <p className={styles.atenuado} role={falta && horas > 0 ? 'alert' : undefined}>
+        {falta ?? (
+          <>
+            Por ejemplo, si apartan a las {s.horaDesde}, el evento termina a las{' '}
+            <strong>{masMinutos(s.horaDesde, horas * 60)}</strong>
+            {s.maximoAlDia !== 1 &&
+              (siguiente
+                ? ` y el siguiente puede empezar desde las ${siguiente}`
+                : ' y ese día ya no se ofrece otra hora')}
+            .
+          </>
+        )}
+      </p>
+      <div className={e.maximo} role="group" aria-label="Eventos al día">
+        <span>
+          <strong>¿Cuántos eventos aceptas al día?</strong>
+          <small>Al llegar a ese número, ese día ya no se ofrecen más horas.</small>
+        </span>
+        <span className={e.cantidad}>
+          <button
+            type="button"
+            aria-label="Menos eventos al día"
+            disabled={s.maximoAlDia === 0}
+            onClick={() => cambiar({ maximoAlDia: s.maximoAlDia - 1 })}
+          >
+            −
+          </button>
+          <output aria-live="polite">
+            <span key={s.maximoAlDia}>{s.maximoAlDia || 'Sin límite'}</span>
+          </output>
+          <button
+            type="button"
+            aria-label="Más eventos al día"
+            disabled={s.maximoAlDia === MAXIMO_AL_DIA}
+            onClick={() => cambiar({ maximoAlDia: s.maximoAlDia + 1 })}
+          >
+            +
+          </button>
+        </span>
+      </div>
+    </div>
   )
 }
 
@@ -1204,7 +1350,7 @@ function SeccionVariosDias({
   const desde = Number(s.descuentoDesde)
   const conDescuento = !Object.keys(errores).length && s.descuentoDias !== ''
   return (
-    <section className={e.tarjeta}>
+    <section data-indice="Varios días" className={e.tarjeta}>
       <h2>Rentar varios días seguidos</h2>
       <label className={e.interruptor}>
         <span>
@@ -1309,7 +1455,8 @@ export function VistaCliente({
   const cuotas = useCuotas()
   const otros = useOtrosServicios(servicio)
   const base = precioBase(tarifasDe(s))
-  const paquetes = s.paquetes
+  const veces = vecesPorEvento(s)
+  const paquetes = (s.unidad === 'hora' ? [] : s.paquetes)
     .map((p) => ({ ...p, otro: otros.find((x) => x.id === p.servicio) }))
     .filter((p) => p.otro && Number(p.descuento) > 0)
   const detalle = [
@@ -1335,9 +1482,16 @@ export function VistaCliente({
             <p className={e.vistaPrecio}>
               <strong>{pesos(pagaCliente(base, cuotas))}</strong> por {porUnidad(s.unidad)}
             </p>
+            {veces !== 1 && (
+              <p className={styles.atenuado}>
+                {textoHoras(s)}: {pesos(pagaCliente(base * veces, cuotas))} en total
+              </p>
+            )}
             <p className={e.aparta}>
               Aparta hoy con{' '}
-              <strong>{formatMoney(anticipo(base, Number(s.pct) || 0), { cents: false })}</strong>
+              <strong>
+                {formatMoney(anticipo(base * veces, Number(s.pct) || 0), { cents: false })}
+              </strong>
             </p>
             {paquetes.map((p) => (
               <p key={p.servicio} className={e.vistaPaquete}>
@@ -1360,7 +1514,8 @@ export function VistaCliente({
 export function LoQueRecibes({ s }: { s: ServicioEnEdicion }) {
   const cuotas = useCuotas()
   const tarifas = tarifasDe(s)
-  const base = precioBase(tarifas)
+  const veces = vecesPorEvento(s)
+  const base = precioBase(tarifas) * veces
   const excepciones = tarifas.filter((t) => !esNormal(t) && t.monto > 0)
   const [todas, setTodas] = useState(false)
   return (
@@ -1374,7 +1529,7 @@ export function LoQueRecibes({ s }: { s: ServicioEnEdicion }) {
         <>
           <dl className={e.recibes}>
             <div>
-              <dt>Precio normal</dt>
+              <dt>{veces !== 1 ? `${textoHoras(s)} × ${pesos(base / veces)}` : 'Precio normal'}</dt>
               <dd>{pesos(base)}</dd>
             </div>
             <div>
@@ -1382,7 +1537,7 @@ export function LoQueRecibes({ s }: { s: ServicioEnEdicion }) {
               <dd>menos {pesos(comision(base, cuotas.comision))}</dd>
             </div>
             <div className={e.total}>
-              <dt>Tú recibes</dt>
+              <dt>{s.unidad === 'hora' && veces === 1 ? 'Tú recibes por hora' : 'Tú recibes'}</dt>
               <dd>{pesos(teQueda(base, cuotas.comision))}</dd>
             </div>
           </dl>
@@ -1397,8 +1552,8 @@ export function LoQueRecibes({ s }: { s: ServicioEnEdicion }) {
                       <small>{cuandoTarifa(t)}</small>
                     </span>
                     <span className={e.excepcionMontos}>
-                      <strong>{pesos(teQueda(t.monto, cuotas.comision))}</strong>
-                      <small>de {pesos(t.monto)}</small>
+                      <strong>{pesos(teQueda(t.monto * veces, cuotas.comision))}</strong>
+                      <small>de {pesos(t.monto * veces)}</small>
                     </span>
                   </li>
                 ))}

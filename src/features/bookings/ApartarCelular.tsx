@@ -18,6 +18,7 @@ import type { PaymentMethod } from '@/shared/contracts'
 import { formatDate, formatDays, formatMoney } from '@/shared/lib/formato'
 import type { CambioPrecio } from '@/shared/lib/tarifas'
 import {
+  claveHorario,
   porQueElTotal,
   type Apartado,
   type Evento,
@@ -111,20 +112,22 @@ export function ApartarCelular(p: PropsApartarCelular) {
     return (
       <div className={movil.pantalla}>
         <TituloMovil
-          apoyo={`Otra persona apartó ${cuantos > 1 ? 'uno de esos días' : `el ${formatDate(primerDia)}`} en ese turno mientras reservabas. No se cobró nada.`}
+          apoyo={`Otra persona apartó ${cuantos > 1 ? 'uno de esos días' : `el ${formatDate(primerDia)}`} ${datos.porHoras ? 'a esa hora' : 'en ese turno'} mientras reservabas. No se cobró nada.`}
         >
           Esa fecha acaba de ocuparse
         </TituloMovil>
         {p.ocupado.length > 0 ? (
           <div className={s.opciones}>
-            <h2 className={s.subtitulo}>Otros turnos libres ese día</h2>
+            <h2 className={s.subtitulo}>
+              {datos.porHoras ? 'Otras horas libres ese día' : 'Otros turnos libres ese día'}
+            </h2>
             {p.ocupado.map((t) => (
               <OpcionMovil
-                key={t.shift_id}
+                key={claveHorario(t)}
                 nombre="otro-turno"
                 titulo={`${formatDate(t.day)}, ${t.shift_name.toLowerCase()}`}
-                elegida={otro === t.shift_id}
-                onElegir={() => setOtro(t.shift_id)}
+                elegida={otro === claveHorario(t)}
+                onElegir={() => setOtro(claveHorario(t))}
               />
             ))}
           </div>
@@ -134,7 +137,9 @@ export function ApartarCelular(p: PropsApartarCelular) {
         <HuecoPie />
         <PieMovil>
           {otro ? (
-            <BotonMovil onClick={() => p.onOtroTurno(otro)}>Continuar con ese turno</BotonMovil>
+            <BotonMovil onClick={() => p.onOtroTurno(otro)}>
+              {datos.porHoras ? 'Continuar con esa hora' : 'Continuar con ese turno'}
+            </BotonMovil>
           ) : (
             <BotonMovil a={p.fichaHref}>Elegir otra fecha</BotonMovil>
           )}
@@ -305,7 +310,7 @@ export function ApartarCelular(p: PropsApartarCelular) {
         <span>{p.devolucion}</span>
       </AvisoMovil>
       <Link to={p.fichaHref} className={s.enlace}>
-        Cambiar fecha o turno
+        {datos.porHoras ? 'Cambiar fecha u hora' : 'Cambiar fecha o turno'}
       </Link>
       {faltaNombre && <p className={s.nota}>Ponle nombre a tu evento para seguir.</p>}
       <HuecoPie />

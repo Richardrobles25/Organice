@@ -15,6 +15,10 @@ import {
   textoDireccion,
   faltaEnExtra,
   nuevoExtra,
+  faltaPorHoras,
+  textoHoras,
+  horasQueVe,
+  vecesPorEvento,
 } from './servicio'
 
 // Bloque B1 · RF-062 y RF-063: dirección por campos, excepciones con nombre, sugerencias y paquetes.
@@ -134,6 +138,78 @@ describe('RF-126 · rentar varios días seguidos', () => {
   it('guarda el máximo con su descuento', () => {
     const v = { ...base, variosDias: true, diasMax: '5', descuentoDias: '10', descuentoDesde: '3' }
     expect(aDatos(v, false).variosDias).toEqual({ max: 5, descuento: 10, desde: 3 })
+  })
+})
+
+describe('RF-067 · apartar por horas', () => {
+  const base = { ...servicioNuevo('mobiliario', { pct: 30, exige: true }), unidad: 'hora' as const }
+  it('cobrar por hora basta: el cliente elige la hora, con un rango ya puesto', () => {
+    expect(aDatos({ ...base, duracion: '3' }, false).porHoras).toEqual({
+      desde: '10:00',
+      hasta: '18:00',
+      entre: 60,
+      maximoAlDia: null,
+      cada: 30,
+    })
+    // Quien no cobra por hora sigue con sus horarios fijos.
+    expect(aDatos({ ...base, duracion: '3', unidad: 'fijo' }, false).porHoras).toBeNull()
+  })
+  it('el evento vale el precio por sus horas y no lleva paquetes', () => {
+    expect(vecesPorEvento({ ...base, duracion: '3' })).toBe(3)
+    expect(vecesPorEvento({ ...base, duracion: '' })).toBe(1)
+    expect(vecesPorEvento({ ...base, unidad: 'fijo', duracion: '6' })).toBe(1)
+    const v = { ...base, duracion: '3', paquetes: [{ servicio: 'otro', descuento: '10' }] }
+    expect(aDatos(v, false).paquetes).toEqual([])
+    expect(aDatos({ ...v, unidad: 'fijo' }, false).paquetes).toHaveLength(1)
+  })
+  it('pide las horas que se rentan y un rango en orden', () => {
+    const v = { ...base, horaDesde: '10:00', horaHasta: '18:00' }
+    expect(faltaPorHoras(v)).toMatch(/cuántas horas/)
+    expect(faltaPorHoras({ ...v, duracion: '4', horaHasta: '09:00' })).toMatch(
+      /después de la primera/,
+    )
+    expect(faltaPorHoras({ ...v, duracion: '4' })).toBeNull()
+    expect(faltaEnTarifas({ ...v, normal: '500' })).toMatch(/^Por horas/)
+    // Solo aplica si cobra por hora.
+    expect(faltaPorHoras({ ...v, unidad: 'fijo' })).toBeNull()
+  })
+  it('guarda el rango y apaga los varios días', () => {
+    const v = {
+      ...base,
+      duracion: '4',
+      horaDesde: '10:00',
+      horaHasta: '18:00',
+      entreEventos: '30',
+      cadaCuanto: '120',
+      maximoAlDia: 3,
+      variosDias: true,
+      diasMax: '3',
+    }
+    expect(aDatos(v, false).porHoras).toEqual({
+      desde: '10:00',
+      hasta: '18:00',
+      entre: 30,
+      maximoAlDia: 3,
+      cada: 120,
+    })
+    expect(aDatos(v, false).variosDias).toEqual({ max: 1, descuento: null, desde: null })
+  })
+  it('enseña las horas que verá el cliente, sin pasarse de la última', () => {
+    const v = { horaDesde: '10:00', horaHasta: '12:30', cadaCuanto: '60' }
+    expect(horasQueVe(v)).toEqual(['10:00', '11:00', '12:00'])
+    expect(horasQueVe({ ...v, cadaCuanto: '30' })).toHaveLength(6)
+    expect(horasQueVe({ ...v, horaHasta: '10:00' })).toEqual(['10:00'])
+    expect(horasQueVe({ ...v, cadaCuanto: '45' })).toEqual(['10:00', '10:45', '11:30', '12:15'])
+    // A medio escribir no hay lista, y no se puede guardar.
+    for (const mal of ['', '0', '4', '721']) {
+      expect(horasQueVe({ ...v, cadaCuanto: mal })).toEqual([])
+      expect(faltaPorHoras({ ...base, ...v, duracion: '3', cadaCuanto: mal })).toMatch(
+        /de 5 minutos a 12 horas/,
+      )
+    }
+  })
+  it('las horas se leen como lo que se renta, no como mínimo', () => {
+    expect(textoHoras({ ...base, duracion: '4' })).toBe('4 horas')
   })
 })
 

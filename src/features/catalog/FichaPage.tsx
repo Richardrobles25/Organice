@@ -21,7 +21,14 @@ import {
   type ExtraElegido,
 } from '@/features/bookings/api'
 import { ElegirExtras } from '@/features/bookings/Extras'
-import { cargarFicha, type Ficha, type Servicio, type TurnoDia, type Unidad } from './api'
+import {
+  cargarFicha,
+  claveTurno,
+  type Ficha,
+  type Servicio,
+  type TurnoDia,
+  type Unidad,
+} from './api'
 import {
   cuentaDeFicha,
   extrasSoloVer,
@@ -144,7 +151,13 @@ function Contenido({ ficha, slug, esMio }: { ficha: Ficha; slug: string; esMio: 
   const servicio = ficha.servicios.find((x) => x.id === elegido)
   const asistentes = Math.min(invitados, servicio?.capacityMax ?? 5000)
   // RF-126 · Varios días seguidos: si en ese turno no caben los que eligió, los más que sí caben.
-  const renta = useOpcionesRenta(servicio, fecha, turno?.shift_id, asistentes)
+  // Por horas se renta un solo día: no hay opciones de varios días.
+  const renta = useOpcionesRenta(
+    servicio,
+    fecha,
+    turno?.inicio ? undefined : (turno?.shift_id ?? undefined),
+    asistentes,
+  )
   const opcion = renta.opciones.findLast((o) => o.dias <= diasElegidos)
   const dias = opcion?.dias ?? 1
   // En el calendario se ven los días elegidos aunque todavía falte el turno.
@@ -423,12 +436,12 @@ function Contenido({ ficha, slug, esMio }: { ficha: Ficha; slug: string; esMio: 
                 fecha={fecha}
                 dias={diasALaVista}
                 diasMax={servicio.diasMax}
-                turno={turno?.shift_id ?? ''}
+                turno={claveTurno(turno)}
                 onFecha={elegirDia}
                 onTurno={setTurno}
                 onSinAbrir={setSinAbrir}
               />
-              {servicio.diasMax > 1 && turno && (
+              {servicio.diasMax > 1 && turno && !turno.inicio && (
                 <UltimoDia servicio={servicio} {...renta} dias={dias} onDias={setDias} />
               )}
             </section>
@@ -577,9 +590,7 @@ function Contenido({ ficha, slug, esMio }: { ficha: Ficha; slug: string; esMio: 
             href={
               (esMio && `/proveedor/servicios/${servicio.id}`) ||
               (evento && '#mi-fiesta') ||
-              (fecha &&
-                turno &&
-                aApartar(servicio.id, turno.shift_id, fecha, asistentes, dias, extras)) ||
+              (fecha && turno && aApartar(servicio.id, turno, fecha, asistentes, dias, extras)) ||
               '#disponibilidad'
             }
           >
@@ -614,14 +625,19 @@ function Detalle({ servicio, hoy, fecha }: { servicio: Servicio; hoy: string; fe
 /** RF-031 · Dirección de la pantalla de apartar (bloque A2), con lo elegido en la ficha. */
 function aApartar(
   servicio: string,
-  turno: string,
+  turno: TurnoDia,
   fecha: string,
   invitados: number,
   dias: number,
   extras: ExtraElegido[],
 ) {
-  const p = new URLSearchParams({ servicio, turno, fecha, invitados: String(invitados) })
-  if (dias > 1) p.set('dias', String(dias))
+  // RF-067 · Por horas no hay turno: se lleva la hora de inicio.
+  const p = new URLSearchParams(
+    turno.inicio
+      ? { servicio, hora: turno.inicio, fecha, invitados: String(invitados) }
+      : { servicio, turno: turno.shift_id ?? '', fecha, invitados: String(invitados) },
+  )
+  if (dias > 1 && !turno.inicio) p.set('dias', String(dias))
   if (extras.length) p.set('extras', extrasATexto(extras))
   return `/reservar?${p}`
 }
@@ -761,7 +777,7 @@ function Resumen({
         fullWidth
         onClick={() => {
           if (fecha && turno) {
-            void navegar(aApartar(servicio.id, turno.shift_id, fecha, invitados, dias, extras))
+            void navegar(aApartar(servicio.id, turno, fecha, invitados, dias, extras))
             return
           }
           setFalta(true)

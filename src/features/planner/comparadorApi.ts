@@ -6,6 +6,7 @@ import {
   calendarioServicio,
   leerApartado,
   type Apartado,
+  type TurnoDia,
 } from '@/features/bookings/api'
 import { cargarFicha, type Ficha } from '@/features/catalog/api'
 import { libresDeCategoria } from '@/features/search/api'
@@ -123,7 +124,8 @@ async function columnaSuelta(
 
   // Mismo orden para todos: por hora de inicio y, si empiezan igual, el más corto primero.
   const dia = (await calendarioServicio(client, datos.servicio.id, fecha, fecha))
-    .filter((t) => t.day === fecha)
+    // Por horas (RF-067) todavía no se compara: solo los turnos fijos.
+    .filter((t): t is TurnoDia & { shift_id: string } => t.day === fecha && t.shift_id !== null)
     .sort((a, b) => a.start_time.localeCompare(b.start_time) || duracion(a) - duracion(b))
   const libres = dia.filter((t) => t.state === 'libre')
   // Si no queda nada libre se lee un turno de todos modos, para poder comparar su precio.

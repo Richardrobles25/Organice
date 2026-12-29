@@ -23,6 +23,7 @@ import {
   SeccionPrecios,
   VistaCliente,
 } from './Secciones'
+import { IndiceSecciones } from './IndiceSecciones'
 import { SeccionFotos } from './SeccionFotos'
 import {
   aDatos,
@@ -31,6 +32,7 @@ import {
   MIN_FOTOS,
   nombreCategoria,
   tarifasDe,
+  vecesPorEvento,
   type ServicioEnEdicion,
 } from './servicio'
 import styles from './Catalogo.module.css'
@@ -85,6 +87,7 @@ function Editor({ negocio }: { negocio: MiNegocio }) {
   const [estado, setEstado] = useState<EstadoServicio>('borrador')
   const [fotos, setFotos] = useState<Foto[]>([])
   const [guardando, setGuardando] = useState(false)
+  const [contenido, setContenido] = useState<HTMLDivElement | null>(null)
   /** La hora del último guardado: queda a la vista cuando el aviso ya se fue. */
   const [guardadoEl, setGuardadoEl] = useState<string>()
   // Un horario abierto sin guardar se perdería al seguir.
@@ -144,7 +147,7 @@ function Editor({ negocio }: { negocio: MiNegocio }) {
     const tarifas = tarifasDe(servicio)
     const falta = faltaEnTarifas(servicio, publicar)
     if (falta) return falla(falta)
-    const r = revisarAnticipo(Number(servicio.pct), precioBase(tarifas))
+    const r = revisarAnticipo(Number(servicio.pct), precioBase(tarifas) * vecesPorEvento(servicio))
     if (!r.ok) return falla(`Anticipo: ${r.mensaje}`)
     setAviso(undefined)
     setGuardando(true)
@@ -205,8 +208,10 @@ function Editor({ negocio }: { negocio: MiNegocio }) {
         </div>
       </header>
 
+      <IndiceSecciones contenido={contenido} label="Secciones del servicio" />
+
       <div className={e.columnas}>
-        <div className={e.principal}>
+        <div ref={setContenido} className={e.principal}>
           {recuperado && (
             <Recuperado
               cuando={recuperado}
@@ -248,7 +253,7 @@ function Editor({ negocio }: { negocio: MiNegocio }) {
             alEditarHorario={alEditarHorario}
           />
         </div>
-        <aside className={e.lateral}>
+        <aside className={`${e.lateral} ${e.conIndice}`}>
           <VistaCliente s={s} fotos={fotos} conPrecio servicio={id} />
           <LoQueRecibes s={s} />
           {aviso && (

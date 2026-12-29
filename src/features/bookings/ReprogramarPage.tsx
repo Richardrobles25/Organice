@@ -4,7 +4,15 @@ import { useAuth } from '@/features/auth'
 import { avisoSinAbrir, estadoPorDia } from '@/features/catalog/estados'
 import { Alert, Button, Calendar, toIsoDay } from '@/shared/components'
 import { formatDayMonth, todayIn, addDays, formatDays } from '@/shared/lib/formato'
-import { calendarioServicio, leerReservas, pedirCambio, type Reserva, type TurnoDia } from './api'
+import {
+  calendarioServicio,
+  claveHorario,
+  horasLibres,
+  leerReservas,
+  pedirCambio,
+  type Reserva,
+  type TurnoDia,
+} from './api'
 import { Marco } from './Marco'
 import s from './Reservas.module.css'
 
@@ -37,6 +45,8 @@ function Reprogramar() {
   const [motivo, setMotivo] = useState('')
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState<string>()
+  // RF-067 · Si el día es por horas, sus horas de inicio libres.
+  const [horas, setHoras] = useState<{ dia: string; lista: TurnoDia[] }>()
 
   useEffect(() => {
     let vigente = true
@@ -70,6 +80,21 @@ function Reprogramar() {
     }
   }, [client, servicio, desde, hasta, clave])
 
+  const porHoras = Boolean(
+    dia && turnos?.lista.some((t) => t.day === dia && t.shift_id === null && t.state === 'libre'),
+  )
+  useEffect(() => {
+    if (!servicio || !porHoras) return
+    let vigente = true
+    horasLibres(client, servicio, dia).then(
+      (lista) => vigente && setHoras({ dia, lista }),
+      () => vigente && setHoras({ dia, lista: [] }),
+    )
+    return () => {
+      vigente = false
+    }
+  }, [client, servicio, dia, porHoras])
+
   if (r === undefined) return <div className={s.cargando} aria-busy="true" />
   if (
     r === null ||
@@ -79,8 +104,12 @@ function Reprogramar() {
     return <p className={s.vacio}>Esta reserva no se puede reprogramar ahora.</p>
 
   const lista = turnos?.clave === clave ? turnos.lista : []
-  const libresDelDia = lista.filter((t) => t.day === dia && t.state === 'libre')
-  const elegido = libresDelDia.find((t) => t.shift_id === turno)
+  const libresDelDia = porHoras
+    ? horas?.dia === dia
+      ? horas.lista
+      : []
+    : lista.filter((t) => t.day === dia && t.state === 'libre')
+  const elegido = libresDelDia.find((t) => claveHorario(t) === turno)
   const hoy = mesDe(todayIn())
   const sinAbrir = avisoSinAbrir(lista)
 
@@ -146,23 +175,31 @@ function Reprogramar() {
             )}
           </section>
           <section className={s.tarjeta} aria-labelledby="turno-nuevo">
-            <h2 id="turno-nuevo">Turno</h2>
+            <h2 id="turno-nuevo">{porHoras ? 'Hora de inicio' : 'Turno'}</h2>
             {!dia ? (
               <p className={s.nota}>Primero elige un día en el calendario.</p>
             ) : libresDelDia.length === 0 ? (
               <p className={s.nota}>
-                El {formatDayMonth(dia)} no tiene turnos libres. Elige otro día.
+                {porHoras && horas?.dia !== dia
+                  ? 'Buscando las horas libres…'
+                  : `El ${formatDayMonth(dia)} no tiene ${porHoras ? 'horas' : 'turnos'} libres. Elige otro día.`}
               </p>
             ) : (
-              <div className={s.chips} role="group" aria-label="Turnos libres">
+              <div
+                className={s.chips}
+                role="group"
+                aria-label={porHoras ? 'Horas libres' : 'Turnos libres'}
+              >
                 {libresDelDia.map((t) => (
                   <button
-                    key={t.shift_id}
+                    key={claveHorario(t)}
                     type="button"
-                    aria-pressed={turno === t.shift_id}
-                    onClick={() => setTurno(t.shift_id)}
+                    aria-pressed={turno === claveHorario(t)}
+                    onClick={() => setTurno(claveHorario(t))}
                   >
-                    {t.shift_name} · {t.start_time.slice(0, 5)} a {t.end_time.slice(0, 5)}
+                    {t.inicio
+                      ? t.shift_name
+                      : `${t.shift_name} · ${t.start_time.slice(0, 5)} a ${t.end_time.slice(0, 5)}`}
                   </button>
                 ))}
               </div>
@@ -190,7 +227,7 @@ function Reprogramar() {
                 <dd>{dia ? formatDays(dia, r.dias) : 'Sin elegir'}</dd>
               </div>
               <div>
-                <dt>Turno</dt>
+                <dt>{porHoras ? 'Horario' : 'Turno'}</dt>
                 <dd>{elegido ? elegido.shift_name : 'Sin elegir'}</dd>
               </div>
               <div>

@@ -11,6 +11,7 @@ import {
   type PaymentMethod,
   type RescheduleRequest,
 } from '@/shared/contracts'
+import { formatTime } from '@/shared/lib/formato'
 import { vecesPrecio, type Tarifa } from '@/shared/lib/tarifas'
 
 const CODIGOS: Record<string, ContractErrorCode> = {
@@ -86,10 +87,23 @@ export type Reserva = {
 
 const num = (x: unknown) => Number(x ?? 0)
 
+/**
+ * RF-067 · Una reserva por horas no tiene turno: se nombra por su horario ("De 10:00 a 14:00"),
+ * en la zona del lugar.
+ */
+export function conHorario<T extends { turno: string | null; inicio: string; fin: string }>(
+  r: T,
+  zona?: string,
+): T {
+  if (r.turno || !r.inicio || !r.fin) return r
+  const z = { timeZone: zona }
+  return { ...r, turno: `De ${formatTime(r.inicio, z)} a ${formatTime(r.fin, z)}` }
+}
+
 export async function leerReservas(client: SupabaseClient): Promise<Reserva[]> {
   const filas = await rpc<Reserva[]>(client, 'mis_reservas')
   return (filas ?? []).map((r) => ({
-    ...r,
+    ...conHorario(r, r.zona),
     total: num(r.total),
     anticipo: num(r.anticipo),
     pagado: num(r.pagado),
@@ -150,14 +164,17 @@ export async function pedirCambio(
   client: SupabaseClient,
   id: string,
   dia: string,
+  /** El turno, o `hora:HH:MM` si la reserva es por horas (RF-067). */
   turno: string,
   motivo?: string,
 ) {
+  const hora = turno.startsWith('hora:') ? turno.slice(5) : null
   return rpc<RescheduleRequest>(client, 'reschedule_booking', {
     p_booking: id,
     p_date: dia,
-    p_shift: turno,
+    p_shift: hora ? null : turno,
     p_reason: motivo ?? null,
+    ...(hora ? { p_start: hora } : {}),
   })
 }
 
@@ -169,6 +186,8 @@ export async function apartar(
     /** RF-126 · Días seguidos a partir de la fecha: una sola reserva. */
     seguidos?: number
     turno: string
+    /** RF-067 · Por horas: la hora de inicio (HH:MM) en lugar del turno. */
+    hora?: string
     invitados: number
     notas?: string
     evento?: string
@@ -183,7 +202,7 @@ export async function apartar(
   return rpc<CreatedBookings>(client, 'create_booking', {
     p_service: datos.servicio,
     p_dates: datos.dias,
-    p_shift: datos.turno,
+    p_shift: datos.hora ? null : datos.turno,
     p_guests: datos.invitados,
     p_notes: datos.notas ?? null,
     p_event: datos.evento ?? null,
@@ -191,6 +210,7 @@ export async function apartar(
     p_payment_method: datos.formaDePago ?? null,
     p_event_name: datos.nombreEvento ?? null,
     p_days: datos.seguidos ?? 1,
+    ...(datos.hora ? { p_start: datos.hora } : {}),
     // Solo si lo hay: así la app sigue apartando aunque la base todavía no conozca los paquetes.
     ...(datos.paquete?.length ? { p_package: datos.paquete } : {}),
     ...(datos.extras?.length
@@ -319,11 +339,41 @@ export async function extrasDeReserva(
 // ------------------------------------------------------------ Calendario de un servicio
 export type TurnoDia = {
   day: string
-  shift_id: string
+  /** Vacío en un servicio por horas (RF-067). */
+  shift_id: string | null
   shift_name: string
   start_time: string
   end_time: string
   state: 'libre' | 'ocupado' | 'cerrado' | 'pasado' | 'sin_abrir'
+  /** RF-067 · Por horas: la hora de inicio (HH:MM). */
+  inicio?: string
+}
+
+/** Lo que identifica otro horario libre: `hora:HH:MM` si es por horas, si no el turno. */
+export const claveHorario = (t: TurnoDia) => (t.inicio ? `hora:${t.inicio}` : (t.shift_id ?? ''))
+
+/** RF-067 · Las horas de inicio libres de un día, con la forma de un turno para ofrecerlas. */
+export async function horasLibres(
+  client: SupabaseClient,
+  servicio: string,
+  dia: string,
+): Promise<TurnoDia[]> {
+  const datos = await rpc<{ inicios: { hora: string; fin: string; libre: boolean }[] } | null>(
+    client,
+    'horas_inicio',
+    { p_service: servicio, p_day: dia },
+  )
+  return (datos?.inicios ?? [])
+    .filter((i) => i.libre)
+    .map((i) => ({
+      day: dia,
+      shift_id: null,
+      shift_name: `De ${i.hora} a ${i.fin}`,
+      start_time: i.hora,
+      end_time: i.fin,
+      state: 'libre' as const,
+      inicio: i.hora,
+    }))
 }
 
 export async function calendarioServicio(
@@ -391,6 +441,8 @@ export type Apartado = {
   servicio: { id: string; nombre: string; capacidad: number | null; categoria: string | null }
   proveedor: { id: string; nombre: string; slug: string; zona: string; dueno: string }
   turno: { id: string; nombre: string; inicio: string; fin: string }
+  /** RF-067 · Se aparta por horas (el turno es "De 10:00 a 14:00"). */
+  porHoras: boolean
   foto: string | null
   /** Total por día; `null` si no tiene precio esa fecha. */
   totalPorDia: number | null
@@ -449,8 +501,11 @@ export async function leerApartado(
   dia: string,
   invitados: number,
   dias = 1,
+  /** RF-067 · Por horas: la hora de inicio (HH:MM); entonces no hay turno. */
+  hora?: string,
 ): Promise<Apartado | null> {
-  const [s, t, precio, foto, rentas, tarifas] = await Promise.all([
+  type Horas = { horas: number; inicios: { hora: string; fin: string }[] } | null
+  const [s, t, precio, foto, rentas, tarifas, porHoras] = await Promise.all([
     client
       .from('services')
       .select(
@@ -458,7 +513,13 @@ export async function leerApartado(
       )
       .eq('id', servicio)
       .maybeSingle(),
-    client.from('shifts').select('id, name, start_time, end_time').eq('id', turno).maybeSingle(),
+    hora
+      ? Promise.resolve({ data: null, error: null })
+      : client
+          .from('shifts')
+          .select('id, name, start_time, end_time')
+          .eq('id', turno)
+          .maybeSingle(),
     client.rpc('precio_de_fecha', { p_servicio: servicio, p_fecha: dia }),
     client
       .from('media')
@@ -466,12 +527,23 @@ export async function leerApartado(
       .eq('service_id', servicio)
       .order('is_main', { ascending: false })
       .limit(1),
-    dias > 1 ? opcionesRenta(client, servicio, dia, turno, invitados) : [],
+    dias > 1 && !hora ? opcionesRenta(client, servicio, dia, turno, invitados) : [],
     // Solo explican el precio: si fallan, se aparta igual.
     leerTarifas(client, servicio).catch(() => []),
+    hora ? rpc<Horas>(client, 'horas_inicio', { p_service: servicio, p_day: dia }) : null,
   ])
   if (s.error || t.error) throw aError((s.error ?? t.error)!)
-  if (!s.data || !t.data) return null
+  // Por horas, el "turno" es de la hora elegida a la que se calcula sola.
+  const elegida = porHoras?.inicios.find((i) => i.hora === hora)
+  const horario = hora
+    ? elegida && {
+        id: '',
+        name: `De ${hora} a ${elegida.fin}`,
+        start_time: hora,
+        end_time: elegida.fin,
+      }
+    : t.data
+  if (!s.data || !horario) return null
   type Fila = {
     id: string
     name: string
@@ -493,8 +565,15 @@ export async function leerApartado(
   const fila = s.data as unknown as Fila
   if (!fila.providers) return null
   const p = ((precio.data ?? []) as { monto: number; unidad: Tarifa['unidad'] }[])[0]
-  const turnoElegido = { inicio: t.data.start_time.slice(0, 5), fin: t.data.end_time.slice(0, 5) }
-  const veces = p ? (vecesPrecio(p.unidad, invitados, turnoElegido) ?? 1) : 1
+  const turnoElegido = {
+    inicio: horario.start_time.slice(0, 5),
+    fin: horario.end_time.slice(0, 5),
+  }
+  const veces = p
+    ? p.unidad === 'hora' && porHoras
+      ? porHoras.horas
+      : (vecesPrecio(p.unidad, invitados, turnoElegido) ?? 1)
+    : 1
   return {
     servicio: {
       id: fila.id,
@@ -510,10 +589,11 @@ export async function leerApartado(
       dueno: fila.providers.owner_id,
     },
     turno: {
-      id: t.data.id,
-      nombre: t.data.name,
+      id: horario.id,
+      nombre: horario.name,
       ...turnoElegido,
     },
+    porHoras: Boolean(hora),
     foto: (foto.data ?? [])[0]?.url ?? null,
     totalPorDia: p ? Number(p.monto) * veces : null,
     tarifas,

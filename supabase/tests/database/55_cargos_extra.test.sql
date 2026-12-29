@@ -145,7 +145,7 @@ select is((public.reserva_proveedor(pg_temp.res('normal')) -> 'extras' -> 1 ->> 
 -- =========================================================== Permisos
 reset role;
 select ok(not has_function_privilege('anon', 'public.fijar_extras(uuid, jsonb)', 'execute'), 'Sin sesión no se guardan extras');
-select ok(not has_function_privilege('anon', 'public.create_booking(uuid, date[], uuid, int, text, uuid, text, text, text, int, uuid[], jsonb)', 'execute'), 'Ni se aparta');
+select ok(not has_function_privilege('anon', 'public.create_booking(uuid, date[], uuid, int, text, uuid, text, text, text, int, uuid[], jsonb, time)', 'execute'), 'Ni se aparta');
 select is((select count(*)::int from pg_proc where proname = 'create_booking'), 1, 'Hay una sola forma de apartar');
 select * from finish();
 rollback;

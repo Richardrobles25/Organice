@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useAuth } from '@/features/auth'
 import { Alert, Calendar, toIsoDay } from '@/shared/components'
 import { addDays, formatDayMonth, todayIn } from '@/shared/lib/formato'
-import { calendario, type TurnoDia } from './api'
+import { calendario, horasInicio, type HorasInicio, type TurnoDia } from './api'
 import { Avisame } from './Avisame'
 import { avisoSinAbrir, diaSinAbrir, estadoPorDia } from './estados'
 import s from './ficha.module.css'
@@ -69,6 +69,8 @@ export function Disponibilidad({
   useEffect(() => {
     if (visto) onSinAbrir(cerrado)
   }, [visto, cerrado, onSinAbrir])
+  // RF-067 · Un servicio por horas tiene una sola fila por día, sin turno: se eligen las horas.
+  const porHoras = delDia.length === 1 && !delDia[0].shift_id
 
   return (
     <>
@@ -125,12 +127,21 @@ export function Disponibilidad({
           )}
         </p>
       )}
-      {fecha && visto && !cerrado && (
+      {fecha && visto && !cerrado && porHoras && (
+        <HorasDelDia
+          servicio={servicio}
+          dia={fecha}
+          fila={delDia[0]}
+          elegida={turno}
+          onElegir={onTurno}
+        />
+      )}
+      {fecha && visto && !cerrado && !porHoras && (
         <fieldset className={s.turnos}>
           <legend>Turnos del {formatDayMonth(fecha)}</legend>
           {delDia.map((t) => (
             <button
-              key={t.shift_id}
+              key={t.shift_id ?? t.day}
               type="button"
               aria-pressed={turno === t.shift_id}
               disabled={t.state !== 'libre'}
@@ -152,5 +163,85 @@ export function Disponibilidad({
         </fieldset>
       )}
     </>
+  )
+}
+
+/** RF-067 · Las horas a las que puede empezar el evento ese día, las que ofrece el proveedor. */
+function HorasDelDia({
+  servicio,
+  dia,
+  fila,
+  elegida,
+  onElegir,
+}: {
+  servicio: string
+  dia: string
+  fila: TurnoDia
+  elegida: string
+  onElegir: (turno: TurnoDia) => void
+}) {
+  const { client } = useAuth()
+  const clave = `${servicio}|${dia}`
+  const [carga, setCarga] = useState<{ clave: string; horas?: HorasInicio | null }>()
+
+  useEffect(() => {
+    let activo = true
+    horasInicio(client, servicio, dia).then(
+      (horas) => activo && setCarga({ clave, horas }),
+      () => activo && setCarga({ clave }),
+    )
+    return () => {
+      activo = false
+    }
+  }, [client, servicio, dia, clave])
+
+  // Mientras llega el día nuevo se quedan las horas del anterior, para que nada brinque.
+  const datos = carga?.horas
+  const libres = datos?.inicios.filter((i) => i.libre) ?? []
+  const horas = datos ? `${datos.horas % 1 === 0 ? datos.horas : datos.horas.toFixed(1)} horas` : ''
+
+  return (
+    <fieldset className={s.turnos} aria-busy={carga?.clave !== clave}>
+      <legend>¿A qué hora empieza tu evento el {formatDayMonth(dia)}?</legend>
+      {carga && carga.horas === undefined && (
+        <p className={s.nota} role="alert">
+          No pudimos cargar las horas. Revisa tu internet e intenta de nuevo.
+        </p>
+      )}
+      {datos && (
+        <p className={s.nota}>
+          Se renta por {horas}: la hora de fin se calcula sola.
+          {datos.maximoAlDia === 1 && ' Solo se recibe un evento al día.'}
+        </p>
+      )}
+      {datos && libres.length === 0 && (
+        <p className={s.nota} role="status">
+          Ese día ya no quedan horas libres. Elige otro día.
+        </p>
+      )}
+      <div className={s.horas}>
+        {libres.map((i) => (
+          <button
+            key={i.hora}
+            type="button"
+            aria-pressed={elegida === i.hora}
+            aria-label={`De ${i.hora} a ${i.fin}`}
+            onClick={() =>
+              onElegir({
+                ...fila,
+                shift_name: `De ${i.hora} a ${i.fin}`,
+                start_time: i.hora,
+                end_time: i.fin,
+                inicio: i.hora,
+                horas: datos?.horas,
+              })
+            }
+          >
+            <strong>{i.hora}</strong>
+            <span>a {i.fin}</span>
+          </button>
+        ))}
+      </div>
+    </fieldset>
   )
 }

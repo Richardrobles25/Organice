@@ -47,6 +47,8 @@ export type Servicio = {
   saldoDias: number | null
   /** RF-126 · Renta de varios días seguidos y su descuento. */
   variosDias: VariosDias
+  /** RF-067 · `null` = se aparta por sus horarios fijos. */
+  porHoras: PorHoras | null
   precioDesde: number | null
   unidad: Unidad | null
   foto: string | null
@@ -55,6 +57,19 @@ export type Servicio = {
 
 /** RF-063 · "Hora extra, $800": lo que el cliente puede agregar al apartar, hasta `maximo` veces. */
 export type Extra = { id?: string; nombre: string; precio: number; maximo: number }
+
+/**
+ * RF-067 · Por horas: el cliente elige a qué hora empieza, cada `cada` minutos entre `desde` y `hasta`
+ * (HH:MM). `entre` son los minutos libres después de cada evento.
+ */
+export type PorHoras = {
+  desde: string
+  hasta: string
+  entre: number
+  /** Cuántos eventos acepta al día; null = sin límite. */
+  maximoAlDia: number | null
+  cada: number
+}
 
 /** `max` 1 = un solo día; `descuento` y `desde` van juntos. */
 export type VariosDias = { max: number; descuento: number | null; desde: number | null }
@@ -99,6 +114,11 @@ type FilaPlazo = {
   multi_day_max: number
   multi_day_discount_pct: number | null
   multi_day_discount_from: number | null
+  hourly_start_from: string | null
+  hourly_start_until: string | null
+  hourly_buffer_min: number
+  hourly_max_per_day: number | null
+  hourly_step_min: number
 }
 
 export async function leerCatalogo(client: SupabaseClient): Promise<Servicio[]> {
@@ -116,6 +136,7 @@ export async function leerCatalogo(client: SupabaseClient): Promise<Servicio[]> 
       descuento: plazos.get(f.id)?.multi_day_discount_pct ?? null,
       desde: plazos.get(f.id)?.multi_day_discount_from ?? null,
     },
+    porHoras: porHorasDe(plazos.get(f.id)),
     id: f.id,
     estado: f.estado,
     lugar: f.place ?? '',
@@ -142,6 +163,17 @@ export async function leerCatalogo(client: SupabaseClient): Promise<Servicio[]> 
   }))
 }
 
+const porHorasDe = (x: FilaPlazo | undefined): PorHoras | null =>
+  x?.hourly_start_from && x.hourly_start_until
+    ? {
+        desde: x.hourly_start_from.slice(0, 5),
+        hasta: x.hourly_start_until.slice(0, 5),
+        entre: x.hourly_buffer_min,
+        maximoAlDia: x.hourly_max_per_day,
+        cada: x.hourly_step_min,
+      }
+    : null
+
 /** Regla P05 · El plazo del saldo vive en la tabla del servicio (si falla, se toman 3 días). */
 async function leerPlazos(client: SupabaseClient, servicios: string[]) {
   const plazos = new Map<string, FilaPlazo>()
@@ -150,7 +182,7 @@ async function leerPlazos(client: SupabaseClient, servicios: string[]) {
     const { data } = await client
       .from('services')
       .select(
-        'id, balance_due_days, multi_day_max, multi_day_discount_pct, multi_day_discount_from',
+        'id, balance_due_days, multi_day_max, multi_day_discount_pct, multi_day_discount_from, hourly_start_from, hourly_start_until, hourly_buffer_min, hourly_max_per_day, hourly_step_min',
       )
       .in('id', servicios)
     for (const x of (data ?? []) as FilaPlazo[]) plazos.set(x.id, x)
@@ -195,6 +227,8 @@ export type DatosServicio = {
   saldoDias?: number
   /** RF-126 · Días seguidos que se puede rentar y su descuento. */
   variosDias?: VariosDias
+  /** RF-067 · `null` lo quita (vuelve a sus horarios fijos); sin él, se queda como está. */
+  porHoras?: PorHoras | null
   tarifas: Tarifa[]
   /** Respuestas a las preguntas de la categoría y lugar (para los permisos). */
   respuestas?: Record<string, boolean>
@@ -254,6 +288,19 @@ export async function guardarServicio(
             p_max: d.variosDias.max,
             p_descuento: d.variosDias.descuento,
             p_desde: d.variosDias.desde,
+          }),
+        ]
+      : []),
+    // Un servicio nuevo que no es por horas no tiene nada que guardar.
+    ...(d.porHoras !== undefined && (id || d.porHoras)
+      ? [
+          client.rpc('fijar_por_horas', {
+            p_servicio: data,
+            p_desde: d.porHoras?.desde ?? null,
+            p_hasta: d.porHoras?.hasta ?? null,
+            p_entre: d.porHoras?.entre ?? 60,
+            p_maximo: d.porHoras?.maximoAlDia ?? null,
+            p_cada: d.porHoras?.cada ?? 30,
           }),
         ]
       : []),

@@ -731,3 +731,33 @@
   color: #fff;
   background: var(--color-tinta);
 }
+
+/* RF-067 · Horas de inicio de un servicio por horas: una rejilla que se acomoda al ancho. */
+.horas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  gap: var(--espacio-2);
+  width: 100%;
+  margin-top: var(--espacio-3);
+}
+.turnos .horas button {
+  display: flex;
+  min-width: 0;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: var(--espacio-2);
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+.horas button span {
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+.turnos[aria-busy='true'] .horas {
+  opacity: 0.6;
+  transition: opacity 150ms ease;
+}

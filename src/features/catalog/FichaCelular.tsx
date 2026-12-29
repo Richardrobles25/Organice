@@ -21,7 +21,7 @@ import { formatDays } from '@/shared/lib/formato'
 import type { ExtraElegido, OpcionRenta } from '@/features/bookings/api'
 import { ElegirExtras } from '@/features/bookings/Extras'
 import { empiezaAntesDeLos7 } from '@/features/bookings/plazos'
-import type { Ficha, Foto, Servicio, TurnoDia, Unidad } from './api'
+import { claveTurno, type Ficha, type Foto, type Servicio, type TurnoDia, type Unidad } from './api'
 import { extrasSoloVer, precioDelPie, preciosPorFecha, type CuentaFicha } from './cuentaFicha'
 import { Disponibilidad } from './Disponibilidad'
 import { AgendarVisita } from '@/features/visits'
@@ -77,7 +77,7 @@ export type EstadoFicha = {
   perfil: string
   aApartar: (
     servicio: string,
-    turno: string,
+    turno: TurnoDia,
     fecha: string,
     invitados: number,
     dias: number,
@@ -137,9 +137,7 @@ export function FichaCelular(e: EstadoFicha) {
   const guardado = esFavorito(ficha.id)
   const listo = Boolean(servicio && fecha && turno)
   const irApartar = () =>
-    servicio &&
-    turno &&
-    navegar(e.aApartar(servicio.id, turno.shift_id, fecha, e.asistentes, dias, extras))
+    servicio && turno && navegar(e.aApartar(servicio.id, turno, fecha, e.asistentes, dias, extras))
 
   const compartir = async () => {
     try {
@@ -421,12 +419,12 @@ export function FichaCelular(e: EstadoFicha) {
             fecha={fecha}
             dias={e.diasALaVista}
             diasMax={servicio.diasMax}
-            turno={turno?.shift_id ?? ''}
+            turno={claveTurno(turno)}
             onFecha={e.onFecha}
             onTurno={e.onTurno}
             onSinAbrir={e.onSinAbrir}
           />
-          {servicio.diasMax > 1 && turno && (
+          {servicio.diasMax > 1 && turno && !turno.inicio && (
             <UltimoDia servicio={servicio} {...e.renta} dias={dias} onDias={e.onDias} />
           )}
           {motivo}

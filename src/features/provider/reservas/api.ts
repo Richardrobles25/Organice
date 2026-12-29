@@ -2,7 +2,7 @@
 // (20261210000002_reservas_proveedor.sql). La base decide quién ve qué: la calificación del
 // cliente llega cuando ya pagó el anticipo; su teléfono y su correo, nunca (anti-fuga).
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { aError } from '@/features/bookings/api'
+import { aError, conHorario } from '@/features/bookings/api'
 import type { TemaCliente } from '@/features/reviews'
 import type { BookingStatus, Cancellation } from '@/shared/contracts'
 
@@ -131,7 +131,7 @@ const antesDelEvento = (hasta: string | null, inicio: string) =>
 export async function leerReservasProveedor(client: SupabaseClient) {
   const filas = await rpc<ReservaProveedor[]>(client, 'reservas_proveedor')
   return (filas ?? []).map((f) => ({
-    ...f,
+    ...conHorario(f),
     total: Number(f.total),
     anticipo: Number(f.anticipo),
     pagado: Number(f.pagado),
@@ -142,7 +142,7 @@ export async function leerReservasProveedor(client: SupabaseClient) {
 export async function leerReservaProveedor(client: SupabaseClient, id: string) {
   const d = await rpc<DetalleReservaProveedor>(client, 'reserva_proveedor', { p_booking: id })
   return {
-    ...d,
+    ...conHorario(d, d.zona),
     extras: (d.extras ?? []).map((x) => ({ ...x, precio: Number(x.precio) })),
     total: Number(d.total),
     anticipo: Number(d.anticipo),
