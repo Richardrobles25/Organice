@@ -64,8 +64,8 @@ reset role; set local role service_role;
 select public.confirm_booking(array[pg_temp.reserva('a'), pg_temp.reserva('b')], 'pago_anticipo');
 reset role; set local role authenticated;
 select pg_temp.como((select dueno from d));
-select is((public.reserva_proveedor(pg_temp.reserva('a')) -> 'cliente' ->> 'telefono'), '3110001122',
-  'Con el anticipo pagado ya ve el teléfono');
+select ok(not ((public.reserva_proveedor(pg_temp.reserva('a')) -> 'cliente') ?| array['telefono', 'correo']),
+  'Con el anticipo pagado tampoco ve su teléfono ni su correo');
 select isnt((public.reserva_proveedor(pg_temp.reserva('a')) ->> 'sinMultaHasta'), null,
   'Sabe hasta cuándo puede cancelar sin multa');
 select is((public.reserva_proveedor(pg_temp.reserva('a')) ->> 'recibes')::numeric,

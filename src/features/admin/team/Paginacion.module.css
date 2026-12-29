@@ -6,7 +6,7 @@
   gap: 12px;
   align-items: center;
   justify-content: space-between;
-  min-height: 36px;
+  min-height: 44px;
 }
 
 .izquierda {
@@ -38,8 +38,8 @@
 .paginas button {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   background: var(--color-blanco);
   border: 1px solid var(--color-borde);

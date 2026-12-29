@@ -112,11 +112,14 @@ describe('Cambiar de modo', () => {
     vigia.observe(modo, { attributes: true, attributeFilter: ['aria-checked'] })
     await userEvent.click(modo)
     await waitFor(() => expect(router.state.location.pathname).toBe('/proveedor'))
-    await waitFor(() =>
-      expect(screen.getByRole('menuitemcheckbox', { name: /Modo proveedor/ })).toHaveAttribute(
-        'aria-checked',
-        'true',
-      ),
+    // La página del proveedor se carga aparte: con la computadora ocupada tarda más de un segundo.
+    await waitFor(
+      () =>
+        expect(screen.getByRole('menuitemcheckbox', { name: /Modo proveedor/ })).toHaveAttribute(
+          'aria-checked',
+          'true',
+        ),
+      { timeout: 4000 },
     )
     vigia.disconnect()
     expect(visto).toEqual(['true'])

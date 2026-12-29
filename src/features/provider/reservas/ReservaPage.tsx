@@ -27,8 +27,8 @@ import {
 import { useEsCelular } from './useEsCelular'
 import s from './ReservasProveedor.module.css'
 
-// Bloque B3 · Detalle de una reserva para el proveedor (RF-069, RF-071, RF-044). El contacto y la
-// calificación del cliente solo llegan con el anticipo pagado. En celular, las acciones van en
+// Bloque B3 · Detalle de una reserva para el proveedor (RF-069, RF-071, RF-044). La calificación
+// del cliente solo llega con el anticipo pagado; su teléfono y su correo, nunca (anti-fuga). En celular, las acciones van en
 // una barra fija y en hojas (opciones y cliente).
 
 export function ReservaPage() {
@@ -64,7 +64,7 @@ function textos(r: DetalleReservaProveedor) {
   const avisoTitulo = !vigente(r.status)
     ? null
     : !pagado
-      ? `Esperando el anticipo${r.anticipoVence ? ` hasta el ${formatDateTime(r.anticipoVence, z)}` : ''}`
+      ? `Esperando el ${r.anticipo >= r.total ? 'pago' : 'anticipo'}${r.anticipoVence ? ` hasta el ${formatDateTime(r.anticipoVence, z)}` : ''}`
       : horas > 0
         ? `Puedes cancelar sin multa por ${plazo(horas)} más`
         : null
@@ -167,7 +167,7 @@ function DetalleEscritorio({ r, aviso, recargar }: Props) {
           <Resena r={r} recargar={recargar} />
         </div>
         <div className={s.columna}>
-          {vigente(r.status) && (
+          {editable && (
             <section className={s.tarjeta}>
               <h2>¿Necesitas cancelar?</h2>
               <Link
@@ -177,8 +177,9 @@ function DetalleEscritorio({ r, aviso, recargar }: Props) {
                 {libre ? 'Cancelar sin multa' : 'Cancelar con multa'}
               </Link>
               <p className={s.atenuado}>
-                El cliente recibe todo su dinero de vuelta y le sugerimos proveedores libres en su
-                fecha.
+                {r.pagado > 0
+                  ? 'El cliente recibe todo su dinero de vuelta y le sugerimos proveedores libres en su fecha.'
+                  : 'Al cliente le sugerimos proveedores libres en su fecha.'}
               </p>
             </section>
           )}
@@ -243,22 +244,7 @@ function Cliente({ r, pagado }: { r: DetalleReservaProveedor; pagado: boolean })
           <p className={s.atenuado}>{resumenCliente({ ...c, promedio: null })}</p>
         </div>
       </div>
-      {pagado ? (
-        <>
-          {c.telefono && (
-            <p className={s.contacto}>
-              <a href={`tel:${c.telefono}`}>{c.telefono}</a>
-            </p>
-          )}
-          {c.correo && (
-            <p className={s.contacto}>
-              <a href={`mailto:${c.correo}`}>{c.correo}</a>
-            </p>
-          )}
-        </>
-      ) : (
-        <p className={s.atenuado}>Su contacto y su calificación se ven cuando pague el anticipo.</p>
-      )}
+      {!pagado && <p className={s.atenuado}>Su calificación se ve cuando pague.</p>}
       <HistorialCliente c={c} pagado={pagado} />
       <Link to="/proveedor/mensajes" className={s.boton}>
         Escribir por mensaje
@@ -494,7 +480,7 @@ function DetalleCelular({ r, aviso, recargar }: Props) {
             Escribir al cliente
           </Link>
           <HistorialAccion r={r} />
-          {vigente(r.status) && (
+          {editable && (
             <Link
               to={`/proveedor/reservas/${r.id}/cancelar`}
               className={s.accion}
@@ -525,23 +511,7 @@ function DetalleCelular({ r, aviso, recargar }: Props) {
           <Iniciales nombre={r.cliente.nombre} grande />
           <p className={s.atenuado}>{resumenCliente({ ...r.cliente, promedio: null })}</p>
         </div>
-        {pagado ? (
-          <div className={s.grupo}>
-            {r.cliente.telefono && (
-              <Par
-                k="Teléfono"
-                v={<a href={`tel:${r.cliente.telefono}`}>{r.cliente.telefono}</a>}
-              />
-            )}
-            {r.cliente.correo && (
-              <Par k="Correo" v={<a href={`mailto:${r.cliente.correo}`}>{r.cliente.correo}</a>} />
-            )}
-          </div>
-        ) : (
-          <p className={s.atenuado}>
-            Su contacto y su calificación se ven cuando pague el anticipo.
-          </p>
-        )}
+        {!pagado && <p className={s.atenuado}>Su calificación se ve cuando pague.</p>}
         <HistorialCliente c={r.cliente} pagado={pagado} />
         <Link to="/proveedor/mensajes" className={s.botonOscuro}>
           Escribir por mensaje

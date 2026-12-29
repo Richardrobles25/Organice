@@ -1,8 +1,15 @@
 // RF-020 y RF-021 · Lo que se ve de un proveedor y su calendario. Los permisos de la base (RLS)
 // ya limitan a negocios aprobados; nunca se pide teléfono, correo ni WhatsApp (anti-fuga).
 import type { SupabaseClient } from '@supabase/supabase-js'
+import {
+  aTarifa,
+  COLUMNAS_TARIFA,
+  type FilaTarifa,
+  type OpcionExtra,
+} from '@/features/bookings/api'
+import type { Tarifa, Unidad } from '@/shared/lib/tarifas'
 
-export type Unidad = 'fijo' | 'persona' | 'hora' | 'dia'
+export type { Unidad }
 
 export type Servicio = {
   id: string
@@ -13,13 +20,16 @@ export type Servicio = {
   capacityMax: number | null
   durationMin: number | null
   incluye: string[]
-  adicionales: { name: string; price: number }[]
+  /** RF-063 · Cargos extra con precio fijo que el cliente puede agregar. */
+  extras: OpcionExtra[]
   /** El más bajo de sus precios; `null` si no tiene. */
   precio: { amount: number; unit: Unidad } | null
-  /** Verdadero si hay más de una tarifa (el precio depende de la fecha). */
-  variasTarifas: boolean
+  /** RF-062 · El precio normal y los de ciertas fechas o días ("Navidad"). */
+  tarifas: Tarifa[]
   anticipoPct: number
   pideAnticipo: boolean
+  /** Regla P05 · Cuántos días antes del evento se paga el saldo. */
+  saldoDias: number
   /** RF-126 · Cuántos días seguidos se puede rentar (1 = un solo día). */
   diasMax: number
   /** Descuento por rentar varios días; `null` si no hay. */
@@ -68,8 +78,9 @@ type FilaServicio = {
   multi_day_discount_pct: number | null
   multi_day_discount_from: number | null
   categories: { slug: string } | null
-  prices: { amount: number | string; unit: Unidad }[]
-  service_addons: { name: string; price: number | string }[]
+  balance_due_days: number | null
+  prices: FilaTarifa[]
+  service_addons: { id: string; name: string; price: number | string; max_quantity: number }[]
 }
 
 /** `null` si el negocio no existe o no está publicado. */
@@ -94,7 +105,7 @@ export async function cargarFicha(
     client
       .from('services')
       .select(
-        'id, name, description, kind, capacity_max, duration_min, included_items, deposit_pct, requires_deposit, address_colonia, multi_day_max, multi_day_discount_pct, multi_day_discount_from, categories(slug), prices(amount, unit), service_addons(name, price)',
+        `id, name, description, kind, capacity_max, duration_min, included_items, deposit_pct, requires_deposit, balance_due_days, address_colonia, multi_day_max, multi_day_discount_pct, multi_day_discount_from, categories(slug), prices(${COLUMNAS_TARIFA}), service_addons(id, name, price, max_quantity)`,
       )
       .eq('provider_id', p.id)
       .eq('active', true)
@@ -135,14 +146,17 @@ export async function cargarFicha(
           capacityMax: s.capacity_max,
           durationMin: s.duration_min,
           incluye: s.included_items ?? [],
-          adicionales: (s.service_addons ?? []).map((a) => ({
-            name: a.name,
-            price: Number(a.price),
+          extras: (s.service_addons ?? []).map((a) => ({
+            id: a.id,
+            nombre: a.name,
+            precio: Number(a.price),
+            maximo: a.max_quantity,
           })),
           precio: precios[0] ? { amount: Number(precios[0].amount), unit: precios[0].unit } : null,
-          variasTarifas: precios.length > 1,
+          tarifas: precios.map(aTarifa),
           anticipoPct: s.deposit_pct ?? p.deposit_pct,
           pideAnticipo: s.requires_deposit ?? p.requires_deposit_to_book,
+          saldoDias: s.balance_due_days ?? 3,
           diasMax: s.multi_day_max ?? 1,
           descuento:
             s.multi_day_discount_pct && s.multi_day_discount_from

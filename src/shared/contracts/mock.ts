@@ -227,7 +227,8 @@ export function createMockContracts(store: MockStore, role: Role): Contracts {
       if (role === 'provider' && !reason)
         throw new ContractError('invalid', 'El proveedor debe dar un motivo')
       const paid = b.paidAt ? (b.status === 'pagada' ? b.total : b.depositAmount) : 0
-      // Usuario: reembolso total dentro de los 7 días siguientes al pago.
+      // Usuario: reembolso total dentro de los 7 días siguientes al pago. La base además no deja
+      // cancelar cuando el evento ya empezó.
       const fullRefund = role !== 'user' || !b.paidAt || now() - b.paidAt <= 7 * 24 * HOUR
       const penalty =
         role === 'provider' &&

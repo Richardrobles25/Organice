@@ -2,14 +2,15 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useAuth } from '@/features/auth'
 import { Alert, Button, Checkbox, Select } from '@/shared/components'
-import { formatMoney, formatDays } from '@/shared/lib/formato'
-import { activa, cancelarReserva, leerReservas, type Reserva } from './api'
+import { formatDateTime, formatMoney, formatDays } from '@/shared/lib/formato'
+import { activa, cancelarReserva, leerReservas, pagaTodo, type Reserva } from './api'
 import { Marco } from './Marco'
+import { devolucionDe, devuelveTodo, yaEmpezo } from './plazos'
 import s from './Reservas.module.css'
 
-// Bloque A2 · RF-037 · Cancelar una reserva (Figma · "7 · Cancelar reserva"). Dentro de los 7 días
-// después de pagar el anticipo se devuelve completo; después depende de la política del proveedor
-// (regla X01, por definir). La base hace el cálculo; aquí solo se explica antes de confirmar.
+// Bloque A2 · RF-037 · Cancelar una reserva (Figma · "7 · Cancelar reserva"). Durante los 7 días
+// después de pagar, y antes de que empiece el evento, se devuelve completo; después depende de la
+// política del proveedor (regla X01, por definir). La base hace el cálculo; aquí solo se explica antes de confirmar.
 
 const dinero = (n: number) => formatMoney(n, { cents: false })
 const MOTIVOS = [
@@ -55,9 +56,18 @@ function Cancelar() {
   if (r === null || !activa(r))
     return <p className={s.vacio}>Esta reserva ya no se puede cancelar.</p>
 
-  const pagadoEl = r.anticipo_pagado_el ? new Date(r.anticipo_pagado_el) : null
-  const diasDesdePago = pagadoEl ? Math.floor((ahora - pagadoEl.getTime()) / 86_400_000) : null
-  const completo = r.pagado === 0 || (diasDesdePago !== null && diasDesdePago < 7)
+  if (yaEmpezo(r, ahora))
+    return (
+      <p className={s.vacio}>
+        El evento ya empezó, así que ya no se puede cancelar desde aquí. Si hubo un problema,
+        escríbele a Soporte.
+      </p>
+    )
+
+  const z = { timeZone: r.zona }
+  const plazo = devolucionDe(r)
+  const hasta = plazo && formatDateTime(plazo.hasta, z)
+  const completo = devuelveTodo(r, ahora)
 
   async function cancelar() {
     setEnviando(true)
@@ -108,21 +118,27 @@ function Cancelar() {
               {r.pagado === 0
                 ? 'Todavía no pagas nada, así que no hay nada que devolver.'
                 : completo
-                  ? `Pagaste el anticipo hace ${diasDesdePago} ${diasDesdePago === 1 ? 'día' : 'días'}, así que te lo devolvemos completo.`
-                  : 'Ya pasaron 7 días desde que pagaste el anticipo.'}
+                  ? `Pagaste ${pagaTodo(r) ? 'el total' : 'el anticipo'} el ${formatDateTime(r.anticipo_pagado_el!, z)}. Si cancelas ahora, te lo devolvemos completo.`
+                  : `El plazo para la devolución completa terminó el ${hasta}.`}
             </p>
-            <div className={s.opcion} style={{ cursor: 'default' }}>
-              <span>
-                <strong>Dentro de los 7 días después de pagar el anticipo</strong>
-                100 % de lo que pagaste{completo ? ' · te aplica' : ''}
-              </span>
-            </div>
-            <div className={s.opcion} style={{ cursor: 'default' }}>
-              <span>
-                <strong>Después de esos 7 días</strong>
-                Según la política del proveedor{!completo ? ' · te aplica' : ''}
-              </span>
-            </div>
+            {plazo && (
+              <dl className={s.filas}>
+                <div>
+                  <dt>
+                    {plazo.porEvento
+                      ? `Antes de que empiece tu evento (${hasta})`
+                      : `Antes del ${hasta}, 7 días después de pagar`}
+                  </dt>
+                  <dd>Todo lo que pagaste</dd>
+                </div>
+                {!plazo.porEvento && (
+                  <div>
+                    <dt>Después de esa fecha</dt>
+                    <dd>Según la política del proveedor</dd>
+                  </div>
+                )}
+              </dl>
+            )}
           </section>
 
           <section className={s.tarjeta} aria-labelledby="que-paso">
@@ -164,14 +180,16 @@ function Cancelar() {
                 <dt>Pagado</dt>
                 <dd>{dinero(r.pagado)}</dd>
               </div>
-              <div>
-                <dt>Te devolvemos</dt>
-                <dd>{completo ? '100 %' : 'Según su política'}</dd>
-              </div>
+              {r.pagado > 0 && (
+                <div>
+                  <dt>Te devolvemos</dt>
+                  <dd>{completo ? '100 %' : 'Según su política'}</dd>
+                </div>
+              )}
             </dl>
             <div className={s.total}>
               <span>Recibirás</span>
-              <strong>{completo ? dinero(r.pagado) : 'Por definir'}</strong>
+              <strong>{completo || r.pagado === 0 ? dinero(r.pagado) : 'Por definir'}</strong>
             </div>
             {r.pagado > 0 && (
               <p className={s.nota}>

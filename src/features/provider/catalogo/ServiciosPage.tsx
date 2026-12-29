@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { useAuth } from '@/features/auth'
-import { Select } from '@/shared/components'
+import { Alert, Select } from '@/shared/components'
 import { fotoChica } from '@/shared/lib/archivos'
 import { formatMoney } from '@/shared/lib/formato'
 import { MarcoProveedor } from '../inicio/MarcoProveedor'
@@ -15,6 +15,7 @@ import {
   type Servicio,
 } from './api'
 import { porUnidad } from './catalogo'
+import { AvisoFijo } from './Avisos'
 import styles from './Catalogo.module.css'
 import a from './Asistente.module.css'
 import { ServiciosAprobados } from './ServiciosAprobados'
@@ -51,6 +52,7 @@ export function ServiciosPage() {
 
 function Servicios({ negocio }: { negocio: MiNegocio }) {
   const { client } = useAuth()
+  const aviso = (useLocation().state as { aviso?: string } | null)?.aviso
   const [servicios, setServicios] = useState<Servicio[]>()
   const [resumen, setResumen] = useState<Record<string, ResumenPermisos>>({})
   const [error, setError] = useState(false)
@@ -113,6 +115,11 @@ function Servicios({ negocio }: { negocio: MiNegocio }) {
 
   return (
     <section className={styles.catalogo}>
+      {aviso && (
+        <AvisoFijo>
+          <Alert type="success" title={aviso} duracion={5000} />
+        </AvisoFijo>
+      )}
       {servicios && <ServiciosAprobados servicios={servicios} />}
       <header className={styles.cabecera}>
         <div>

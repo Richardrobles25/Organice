@@ -174,7 +174,6 @@ const porHorasDe = (x: FilaPlazo | undefined): PorHoras | null =>
       }
     : null
 
-/** Los cargos extra de esos servicios, en el orden en que se escribieron; `null` si falla. */
 /** Regla P05 · El plazo del saldo vive en la tabla del servicio (si falla, se toman 3 días). */
 async function leerPlazos(client: SupabaseClient, servicios: string[]) {
   const plazos = new Map<string, FilaPlazo>()
@@ -193,6 +192,7 @@ async function leerPlazos(client: SupabaseClient, servicios: string[]) {
   return plazos
 }
 
+/** Los cargos extra de esos servicios, en el orden en que se escribieron; `null` si falla. */
 async function leerExtras(client: SupabaseClient, servicios: string[]) {
   const mapa = new Map<string, Extra[]>()
   if (!servicios.length) return mapa
@@ -276,36 +276,41 @@ export async function guardarServicio(
     },
   })
   if (error) throw error
-  if (d.saldoDias !== undefined) {
-    const r = await client.rpc('fijar_plazo_saldo', { p_servicio: data, p_dias: d.saldoDias })
-    if (r.error) throw r.error
-  }
-  if (d.variosDias !== undefined) {
-    const r = await client.rpc('fijar_varios_dias', {
-      p_servicio: data,
-      p_max: d.variosDias.max,
-      p_descuento: d.variosDias.descuento,
-      p_desde: d.variosDias.desde,
-    })
-    if (r.error) throw r.error
-  }
-  // Un servicio nuevo que no es por horas no tiene nada que guardar.
-  if (d.porHoras !== undefined && (id || d.porHoras)) {
-    const r = await client.rpc('fijar_por_horas', {
-      p_servicio: data,
-      p_desde: d.porHoras?.desde ?? null,
-      p_hasta: d.porHoras?.hasta ?? null,
-      p_entre: d.porHoras?.entre ?? 60,
-      p_maximo: d.porHoras?.maximoAlDia ?? null,
-      p_cada: d.porHoras?.cada ?? 30,
-    })
-    if (r.error) throw r.error
-  }
-  // Un servicio nuevo sin extras no tiene nada que guardar.
-  if (d.extras && (id || d.extras.length)) {
-    const r = await client.rpc('fijar_extras', { p_servicio: data, p_extras: d.extras })
-    if (r.error) throw r.error
-  }
+  // Lo demás se guarda a la vez: cada ida y vuelta a la base cuesta cerca de medio segundo.
+  const pendientes = [
+    ...(d.saldoDias !== undefined
+      ? [client.rpc('fijar_plazo_saldo', { p_servicio: data, p_dias: d.saldoDias })]
+      : []),
+    ...(d.variosDias !== undefined
+      ? [
+          client.rpc('fijar_varios_dias', {
+            p_servicio: data,
+            p_max: d.variosDias.max,
+            p_descuento: d.variosDias.descuento,
+            p_desde: d.variosDias.desde,
+          }),
+        ]
+      : []),
+    // Un servicio nuevo que no es por horas no tiene nada que guardar.
+    ...(d.porHoras !== undefined && (id || d.porHoras)
+      ? [
+          client.rpc('fijar_por_horas', {
+            p_servicio: data,
+            p_desde: d.porHoras?.desde ?? null,
+            p_hasta: d.porHoras?.hasta ?? null,
+            p_entre: d.porHoras?.entre ?? 60,
+            p_maximo: d.porHoras?.maximoAlDia ?? null,
+            p_cada: d.porHoras?.cada ?? 30,
+          }),
+        ]
+      : []),
+    // Un servicio nuevo sin extras no tiene nada que guardar.
+    ...(d.extras && (id || d.extras.length)
+      ? [client.rpc('fijar_extras', { p_servicio: data, p_extras: d.extras })]
+      : []),
+  ]
+  const fallo = (await Promise.all(pendientes)).find((r) => r.error)
+  if (fallo?.error) throw fallo.error
   return data as string
 }
 

@@ -39,7 +39,7 @@ export function MarcoAdmin({
   ancho?: 'normal' | 'completo'
   children: ReactNode
 }) {
-  const { client } = useAuth()
+  const { client, nombre } = useAuth()
   const { cargandoSesion, session, permisos, conDosPasos } = usePanel()
   const [conteos, setConteos] = useState(conteosRecordados)
   const [reclamaciones, setReclamaciones] = useState(reclamacionesRecordadas)
@@ -87,7 +87,6 @@ export function MarcoAdmin({
     return <Navigate to="/admin/inicio" replace />
   }
 
-  const nombre = String(session?.user.user_metadata?.full_name ?? session?.user.email ?? '')
   const listo = !!permisos && conDosPasos === true && permisos.estado === 'activo'
   const cuenta = {
     solicitudes: conteos.solicitudes,

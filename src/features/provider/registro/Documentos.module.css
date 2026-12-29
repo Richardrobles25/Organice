@@ -125,8 +125,8 @@
 .quitar {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 44px;
+  height: 44px;
   background: none;
   border: 0;
   border-radius: 50%;

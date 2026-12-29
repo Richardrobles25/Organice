@@ -426,8 +426,8 @@ function UnEvento() {
           <div className={s.aviso}>
             <strong>Chat del evento</strong>
             <span>
-              Tus conversaciones con los proveedores de este evento, en un solo lugar. El teléfono
-              de cada uno se ve al pagar su anticipo. <Link to="/mensajes">Ir a mensajes</Link>
+              Tus conversaciones con los proveedores de este evento, en un solo lugar.{' '}
+              <Link to="/mensajes">Ir a mensajes</Link>
             </span>
           </div>
         </aside>

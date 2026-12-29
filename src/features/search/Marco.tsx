@@ -22,7 +22,7 @@ export function Encabezado({
 }: {
   celular?: { titulo?: string; atras?: string; pestana?: boolean; oculto?: boolean }
 } = {}) {
-  const { client, session, loading } = useAuth()
+  const { client, session, loading, nombre, foto } = useAuth()
   const { menu: menuProveedor, hazte } = useCuentaProveedor()
   // RF-015 · La lupa abre el buscador por nombre debajo del encabezado.
   const [buscando, setBuscando] = useState(false)
@@ -38,10 +38,8 @@ export function Encabezado({
         account={
           session
             ? {
-                name:
-                  (session.user.user_metadata as { full_name?: string }).full_name ||
-                  session.user.email ||
-                  'Mi cuenta',
+                name: nombre,
+                foto,
                 onSignOut: () => void client.auth.signOut({ scope: 'local' }),
                 proveedor: menuProveedor,
               }

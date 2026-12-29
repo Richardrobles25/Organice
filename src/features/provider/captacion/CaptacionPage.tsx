@@ -123,7 +123,7 @@ const PREGUNTAS = [
 const paso = (i: number) => ({ '--i': i }) as CSSProperties
 
 export function CaptacionPage() {
-  const { client, session, loading } = useAuth()
+  const { client, session, loading, nombre, foto } = useAuth()
   const navigate = useNavigate()
   const raiz = useRevelar<HTMLDivElement>()
   const { menu: menuProveedor, estado } = useCuentaProveedor()
@@ -169,10 +169,8 @@ export function CaptacionPage() {
         account={
           session
             ? {
-                name:
-                  (session.user.user_metadata as { full_name?: string }).full_name ||
-                  session.user.email ||
-                  'Mi cuenta',
+                name: nombre,
+                foto,
                 onSignOut: () => void client.auth.signOut({ scope: 'local' }),
                 proveedor: menuProveedor,
               }

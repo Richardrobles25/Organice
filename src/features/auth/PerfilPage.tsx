@@ -12,6 +12,7 @@ import {
 import avatarVacio from './assets/avatar-grande.svg'
 import puntoVerde from './assets/punto-verde.svg'
 import { useAuth } from './AuthProvider'
+import { aPersona } from './persona'
 import { mensajeGeneral } from './errores'
 import { CargaArchivos } from '@/features/media'
 import { MiReputacion } from '@/features/reviews'
@@ -132,7 +133,7 @@ function Perfil({
   correo: string
   correoVerificado: boolean
 }) {
-  const { client } = useAuth()
+  const { client, actualizarPersona } = useAuth()
   const [perfil, setPerfil] = useState<Perfil>()
   const [guardado, setGuardado] = useState<Formulario>()
   const [datos, setDatos] = useState<Formulario>(() =>
@@ -216,6 +217,7 @@ function Perfil({
       return
     }
     setPerfil((p) => (p ? { ...p, avatar_url: url } : p))
+    actualizarPersona({ foto: url })
   }
 
   async function guardar(e: FormEvent) {
@@ -271,6 +273,7 @@ function Perfil({
     }
     const form = aFormulario(nuevoPerfil, datos.avisos)
     setPerfil(nuevoPerfil)
+    actualizarPersona({ nombre: aPersona(usuarioId, nuevoPerfil).nombre })
     setGuardado(form)
     setDatos(form)
     setEstado('guardado')
@@ -308,7 +311,7 @@ function Perfil({
 
           <header className={styles.encabezado}>
             <h1>Mi perfil</h1>
-            <p>Estos datos los ven los proveedores cuando apartas una fecha.</p>
+            <p>Los proveedores ven tu nombre cuando apartas. Tu teléfono y tu correo, nunca.</p>
           </header>
 
           {aviso && (

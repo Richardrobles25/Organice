@@ -201,6 +201,8 @@ export const vecesPorEvento = (s: Pick<ServicioEnEdicion, 'unidad' | 'duracion'>
  */
 export function faltaEnTarifas(s: ServicioEnEdicion, conNormal = true): string | null {
   if (conNormal && !(Number(s.normal) > 0)) return 'Escribe el precio normal.'
+  // Antes se guardaba como 3 días sin avisar.
+  if (!saldoValido(s.saldoDias)) return 'El saldo se paga de 1 a 30 días antes del evento.'
   const horas = faltaPorHoras(s)
   if (horas) return horas
   const dias = s.unidad === 'hora' ? {} : erroresVariosDias(s)

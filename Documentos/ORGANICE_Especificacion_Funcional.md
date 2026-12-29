@@ -3,7 +3,13 @@
 *Documento de referencia para desarrollo del sistema*
 **Marketplace de servicios para eventos y fiestas**
 
-Autor: Nicolás · Tepic, Nayarit · Abril 2026 · *Versión 1.9 (actualizada el 22/12/2026)*
+Autor: Nicolás · Tepic, Nayarit · Abril 2026 · *Versión 1.12 (actualizada el 25/12/2026)*
+
+> **Cambios de la versión 1.12:** el teléfono, WhatsApp y correo **nunca se comparten** entre cliente y proveedor, ni con el anticipo pagado (decisión de Ricardo, 25/12/2026; sustituye a la regla F01, que los mostraba al pagarlo). Se habla por el chat interno, que por eso es obligatorio para el lanzamiento, y el filtro de contacto se aplica siempre. Toca RF-005, RF-020, RF-032, RF-039, RF-042, RF-056, RF-059 y RF-071.
+
+> **Cambios de la versión 1.11:** la devolución completa en 7 días **nunca pasa del inicio del evento**: si el evento es antes, la app dice hasta qué día y hora se puede cancelar. El tiempo para pagar tampoco pasa de ese momento. Todas las pantallas (página del servicio, apartar, la reserva, cancelar, Mis reservas, el Armador, el comparador y el panel del proveedor) usan la misma regla (`bookings/plazos.ts`). Los precios por fecha se muestran en renglones y se pliegan cuando son muchos (pedido de Ricardo, 23/12/2026). Toca RF-020, RF-027, RF-031, RF-032, RF-033, RF-037 y RF-062.
+
+> **Cambios de la versión 1.10:** el cliente ve **por qué cambia el precio** de una fecha ("Navidad", "Fines de semana") y agrega los cargos extra desde la página del servicio; al guardar un servicio, el proveedor siempre sabe si ya quedó (pedido de Ricardo, 23/12/2026). Toca RF-020, RF-031, RF-062 y RF-063.
 
 > **Cambios de la versión 1.9:** nuevo requisito **RF-127 · Perfil público del negocio** (decisión de Ricardo, 22/12/2026): cada negocio tiene su página, que se arma sola con lo que llena en "Mi negocio", con sus servicios y sus reseñas juntas. Se llega tocando su nombre, desde el buscador o con un enlace para compartir. Los textos del negocio ya no pueden llevar datos de contacto. Toca RF-015, RF-020 y RF-059.
 
@@ -125,7 +131,7 @@ Todas las funcionalidades relacionadas con el registro, inicio de sesión y gest
 - Envío de código de 6 dígitos vía SMS (usando Twilio, Vonage o similar).
 - Código válido por 10 minutos.
 - Máximo 3 intentos fallidos por sesión, luego se bloquea temporalmente.
-- El teléfono verificado se usa para comunicación con proveedores.
+- El teléfono verificado lo usa ORGANICE para avisos y soporte; los proveedores no lo ven.
 
 ### 2.2 Inicio de sesión y recuperación
 
@@ -286,12 +292,13 @@ Todas las funcionalidades diseñadas para las personas que buscan organizar un e
 - Título: el nombre del servicio (16/12/2026); debajo, el nombre del negocio (que lleva a su perfil, RF-127), categoría y ubicación.
 - Si quien la abre es el dueño del servicio, en lugar de "Apartar fecha" ve "Este servicio es tuyo" y "Editar servicio", y también sus fotos en revisión, con el aviso de que el cliente todavía no las ve.
 - Descripción detallada del servicio.
-- Precio o rango de precios (con nota si requiere cotización).
+- Precio o rango de precios (con nota si requiere cotización). Sin fecha se enseña el más bajo ("Desde") y la lista "Precios por fecha". Con fecha se enseña el de ese día y, si no es el normal, un aviso con la razón: el nombre que le puso el proveedor, cuándo aplica y cuánto es el precio normal (23/12/2026).
+- **Extras que puedes agregar** (RF-063): cada uno con su botón "Agregar", o cuántos si se permite más de uno. Se suman al total en ese momento y pasan a la pantalla de apartar.
 - Capacidad (para salones), menú (para catering), duración (para shows).
 - Servicios incluidos (con 4 o más, en dos columnas) y adicionales.
 - Políticas de reserva, cancelación, anticipo.
 - Reseñas y calificación promedio.
-- Información de contacto (WhatsApp, teléfono) — solo visible después de apartar. Antes de apartar, la comunicación es por el chat interno (RF-039).
+- La información de contacto del proveedor (WhatsApp, teléfono, correo, redes) no se muestra nunca. La comunicación es por el chat interno (RF-039), antes y después de apartar.
 - Dónde queda: los salones enseñan la dirección completa (calle, número, interior, colonia, código postal, municipio y estado) y "Cómo llegar", que abre Google Maps (decisión del 16/12/2026). Los demás servicios enseñan solo la zona.
 - Ubicación en mapa.
 - Badge de verificación si es proveedor premium.
@@ -398,8 +405,9 @@ Todas las funcionalidades diseñadas para las personas que buscan organizar un e
 
 - Formulario de reserva: fecha, hora, cantidad, notas especiales.
 - Si el servicio lo permite, se pueden apartar **varios días seguidos** como una sola reserva, con un solo anticipo sobre el total (RF-126).
+- La cuenta separa el precio normal, lo que sube o baja por la fecha (con su nombre), los extras y el total. Con varias fechas sueltas, cada una lleva su propio precio. Si se paga el total por ser una fecha cercana (regla P05), se dice por qué.
 - Cálculo automático del anticipo: porcentaje que define el proveedor (20% a 50% del precio del servicio), con un mínimo de $500 MXN.
-- El anticipo es reembolsable en su totalidad si el usuario cancela dentro de los 7 días siguientes al pago.
+- El anticipo es reembolsable en su totalidad si el usuario cancela dentro de los 7 días siguientes al pago y antes de que empiece el evento. Con un evento a menos de 7 días, la app dice la fecha y la hora límite ("antes de que empiece tu evento, el 25/12/2026 a las 18:00"), no los 7 días.
 - Toda reserva pertenece a un evento. Si el usuario aparta un solo servicio, el sistema crea automáticamente un evento con ese servicio, y después puede agregar más servicios para la misma fecha (con el Armador o desde "Mis eventos").
 - Si la tarifa de servicio al usuario está activa (RF-095), se muestra como "Tarifa de servicio ORGANICE" en el resumen de pago.
 - Método de pago: tarjeta de crédito/débito, mediante la pasarela elegida (ver RF-105 y RF-106).
@@ -417,8 +425,8 @@ Todas las funcionalidades diseñadas para las personas que buscan organizar un e
 - Si el proveedor exige anticipo, esta opción no aparece: se aparta pagando (RF-031) y la reserva se confirma al recibir el pago.
 - Si el proveedor permite apartar sin pago y la fecha y el turno están libres, la reserva queda en estado "Confirmada" de inmediato (no hay estado "pendiente de aceptar").
 - La fecha queda bloqueada para otros usuarios.
-- El usuario tiene 24 horas para pagar el anticipo. Si no paga, la reserva pasa a "Expirada" y la fecha se libera.
-- El contacto del proveedor no se muestra hasta que se pague el anticipo.
+- El usuario tiene 24 horas para pagar el anticipo, o hasta que empiece el evento si falta menos. Si ya pasó el plazo del saldo, lo que paga es el total. Si no paga, la reserva pasa a "Expirada" y la fecha se libera.
+- El contacto del proveedor no se muestra, ni antes ni después de pagar el anticipo.
 - Mientras corra la ventana de cancelación del proveedor (RF-070), el usuario ve el aviso "El proveedor puede cancelar sin costo en las primeras 24 horas".
 
 #### RF-033 — Pago del saldo restante
@@ -426,7 +434,7 @@ Todas las funcionalidades diseñadas para las personas que buscan organizar un e
 *Pagar el resto del monto después del anticipo.*
 
 - **Plazo (regla P05, decidida el 08/12/2026):** cada proveedor fija en cada servicio hasta cuántos días antes del evento se paga el saldo, de 1 a 30 días (3 si no elige). El plazo se congela en la reserva al apartar (`bookings.balance_due_at`) y se muestra en la ficha antes de apartar y en el detalle de la reserva. Si no se paga a tiempo, la reserva se cancela con la política de cancelación.
-- **Reservas de último momento:** si al apartar ya pasó el plazo del saldo (el evento es antes de los días que fijó el proveedor), el saldo vence junto con el anticipo y se paga el total al apartar; al recibirlo, la reserva queda "pagada". El plazo para pagar nunca pasa del inicio del evento.
+- **Reservas de último momento:** si al apartar ya pasó el plazo del saldo (el evento es antes de los días que fijó el proveedor), el saldo vence junto con el anticipo y se paga el total al apartar; al recibirlo, la reserva queda "pagada". El plazo para pagar nunca pasa del inicio del evento. El Armador y el comparador también enseñan el total, no el anticipo, en esas fechas.
 - Recordatorios automáticos: 7 días antes, 3 días antes, 1 día antes del evento.
 - Botón "Pagar saldo" desde el detalle de la reserva.
 - Mismos métodos de pago que el anticipo.
@@ -467,8 +475,11 @@ Todas las funcionalidades diseñadas para las personas que buscan organizar un e
 
 - Botón "Cancelar reserva" visible.
 - Muestra claramente la política de cancelación aplicable.
-- Cálculo automático del reembolso según días de anticipación.
-- Dentro de los 7 días posteriores al pago del anticipo el reembolso es total (ver RF-031).
+- Dentro de los 7 días posteriores al pago, y antes de que empiece el evento, se devuelve todo lo pagado: el anticipo o el total (ver RF-031).
+- Después de esos 7 días aplica la política de cancelación, que sigue **por definir** (regla X01). Mientras, la app lo dice así y no promete un monto.
+- Una vez que empezó el evento ya no se cancela desde la app; se escribe a Soporte.
+- Si cancela el proveedor, se devuelve todo (RF-070).
+- Una reserva cancelada dice quién la canceló, cuándo y qué se devuelve, y ya no enseña pagos pendientes.
 - Notificación inmediata al proveedor.
 - Reembolso procesado a los 5-10 días hábiles.
 
@@ -492,7 +503,7 @@ Todas las funcionalidades diseñadas para las personas que buscan organizar un e
 - Envío de imágenes y archivos.
 - Notificaciones push, email y SMS de nuevos mensajes.
 - Indicador de "leído" / "no leído".
-- Filtro automático de datos de contacto para evitar que salgan de la plataforma antes de reservar (prevención de bypass).
+- Filtro automático de datos de contacto, siempre activo (también con el anticipo pagado), para que el trato no salga de la plataforma (prevención de bypass).
 
 #### RF-040 — Agendar visita al salón
 
@@ -519,7 +530,7 @@ Todas las funcionalidades diseñadas para las personas que buscan organizar un e
 - El proveedor recibe la solicitud y responde con propuesta.
 - Cotización con validez limitada (7-15 días).
 - El usuario puede aceptar la cotización y convertirla en reserva.
-- Las cotizaciones se responden por el chat interno (RF-039). El contacto del proveedor no se revela hasta que el usuario aparte.
+- Las cotizaciones se responden por el chat interno (RF-039). El contacto del proveedor no se revela.
 
 ### 3.6 Reseñas y calificaciones
 
@@ -753,7 +764,7 @@ Todas las funcionalidades diseñadas para los negocios que ofrecen servicios en 
 |---|---|---|
 | Identidad | Logo, foto de portada, nombre comercial, descripción | `media` (sección `logo` y `portada`), `providers.name`, `providers.description` |
 | Ubicación | Calle y número, colonia, código postal, zona donde da servicio (en mapa) | `providers.colonia`, `lat`, `lng`, `coverage_km` |
-| Contacto (privado hasta que el cliente aparte con anticipo) | WhatsApp, teléfono, correo, redes sociales (Instagram, Facebook, TikTok) | `provider_contacts.whatsapp`, `phone`, `email`, `social` |
+| Contacto (privado: solo lo ve el equipo de ORGANICE) | WhatsApp, teléfono, correo, redes sociales (Instagram, Facebook, TikTok) | `provider_contacts.whatsapp`, `phone`, `email`, `social` |
 | Sobre tu negocio | Año en que empezó, historia (opcional) | `providers.founded_year`, `providers.history` |
 
 - **No van aquí** la capacidad ni los horarios: dependen de cada servicio (`services.capacity_max`, `duration_min` y los turnos de su calendario, RF-062 y RF-067). La columna `providers.business_hours` queda sin uso en el perfil.
@@ -807,10 +818,10 @@ Todas las funcionalidades diseñadas para los negocios que ofrecen servicios en 
      2. *Datos* — nombre, principal o extra, capacidad, descripción y qué incluye.
      3. *Fotos* — mínimo 3, hasta 20, por secciones y con su portada aparte (RF-060); el visor en grande tiene flechas, teclado, secciones y tira de miniaturas; muestran el avance de carga y pasan por moderación.
      4. *Permisos y documentos legales* — primero la dirección del lugar por campos (calle, número exterior, interior opcional, colonia, código postal de 5 números, municipio y estado), con atajo para usar la de otro de sus servicios; para salones va un permiso por lugar y si ya hay uno aprobado para esa dirección se reutiliza. La dirección de un salón publicado se ve completa en su página (RF-020); la de las demás categorías no, porque puede ser la casa del proveedor. Luego los requisitos de la categoría; los que agrega una respuesta (alcohol, pirotecnia…) aparecen al final. Si la categoría no pide permisos, este paso se salta solo.
-     5. *Precios y anticipo* — cómo cobra (por evento, persona, hora o día) y, junto a eso, las horas: por evento o por persona, las que incluye (un salón por evento no las pide: salen de sus horarios); por hora, el mínimo; por día no se piden (se guardan en `services.duration_min`). Debajo del precio normal, los horarios en que renta o trabaja (RF-067). Luego el **precio normal** (cualquier día) y las **excepciones**: nombre ("Semana Santa", "14 de febrero", "Fines de semana"), fechas del y al con "Se repite cada año" y/o días de la semana, y su precio; si dos se juntan, se cobra la más específica (la de menos días). Cada precio dice cuánto le queda al proveedor después de la comisión de su plan, y "Lo que recibirás" muestra además lo que paga el cliente (con la tarifa de servicio cuando esté activa). Después, anticipo en % o pesos enlazados.
+     5. *Precios y anticipo* — cómo cobra (por evento, persona, hora o día) y, junto a eso, las horas: por evento o por persona, las que incluye (un salón por evento no las pide: salen de sus horarios); por hora, el mínimo; por día no se piden (se guardan en `services.duration_min`). Debajo del precio normal, los horarios en que renta o trabaja (RF-067). Luego el **precio normal** (cualquier día) y las **excepciones**: nombre ("Semana Santa", "14 de febrero", "Fines de semana"), fechas del y al con "Se repite cada año" y/o días de la semana, y su precio; si dos se juntan, se cobra la más específica (la de menos días). Con más de 3 excepciones, las que ya están completas se ven en un renglón con "Editar". En la página del servicio los precios van en renglones (nombre, cuándo aplica y precio), se marca el de la fecha elegida y con más de 6 el resto se abre con "Ver los N precios". Cada precio dice cuánto le queda al proveedor después de la comisión de su plan, y "Lo que recibirás" muestra además lo que paga el cliente (con la tarifa de servicio cuando esté activa). Después, anticipo en % o pesos enlazados.
      6. *Revisar y publicar* — resumen por paso con "Editar", casilla de confirmación y botón **"Enviar a revisión"** (si falta aprobar un permiso obligatorio) o **"Publicar"** (si no pide o ya están aprobados).
   3. Al terminar: **"¡Listo! Tu servicio está en revisión"** (o "ya está publicado"), con lo que sigue y los botones "Agregar otro servicio" y "Ver mis servicios".
-  4. Un servicio ya creado se edita en **una sola página** (datos, permisos, tarifas y anticipo), sin el asistente.
+  4. Un servicio ya creado se edita en **una sola página** (datos, permisos, tarifas y anticipo), sin el asistente. Si falta algo, la página baja hasta ese campo; el error se quita al corregirlo; el botón dice "Guardando…" y junto a él queda escrito si hay cambios sin guardar o a qué hora se guardó (23/12/2026).
 - **Permisos para publicar** (nivel 2 de verificación, Figma · D04 · Precios y anticipo y "Permisos para publicar · variantes por categoría"). Cada categoría tiene su lista de requisitos, obligatorios u opcionales, y preguntas de sí o no que agregan requisitos:
 
   | Categoría | Siempre | Opcional (suma "Permisos verificados") | Si contesta que sí |
@@ -840,7 +851,7 @@ Todas las funcionalidades diseñadas para los negocios que ofrecen servicios en 
 - Precios diferenciados por temporada (alta, media, baja).
 - Precios diferenciados por día de la semana.
 - Renta de varios días seguidos y su descuento opcional (RF-126).
-- **Cargos extra con precio fijo** ("Hora extra, $800", "Mesero, $500"): el proveedor escribe hasta 20 por servicio, con su precio y cuántos se pueden agregar por reserva. El cliente los agrega al apartar y se suman al total, al anticipo y a la comisión. No llevan el descuento por paquete ni por varios días, no alargan el horario apartado y, en una renta de varios días, se cobran una vez. La reserva guarda el nombre y el precio de ese día. Lo que se hace a la medida se acuerda por el chat (RF-042). En el Armador (RF-027) todavía no se pueden agregar.
+- **Cargos extra con precio fijo** ("Hora extra, $800", "Mesero, $500"): el proveedor escribe hasta 20 por servicio, con su precio y cuántos se pueden agregar por reserva. El cliente los agrega en la página del servicio o al apartar y se suman al total, al anticipo y a la comisión. No llevan el descuento por paquete ni por varios días, no alargan el horario apartado y, en una renta de varios días, se cobran una vez. La reserva guarda el nombre y el precio de ese día. Lo que se hace a la medida se acuerda por el chat (RF-042). En el Armador (RF-027) todavía no se pueden agregar.
 - Anticipo para apartar: el proveedor lo escribe en **porcentaje o en pesos**, en dos campos enlazados (al cambiar uno, el otro se recalcula). Se guarda el porcentaje (20 % a 50 %, mínimo $500) y se aplica a cada tarifa; los pesos se calculan sobre el precio base. La pantalla muestra si cumple la regla y cuánto pagaría el cliente en cada tarifa; fuera de la regla no se guarda.
 - Interruptor "Exigir el anticipo para apartar" (encendido por defecto): apagado, el cliente aparta sin pagar y tiene 24 horas para pagar el anticipo.
 - Cada servicio puede tener su propio anticipo; si no, usa el del negocio. La pantalla muestra lo que verá el cliente y lo que recibirá el proveedor después de la comisión (7 % o 4 % con Premium).
@@ -921,7 +932,7 @@ Todas las funcionalidades diseñadas para los negocios que ofrecen servicios en 
 
 *Información del cliente que hizo la reserva.*
 
-- Nombre. Teléfono verificado y email solo cuando el cliente ya pagó el anticipo.
+- Nombre (completo cuando ya pagó el anticipo). Su teléfono y su correo no se muestran nunca: se le escribe por el chat (RF-039).
 - Historial en la plataforma: desde cuándo tiene cuenta y cuántos eventos ha completado. Se ve desde que aparta; sin eventos dice "Cliente nuevo".
 - Notas del cliente sobre la reserva.
 - Calificación promedio del cliente dada por otros proveedores, por tema (pagos, trato y acuerdos), y sus comentarios, sin decir qué negocio los escribió. Solo con el anticipo pagado (ver RF-120).

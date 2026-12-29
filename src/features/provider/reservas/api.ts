@@ -1,6 +1,6 @@
 // Bloque B3 · Reservas del proveedor: llamadas a las funciones de la base
-// (20261210000002_reservas_proveedor.sql). La base decide quién ve qué; el contacto y la
-// calificación del cliente solo llegan cuando ya pagó el anticipo (anti-fuga).
+// (20261210000002_reservas_proveedor.sql). La base decide quién ve qué: la calificación del
+// cliente llega cuando ya pagó el anticipo; su teléfono y su correo, nunca (anti-fuga).
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { aError, conHorario } from '@/features/bookings/api'
 import type { TemaCliente } from '@/features/reviews'
@@ -54,8 +54,6 @@ export type ClienteDeReserva = {
   /** Con el anticipo pagado: promedio por tema y lo que escribieron otros proveedores (sin decir quién). */
   temas?: Record<TemaCliente, number | null> | null
   comentarios?: { estrellas: number; texto: string; cuando: string }[] | null
-  telefono: string | null
-  correo: string | null
 }
 
 export type DetalleReservaProveedor = {
@@ -126,6 +124,10 @@ export type DetalleReservaProveedor = {
   } | null
 }
 
+/** Con el evento encima, las 24 horas para cancelar se acaban cuando empieza. */
+const antesDelEvento = (hasta: string | null, inicio: string) =>
+  hasta && new Date(hasta).getTime() > new Date(inicio).getTime() ? inicio : hasta
+
 export async function leerReservasProveedor(client: SupabaseClient) {
   const filas = await rpc<ReservaProveedor[]>(client, 'reservas_proveedor')
   return (filas ?? []).map((f) => ({
@@ -133,6 +135,7 @@ export async function leerReservasProveedor(client: SupabaseClient) {
     total: Number(f.total),
     anticipo: Number(f.anticipo),
     pagado: Number(f.pagado),
+    sin_multa_hasta: antesDelEvento(f.sin_multa_hasta, f.inicio),
   }))
 }
 
@@ -148,6 +151,7 @@ export async function leerReservaProveedor(client: SupabaseClient, id: string) {
     comisionTasa: Number(d.comisionTasa),
     recibes: Number(d.recibes),
     multaPct: Number(d.multaPct ?? 0.1),
+    sinMultaHasta: antesDelEvento(d.sinMultaHasta, d.inicio),
   }
 }
 

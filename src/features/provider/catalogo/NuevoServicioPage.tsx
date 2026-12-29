@@ -163,7 +163,11 @@ function Asistente({ negocio }: { negocio: MiNegocio }) {
   const tarifas = useMemo(() => (s ? tarifasDe(s) : []), [s])
   if (!s) return <div className={e.cargando} aria-busy="true" />
 
-  const cambiar = (cambio: Partial<ServicioEnEdicion>) => setS((x) => (x ? { ...x, ...cambio } : x))
+  const cambiar = (cambio: Partial<ServicioEnEdicion>) => {
+    setS((x) => (x ? { ...x, ...cambio } : x))
+    // Ya lo está corrigiendo: el error viejo sobra.
+    setAviso(undefined)
+  }
   const ir = (n: number, nuevoId = id) =>
     setParams(nuevoId ? { paso: String(n), id: nuevoId } : { paso: String(n) })
 
@@ -235,7 +239,10 @@ function Asistente({ negocio }: { negocio: MiNegocio }) {
     if (s!.nombre.trim().length < 2) return error('Escribe el nombre del servicio para guardarlo.')
     const falta = faltaEnTarifas(s!, false)
     if (falta) return error(falta)
-    if (await guardar()) navigate('/proveedor/servicios')
+    if (await guardar())
+      navigate('/proveedor/servicios', {
+        state: { aviso: `Guardamos "${s!.nombre.trim()}" como borrador.` },
+      })
   }
 
   const requisitos = Array.isArray(revision) ? revision : []
@@ -473,11 +480,13 @@ function Asistente({ negocio }: { negocio: MiNegocio }) {
           }
           onClick={() => void continuar()}
         >
-          {paso === 1
-            ? `Continuar con ${nombreCategoria(s.categoria)}`
-            : paso === 6
-              ? textoFinal
-              : 'Continuar'}
+          {guardando
+            ? 'Guardando…'
+            : paso === 1
+              ? `Continuar con ${nombreCategoria(s.categoria)}`
+              : paso === 6
+                ? textoFinal
+                : 'Continuar'}
         </button>
       </div>
     </div>
@@ -533,7 +542,7 @@ const CONSEJOS: [string, string][] = [
   ],
   [
     'El anticipo aparta la fecha',
-    'Es reembolsable durante 7 días. El resto se paga antes del evento.',
+    'Se devuelve completo si el cliente cancela en los 7 días siguientes a pagar y antes del evento. El resto se paga antes del evento.',
   ],
   [
     '¿Qué pasa después?',

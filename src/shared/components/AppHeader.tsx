@@ -255,7 +255,13 @@ export function Encabezado({
           aria-label="Abrir mi perfil"
           onClick={() => setPerfil(true)}
         >
-          {account ? inicial(account.name) : <Icon name="user" size={22} />}
+          {account?.foto ? (
+            <img src={account.foto} alt="" />
+          ) : account ? (
+            inicial(account.name)
+          ) : (
+            <Icon name="user" size={22} />
+          )}
         </button>
       ) : (
         <span aria-hidden="true" />
@@ -271,6 +277,7 @@ export function Encabezado({
           <PerfilCelular
             datos={{
               nombre: account?.name,
+              foto: account?.foto,
               onSalir: account?.onSignOut,
               hazte: hazteProveedor,
               proveedor: account?.proveedor,

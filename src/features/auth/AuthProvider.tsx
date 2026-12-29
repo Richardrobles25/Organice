@@ -1,5 +1,15 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react'
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
+import { fotoChica } from '@/shared/lib/archivos'
+import { leerPersona, nombreDe, personaRecordada, recordarPersona, type Persona } from './persona'
 import {
   debeCerrarSesionTemporal,
   escucharPestanas,
@@ -15,6 +25,11 @@ type AuthState = {
   session: Session | null
   /** Cliente de Supabase; las pantallas lo usan para registrarse, iniciar sesión, etc. */
   client: SupabaseClient
+  /** Nombre y foto del perfil, para el encabezado, los menús y los saludos (RF-009). */
+  nombre: string
+  foto: string | undefined
+  /** Tras guardar "Mi perfil": lo nuevo se ve en toda la app sin recargar. */
+  actualizarPersona: (cambio: Partial<Omit<Persona, 'id'>>) => void
 }
 
 const AuthContext = createContext<AuthState | null>(null)
@@ -26,7 +41,11 @@ export function AuthProvider({
   client: SupabaseClient
   children: ReactNode
 }) {
-  const [state, setState] = useState<Omit<AuthState, 'client'>>({ loading: true, session: null })
+  const [state, setState] = useState<Pick<AuthState, 'loading' | 'session'>>({
+    loading: true,
+    session: null,
+  })
+  const [leida, setLeida] = useState<Persona | null>(null)
 
   useEffect(() => {
     let active = true
@@ -53,7 +72,54 @@ export function AuthProvider({
     }
   }, [client])
 
-  return <AuthContext.Provider value={{ ...state, client }}>{children}</AuthContext.Provider>
+  const { loading, session } = state
+  const id = session?.user.id
+  // Si cambia la cuenta, lo leído de la anterior no se enseña.
+  const persona = useMemo(
+    () => (id ? (leida?.id === id ? leida : personaRecordada(id)) : null),
+    [id, leida],
+  )
+
+  useEffect(() => {
+    if (loading) return
+    if (!id) {
+      recordarPersona(null)
+      return
+    }
+    let activo = true
+    void leerPersona(client, id).then((p) => {
+      if (!activo || !p) return
+      recordarPersona(p)
+      setLeida(p)
+    })
+    return () => {
+      activo = false
+    }
+  }, [client, id, loading])
+
+  const actualizarPersona = useCallback(
+    (cambio: Partial<Omit<Persona, 'id'>>) => {
+      if (!id) return
+      const p = { nombre: '', foto: null, ...persona, ...cambio, id }
+      recordarPersona(p)
+      setLeida(p)
+    },
+    [id, persona],
+  )
+
+  return (
+    <AuthContext.Provider
+      value={{
+        ...state,
+        client,
+        nombre: nombreDe(session, persona),
+        foto: persona?.foto ? fotoChica(persona.foto) : undefined,
+        actualizarPersona,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  )
 }
 
 // eslint-disable-next-line react-refresh/only-export-components

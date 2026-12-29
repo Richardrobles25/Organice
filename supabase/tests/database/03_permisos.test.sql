@@ -95,8 +95,8 @@ reset role;
 
 select pg_temp.soy((select pagador from t));
 set local role authenticated;
-select is((select count(*)::int from public.provider_contacts where provider_id = (select proveedor from t)), 1,
-  'usuario con anticipo pagado: sí ve el teléfono');
+select is((select count(*)::int from public.provider_contacts where provider_id = (select proveedor from t)), 0,
+  'usuario con anticipo pagado: tampoco ve el teléfono');
 select is((select count(*)::int from public.client_reviews), 0,
   'cliente: no lee lo que los proveedores opinan de él');
 select lives_ok('select public.my_client_rating()', 'cliente: sí puede ver su promedio');
@@ -107,8 +107,8 @@ select pg_temp.soy((select dueno from t));
 set local role authenticated;
 select is((select count(*)::int from public.bookings where provider_id <> (select proveedor from t)
     and user_id <> (select dueno from t)), 0, 'proveedor: solo ve las reservas de su negocio');
-select isnt((select phone from public.booking_client((select reserva_pagada from t))), null,
-  'proveedor: ve el teléfono del cliente que pagó');
+select is((select phone || email from public.booking_client((select reserva_pagada from t))), null,
+  'proveedor: no ve el teléfono ni el correo del cliente, aunque ya pagó');
 select is((select count(*)::int from public.profiles where id = (select pagador from t)), 0,
   'proveedor: no lee la tabla de perfiles de sus clientes');
 select lives_ok($$ update public.providers set description = 'Nueva' where id = (select proveedor from t) $$,

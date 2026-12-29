@@ -131,10 +131,9 @@ function RecorridoUnaVez({ cuenta }: { cuenta: string }) {
 }
 
 export function InicioProveedorPage() {
-  const { session } = useAuth()
-  const persona = String(session?.user.user_metadata?.full_name ?? '')
-    .trim()
-    .split(/\s+/)[0]
+  const { session, nombre } = useAuth()
+  // Sin nombre en su perfil, `nombre` trae el correo: se saluda sin él.
+  const persona = nombre.includes('@') ? '' : nombre.trim().split(/\s+/)[0]
   return (
     <MarcoProveedor seccion="inicio">
       {(negocio) => {
@@ -260,8 +259,7 @@ const PENDIENTES: Record<string, { titulo: string; texto: string; seccion?: Secc
   },
   reservas: {
     titulo: 'Reservas',
-    texto:
-      'Aquí verás cada reserva con su estado, su anticipo y el contacto del cliente una vez pagado.',
+    texto: 'Aquí verás cada reserva con su estado, su anticipo y los datos del evento.',
     seccion: 'reservas',
   },
   mensajes: {

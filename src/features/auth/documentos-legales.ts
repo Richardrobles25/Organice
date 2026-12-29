@@ -30,13 +30,13 @@ export const TERMINOS: DocumentoLegal = {
       id: 'reservas',
       titulo: '3. Reservas, anticipos y pagos',
       texto:
-        'Apartas una fecha con un anticipo reembolsable durante 7 días. Los pagos pasan por la plataforma con tarjeta, OXXO o SPEI. ORGANICE no retiene el dinero de los proveedores.',
+        'Apartas una fecha con el anticipo que pide el proveedor; si el evento está próximo, pagas el total. Los pagos pasan por la plataforma con tarjeta, OXXO o SPEI. ORGANICE no retiene el dinero de los proveedores.',
     },
     {
       id: 'cancelaciones',
       titulo: '4. Cancelaciones y reembolsos',
       texto:
-        'El reembolso se calcula según los días de anticipación al evento y se procesa en 5 a 10 días hábiles.',
+        'Si cancelas en los 7 días siguientes a pagar, y antes de que empiece el evento, te devolvemos todo lo que pagaste. Después de ese plazo, la devolución depende de la política de cancelación del proveedor. Si cancela el proveedor, siempre te devolvemos todo. El dinero llega en 5 a 10 días hábiles.',
     },
     {
       id: 'resenas',

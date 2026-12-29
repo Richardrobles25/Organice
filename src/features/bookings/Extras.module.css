@@ -1,0 +1,101 @@
+.nota {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--color-secundario);
+}
+
+.lista {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lista li {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 12px 12px 18px;
+  /* El borde de los elegidos es más grueso: así no brincan al agregarlos. */
+  border: 1px solid var(--color-borde);
+  box-shadow: 0 0 0 0.5px transparent;
+  border-radius: 16px;
+  transition:
+    border-color var(--mov-rapido) var(--curva-suave),
+    background-color var(--mov-rapido) var(--curva-suave);
+}
+
+.lista li[data-elegido] {
+  background: var(--color-fondo-claro);
+  border-color: var(--color-tinta);
+  box-shadow: 0 0 0 0.5px var(--color-tinta);
+}
+
+.datos {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--color-secundario);
+}
+
+.datos strong {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-tinta);
+}
+
+.boton,
+.cuantos button {
+  flex: none;
+  min-height: 44px;
+  background: var(--color-blanco);
+  border: 1px solid var(--color-tinta);
+  border-radius: var(--radio-pildora);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-tinta);
+  cursor: pointer;
+}
+
+.boton {
+  min-width: 96px;
+  padding: 0 18px;
+}
+
+.boton[data-puesto] {
+  border-color: var(--color-borde);
+  font-weight: 500;
+}
+
+.cuantos {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  align-items: center;
+}
+
+.cuantos button {
+  width: 44px;
+  padding: 0;
+  font-size: 18px;
+}
+
+.cuantos button:disabled {
+  border-color: var(--color-borde);
+  color: var(--color-no-disponible);
+  cursor: default;
+}
+
+.cuantos span {
+  min-width: 28px;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+}

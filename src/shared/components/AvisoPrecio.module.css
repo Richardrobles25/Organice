@@ -1,0 +1,21 @@
+.aviso {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  background: var(--color-beige);
+  border-radius: var(--radio-campo);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--color-secundario);
+}
+
+.aviso p {
+  margin: 0;
+}
+
+.aviso strong {
+  display: block;
+  font-weight: 600;
+  color: var(--color-tinta);
+}

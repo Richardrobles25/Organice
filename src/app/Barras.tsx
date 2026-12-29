@@ -17,7 +17,7 @@ const SIN_SESION = CON_SESION.slice(0, 2)
  * enlace va marcado. El modo proveedor (con `etiqueta`) trae los suyos.
  */
 export function Barras({ children }: { children: ReactNode }) {
-  const { client, session, loading } = useAuth()
+  const { client, session, loading, nombre, foto } = useAuth()
   const { menu, hazte } = useCuentaProveedor()
 
   function completar(props: EncabezadoProps): EncabezadoProps {
@@ -30,10 +30,8 @@ export function Barras({ children }: { children: ReactNode }) {
       hazteProveedor: hazte,
       account: session
         ? {
-            name:
-              (session.user.user_metadata as { full_name?: string }).full_name ||
-              session.user.email ||
-              'Mi cuenta',
+            name: nombre,
+            foto,
             onSignOut: () => void client.auth.signOut({ scope: 'local' }),
             proveedor: menu,
           }

@@ -140,8 +140,8 @@
   display: inline-grid;
   place-items: center;
   flex: none;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   background: var(--color-fondo-claro);
   border: 0;
   border-radius: 50%;
@@ -255,7 +255,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 18px;
   background: var(--color-blanco);
   border: 1.5px solid var(--color-tinta);
@@ -305,8 +305,23 @@
 }
 
 .filas dd {
+  flex: none;
+  max-width: 60%;
   font-weight: 500;
   text-align: right;
+}
+
+/* El total y, debajo de la línea, lo que se paga al apartar. */
+.filas div:has(+ [data-corte]) > *,
+.filas [data-corte] > * {
+  font-weight: 600;
+  color: var(--color-tinta);
+}
+
+.filas [data-corte] {
+  margin-top: 6px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-borde);
 }
 
 .total {
@@ -584,53 +599,6 @@
 .opcion[data-apagada] {
   cursor: default;
   opacity: 0.6;
-}
-
-.extra {
-  display: flex;
-  gap: 14px;
-  align-items: center;
-  justify-content: space-between;
-  padding: 14px 18px;
-  border: 1px solid var(--color-borde);
-  border-radius: 16px;
-  font-size: 13px;
-  color: var(--color-secundario);
-}
-
-.extra[data-elegido] {
-  border: 1.5px solid var(--color-tinta);
-  background: var(--color-fondo-claro);
-}
-
-.extra label {
-  display: flex;
-  flex: 1;
-  gap: 14px;
-  align-items: flex-start;
-  min-width: 0;
-  cursor: pointer;
-}
-
-.extraCuantos {
-  flex: none;
-  width: 88px;
-}
-
-.extra input {
-  flex: none;
-  width: 20px;
-  height: 20px;
-  margin-top: 1px;
-  accent-color: var(--color-tinta);
-}
-
-.extra strong {
-  display: block;
-  margin-bottom: 2px;
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--color-tinta);
 }
 
 .fotoPaquete {
@@ -965,4 +933,20 @@
 .resenaCelular h2 {
   font-size: 18px;
   font-weight: 600;
+}
+
+.encabezado h1 + .atenuado {
+  margin-top: 6px;
+}
+
+.opcion input[type='radio'] {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+}
+
+.campo small {
+  font-size: 13px;
+  font-weight: 400;
 }
