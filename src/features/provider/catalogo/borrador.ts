@@ -2,7 +2,7 @@
 // servicio se guarda en este navegador mientras se llena. Si la página se recarga o se cierra, al
 // volver se recupera. Al guardar en la base (Continuar, Guardar borrador, Publicar) se borra.
 import { useEffect, useRef } from 'react'
-import { UN_SOLO_DIA, type ServicioEnEdicion } from './servicio'
+import { HORAS_INICIALES, UN_SOLO_DIA, type ServicioEnEdicion } from './servicio'
 
 type Guardado = { s: ServicioEnEdicion; cuando: number }
 
@@ -16,7 +16,7 @@ export function leerBorrador(cuenta: string, servicio: string | null): Guardado 
     const g = JSON.parse(texto) as { s: Omit<ServicioEnEdicion, 'extras'>; cuando: number }
     // Un borrador viejo no trae los campos de varios días (RF-126) ni los cargos extra. Sin saber
     // cuáles tenía un servicio ya guardado, no se tocan (`null`).
-    return { ...g, s: { ...UN_SOLO_DIA, extras: servicio ? null : [], ...g.s } }
+    return { ...g, s: { ...UN_SOLO_DIA, ...HORAS_INICIALES, extras: servicio ? null : [], ...g.s } }
   } catch {
     return null
   }

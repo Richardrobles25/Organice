@@ -164,7 +164,7 @@ export function SeccionFotos({
   const porAprobar = fotos.filter((x) => x.estado === 'pendiente').length
 
   return (
-    <section className={e.tarjeta}>
+    <section data-indice="Fotos" className={e.tarjeta}>
       <h2>Fotos del servicio</h2>
       <p className={f.ayuda}>
         Ponlas en secciones para que el cliente encuentre rápido lo que busca.

@@ -8,6 +8,8 @@ import {
   anticipoDe,
   apartar,
   calendarioServicio,
+  claveHorario,
+  horasLibres,
   leerApartado,
   leerEventos,
   opcionesExtras,
@@ -58,6 +60,9 @@ function Apartar() {
   const [params] = useSearchParams()
   const servicio = params.get('servicio') ?? ''
   const turno = params.get('turno') ?? ''
+  // RF-067 · Por horas llega la hora de inicio en lugar del turno.
+  const hora = /^\d{2}:\d{2}$/.test(params.get('hora') ?? '') ? params.get('hora')! : ''
+  const horario = turno || hora
   const seguidos = Math.min(30, Math.max(1, Math.floor(Number(params.get('dias')) || 1)))
   const fechas = (params.get('fecha') ?? '').split(',').filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))
   const dias = seguidos > 1 ? fechas.slice(0, 1) : fechas
@@ -82,9 +87,9 @@ function Apartar() {
 
   const primerDia = dias[0] ?? ''
   useEffect(() => {
-    if (!servicio || !turno || !primerDia) return
+    if (!servicio || !horario || !primerDia) return
     let vigente = true
-    leerApartado(client, servicio, turno, primerDia, invitados, seguidos).then(
+    leerApartado(client, servicio, turno, primerDia, invitados, seguidos, hora || undefined).then(
       (d) => vigente && setDatos(d),
       () => vigente && setDatos(null),
     )
@@ -96,12 +101,13 @@ function Apartar() {
     return () => {
       vigente = false
     }
-  }, [client, servicio, turno, primerDia, invitados, seguidos])
+  }, [client, servicio, turno, hora, horario, primerDia, invitados, seguidos])
 
   // RF-063 · Lo que se puede apartar junto con descuento. Solo para una fecha (o una renta seguida).
   const unaFecha = dias.length === 1
   useEffect(() => {
-    if (!servicio || !turno || !primerDia || !unaFecha) return
+    // Un paquete se aparta en un turno fijo: por horas no hay paquete.
+    if (!servicio || !turno || hora || !primerDia || !unaFecha) return
     let vigente = true
     opcionesPaquete(client, servicio, primerDia, turno, invitados, seguidos).then(
       (l) => vigente && setPaquetes(l),
@@ -111,7 +117,7 @@ function Apartar() {
     return () => {
       vigente = false
     }
-  }, [client, servicio, turno, primerDia, unaFecha, invitados, seguidos, intentos])
+  }, [client, servicio, turno, hora, primerDia, unaFecha, invitados, seguidos, intentos])
 
   // RF-063 · Cargos extra con precio fijo, también solo para una fecha (o una renta seguida).
   useEffect(() => {
@@ -126,10 +132,10 @@ function Apartar() {
     }
   }, [client, servicio, unaFecha, intentos])
 
-  if (!servicio || !turno || dias.length === 0)
+  if (!servicio || !horario || dias.length === 0)
     return (
       <p className={s.vacio}>
-        Para apartar, elige primero la fecha y el turno en la ficha del proveedor.{' '}
+        Para apartar, elige primero la fecha y el horario en la ficha del proveedor.{' '}
         <Link to="/buscar">Buscar proveedores</Link>
       </p>
     )
@@ -185,6 +191,20 @@ function Apartar() {
             )
   const fichaHref = `/negocio/${datos.proveedor.slug}?servicio=${servicio}`
 
+  /** Cambia al turno u hora libre que eligió tras encontrar ocupado el suyo. */
+  function otroHorario(clave: string) {
+    const p = new URLSearchParams(params)
+    if (clave.startsWith('hora:')) {
+      p.set('hora', clave.slice(5))
+      p.delete('turno')
+    } else {
+      p.set('turno', clave)
+      p.delete('hora')
+    }
+    navigate(`/reservar?${p.toString()}`, { replace: true })
+    setOcupado(null)
+  }
+
   async function enviar() {
     setEnviando(true)
     setError(undefined)
@@ -195,6 +215,7 @@ function Apartar() {
         dias,
         seguidos,
         turno,
+        hora: hora || undefined,
         invitados,
         notas: notas.trim() || undefined,
         evento: evento === 'nuevo' ? undefined : evento,
@@ -217,7 +238,9 @@ function Apartar() {
         const libres =
           seguidos > 1
             ? []
-            : await calendarioServicio(client, servicio, primerDia, primerDia).catch(() => [])
+            : hora
+              ? await horasLibres(client, servicio, primerDia).catch(() => [])
+              : await calendarioServicio(client, servicio, primerDia, primerDia).catch(() => [])
         setOcupado(libres.filter((t) => t.state === 'libre'))
       } else {
         setError((e as Error).message)
@@ -260,12 +283,7 @@ function Apartar() {
         enviando={enviando}
         error={error}
         ocupado={ocupado}
-        onOtroTurno={(t) => {
-          const p = new URLSearchParams(params)
-          p.set('turno', t)
-          navigate(`/reservar?${p.toString()}`, { replace: true })
-          setOcupado(null)
-        }}
+        onOtroTurno={otroHorario}
         fichaHref={fichaHref}
         onApartar={() => void enviar()}
       />
@@ -294,24 +312,21 @@ function Apartar() {
               <strong>Esa fecha acaba de ocuparse</strong>
               <span>
                 Otra persona apartó{' '}
-                {cuantos > 1 ? 'uno de esos días' : `el ${formatDate(primerDia)}`} en ese turno hace
-                un momento, así que no apartamos nada.
+                {cuantos > 1 ? 'uno de esos días' : `el ${formatDate(primerDia)}`}{' '}
+                {hora ? 'a esa hora' : 'en ese turno'} hace un momento, así que no apartamos nada.
                 {ocupado.length > 0
-                  ? ' Estos turnos siguen libres ese día:'
+                  ? hora
+                    ? ' Estas horas siguen libres ese día:'
+                    : ' Estos turnos siguen libres ese día:'
                   : ' Elige otra fecha en el calendario.'}
               </span>
               {ocupado.length > 0 && (
                 <div className={s.chips}>
                   {ocupado.map((t) => (
                     <button
-                      key={t.shift_id}
+                      key={claveHorario(t)}
                       type="button"
-                      onClick={() => {
-                        const p = new URLSearchParams(params)
-                        p.set('turno', t.shift_id)
-                        navigate(`/reservar?${p.toString()}`, { replace: true })
-                        setOcupado(null)
-                      }}
+                      onClick={() => otroHorario(claveHorario(t))}
                     >
                       {formatDate(t.day)} · {t.shift_name.toLowerCase()}
                     </button>
@@ -437,7 +452,8 @@ function Apartar() {
               <div>
                 <h2>{datos.proveedor.nombre}</h2>
                 <p className={s.atenuado}>
-                  Turno {datos.turno.nombre.toLowerCase()} · {invitados} invitados
+                  {datos.porHoras ? '' : 'Turno '}
+                  {datos.turno.nombre.toLowerCase()} · {invitados} invitados
                 </p>
               </div>
             </div>

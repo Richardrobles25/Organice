@@ -36,6 +36,7 @@ import {
   nombreCategoria,
   servicioNuevo,
   tarifasDe,
+  vecesPorEvento,
   type ServicioEnEdicion,
   faltaEnTarifas,
   textoHoras,
@@ -212,7 +213,7 @@ function Asistente({ negocio }: { negocio: MiNegocio }) {
       if (horarioAbierto.current) return error('Guarda o cancela el horario que estás escribiendo.')
       const falta = faltaEnTarifas(s!)
       if (falta) return error(falta)
-      const r = revisarAnticipo(Number(s!.pct), precioBase(tarifas))
+      const r = revisarAnticipo(Number(s!.pct), precioBase(tarifas) * vecesPorEvento(s!))
       if (!r.ok) return error(`Anticipo: ${r.mensaje}`)
       if (await guardar()) ir(6)
       return

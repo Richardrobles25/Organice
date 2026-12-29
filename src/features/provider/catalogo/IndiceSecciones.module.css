@@ -1,0 +1,62 @@
+.barra {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  gap: 4px;
+  min-height: 53px;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  background: var(--color-blanco);
+  border-bottom: 1px solid var(--color-borde);
+  scrollbar-width: none;
+}
+
+.barra::-webkit-scrollbar {
+  display: none;
+}
+
+.barra button {
+  flex: 1 0 auto;
+  min-height: 52px;
+  padding: 0 14px;
+  background: none;
+  border: 0;
+  color: var(--color-secundario);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  animation: var(--anim-aparecer) var(--mov-medio) var(--curva-suave);
+  transition: color var(--mov-rapido) var(--curva-suave);
+}
+
+.barra button:hover,
+.barra button[aria-current] {
+  color: var(--color-tinta);
+}
+
+.barra button:focus-visible {
+  outline-offset: -4px;
+}
+
+.linea {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 0;
+  height: 2px;
+  background: var(--color-tinta);
+  transition:
+    transform var(--mov-medio) var(--curva-suave),
+    width var(--mov-medio) var(--curva-suave);
+}
+
+/* En celular ocupa todo el ancho, para que se note que hay más a los lados. */
+@media (width < 900px) {
+  .barra {
+    margin-inline: -16px;
+    padding-inline: 8px;
+  }
+}

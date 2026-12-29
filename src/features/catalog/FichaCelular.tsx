@@ -19,7 +19,7 @@ import {
 } from '@/shared/components'
 import { formatDays, formatMoney } from '@/shared/lib/formato'
 import type { OpcionRenta } from '@/features/bookings/api'
-import type { Ficha, Foto, Servicio, TurnoDia, Unidad } from './api'
+import { claveTurno, type Ficha, type Foto, type Servicio, type TurnoDia, type Unidad } from './api'
 import { Disponibilidad } from './Disponibilidad'
 import { AgendarVisita } from '@/features/visits'
 import { ResenasNegocio } from '@/features/reviews'
@@ -69,7 +69,7 @@ export type EstadoFicha = {
   perfil: string
   aApartar: (
     servicio: string,
-    turno: string,
+    turno: TurnoDia,
     fecha: string,
     invitados: number,
     dias: number,
@@ -128,7 +128,7 @@ export function FichaCelular(e: EstadoFicha) {
   const guardado = esFavorito(ficha.id)
   const listo = Boolean(servicio && fecha && turno)
   const irApartar = () =>
-    servicio && turno && navegar(e.aApartar(servicio.id, turno.shift_id, fecha, e.asistentes, dias))
+    servicio && turno && navegar(e.aApartar(servicio.id, turno, fecha, e.asistentes, dias))
 
   const compartir = async () => {
     try {
@@ -140,7 +140,13 @@ export function FichaCelular(e: EstadoFicha) {
   }
 
   const precio = servicio?.precio
-  const total = dias > 1 && opcion ? opcion.total : precio?.amount
+  // RF-067 · Por horas, el precio por hora por las horas que se rentan.
+  const total =
+    dias > 1 && opcion
+      ? opcion.total
+      : precio && precio.unit === 'hora' && turno?.horas
+        ? precio.amount * turno.horas
+        : precio?.amount
   const textoPrecio = total !== undefined ? dinero(total) : 'Consultar'
   const notaPrecio = listo
     ? `${formatDays(fecha, dias)}, ${turno!.shift_name.toLowerCase()}`
@@ -379,12 +385,12 @@ export function FichaCelular(e: EstadoFicha) {
             fecha={fecha}
             dias={e.diasALaVista}
             diasMax={servicio.diasMax}
-            turno={turno?.shift_id ?? ''}
+            turno={claveTurno(turno)}
             onFecha={e.onFecha}
             onTurno={e.onTurno}
             onSinAbrir={e.onSinAbrir}
           />
-          {servicio.diasMax > 1 && turno && (
+          {servicio.diasMax > 1 && turno && !turno.inicio && (
             <UltimoDia servicio={servicio} {...e.renta} dias={dias} onDias={e.onDias} />
           )}
         </CapaMovil>

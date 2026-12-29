@@ -1,5 +1,6 @@
 // Bloque B1 · RF-062 y RF-063: el servicio mientras se edita (asistente y página de edición). Se
 // guarda completo cada vez, porque `guardar_servicio` reemplaza todos sus datos y tarifas.
+import { aHora, aMinutos } from '@/shared/lib/reloj'
 import { CATEGORIAS } from '../registro/negocio'
 import type { DatosServicio, Servicio } from './api'
 import { DIAS, diasDe, esNormal, type Tarifa, type TipoServicio, type Unidad } from './catalogo'
@@ -40,6 +41,14 @@ export type ServicioEnEdicion = {
   /** Vacío = sin descuento. */
   descuentoDias: string
   descuentoDesde: string
+  horaDesde: string
+  horaHasta: string
+  /** Minutos libres después de cada evento, como texto ('0', '30', '60', '120', '180'). */
+  entreEventos: string
+  /** Cada cuántos minutos se ofrece una hora de inicio. */
+  cadaCuanto: string
+  /** Cuántos eventos acepta al día; 0 = sin límite. */
+  maximoAlDia: number
   lugar: string
   direccion: Direccion
   paquetes: Paquete[]
@@ -182,18 +191,24 @@ export const tarifasDe = (s: ServicioEnEdicion): Tarifa[] => [
   ...s.excepciones.map((x) => aTarifa(x, s.unidad)),
 ]
 
+/** Por cuánto se multiplica el precio para saber lo de un evento: las horas, si cobra por hora. */
+export const vecesPorEvento = (s: Pick<ServicioEnEdicion, 'unidad' | 'duracion'>) =>
+  s.unidad === 'hora' && Number(s.duracion) > 0 ? Number(s.duracion) : 1
+
 /**
  * Qué falta en las tarifas; null si se pueden guardar. El precio normal se pide para seguir o
  * publicar; las excepciones, siempre (una a medias se guardaría como un segundo precio normal).
  */
 export function faltaEnTarifas(s: ServicioEnEdicion, conNormal = true): string | null {
   if (conNormal && !(Number(s.normal) > 0)) return 'Escribe el precio normal.'
-  const dias = erroresVariosDias(s)
+  const horas = faltaPorHoras(s)
+  if (horas) return horas
+  const dias = s.unidad === 'hora' ? {} : erroresVariosDias(s)
   if (dias.max) return 'Rentar varios días: escribe hasta cuántos días, de 2 a 30.'
   if (dias.descuento) return 'Rentar varios días: el descuento va de 1 % a 50 %.'
   if (dias.desde)
     return `Rentar varios días: escribe desde cuántos días das el descuento, de 2 a ${s.diasMax}.`
-  for (const p of s.paquetes) {
+  for (const p of s.unidad === 'hora' ? [] : s.paquetes) {
     const n = Number(p.descuento)
     if (!(n >= 1 && n <= 30)) return 'El descuento de cada paquete va de 1 % a 30 %.'
   }
@@ -240,6 +255,7 @@ export function servicioNuevo(
     exige: anticipo.exige,
     saldoDias: '3',
     ...UN_SOLO_DIA,
+    ...HORAS_INICIALES,
     lugar: '',
     direccion: DIRECCION_VACIA,
     paquetes: [],
@@ -283,6 +299,15 @@ export function desdeServicio(s: Servicio): ServicioEnEdicion {
           descuentoDesde: String(s.variosDias.desde ?? ''),
         }
       : UN_SOLO_DIA),
+    ...(s.porHoras
+      ? {
+          horaDesde: s.porHoras.desde,
+          horaHasta: s.porHoras.hasta,
+          entreEventos: String(s.porHoras.entre),
+          maximoAlDia: s.porHoras.maximoAlDia ?? 0,
+          cadaCuanto: String(s.porHoras.cada),
+        }
+      : HORAS_INICIALES),
     lugar: s.lugar,
     direccion: s.direccion ?? DIRECCION_VACIA,
     paquetes: s.paquetes.map((p) => ({ servicio: p.servicio, descuento: String(p.descuento) })),
@@ -308,7 +333,7 @@ export function desdeServicio(s: Servicio): ServicioEnEdicion {
 const CAMPO_HORAS: Record<Unidad, string | null> = {
   fijo: 'Horas que incluye',
   persona: 'Horas que incluye',
-  hora: 'Mínimo de horas',
+  hora: 'Horas que rentas',
   dia: null,
 }
 
@@ -318,13 +343,12 @@ export const campoHoras = (s: Pick<ServicioEnEdicion, 'categoria' | 'tipo' | 'un
     ? null
     : CAMPO_HORAS[s.unidad]
 
-/** Cómo se lee la duración en la vista del cliente y en la revisión ("12 horas", "mínimo 4 horas"). */
+/** Cómo se lee la duración en la vista del cliente y en la revisión ("12 horas"). */
 export function textoHoras(
   s: Pick<ServicioEnEdicion, 'duracion' | 'unidad' | 'categoria' | 'tipo'>,
 ): string | null {
   if (!s.duracion || !campoHoras(s)) return null
-  const horas = `${s.duracion} ${s.duracion === '1' ? 'hora' : 'horas'}`
-  return s.unidad === 'hora' ? `mínimo ${horas}` : horas
+  return `${s.duracion} ${s.duracion === '1' ? 'hora' : 'horas'}`
 }
 
 /** RF-126 · Como empieza todo servicio: se renta un solo día. */
@@ -333,6 +357,43 @@ export const UN_SOLO_DIA = {
   diasMax: '',
   descuentoDias: '',
   descuentoDesde: '',
+}
+
+/** RF-067 · Con qué horas empieza un servicio que cobra por hora, hasta que el proveedor las cambie. */
+export const HORAS_INICIALES = {
+  horaDesde: '10:00',
+  horaHasta: '18:00',
+  entreEventos: '60',
+  cadaCuanto: '30',
+  maximoAlDia: 0,
+}
+
+/** Cada cuántos minutos se ofrece una hora: los que quiera el proveedor, de 5 a 720 (12 horas). */
+export const cadaValido = (minutos: string) =>
+  /^\d+$/.test(minutos) && Number(minutos) >= 5 && Number(minutos) <= 720
+
+/** Las horas de inicio que verá el cliente, para enseñárselas al proveedor mientras las elige. */
+export function horasQueVe(
+  s: Pick<ServicioEnEdicion, 'horaDesde' | 'horaHasta' | 'cadaCuanto'>,
+): string[] {
+  const cada = Number(s.cadaCuanto)
+  const lista: string[] = []
+  if (!cadaValido(s.cadaCuanto)) return lista
+  for (let m = aMinutos(s.horaDesde); m <= aMinutos(s.horaHasta); m += cada) lista.push(aHora(m))
+  return lista
+}
+
+/** Qué falta para apartar por horas; null si está bien (o no aplica). */
+export function faltaPorHoras(
+  s: Pick<ServicioEnEdicion, 'unidad' | 'duracion' | 'horaDesde' | 'horaHasta' | 'cadaCuanto'>,
+): string | null {
+  if (s.unidad !== 'hora') return null
+  if (!(Number(s.duracion) > 0)) return 'Por horas: escribe cuántas horas rentas.'
+  if (s.horaHasta < s.horaDesde)
+    return 'Por horas: la última hora de inicio va después de la primera.'
+  if (!cadaValido(s.cadaCuanto))
+    return 'Por horas: elige cada cuánto ofreces una hora de inicio, de 5 minutos a 12 horas.'
+  return null
 }
 
 const entre = (texto: string, min: number, max: number) =>
@@ -367,8 +428,19 @@ export function aDatos(s: ServicioEnEdicion, publicar: boolean): DatosServicio {
     anticipoPct: Math.round(Number(s.pct)),
     exigeAnticipo: s.exige,
     saldoDias: saldoValido(s.saldoDias) ? Number(s.saldoDias) : 3,
+    porHoras:
+      s.unidad === 'hora' && !faltaPorHoras(s)
+        ? {
+            desde: s.horaDesde,
+            hasta: s.horaHasta,
+            entre: Number(s.entreEventos),
+            maximoAlDia: s.maximoAlDia || null,
+            cada: Number(s.cadaCuanto),
+          }
+        : null,
+    // Por horas se aparta un solo día.
     variosDias:
-      s.variosDias && !Object.keys(erroresVariosDias(s)).length
+      s.variosDias && s.unidad !== 'hora' && !Object.keys(erroresVariosDias(s)).length
         ? {
             max: Number(s.diasMax),
             descuento: s.descuentoDias ? Number(s.descuentoDias) : null,
@@ -379,7 +451,11 @@ export function aDatos(s: ServicioEnEdicion, publicar: boolean): DatosServicio {
     respuestas: s.respuestas,
     // Con la dirección completa, el lugar sale de ella; si no, se conserva el que había.
     ...(faltaEnDireccion(s.direccion) ? { lugar: s.lugar } : { direccion: s.direccion }),
-    paquetes: s.paquetes.map((p) => ({ servicio: p.servicio, descuento: Number(p.descuento) })),
+    // Un paquete se aparta en un horario fijo: por hora no hay paquetes.
+    paquetes:
+      s.unidad === 'hora'
+        ? []
+        : s.paquetes.map((p) => ({ servicio: p.servicio, descuento: Number(p.descuento) })),
     ...(s.extras
       ? {
           extras: s.extras.map((x) => ({

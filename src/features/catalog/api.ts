@@ -174,11 +174,40 @@ export async function direccionSalon(client: SupabaseClient, servicio: string) {
 
 export type TurnoDia = {
   day: string
-  shift_id: string
+  /** Vacío en un servicio por horas (RF-067): el día tiene una sola fila, "Por horas". */
+  shift_id: string | null
   shift_name: string
   start_time: string
   end_time: string
   state: 'libre' | 'ocupado' | 'cerrado' | 'pasado' | 'sin_abrir'
+  /** RF-067 · Por horas: la hora de inicio que eligió el cliente (HH:MM) y cuántas horas son. */
+  inicio?: string
+  horas?: number
+}
+
+/** Lo que identifica lo elegido: el turno, o la hora de inicio si es por horas. */
+export const claveTurno = (t: TurnoDia | undefined) => (t ? (t.inicio ?? t.shift_id ?? '') : '')
+
+/** RF-067 · Las horas de inicio de un día en un servicio por horas. */
+export type HorasInicio = {
+  horas: number
+  desde: string
+  hasta: string
+  /** Minutos libres entre un evento y otro. */
+  entre: number
+  /** Cuántos eventos recibe al día; null = sin límite. */
+  maximoAlDia: number | null
+  inicios: { hora: string; fin: string; libre: boolean }[]
+}
+
+export async function horasInicio(
+  client: SupabaseClient,
+  servicio: string,
+  dia: string,
+): Promise<HorasInicio | null> {
+  const { data, error } = await client.rpc('horas_inicio', { p_service: servicio, p_day: dia })
+  if (error) throw error
+  return (data as HorasInicio | null) ?? null
 }
 
 export async function calendario(
