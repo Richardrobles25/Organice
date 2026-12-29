@@ -3,7 +3,16 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { aError } from '@/features/bookings/api'
 import { visitasDelNegocio, type Visita } from '@/features/visits/api'
 import { addDays, todayIn } from '@/shared/lib/formato'
-import type { Agenda, Bloqueo, EventoPropio, FechaAnual, Tarea, Ventana } from './agenda'
+import type {
+  Agenda,
+  Bloqueo,
+  EventoPropio,
+  Externo,
+  PorHoras,
+  FechaAnual,
+  Tarea,
+  Ventana,
+} from './agenda'
 
 async function rpc<T>(client: SupabaseClient, nombre: string, args: Record<string, unknown>) {
   const { data, error } = await client.rpc(nombre, args)
@@ -20,8 +29,8 @@ export async function leerAgenda(
 ): Promise<Agenda> {
   // Las visitas de estas fechas y las del próximo mes, para "Lo que sigue".
   const hoy = todayIn()
-  const [a, ventana, anuales, eventos, tareas, visitas] = await Promise.all([
-    rpc<Omit<Agenda, 'ventana' | 'anuales' | 'eventos' | 'tareas'>>(
+  const [a, ventana, anuales, eventos, tareas, visitas, externos, porHoras] = await Promise.all([
+    rpc<Omit<Agenda, 'ventana' | 'anuales' | 'eventos' | 'tareas' | 'externos' | 'porHoras'>>(
       client,
       'calendario_proveedor',
       {
@@ -46,12 +55,26 @@ export async function leerAgenda(
       desde < hoy ? desde : hoy,
       hasta > addDays(hoy, 31) ? hasta : addDays(hoy, 31),
     ).catch(() => [] as Visita[]),
+    rpc<Externo[]>(client, 'ocupado_externo', {
+      p_provider: negocio,
+      p_from: desde,
+      p_to: hasta,
+      p_service: servicio,
+    }).catch(() => [] as Externo[]),
+    rpc<PorHoras | null>(client, 'agenda_por_horas', {
+      p_provider: negocio,
+      p_from: desde,
+      p_to: hasta,
+      p_service: servicio,
+    }).catch(() => null),
   ])
   return {
     ...a,
     ventana,
     anuales,
     eventos,
+    externos,
+    porHoras: porHoras?.servicios ? porHoras : null,
     tareas: [...tareas, ...visitas.map(comoTarea)],
     reservas: a.reservas.map((r) => ({
       ...r,

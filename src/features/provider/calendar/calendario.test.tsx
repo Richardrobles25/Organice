@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
 import { createMemoryRouter, RouterProvider } from 'react-router'
@@ -29,6 +29,7 @@ import {
   type FechaAnual,
   type Tarea,
 } from './agenda'
+import { acomodar, bloquesDe, limites, textoReglas } from './porHoras'
 
 const SESION = {
   user: { id: 'p1', email: 'salon@ejemplo.test', user_metadata: { full_name: 'Carmen' } },
@@ -145,6 +146,8 @@ function agenda(o: Partial<Agenda> = {}): Agenda {
       },
     ],
     eventos: [],
+    externos: [],
+    porHoras: null,
     tareas: [],
     bloqueos: [
       {
@@ -252,6 +255,10 @@ function abrir(ruta = '/proveedor/calendario?dia=2099-02-13', respuestas = {}) {
     save_agenda_item: tarea(),
     save_own_event: EVENTO,
     delete_own_event: null,
+    ocupado_externo: [],
+    agenda_por_horas: null,
+    mis_calendarios_externos: { calendarios: [], choques: [] },
+    enlace_calendario: { clave: 'abc', leido: null },
     save_yearly_closures: { guardadas: 3, conflicts: [] },
     ...respuestas,
   }
@@ -263,7 +270,11 @@ function abrir(ruta = '/proveedor/calendario?dia=2099-02-13', respuestas = {}) {
         : { data: r, error: null },
     )
   })
+  const invoke = vi.fn<
+    (funcion: string, o: { body: unknown }) => Promise<{ data: unknown; error: unknown }>
+  >(() => Promise.resolve({ data: { id: 'x' }, error: null }))
   const client = {
+    functions: { invoke },
     auth: {
       getSession: vi.fn().mockResolvedValue({ data: { session: SESION } }),
       onAuthStateChange: vi.fn(() => ({ data: { subscription: { unsubscribe: vi.fn() } } })),
@@ -278,7 +289,7 @@ function abrir(ruta = '/proveedor/calendario?dia=2099-02-13', respuestas = {}) {
       <RouterProvider router={router} />
     </AuthProvider>,
   )
-  return { rpc, router }
+  return { rpc, router, invoke }
 }
 
 /** Abre un `Select` y toca una de sus opciones. */
@@ -782,5 +793,278 @@ describe('Pantalla del calendario (RF-064)', () => {
     abrir(undefined, { calendario_proveedor: new Error('caída') })
     expect(await screen.findByText('No pudimos cargar tu calendario.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Intentar de nuevo' })).toBeInTheDocument()
+  })
+})
+
+describe('RF-066 · Conectar otro calendario', () => {
+  const GOOGLE = {
+    id: 'g1',
+    nombre: 'Mi Google',
+    sitio: 'calendar.google.com',
+    servicioId: null,
+    diasLibres: true,
+    actualizado: new Date().toISOString(),
+    error: null,
+    ocupados: 2,
+  }
+  const abrirVentana = async (boton: string) => {
+    await userEvent.click(await screen.findByRole('button', { name: boton }))
+    return screen.findByRole('dialog', { name: 'Conecta tu calendario' })
+  }
+
+  it('conecta el suyo y vuelve a leer lo ocupado', async () => {
+    const { invoke, rpc } = abrir()
+    await abrirVentana('Conectar')
+    const ventana = within(screen.getByRole('dialog'))
+    await userEvent.click(ventana.getByRole('button', { name: 'iPhone' }))
+    expect(ventana.getByLabelText(/Nombre/)).toHaveValue('iPhone')
+    await userEvent.click(ventana.getByRole('button', { name: 'Conectar' }))
+    expect(ventana.getByText('Pega el enlace de tu calendario.')).toBeInTheDocument()
+    expect(invoke).not.toHaveBeenCalled()
+    await userEvent.type(ventana.getByLabelText('Enlace de tu calendario'), 'webcal://a.com/b')
+    const antes = rpc.mock.calls.filter(([n]) => n === 'ocupado_externo').length
+    await userEvent.click(ventana.getByRole('button', { name: 'Conectar' }))
+    expect(invoke).toHaveBeenCalledWith('calendario-externo', {
+      body: {
+        accion: 'conectar',
+        negocio: negocio.id,
+        direccion: 'webcal://a.com/b',
+        nombre: 'iPhone',
+        servicio: null,
+        diasLibres: true,
+      },
+    })
+    await waitFor(() =>
+      expect(rpc.mock.calls.filter(([n]) => n === 'ocupado_externo').length).toBeGreaterThan(antes),
+    )
+  })
+
+  it('si el enlace no es de un calendario, dice cuál buscar', async () => {
+    const { invoke } = abrir()
+    invoke.mockResolvedValue({
+      data: null,
+      error: { context: new Response(JSON.stringify({ code: 'no_es_calendario' })) },
+    })
+    await abrirVentana('Conectar')
+    const ventana = within(screen.getByRole('dialog'))
+    await userEvent.type(ventana.getByLabelText('Enlace de tu calendario'), 'https://a.com')
+    await userEvent.click(ventana.getByRole('button', { name: 'Conectar' }))
+    expect(await ventana.findByText(/abre una página, no un calendario/)).toBeInTheDocument()
+  })
+
+  it('avisa si dejó de leerse y si una reserva coincide; quitarlo pregunta antes', async () => {
+    const { rpc } = abrir(undefined, {
+      mis_calendarios_externos: {
+        calendarios: [{ ...GOOGLE, error: 'no_encontrado' }],
+        choques: [{ id: 'r1', folio: 'R-1001', dia: '2099-02-13' }],
+      },
+    })
+    expect(await screen.findByText(/No pudimos leer Mi Google/)).toBeInTheDocument()
+    await abrirVentana('Administrar')
+    const ventana = within(screen.getByRole('dialog'))
+    expect(ventana.getByRole('link', { name: '13 de febrero' })).toHaveAttribute(
+      'href',
+      '/proveedor/reservas/r1',
+    )
+    expect(ventana.getByText(/sigue cerrado lo último que supimos/)).toBeInTheDocument()
+    await userEvent.click(ventana.getByRole('button', { name: 'Quitar' }))
+    expect(rpc).not.toHaveBeenCalledWith('quitar_calendario_externo', expect.anything())
+    await userEvent.click(ventana.getByRole('button', { name: 'Sí, quitar' }))
+    expect(rpc).toHaveBeenCalledWith('quitar_calendario_externo', { p_id: 'g1' })
+  })
+
+  it('da el enlace de su agenda para Google y para iPhone', async () => {
+    abrir()
+    await abrirVentana('Conectar')
+    const ventana = within(screen.getByRole('dialog'))
+    await userEvent.click(ventana.getByRole('button', { name: 'Ver mis reservas' }))
+    await waitFor(() =>
+      expect(ventana.getByRole('link', { name: 'Agregar en iPhone o Mac' })).toHaveAttribute(
+        'href',
+        expect.stringMatching(/calendario-externo\/abc\.ics$/),
+      ),
+    )
+    expect(ventana.getByRole('link', { name: 'Agregar a Google Calendar' })).toHaveAttribute(
+      'href',
+      expect.stringContaining('calendar.google.com/calendar/r?cid='),
+    )
+  })
+
+  it('pinta lo ocupado con el nombre de su calendario', async () => {
+    abrir('/proveedor/calendario?dia=2099-02-17&vista=dia', {
+      ocupado_externo: [
+        {
+          id: '1',
+          dia: '2099-02-17',
+          calendario: 'Mi Google',
+          completo: false,
+          inicio: '19:00',
+          fin: '21:00',
+          turnos: ['t2'],
+        },
+      ],
+    })
+    expect(await screen.findByText('Ocupado en Mi Google')).toBeInTheDocument()
+    expect(screen.getByText(/19:00 a 21:00/)).toBeInTheDocument()
+  })
+})
+
+describe('RF-067 · Calendario de quien vende por hora', () => {
+  const evento: EventoPropio = {
+    id: 'e1',
+    titulo: 'Boda',
+    cliente: 'Rosa',
+    telefono: null,
+    dia: '2099-02-13',
+    inicio: '22:30',
+    fin: '01:00',
+    servicio: 'Mariachi',
+    servicioId: 's1',
+    turnos: [],
+    turnoId: null,
+    completo: false,
+    lugar: null,
+    invitados: null,
+    precio: null,
+    notas: null,
+  }
+  /** El 13 tiene una reserva que no toca ningún turno; el 20 ya llegó a su máximo. */
+  function porHora(o: Partial<Agenda> = {}): Agenda {
+    const a = agenda()
+    return {
+      ...a,
+      turnos: [{ id: 't1', nombre: 'Mañana', inicio: '09:00', fin: '13:00' }],
+      dias: a.dias.map((d) => ({
+        dia: d.dia,
+        turnos: [celda('t1', d.dia === '2099-02-20' ? { libres: 0, reservas: ['r2'] } : {})],
+      })),
+      bloqueos: [],
+      reservas: [
+        { ...a.reservas[0], turno: null as never, inicio: '15:00', fin: '18:00' },
+        { ...a.reservas[1], turno: null as never, inicio: '10:00', fin: '13:00' },
+      ],
+      porHoras: {
+        servicios: [
+          {
+            id: 's1',
+            nombre: 'Mariachi',
+            desde: '09:00',
+            hasta: '21:30',
+            minutos: 180,
+            entre: 60,
+            maximo: 2,
+            espacios: 1,
+          },
+        ],
+        dias: a.dias.map(({ dia }) => ({
+          dia,
+          quedan: dia !== '2099-02-20',
+          turnos: [],
+          ventanas:
+            dia === '2099-02-20'
+              ? []
+              : dia === '2099-02-13'
+                ? [
+                    { servicio: 's1', desde: '09:00', hasta: '11:00' },
+                    { servicio: 's1', desde: '19:00', hasta: '19:00' },
+                  ]
+                : [{ servicio: 's1', desde: '09:00', hasta: '21:30' }],
+        })),
+        entre: { r1: 60, r2: 60 },
+      },
+      ...o,
+    }
+  }
+  const titulos = { reserva: () => 'Reserva', evento: () => 'Propio' }
+  const dia = (a: Agenda, d: string) => a.dias.find((x) => x.dia === d)!
+
+  it('un día con eventos y horas libres no sale "Reservado"; lleno, sí', () => {
+    const a = porHora()
+    expect(resumenDia(a, dia(a, '2099-02-13')).estado).toBe('con_espacio')
+    expect(resumenDia(a, dia(a, '2099-02-13')).reservas.map((r) => r.id)).toEqual(['r1'])
+    expect(resumenDia(a, dia(a, '2099-02-20')).estado).toBe('sin_pago')
+    expect(resumenDia(a, dia(a, '2099-02-14')).estado).toBe('libre')
+  })
+
+  it('hoy ya no cuenta una hora que pasó', () => {
+    const a = porHora({ hoy: '2099-02-13' })
+    a.porHoras!.dias.find((d) => d.dia === '2099-02-13')!.ventanas = []
+    expect(resumenDia(a, dia(a, '2099-02-13')).estado).toBe('reservado')
+  })
+
+  it('cada evento va a su hora, con su tiempo entre eventos y pasando la medianoche', () => {
+    const a = porHora({ eventos: [evento] })
+    const { bloques } = bloquesDe(a, '2099-02-13', titulos)
+    expect(bloques.map((b) => [b.id, b.desde, b.hasta, b.entre])).toEqual([
+      ['r1', 900, 1080, 60],
+      ['e1', 1350, 1500, 0],
+    ])
+    expect(limites(a, bloques)).toEqual({ desde: 540, hasta: 1500 })
+  })
+
+  it('dos a la misma hora van uno junto al otro', () => {
+    const b = (id: string, desde: number, hasta: number) => ({ id, desde, hasta, entre: 0 })
+    expect(
+      acomodar([b('a', 600, 720), b('b', 660, 780), b('c', 780, 840)]).map((x) => [
+        x.id,
+        x.carril,
+        x.carriles,
+      ]),
+    ).toEqual([
+      ['a', 0, 2],
+      ['b', 1, 2],
+      ['c', 0, 1],
+    ])
+  })
+
+  it('dice con qué reglas renta', () => {
+    const a = porHora()
+    expect(textoReglas(a)).toBe('Rentas 3 horas · 1 hora entre eventos · hasta 2 al día')
+    a.porHoras!.servicios[0].espacios = 2
+    expect(textoReglas(a)).toMatch(/2 a la vez$/)
+  })
+
+  const respuestas = () => {
+    const { porHoras, ...a } = porHora()
+    return { calendario_proveedor: a, agenda_por_horas: porHoras, list_own_events: [evento] }
+  }
+
+  it('día: la línea de tiempo lleva a la reserva y un hueco anota un evento a esa hora', async () => {
+    abrir('/proveedor/calendario?dia=2099-02-13&vista=dia', respuestas())
+    const horas = within(await screen.findByRole('region', { name: 'Horas del día' }))
+    expect(horas.getByRole('link', { name: /15:00 a 18:00/ })).toHaveAttribute(
+      'href',
+      '/proveedor/reservas/r1',
+    )
+    expect(horas.getByRole('button', { name: /Ver o editar: Boda/ })).toBeInTheDocument()
+    expect(horas.getByText('Entre eventos')).toBeInTheDocument()
+    const colores = within(horas.getByRole('list', { name: 'Qué significa cada color' }))
+    expect(colores.getAllByRole('listitem').map((x) => x.textContent)).toEqual([
+      'Reservado',
+      'Reservado, sin pago',
+      'Evento tuyo',
+      'Bloqueado',
+      'Tiempo entre eventos',
+    ])
+    const columna = horas.getByText('Entre eventos').parentElement!.parentElement!.parentElement!
+    // De 09:00 a 01:00 son 16 horas: a 100 px cada una, las 11:10 quedan en el 217.
+    vi.spyOn(columna, 'getBoundingClientRect').mockReturnValue({ top: 0, height: 1600 } as DOMRect)
+    fireEvent.click(columna, { clientY: 217 })
+    expect(await screen.findByLabelText('Empieza')).toHaveValue('11:00')
+    expect(screen.getByLabelText('Termina')).toHaveValue('14:00')
+  })
+
+  it('semana y mes: a su hora, y cuántos eventos tiene cada día', async () => {
+    const { router } = abrir('/proveedor/calendario?dia=2099-02-13&vista=semana', respuestas())
+    expect(await screen.findByRole('button', { name: /15:00 a 18:00/ })).toBeInTheDocument()
+    await act(() => router.navigate('/proveedor/calendario?dia=2099-02-13'))
+    const cuadro = await screen.findByRole('button', { name: /13 de febrero/ })
+    expect(cuadro).toHaveAttribute('data-estado', 'con_espacio')
+    expect(cuadro).toHaveTextContent('2 eventosQueda lugar')
+  })
+
+  it('si la base todavía no lo sabe, se ve por turnos como siempre', async () => {
+    abrir('/proveedor/calendario?dia=2099-02-13&vista=dia', { agenda_por_horas: new Error('no') })
+    expect(await screen.findByRole('region', { name: 'Mañana' })).toBeInTheDocument()
   })
 })

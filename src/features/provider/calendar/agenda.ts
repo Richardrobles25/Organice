@@ -2,6 +2,7 @@ import type { Visita } from '@/features/visits/api'
 // RF-064 · Reglas de presentación del calendario del proveedor (sin llamadas a la base).
 import type { BookingStatus } from '@/shared/contracts'
 import { formatDayMonth } from '@/shared/lib/formato'
+import { tipoEvento } from '../reservas/reservas'
 
 export type Turno = { id: string; nombre: string; inicio: string; fin: string }
 export type ReservaAgenda = {
@@ -59,6 +60,17 @@ export type Tarea = {
   hecho: boolean
   /** RF-040 · Una visita agendada por un cliente desde ORGANICE: no se edita como cita propia. */
   visita?: Visita
+}
+/** Horas que ya tiene ocupadas en otro calendario (RF-066). Solo el horario: no se sabe de qué es. */
+export type Externo = {
+  id: string
+  dia: string
+  /** Cómo le puso a ese calendario. */
+  calendario: string
+  completo: boolean
+  inicio: string
+  fin: string
+  turnos: string[]
 }
 export type Bloqueo = {
   id: string
@@ -122,7 +134,35 @@ export type FechaAnual = {
   /** Último año que se cierra; null = siempre. */
   hasta: number | null
 }
+/** Lo de quien vende por hora (RF-067). */
+export type PorHoras = {
+  servicios: {
+    id: string
+    nombre: string
+    /** Primera y última hora a la que puede empezar un evento. */
+    desde: string
+    hasta: string
+    minutos: number
+    entre: number
+    maximo: number | null
+    /** Cuántos eventos le caben a la misma hora. */
+    espacios: number
+  }[]
+  dias: {
+    dia: string
+    /** Todavía cabe algo ese día (sin contar la hora que es). */
+    quedan: boolean
+    /** Turnos libres de sus servicios que no van por hora. */
+    turnos: string[]
+    /** A qué horas puede empezar un evento, de ahora en adelante. */
+    ventanas: { servicio: string; desde: string; hasta: string }[]
+  }[]
+  /** Minutos que cada reserva deja apartados al terminar. */
+  entre: Record<string, number>
+}
 export type Agenda = {
+  /** null: en estas fechas todo va por turnos. */
+  porHoras: PorHoras | null
   anuales: FechaAnual[]
   ventana: Ventana
   hoy: string
@@ -131,16 +171,19 @@ export type Agenda = {
   dias: DiaAgenda[]
   reservas: ReservaAgenda[]
   eventos: EventoPropio[]
+  externos: Externo[]
   /** Las de estas fechas, más las atrasadas y las que siguen. */
   tareas: Tarea[]
   bloqueos: Bloqueo[]
   cierres: Cierre[]
 }
 export type Vista = 'mes' | 'semana' | 'dia'
-export type Estado = 'libre' | 'reservado' | 'propio' | 'sin_pago' | 'bloqueado' | 'sin_abrir'
+export type Estado =
+  'libre' | 'con_espacio' | 'reservado' | 'propio' | 'sin_pago' | 'bloqueado' | 'sin_abrir'
 
 export const NOMBRE_ESTADO: Record<Estado, string> = {
   libre: 'Libre',
+  con_espacio: 'Queda lugar',
   reservado: 'Reservado',
   propio: 'Evento tuyo',
   sin_pago: 'Sin pago',
@@ -200,6 +243,10 @@ export const bloqueosDe = (a: Agenda, ids: string[]) => a.bloqueos.filter((b) =>
 export const eventosDe = (a: Agenda, dia: string, turno?: string) =>
   a.eventos.filter((e) => e.dia === dia && (!turno || e.turnos.includes(turno)))
 
+export const externosDe = (a: Agenda, dia: string, turno?: string) =>
+  a.externos.filter((e) => e.dia === dia && (!turno || e.turnos.includes(turno)))
+export const textoExterno = (e: Externo) => `Ocupado en ${e.calendario}`
+
 /** Por fecha; en el mismo día, primero lo que no tiene hora. */
 export const ordenarTareas = (x: Tarea[]) =>
   [...x].sort((a, b) => `${a.dia}${a.inicio ?? ''}`.localeCompare(`${b.dia}${b.inicio ?? ''}`))
@@ -244,19 +291,42 @@ export const estadoCelda = (a: Agenda, dia: string, c: Celda) =>
   estadoDe(a, dia, c.reservas, eventosDe(a, dia, c.turno), c.total > 0 && c.libres === 0)
 
 export function resumenDia(a: Agenda, d: DiaAgenda) {
-  const reservas = unicos(d.turnos.flatMap((t) => t.reservas))
+  // Las de sus turnos y las que empiezan ese día sin tocar ninguno (por hora).
+  const enTurno = d.turnos.flatMap((t) => t.reservas)
+  const reservas = a.reservas
+    .filter(
+      (r) =>
+        (r.dia <= d.dia && d.dia < sumarDias(r.dia, r.dias)) ||
+        (!a.porHoras && enTurno.includes(r.id)),
+    )
+    .map((r) => r.id)
   const bloqueos = unicos(d.turnos.flatMap((t) => t.bloqueos))
   const eventos = eventosDe(a, d.dia)
+  const externos = externosDe(a, d.dia)
   const conEspacio = d.turnos.filter((t) => t.total > 0)
-  const cerrado = conEspacio.length > 0 && conEspacio.every((t) => t.libres === 0)
+  const horas = a.porHoras?.dias.find((x) => x.dia === d.dia)
+  const cerrado = horas
+    ? !horas.quedan
+    : conEspacio.length > 0 && conEspacio.every((t) => t.libres === 0)
+  // Hoy ya no cuenta una hora que pasó.
+  const cabe =
+    !!horas &&
+    (d.dia === a.hoy ? horas.ventanas.length + horas.turnos.length > 0 : horas.quedan) &&
+    d.dia >= a.hoy &&
+    estaAbierta(a.ventana, d.dia)
   return {
-    estado: estadoDe(a, d.dia, reservas, eventos, cerrado),
+    estado:
+      cabe && reservas.length + eventos.length > 0
+        ? ('con_espacio' as const)
+        : estadoDe(a, d.dia, reservas, eventos, cerrado),
     reservas: reservasDe(a, reservas),
     eventos,
     bloqueos: bloqueosDe(a, bloqueos),
+    externos,
     /** Hay algo bloqueado, pero todavía se puede apartar. */
-    parcial: bloqueos.length > 0 && !cerrado,
-    pasado: d.turnos.length > 0 && d.turnos.every((t) => t.pasado),
+    parcial:
+      (bloqueos.length > 0 || externos.some((e) => horas || e.turnos.length > 0)) && !cerrado,
+    pasado: horas ? d.dia < a.hoy : d.turnos.length > 0 && d.turnos.every((t) => t.pasado),
   }
 }
 
@@ -295,9 +365,11 @@ export function ocupacion(a: Agenda, mes: string) {
   const propios = cuenta('propio')
   const bloqueados = cuenta('bloqueado')
   const sinAbrir = cuenta('sin_abrir')
+  const conEspacio = cuenta('con_espacio')
   return {
     dias: dias.length,
-    ocupados: reservados + pendientes + propios + bloqueados,
+    ocupados: conEspacio + reservados + pendientes + propios + bloqueados,
+    conEspacio,
     reservados,
     pendientes,
     propios,
@@ -382,3 +454,6 @@ export function opcionesHasta(f: Pick<FechaAnual, 'proxima' | 'hasta'>) {
       texto: anio === primero ? `Solo ${anio}` : `${anio - primero + 1} años (hasta ${anio})`,
     }))
 }
+
+export const titulo = (r: ReservaAgenda) => `${tipoEvento(r.tipoEvento)} · ${r.cliente}`
+export const tituloEvento = (e: EventoPropio) => `${e.titulo} · ${e.cliente}`

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { formatDateLong, formatDayMonth, formatDays } from '@/shared/lib/formato'
-import { dinero, tipoEvento } from '../reservas/reservas'
+import { dinero } from '../reservas/reservas'
 import {
   bloqueosDe,
   DIAS_CORTOS,
@@ -9,6 +9,7 @@ import {
   estaAbierta,
   estadoCelda,
   eventosDe,
+  externosDe,
   esperanDia,
   fechasEntre,
   juntar,
@@ -20,21 +21,22 @@ import {
   tareasDe,
   textoTareas,
   textoBloqueo,
+  textoExterno,
   textoHorario,
+  titulo,
+  tituloEvento,
   type Agenda,
   type Bloqueo,
   type Celda,
   type Estado,
   type EventoPropio,
-  type ReservaAgenda,
+  type Externo,
 } from './agenda'
 import { Contacto } from './Tareas'
 import s from './calendario.module.css'
 
 // RF-064 · Vistas de mes, semana y día (Figma · "Calendario · vista mensual, semanal y diaria").
 
-const titulo = (r: ReservaAgenda) => `${tipoEvento(r.tipoEvento)} · ${r.cliente}`
-const tituloEvento = (e: EventoPropio) => `${e.titulo} · ${e.cliente}`
 const nombreTurno = (a: Agenda, id: string | null) => a.turnos.find((t) => t.id === id)?.nombre
 
 export function Etiqueta({ estado }: { estado: Estado }) {
@@ -45,12 +47,12 @@ export function Etiqueta({ estado }: { estado: Estado }) {
   )
 }
 
-/** "Sin abrir" solo se explica cuando hay fechas así a la vista. */
-export function Leyenda({ sinAbrir }: { sinAbrir: boolean }) {
+/** "Sin abrir" y "Queda lugar" solo se explican a quien le sirven. */
+export function Leyenda({ sinAbrir, porHoras = false }: { sinAbrir: boolean; porHoras?: boolean }) {
   return (
     <ul className={s.leyenda}>
       {(Object.keys(NOMBRE_ESTADO) as Estado[])
-        .filter((e) => e !== 'sin_abrir' || sinAbrir)
+        .filter((e) => (e !== 'sin_abrir' || sinAbrir) && (e !== 'con_espacio' || porHoras))
         .map((e) => (
           <li key={e} data-estado={e}>
             {NOMBRE_ESTADO[e]}
@@ -112,11 +114,15 @@ export function VistaMes({
               const texto = !r
                 ? ''
                 : suyos.length
-                  ? suyos[0] + (suyos.length > 1 ? ` +${suyos.length - 1}` : '')
+                  ? agenda.porHoras
+                    ? `${suyos.length} ${suyos.length === 1 ? 'evento' : 'eventos'}`
+                    : suyos[0] + (suyos.length > 1 ? ` +${suyos.length - 1}` : '')
                   : r.estado === 'bloqueado'
                     ? r.bloqueos[0]
                       ? textoBloqueo(r.bloqueos[0])
-                      : 'Cerrado'
+                      : r.externos[0]
+                        ? textoExterno(r.externos[0])
+                        : 'Cerrado'
                     : r.estado === 'sin_abrir'
                       ? esperan > 0
                         ? `${esperan} ${esperan === 1 ? 'espera' : 'esperan'}`
@@ -131,6 +137,12 @@ export function VistaMes({
                     className={s.dia}
                     data-estado={r?.estado ?? 'cargando'}
                     data-parcial={r?.parcial || undefined}
+                    data-sinpago={
+                      (r?.estado === 'con_espacio' &&
+                        r.eventos.length === 0 &&
+                        r.reservas.every(sinPago)) ||
+                      undefined
+                    }
                     data-pasado={r?.pasado || undefined}
                     data-hoy={d === agenda?.hoy || undefined}
                     aria-pressed={d === elegido}
@@ -146,6 +158,7 @@ export function VistaMes({
                   >
                     <strong key={d}>{Number(d.slice(8))}</strong>
                     <span key={`${d}|${texto}`}>{texto}</span>
+                    {r?.estado === 'con_espacio' && <span className={s.quedan}>Queda lugar</span>}
                     {faltan > 0 && (
                       <i key={`${d}t`} className={s.marca} aria-hidden="true">
                         {faltan}
@@ -167,6 +180,7 @@ function ContenidoCelda({ agenda, dia, celda }: { agenda: Agenda; dia: string; c
   const reservas = reservasDe(agenda, celda.reservas)
   const eventos = eventosDe(agenda, dia, celda.turno)
   const bloqueos = bloqueosDe(agenda, celda.bloqueos)
+  const externo = externosDe(agenda, dia, celda.turno)[0]
   const estado = estadoCelda(agenda, dia, celda)
   const resto = celda.total > 1 && celda.libres > 0 && celda.libres < celda.total
   if (reservas.length)
@@ -195,7 +209,11 @@ function ContenidoCelda({ agenda, dia, celda }: { agenda: Agenda; dia: string; c
     return (
       <>
         <strong>Bloqueado</strong>
-        {bloqueos[0] && <small>{textoBloqueo(bloqueos[0])}</small>}
+        {bloqueos[0] ? (
+          <small>{textoBloqueo(bloqueos[0])}</small>
+        ) : (
+          externo && <small>{textoExterno(externo)}</small>
+        )}
       </>
     )
   if (estado === 'sin_abrir') return <small>Sin abrir</small>
@@ -310,7 +328,7 @@ export function VistaSemana({
   )
 }
 
-function CeldaTareas({
+export function CeldaTareas({
   agenda,
   dia,
   onElegir,
@@ -367,6 +385,7 @@ export function VistaDia({
   const celdas = agenda.dias.find((d) => d.dia === dia)?.turnos ?? []
   // Los que no caen en ningún horario (una visita a media tarde) van aparte.
   const sueltos = eventosDe(agenda, dia).filter((e) => e.turnos.length === 0)
+  const externosSueltos = externosDe(agenda, dia).filter((e) => e.turnos.length === 0)
   return (
     <div className={s.horarios}>
       <Apertura agenda={agenda} dia={dia} ocupado={ocupado} onAbrir={onAbrir} />
@@ -417,6 +436,9 @@ export function VistaDia({
             {bloqueos.map((b) => (
               <FilaBloqueo key={b.id} agenda={agenda} b={b} ocupado={ocupado} onQuitar={onQuitar} />
             ))}
+            {externosDe(agenda, dia, c.turno).map((e) => (
+              <FilaExterno key={e.id} e={e} />
+            ))}
             {!c.pasado && c.libres > 0 && (
               <div className={s.botones}>
                 <button
@@ -443,11 +465,14 @@ export function VistaDia({
           </section>
         )
       })}
-      {sueltos.length > 0 && (
+      {sueltos.length + externosSueltos.length > 0 && (
         <section className={s.tarjeta} aria-label="Otras horas">
           <h3>Otras horas</h3>
           {sueltos.map((e) => (
             <FilaEvento key={e.id} agenda={agenda} e={e} ocupado={ocupado} onEditar={onEditar} />
+          ))}
+          {externosSueltos.map((e) => (
+            <FilaExterno key={e.id} e={e} />
           ))}
         </section>
       )}
@@ -540,6 +565,20 @@ export function FichaEvento({
         >
           Editar
         </button>
+      </div>
+    </div>
+  )
+}
+
+/** Lo que ya tiene en su otro calendario. Se cambia allá, no aquí. */
+export function FilaExterno({ e }: { e: Externo }) {
+  return (
+    <div className={s.filaReserva}>
+      <div>
+        <strong>{textoExterno(e)}</strong>
+        <small>
+          {e.completo ? 'Todo el día' : `${e.inicio} a ${e.fin}`} · se cambia en ese calendario
+        </small>
       </div>
     </div>
   )

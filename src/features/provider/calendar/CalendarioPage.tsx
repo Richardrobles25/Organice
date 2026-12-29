@@ -60,6 +60,9 @@ import {
 import { Agregar, type Nota } from './Agregar'
 import { AltoSuave } from './AltoSuave'
 import { BloquearFechas, type ModoBloqueo } from './BloquearFechas'
+import { ConectarCalendario, TarjetaConectar } from './ConectarCalendario'
+import { leerConectados, type Conectados } from './externo'
+import { DiaHoras, LeyendaHoras, SemanaHoras } from './Horas'
 import { SelectorMes } from './SelectorMes'
 import { Proximas, TareasDia } from './Tareas'
 import { Ventana } from './Ventana'
@@ -79,6 +82,7 @@ import {
   Etiqueta,
   FichaEvento,
   FilaBloqueo,
+  FilaExterno,
   Leyenda,
   VistaDia,
   VistaMes,
@@ -145,6 +149,9 @@ function Calendario({ negocio, zona }: { negocio: string; zona: string }) {
   const [aviso, setAviso] = useState<Aviso>()
   const [visita, setVisita] = useState<Visita>()
   const [horariosVisitas, setHorariosVisitas] = useState(false)
+  // RF-066 · Los calendarios de fuera que cierran horas aquí. Si no se pueden leer, no se ofrecen.
+  const [conectados, setConectados] = useState<Conectados>()
+  const [conectando, setConectando] = useState(false)
   // El horario de visitas de cada mes ya leído.
   const [diasVisitas, setDiasVisitas] = useState<Record<string, CalendarioVisitas>>({})
   const [vueltaVisitas, setVueltaVisitas] = useState(0)
@@ -189,6 +196,17 @@ function Calendario({ negocio, zona }: { negocio: string; zona: string }) {
       vigente = false
     }
   }, [client, negocio, desde, hasta, servicio, mes, clave, vuelta])
+
+  useEffect(() => {
+    let vigente = true
+    leerConectados(client, negocio).then(
+      (c) => vigente && Array.isArray(c?.calendarios) && setConectados(c),
+      () => undefined,
+    )
+    return () => {
+      vigente = false
+    }
+  }, [client, negocio, vuelta])
 
   // Al cambiar de mes, los días nuevos salen vacíos hasta que llegan; nunca con datos de otro mes.
   const agenda = leidas[clave] as Agenda | undefined
@@ -413,7 +431,25 @@ function Calendario({ negocio, zona }: { negocio: string; zona: string }) {
     setPaso({ vista, tramo, lado: paso.vista !== vista ? 0 : tramo > paso.tramo ? 1 : -1 })
   const unidad = { mes: 'Mes', semana: 'Semana', dia: 'Día' }[vista]
 
+  const ahora = new Intl.DateTimeFormat('en-GB', {
+    timeZone: zona,
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).format(new Date())
   const sinServicios = agenda && agenda.servicios.length === 0
+
+  const tareasDelDia = agenda &&
+    (dia >= agenda.hoy || agenda.tareas.some((t) => t.dia === dia)) && (
+      <section className={s.tarjeta}>
+        <TareasDia
+          agenda={agenda}
+          dia={dia}
+          onAgregar={() => setNota({ tipo: 'cita', dia })}
+          {...tareas}
+        />
+      </section>
+    )
 
   return (
     <>
@@ -586,6 +622,7 @@ function Calendario({ negocio, zona }: { negocio: string; zona: string }) {
             ) : vista === 'mes' ? (
               <div className={s.tarjeta}>
                 <Leyenda
+                  porHoras={!!firme?.agenda.porHoras}
                   sinAbrir={!!firme && porAbrir(firme.agenda, firme.dia.slice(0, 7)).length > 0}
                 />
                 <AltoSuave>
@@ -603,39 +640,59 @@ function Calendario({ negocio, zona }: { negocio: string; zona: string }) {
               <div className={s.espera} aria-busy="true" />
             ) : vista === 'semana' ? (
               <div className={s.tarjeta}>
-                <Leyenda sinAbrir={semana.some((d) => !estaAbierta(agenda.ventana, d))} />
+                {agenda.porHoras ? (
+                  <LeyendaHoras agenda={agenda} celular={celular} tareas />
+                ) : (
+                  <Leyenda sinAbrir={semana.some((d) => !estaAbierta(agenda.ventana, d))} />
+                )}
                 <div key={semana[0]} className={s.pasa}>
-                  <VistaSemana
-                    agenda={agenda}
-                    dia={dia}
-                    celular={celular}
-                    onElegir={(d) => ir({ vista: 'dia', dia: d })}
-                  />
+                  {agenda.porHoras ? (
+                    <SemanaHoras
+                      agenda={agenda}
+                      dia={dia}
+                      ahora={ahora}
+                      celular={celular}
+                      onElegir={(d) => ir({ vista: 'dia', dia: d })}
+                    />
+                  ) : (
+                    <VistaSemana
+                      agenda={agenda}
+                      dia={dia}
+                      celular={celular}
+                      onElegir={(d) => ir({ vista: 'dia', dia: d })}
+                    />
+                  )}
                 </div>
               </div>
             ) : (
-              <VistaDia
-                agenda={agenda}
-                dia={dia}
-                ocupado={ocupado}
-                onBloquear={(t) => void bloquearTurno(t)}
-                onQuitar={pedirQuitar}
-                onAgregar={(t) => setNota({ tipo: 'evento', dia, turno: t })}
-                onEditar={editarEvento}
-                onAbrir={(f, si) => void abrir(f, si)}
-                tareas={
-                  (dia >= agenda.hoy || agenda.tareas.some((t) => t.dia === dia)) && (
-                    <section className={s.tarjeta}>
-                      <TareasDia
-                        agenda={agenda}
-                        dia={dia}
-                        onAgregar={() => setNota({ tipo: 'cita', dia })}
-                        {...tareas}
-                      />
-                    </section>
-                  )
-                }
-              />
+              <>
+                {agenda.porHoras ? (
+                  <DiaHoras
+                    agenda={agenda}
+                    dia={dia}
+                    ahora={ahora}
+                    ocupado={ocupado}
+                    onBloquear={() => void bloquearDia([null])}
+                    onQuitar={pedirQuitar}
+                    onAgregar={(inicio) => setNota({ tipo: 'evento', dia, inicio })}
+                    onEditar={editarEvento}
+                    onAbrir={(f, si) => void abrir(f, si)}
+                    tareas={tareasDelDia}
+                  />
+                ) : (
+                  <VistaDia
+                    agenda={agenda}
+                    dia={dia}
+                    ocupado={ocupado}
+                    onBloquear={(t) => void bloquearTurno(t)}
+                    onQuitar={pedirQuitar}
+                    onAgregar={(t) => setNota({ tipo: 'evento', dia, turno: t })}
+                    onEditar={editarEvento}
+                    onAbrir={(f, si) => void abrir(f, si)}
+                    tareas={tareasDelDia}
+                  />
+                )}
+              </>
             )}
           </div>
           {visitas && (
@@ -696,6 +753,9 @@ function Calendario({ negocio, zona }: { negocio: string; zona: string }) {
                   onMeses={(n) => void cambiarMeses(n)}
                   onAbrir={(f, si) => void abrir(f, si)}
                 />
+              )}
+              {conectados && general && general.servicios.length > 0 && (
+                <TarjetaConectar conectados={conectados} onAbrir={() => setConectando(true)} />
               )}
               {general && (
                 <Cierres
@@ -794,6 +854,20 @@ function Calendario({ negocio, zona }: { negocio: string; zona: string }) {
             )
             recargar()
           }}
+        />
+      )}
+
+      {conectando && conectados && general && (
+        <ConectarCalendario
+          client={client}
+          negocio={negocio}
+          servicios={general.servicios}
+          conectados={conectados}
+          onCambio={async () => {
+            setConectados(await leerConectados(client, negocio).catch(() => conectados))
+            recargar()
+          }}
+          onCerrar={() => setConectando(false)}
         />
       )}
 
@@ -991,12 +1065,15 @@ function PanelDia({
           {r.bloqueos.map((b) => (
             <FilaBloqueo key={b.id} agenda={agenda} b={b} ocupado={ocupado} onQuitar={onQuitar} />
           ))}
+          {r.externos.map((e) => (
+            <FilaExterno key={e.id} e={e} />
+          ))}
           {r.pasado && vacio && !r.bloqueos.length && (
             <p className={s.atenuado}>Este día ya pasó.</p>
           )}
           <Apertura agenda={agenda} dia={dia} ocupado={ocupado} onAbrir={onAbrir} />
           {/* Más allá del límite no se bloquea: se deja sin abrir. */}
-          {libres.length > 0 && dia <= agenda.ventana.hasta && (
+          {libres.length > 0 && dia <= agenda.ventana.hasta && (!agenda.porHoras || completo) && (
             <button
               type="button"
               className={s.contorno}
@@ -1007,7 +1084,7 @@ function PanelDia({
             </button>
           )}
           <button type="button" className={s.claro} onClick={onVer}>
-            Ver por horario
+            {agenda.porHoras ? 'Ver por horas' : 'Ver por horario'}
           </button>
           {tareas}
         </div>
@@ -1046,7 +1123,8 @@ function Ocupacion({
     .sort((a, b) => `${a.dia}${a.inicio}`.localeCompare(`${b.dia}${b.inicio}`))
     .slice(0, 4)
   const partes = [
-    o.reservados > 0 && `${o.reservados} con reserva`,
+    o.conEspacio > 0 && `${o.conEspacio} con eventos y horas libres`,
+    o.reservados > 0 && `${o.reservados} ${agenda.porHoras ? 'llenas' : 'con reserva'}`,
     o.pendientes > 0 && `${o.pendientes} sin pago`,
     o.propios > 0 && `${o.propios} con evento tuyo`,
     o.bloqueados > 0 && `${o.bloqueados} ${o.bloqueados === 1 ? 'bloqueada' : 'bloqueadas'}`,
