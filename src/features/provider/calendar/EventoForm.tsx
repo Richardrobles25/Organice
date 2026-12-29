@@ -5,6 +5,7 @@ import type { Nota } from './Agregar'
 import { AltoSuave } from './AltoSuave'
 import { esDia, horarioLibre, type Agenda } from './agenda'
 import type { DatosEvento } from './api'
+import { aHora, aMinutos } from './porHoras'
 import { PieForm } from './PieForm'
 import { useGuardar } from './useGuardar'
 import s from './calendario.module.css'
@@ -17,7 +18,7 @@ const OTRAS = 'otras'
 
 export function EventoForm({
   agenda,
-  abierto: { evento, dia, turno },
+  abierto: { evento, dia, turno, inicio },
   servicio,
   onGuardar,
   onEliminar,
@@ -34,6 +35,8 @@ export function EventoForm({
 }) {
   const { hoy, turnos, servicios } = agenda
   const inicial = dia < hoy && !evento ? hoy : dia
+  // Quien vende por hora anota horas; dura lo mismo que lo que renta.
+  const porHora = agenda.porHoras?.servicios[0]
   const [d, setD] = useState({
     titulo: evento?.titulo ?? '',
     cliente: evento?.cliente ?? '',
@@ -41,10 +44,17 @@ export function EventoForm({
     dia: inicial,
     horario: evento
       ? (evento.turnoId ?? (evento.completo ? COMPLETO : OTRAS))
-      : (turno ?? horarioLibre(agenda, inicial) ?? COMPLETO),
-    inicio: evento?.inicio ?? '',
-    fin: evento?.fin ?? '',
-    servicio: evento?.servicioId ?? servicio ?? (servicios.length === 1 ? servicios[0].id : ''),
+      : (turno ?? (porHora ? OTRAS : (horarioLibre(agenda, inicial) ?? COMPLETO))),
+    inicio: evento?.inicio ?? inicio ?? '',
+    fin: evento?.fin ?? (inicio && porHora ? aHora(aMinutos(inicio) + porHora.minutos) : ''),
+    servicio:
+      evento?.servicioId ??
+      servicio ??
+      (servicios.length === 1
+        ? servicios[0].id
+        : inicio && agenda.porHoras?.servicios.length === 1
+          ? agenda.porHoras.servicios[0].id
+          : ''),
     lugar: evento?.lugar ?? '',
     invitados: evento?.invitados?.toString() ?? '',
     precio: evento?.precio?.toString() ?? '',

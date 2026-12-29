@@ -466,6 +466,11 @@
     }
   },
 
+  "functions": {
+    // Google y Apple leen el enlace del calendario sin sesión; la función revisa quién pide cada cosa.
+    "calendario-externo": { "verify_jwt": false }
+  },
+
   "edge_runtime": {
     "enabled": true,
     // Supported request policies: `oneshot`, `per_worker`.

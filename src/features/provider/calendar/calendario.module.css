@@ -1398,6 +1398,292 @@
 }
 
 /* ---------- Celular */
+/* ---------- RF-066 · Conectar otro calendario */
+.pasos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-2);
+  margin: 0;
+  padding: 14px 16px 14px 34px;
+  background: var(--color-fondo-claro);
+  border-radius: 14px;
+  font-size: 14px;
+}
+.conectado {
+  padding: 16px;
+  border: 1px solid var(--color-borde);
+  border-radius: 14px;
+}
+.conectado .grupo > div:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+.conectado strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+.conectado .grupo > div:first-child small {
+  font-size: 13px;
+  color: var(--color-secundario);
+}
+.copiar {
+  display: flex;
+  gap: var(--espacio-2);
+}
+.copiar input {
+  flex: 1;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+.grupo a[aria-disabled='true'] {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+/* ---------- RF-067 · Quien vende por hora */
+/* Con eventos y horas libres: una franja del color de lo suyo. */
+.dia[data-estado='con_espacio'] {
+  background: linear-gradient(to right, var(--color-tinta) 7px, transparent 7px);
+  border-color: var(--color-tinta);
+}
+.dia[data-estado='con_espacio'][data-sinpago] {
+  background: linear-gradient(to right, var(--color-parcial) 7px, transparent 7px);
+  border-color: var(--color-parcial);
+}
+.dia .quedan {
+  font-size: 11.5px;
+  color: var(--color-secundario);
+  -webkit-line-clamp: 1;
+}
+.estado[data-estado='con_espacio']::before,
+.leyenda li[data-estado='con_espacio']::before {
+  background: linear-gradient(to right, var(--color-tinta) 50%, var(--color-blanco) 50%);
+  box-shadow: 0 0 0 1px var(--color-tinta);
+}
+
+/* Muestras iguales a los bloques de la línea de tiempo. */
+.leyenda li[data-bloque]::before {
+  box-sizing: border-box;
+  width: 18px;
+  height: 14px;
+  border: 1.5px solid var(--color-borde);
+  border-radius: 4px;
+}
+.leyenda li[data-bloque='reservado']::before {
+  background: var(--color-tinta);
+  border-color: var(--color-tinta);
+}
+.leyenda li[data-bloque='sin_pago']::before {
+  background: var(--color-beige);
+  border-color: var(--color-parcial);
+}
+.leyenda li[data-bloque='propio']::before {
+  background: var(--color-blanco);
+  border: 2.5px solid var(--color-tinta);
+}
+.leyenda li[data-bloque='bloqueado']::before {
+  background: var(--color-borde);
+}
+.leyenda li[data-bloque='entre']::before {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--color-no-disponible) 0 1.5px,
+    var(--color-fondo-claro) 1.5px 5px
+  );
+}
+
+.linea,
+.semanaHoras {
+  --hora: 56px;
+  --regla: 52px;
+}
+.linea {
+  display: grid;
+  grid-template-columns: var(--regla) minmax(0, 1fr);
+  padding: 8px 0;
+}
+.semanaHoras {
+  --hora: 42px;
+  display: grid;
+  grid-template-columns: var(--regla) repeat(7, minmax(0, 1fr));
+  gap: 12px 4px;
+  padding-bottom: 8px;
+}
+.reglilla {
+  position: relative;
+}
+.reglilla span {
+  position: absolute;
+  top: calc(var(--en) * var(--hora));
+  right: 10px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--color-secundario);
+  transform: translateY(-50%);
+}
+.columna {
+  position: relative;
+  height: calc(var(--horas) * var(--hora));
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--color-borde) 0 1px,
+    transparent 1px var(--hora)
+  );
+  border-bottom: 1px solid var(--color-borde);
+}
+.columna[data-toca] {
+  cursor: pointer;
+}
+.lugar {
+  position: absolute;
+  top: calc(var(--en) * var(--hora) + 1px);
+  left: calc(100% / var(--carriles) * var(--carril));
+  width: calc(100% / var(--carriles) - 3px);
+  pointer-events: none;
+  animation: var(--anim-aparecer) var(--mov-medio) var(--curva-suave);
+}
+.bloque {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: max(26px, calc(var(--dura) * var(--hora) - 2px));
+  padding: 6px 10px;
+  overflow: hidden;
+  background: var(--color-blanco);
+  border: 1.5px solid var(--color-borde);
+  border-radius: 10px;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--color-tinta);
+  text-align: left;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  pointer-events: auto;
+  transition: box-shadow var(--mov-rapido) var(--curva-suave);
+}
+.bloque strong {
+  font-weight: 600;
+}
+.bloque small {
+  font-size: 12px;
+}
+.bloque[data-estado='reservado'] small {
+  color: var(--color-placeholder);
+}
+button.bloque,
+a.bloque {
+  cursor: pointer;
+}
+button.bloque:hover,
+a.bloque:hover {
+  box-shadow: 0 0 0 2px var(--color-secundario);
+}
+.bloque[data-estado='reservado'] {
+  background: var(--color-tinta);
+  border-color: var(--color-tinta);
+  color: var(--color-blanco);
+}
+.bloque[data-estado='sin_pago'] {
+  background: var(--color-beige);
+  border-color: var(--color-parcial);
+}
+.bloque[data-estado='propio'] {
+  border: 2.5px solid var(--color-tinta);
+}
+.bloque[data-estado='bloqueado'] {
+  background: var(--color-borde);
+}
+.entreEventos {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: calc(var(--entre) * var(--hora));
+  overflow: hidden;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--color-borde) 0 2px,
+    var(--color-fondo-claro) 2px 8px
+  );
+  border-radius: 0 0 10px 10px;
+}
+.entreEventos small {
+  padding: 1px 8px;
+  background: var(--color-fondo-claro);
+  border-radius: var(--radio-pildora);
+  font-size: 11px;
+  color: var(--color-secundario);
+}
+.ahora {
+  position: absolute;
+  top: calc(var(--en) * var(--hora));
+  right: 0;
+  left: 0;
+  height: 2px;
+  background: var(--color-ocupado);
+  pointer-events: none;
+}
+.diaHoras {
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--color-tinta);
+  cursor: pointer;
+}
+.diaHoras small {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+}
+.diaHoras:hover {
+  background: var(--color-fondo-claro);
+}
+.diaHoras[data-pasado],
+.carrilDia[data-pasado] {
+  opacity: 0.45;
+}
+.semanaHoras .rotulo {
+  align-self: center;
+  font-size: 11px;
+  line-height: 1.15;
+  color: var(--color-secundario);
+}
+.arriba {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.arriba small {
+  padding: 6px 8px;
+  background: var(--color-borde);
+  border-radius: 8px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.arriba small[data-sin-abrir] {
+  background: var(--color-fondo-claro);
+  color: var(--color-secundario);
+}
+.semanaHoras .bloque {
+  padding: 4px 6px;
+  font-size: 12px;
+}
+.semanaHoras .bloque small {
+  font-size: 11px;
+}
+.semanaHoras .entreEventos small {
+  display: none;
+}
+
 @media (width < 900px) {
   .encabezado h1 {
     font-size: 28px;

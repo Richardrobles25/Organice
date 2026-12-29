@@ -15,6 +15,8 @@ export type Nota = {
   dia: string
   /** Horario con el que abre un evento nuevo. */
   turno?: string
+  /** O con esta hora, si vende por hora ("16:00"). */
+  inicio?: string
   /** Lo que se está cambiando; sin ninguno, es algo nuevo. */
   evento?: EventoPropio
   tarea?: Tarea
