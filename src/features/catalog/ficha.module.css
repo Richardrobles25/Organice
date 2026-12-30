@@ -611,7 +611,7 @@
   /* El resumen de precio ya va en la barra de abajo, como en el Figma. */
   /* Que la barra fija no tape el final de la página. */
   .pagina {
-    padding-bottom: 80px;
+    padding-bottom: calc(80px + env(safe-area-inset-bottom));
   }
   .pastillas,
   .meses > div:last-child {

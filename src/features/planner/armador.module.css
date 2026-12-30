@@ -593,7 +593,7 @@
 /* Lo elegido que falta apartar, siempre a la vista. */
 .porApartar {
   position: sticky;
-  bottom: calc(12px + env(safe-area-inset-bottom));
+  bottom: calc(12px + max(var(--alto-pestanas, 0px), env(safe-area-inset-bottom)));
   z-index: 5;
   display: flex;
   gap: var(--espacio-4);
