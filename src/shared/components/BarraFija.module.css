@@ -1,7 +1,7 @@
 /* Encima de la pantalla, que aparta su lugar con `.hueco`. */
 .arriba {
   position: absolute;
-  inset: 0 0 auto;
+  inset: 0 env(safe-area-inset-right) auto env(safe-area-inset-left);
   z-index: 1;
   animation: var(--anim-aparecer) var(--mov-medio) var(--curva-suave);
 }

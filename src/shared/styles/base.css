@@ -6,6 +6,8 @@
 
 body {
   margin: 0;
+  /* Con el teléfono acostado, que la cámara no tape el contenido. */
+  padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
   background: var(--color-blanco);
   color: var(--color-tinta);
   font-family: var(--fuente-texto);
